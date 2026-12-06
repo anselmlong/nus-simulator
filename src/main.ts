@@ -85,10 +85,10 @@ async function boot() {
   let canteenHop!: CanteenHopSystem;
   let audio!: CampusAudio;
 
-  // Pick iconic default spawn: south edge of UTown Town Green facing ERC & SRC
-  const utownArea = world.areas.find((a) => a.id === 'utown');
-  const spawnX = utownArea ? utownArea.x + 12 : -365;
-  const spawnZ = utownArea ? utownArea.z + 44 : -865;
+  // Iconic default spawn: wide-open sunlit center of UTown Town Green (44m clear of all buildings)
+  // facing north-west toward ERC's green boomerang roof & SRC's circular forum disc
+  const spawnX = -362;
+  const spawnZ = -930;
 
   const titleUI = new TitleAndCustomizerUI(uiRoot, world, appearance, {
     onPlay: () => {
@@ -167,7 +167,7 @@ async function boot() {
     onChargeRelease: () => audio.playChargeRelease(),
   });
   player.enabled = false;
-  player.teleport(spawnX, spawnZ, Math.PI);
+  player.teleport(spawnX, spawnZ, Math.PI * 0.88);
 
   const buses = new IsbBusSystem(scene, world, terrain);
   const living = new NpcAndWildlifeSystem(scene, world, terrain);
