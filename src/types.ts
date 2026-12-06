@@ -21,6 +21,9 @@ export interface BuildingDef {
   levels: number;
   minHeight?: number;
   roof?: 'flat' | 'hip' | 'gable' | 'dome' | 'curved';
+  roofColour?: string;
+  wallColour?: string;
+  roofMaterial?: string;
   style: BuildingStyle;
   area?: string;
   landmark?: string;

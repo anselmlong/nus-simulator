@@ -14,162 +14,242 @@ export interface CampusBuildResult {
   colliders: ColliderBox[];
 }
 
-interface StylePalette {
+interface StyleSpec {
+  /** Shader architectural branch:
+   *  0 = utown/rc (white cantilevered balcony slabs + glass railings + sliding doors)
+   *  1 = glass (unitized blue-silver curtain-wall glazing + metallic spandrels)
+   *  2 = academic/landmark (NUS off-white concrete + brise-soleil ledges + ribbon windows)
+   *  3 = hall (warm Singapore ivory stucco + recessed corridors & louver strips)
+   *  4 = canteen/transit (open airy glass bays + slim frames + warm soffits)
+   *  5 = sports/generic (clean architectural concrete + recessed horizontal glazing)
+   */
+  shaderStyle: number;
   wallBase: string;
   wallBand: string;
-  windowDay: string;
-  windowMullion: string;
+  glassBase: string;
+  glassSky: string;
+  mullion: string;
   roofColor: string;
-  roughness: number;
-  metalness: number;
-  windowRatio: number; // width fraction of each bay that is glass
-  windowHeight: number; // vertical fraction of each floor that is glass
+  floorH: number;
+  bayW: number;
+  wallRoughness: number;
+  wallMetalness: number;
+  glassRoughness: number;
+  glassMetalness: number;
   emissiveBoost: number;
-  warmProb: number; // probability a lit window is warm amber vs cool white
-  litProb: number; // fraction of windows lit at night
+  warmProb: number;
+  litProb: number;
 }
 
-const STYLE_PALETTES: Record<BuildingStyle, StylePalette> = {
-  academic: {
-    wallBase: '#ece6da',
-    wallBand: '#dcd4c4',
-    windowDay: '#4c6d84',
-    windowMullion: '#7d838a',
-    roofColor: '#cbc4b8',
-    roughness: 0.78,
-    metalness: 0.04,
-    windowRatio: 0.64,
-    windowHeight: 0.46,
-    emissiveBoost: 1.05,
-    warmProb: 0.55,
-    litProb: 0.48,
-  },
+const STYLE_SPECS: Record<BuildingStyle, StyleSpec> = {
   utown: {
-    wallBase: '#f1ede5',
-    wallBand: '#ded6c7',
-    windowDay: '#4f7c99',
-    windowMullion: '#8e969e',
-    roofColor: '#d0c8bc',
-    roughness: 0.7,
-    metalness: 0.08,
-    windowRatio: 0.72,
-    windowHeight: 0.54,
-    emissiveBoost: 1.25,
-    warmProb: 0.68,
-    litProb: 0.56,
-  },
-  glass: {
-    wallBase: '#a8c2d2',
-    wallBand: '#7a97ab',
-    windowDay: '#3e6e8f',
-    windowMullion: '#c8d4dc',
-    roofColor: '#b7c2ca',
-    roughness: 0.28,
-    metalness: 0.34,
-    windowRatio: 0.84,
-    windowHeight: 0.68,
-    emissiveBoost: 1.35,
-    warmProb: 0.4,
-    litProb: 0.52,
-  },
-  hall: {
-    wallBase: '#e5cab0',
-    wallBand: '#d3b295',
-    windowDay: '#4f6474',
-    windowMullion: '#8d7a69',
-    roofColor: '#c38466',
-    roughness: 0.84,
-    metalness: 0.02,
-    windowRatio: 0.54,
-    windowHeight: 0.44,
-    emissiveBoost: 1.25,
-    warmProb: 0.84,
-    litProb: 0.62,
+    shaderStyle: 0,
+    wallBase: '#f6f4ef',
+    wallBand: '#e5e0d6',
+    glassBase: '#3c5f76',
+    glassSky: '#86aec7',
+    mullion: '#c5ccd2',
+    roofColor: '#d3cdc2',
+    floorH: 3.4,
+    bayW: 4.6,
+    wallRoughness: 0.78,
+    wallMetalness: 0.03,
+    glassRoughness: 0.17,
+    glassMetalness: 0.34,
+    emissiveBoost: 1.15,
+    warmProb: 0.78,
+    litProb: 0.36,
   },
   rc: {
-    wallBase: '#eae0ce',
-    wallBand: '#d8cbb5',
-    windowDay: '#4c718a',
-    windowMullion: '#887f74',
-    roofColor: '#c9bcae',
-    roughness: 0.76,
-    metalness: 0.05,
-    windowRatio: 0.62,
-    windowHeight: 0.5,
-    emissiveBoost: 1.3,
-    warmProb: 0.8,
-    litProb: 0.6,
+    shaderStyle: 0,
+    wallBase: '#f4efe6',
+    wallBand: '#e1d8c9',
+    glassBase: '#3b5c72',
+    glassSky: '#82a7bf',
+    mullion: '#bfb9ae',
+    roofColor: '#cec5b8',
+    floorH: 3.4,
+    bayW: 4.3,
+    wallRoughness: 0.8,
+    wallMetalness: 0.03,
+    glassRoughness: 0.18,
+    glassMetalness: 0.32,
+    emissiveBoost: 1.15,
+    warmProb: 0.82,
+    litProb: 0.37,
   },
-  canteen: {
-    wallBase: '#ead2b7',
-    wallBand: '#d8b795',
-    windowDay: '#5b6c76',
-    windowMullion: '#8d6c53',
-    roofColor: '#bf6b4d',
-    roughness: 0.82,
-    metalness: 0.03,
-    windowRatio: 0.7,
-    windowHeight: 0.56,
-    emissiveBoost: 1.45,
-    warmProb: 0.92,
-    litProb: 0.72,
-  },
-  sports: {
-    wallBase: '#e0e6ec',
-    wallBand: '#c9d2db',
-    windowDay: '#537b96',
-    windowMullion: '#8b96a1',
-    roofColor: '#c2cbd4',
-    roughness: 0.68,
-    metalness: 0.1,
-    windowRatio: 0.66,
-    windowHeight: 0.46,
+  glass: {
+    shaderStyle: 1,
+    wallBase: '#c6d3dc',
+    wallBand: '#8fa4b4',
+    glassBase: '#2c536e',
+    glassSky: '#7fb0cf',
+    mullion: '#cfd9e0',
+    roofColor: '#b9c4cc',
+    floorH: 3.9,
+    bayW: 2.6,
+    wallRoughness: 0.44,
+    wallMetalness: 0.36,
+    glassRoughness: 0.14,
+    glassMetalness: 0.48,
     emissiveBoost: 1.1,
-    warmProb: 0.35,
-    litProb: 0.45,
+    warmProb: 0.56,
+    litProb: 0.33,
   },
-  transit: {
-    wallBase: '#d8dfe6',
-    wallBand: '#bcc6d1',
-    windowDay: '#4c728a',
-    windowMullion: '#7d8894',
-    roofColor: '#adb7c2',
-    roughness: 0.66,
-    metalness: 0.12,
-    windowRatio: 0.68,
-    windowHeight: 0.52,
-    emissiveBoost: 1.2,
-    warmProb: 0.45,
-    litProb: 0.6,
+  academic: {
+    shaderStyle: 2,
+    wallBase: '#f0ece3',
+    wallBand: '#ded7c9',
+    glassBase: '#334d60',
+    glassSky: '#6d94ae',
+    mullion: '#9ea5ab',
+    roofColor: '#ccc6bc',
+    floorH: 3.8,
+    bayW: 5.0,
+    wallRoughness: 0.82,
+    wallMetalness: 0.03,
+    glassRoughness: 0.18,
+    glassMetalness: 0.3,
+    emissiveBoost: 1.0,
+    warmProb: 0.62,
+    litProb: 0.31,
   },
   landmark: {
-    wallBase: '#efe8da',
-    wallBand: '#ded5c4',
-    windowDay: '#4d7692',
-    windowMullion: '#9a9387',
-    roofColor: '#d0c6b5',
-    roughness: 0.72,
-    metalness: 0.06,
-    windowRatio: 0.66,
-    windowHeight: 0.5,
+    shaderStyle: 2,
+    wallBase: '#f2ede3',
+    wallBand: '#dfd7c8',
+    glassBase: '#35546a',
+    glassSky: '#789eb8',
+    mullion: '#a7a197',
+    roofColor: '#d0c8bc',
+    floorH: 3.8,
+    bayW: 4.8,
+    wallRoughness: 0.78,
+    wallMetalness: 0.05,
+    glassRoughness: 0.16,
+    glassMetalness: 0.34,
+    emissiveBoost: 1.1,
+    warmProb: 0.72,
+    litProb: 0.34,
+  },
+  hall: {
+    shaderStyle: 3,
+    wallBase: '#efe2ce',
+    wallBand: '#dcc9b0',
+    glassBase: '#3d515e',
+    glassSky: '#758fa1',
+    mullion: '#9e8d7b',
+    roofColor: '#c27a5b',
+    floorH: 3.2,
+    bayW: 3.8,
+    wallRoughness: 0.86,
+    wallMetalness: 0.02,
+    glassRoughness: 0.22,
+    glassMetalness: 0.22,
+    emissiveBoost: 1.15,
+    warmProb: 0.88,
+    litProb: 0.36,
+  },
+  canteen: {
+    shaderStyle: 4,
+    wallBase: '#efe0cc',
+    wallBand: '#dcc5aa',
+    glassBase: '#3f5766',
+    glassSky: '#7c9eb3',
+    mullion: '#8f7b66',
+    roofColor: '#bc6d4f',
+    floorH: 3.7,
+    bayW: 4.8,
+    wallRoughness: 0.82,
+    wallMetalness: 0.04,
+    glassRoughness: 0.2,
+    glassMetalness: 0.26,
     emissiveBoost: 1.25,
-    warmProb: 0.7,
-    litProb: 0.55,
+    warmProb: 0.9,
+    litProb: 0.38,
+  },
+  transit: {
+    shaderStyle: 4,
+    wallBase: '#dde3e8',
+    wallBand: '#c1cbd3',
+    glassBase: '#36586e',
+    glassSky: '#7ea5be',
+    mullion: '#8c96a0',
+    roofColor: '#b3bcc6',
+    floorH: 4.1,
+    bayW: 5.0,
+    wallRoughness: 0.68,
+    wallMetalness: 0.14,
+    glassRoughness: 0.16,
+    glassMetalness: 0.36,
+    emissiveBoost: 1.15,
+    warmProb: 0.52,
+    litProb: 0.38,
+  },
+  sports: {
+    shaderStyle: 5,
+    wallBase: '#e4e9ee',
+    wallBand: '#cdd5dd',
+    glassBase: '#385c75',
+    glassSky: '#7ea7c2',
+    mullion: '#929ca6',
+    roofColor: '#c4cdd6',
+    floorH: 4.2,
+    bayW: 5.2,
+    wallRoughness: 0.72,
+    wallMetalness: 0.1,
+    glassRoughness: 0.18,
+    glassMetalness: 0.34,
+    emissiveBoost: 1.0,
+    warmProb: 0.45,
+    litProb: 0.3,
   },
   generic: {
-    wallBase: '#e6e1d7',
-    wallBand: '#d4cec2',
-    windowDay: '#526b7c',
-    windowMullion: '#84888d',
-    roofColor: '#c6c0b5',
-    roughness: 0.84,
-    metalness: 0.02,
-    windowRatio: 0.54,
-    windowHeight: 0.42,
+    shaderStyle: 5,
+    wallBase: '#ebe7de',
+    wallBand: '#dad4c8',
+    glassBase: '#3c5261',
+    glassSky: '#7391a6',
+    mullion: '#93979c',
+    roofColor: '#c8c3ba',
+    floorH: 3.6,
+    bayW: 4.6,
+    wallRoughness: 0.84,
+    wallMetalness: 0.02,
+    glassRoughness: 0.2,
+    glassMetalness: 0.26,
     emissiveBoost: 0.9,
-    warmProb: 0.65,
-    litProb: 0.42,
+    warmProb: 0.72,
+    litProb: 0.28,
   },
+};
+
+const NAMED_OSM_COLORS: Record<string, string> = {
+  white: '#f4f2ec',
+  offwhite: '#f1ede4',
+  ivory: '#f4efe2',
+  cream: '#efe6d2',
+  beige: '#dfd3bc',
+  tan: '#d2bc9c',
+  sand: '#dbcba9',
+  grey: '#a8adb2',
+  gray: '#a8adb2',
+  lightgrey: '#cfd3d6',
+  lightgray: '#cfd3d6',
+  darkgrey: '#6a7076',
+  darkgray: '#6a7076',
+  silver: '#c8ced4',
+  black: '#363c44',
+  brown: '#8a624a',
+  red: '#b65847',
+  terracotta: '#bc6045',
+  maroon: '#7c3f39',
+  orange: '#cf7d4e',
+  yellow: '#dfd09c',
+  green: '#5c7859',
+  blue: '#5a7d96',
+  lightblue: '#95b2c6',
+  darkblue: '#395266',
 };
 
 function clamp(v: number, lo: number, hi: number): number {
@@ -185,12 +265,25 @@ function hashStr(s: string): number {
   return (h >>> 0) / 4294967295;
 }
 
-function seededRand(seed: number): () => number {
-  let s = (seed | 0) || 1;
-  return () => {
-    s = (Math.imul(s, 1664525) + 1013904223) | 0;
-    return (s >>> 0) / 4294967296;
-  };
+/** Safely parse OSM colour tags (hex, CSS names, or 'black_(solar)') with zero Three.js console warnings */
+function parseOsmColor(raw?: string): { color: THREE.Color; isSolar: boolean } | null {
+  if (!raw || typeof raw !== 'string') return null;
+  const lower = raw.trim().toLowerCase();
+  if (!lower) return null;
+  const isSolar = lower.includes('solar');
+  const cleaned = lower.replace(/_\(.*\)$/, '').replace(/\s+/g, '');
+
+  if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/.test(cleaned)) {
+    return { color: new THREE.Color(cleaned), isSolar };
+  }
+  const named = NAMED_OSM_COLORS[cleaned];
+  if (named) {
+    return { color: new THREE.Color(named), isSolar };
+  }
+  if (isSolar) {
+    return { color: new THREE.Color('#2c3642'), isSolar: true };
+  }
+  return null;
 }
 
 function signedAreaXZ(poly: [number, number][]): number {
@@ -223,6 +316,45 @@ function cleanRing(raw: [number, number][]): [number, number][] {
     out.pop();
   }
   return out;
+}
+
+function pointInRingXZ(px: number, pz: number, ring: [number, number][]): boolean {
+  let inside = false;
+  const n = ring.length;
+  for (let i = 0, j = n - 1; i < n; j = i++) {
+    const xi = ring[i][0];
+    const zi = ring[i][1];
+    const xj = ring[j][0];
+    const zj = ring[j][1];
+    if ((zi > pz) !== (zj > pz)) {
+      const xHit = ((xj - xi) * (pz - zi)) / (zj - zi) + xi;
+      if (px < xHit) inside = !inside;
+    }
+  }
+  return inside;
+}
+
+function distSqToRingXZ(px: number, pz: number, ring: [number, number][]): number {
+  let best = Infinity;
+  const n = ring.length;
+  for (let i = 0; i < n; i++) {
+    const ax = ring[i][0];
+    const az = ring[i][1];
+    const bx = ring[(i + 1) % n][0];
+    const bz = ring[(i + 1) % n][1];
+    const abx = bx - ax;
+    const abz = bz - az;
+    const lenSq = abx * abx + abz * abz;
+    let t = 0;
+    if (lenSq > 1e-8) {
+      t = clamp(((px - ax) * abx + (pz - az) * abz) / lenSq, 0, 1);
+    }
+    const dx = px - (ax + abx * t);
+    const dz = pz - (az + abz * t);
+    const dSq = dx * dx + dz * dz;
+    if (dSq < best) best = dSq;
+  }
+  return best;
 }
 
 class GeoBatch {
@@ -312,111 +444,545 @@ class GeoBatch {
   }
 }
 
-/** Generate crisp procedural facade albedo + night emissive window textures per style */
-function createFacadeTextures(
+/**
+ * Shared analytical world-space GLSL architectural facade shader.
+ * Zero bitmap textures -> infinitely sharp up close, Nyquist band-limited at distance (zero moire).
+ */
+const FACADE_PARS_FRAG = /* glsl */ `
+varying vec3 vWorldPos;
+varying vec3 vWorldNormal;
+varying vec2 vWallMeta;
+
+uniform float uStyleId;
+uniform vec3 uWallColor;
+uniform vec3 uBandColor;
+uniform vec3 uGlassColor;
+uniform vec3 uGlassSky;
+uniform vec3 uMullionColor;
+uniform float uFloorH;
+uniform float uBayW;
+uniform float uWallRough;
+uniform float uWallMetal;
+uniform float uGlassRough;
+uniform float uGlassMetal;
+uniform float uNightGlow;
+uniform float uEmissiveBoost;
+uniform float uLitProb;
+uniform float uWarmProb;
+
+float facadeHash21(vec2 p) {
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
+}
+
+// Band-limited anti-aliased interval [a, b] in [0, 1) with automatic Nyquist distance averaging
+float aaBand(float f, float a, float b, float fw) {
+  float w = max(fw * 0.85, 0.0018);
+  float band = smoothstep(a - w, a + w, f) * (1.0 - smoothstep(b - w, b + w, f));
+  float nyquist = smoothstep(0.32, 0.72, fw);
+  return mix(band, clamp(b - a, 0.0, 1.0), nyquist);
+}
+
+// Band-limited wrap-safe centered architectural line/seam
+float aaLine(float f, float center, float halfW, float fw) {
+  float d = abs(f - center);
+  d = min(d, 1.0 - d);
+  float w = max(fw * 0.85, 0.0015);
+  float ln = 1.0 - smoothstep(halfW - w, halfW + w, d);
+  float nyquist = smoothstep(0.30, 0.68, fw);
+  return mix(ln, clamp(halfW * 2.0, 0.0, 1.0), nyquist);
+}
+`;
+
+const FACADE_EVAL_FRAG = /* glsl */ `
+vec3 baseTint = diffuseColor.rgb;
+float lumAO = clamp(dot(baseTint, vec3(0.299, 0.587, 0.114)), 0.72, 1.06);
+
+// World-space wall-parallel horizontal metric coordinate (exact for orthogonal & diagonal walls)
+vec2 horizN = vWorldNormal.xz;
+float hLen = max(length(horizN), 1e-4);
+horizN /= hLen;
+vec2 wallTangent = vec2(-horizN.y, horizN.x);
+float uCoord = dot(vWorldPos.xz, wallTangent);
+float yCoord = vWorldPos.y;
+
+float uScaled = uCoord / uBayW;
+float yScaled = yCoord / uFloorH;
+float uFrac = fract(uScaled);
+float yFrac = fract(yScaled);
+float fwU = fwidth(uScaled);
+float fwY = fwidth(yScaled);
+
+// Architectural roofline parapet fascia & embedded hillside plinth masks (prevents sliced windows)
+float fwMetaY = max(fwidth(vWallMeta.y), 0.02);
+float fwMetaX = max(fwidth(vWallMeta.x), 0.02);
+float parapetMask = 1.0 - smoothstep(0.46 - fwMetaY, 0.58 + fwMetaY, vWallMeta.y);
+float plinthMask = 1.0 - smoothstep(0.65 - fwMetaX, 0.90 + fwMetaX, vWallMeta.x);
+float trimMask = clamp(max(parapetMask, plinthMask), 0.0, 1.0);
+
+// Subtle fine architectural stucco/concrete micro-variation (zero tiling, zero pixelation)
+float microWave = 0.985 + 0.015 * sin(vWorldPos.x * 0.9 + vWorldPos.z * 0.7) * cos(vWorldPos.y * 1.1);
+
+// Room indices for per-room glass shimmer & stochastic night illumination
+float roomCol = floor(uScaled);
+float roomFloor = floor(yScaled);
+float bldgCell = floor(vWorldPos.x * 0.035) * 19.31 + floor(vWorldPos.z * 0.035) * 43.17;
+float rRand1 = facadeHash21(vec2(roomCol + bldgCell, roomFloor * 1.37 + bldgCell * 0.5));
+float rRand2 = facadeHash21(vec2(roomCol * 2.13 - bldgCell, roomFloor * 3.71 + 7.1));
+float rRand3 = facadeHash21(vec2(roomCol * 0.71 + 11.4, roomFloor * 1.93 - bldgCell));
+
+// Realistic sky-reflection gradient + grazing-angle Fresnel sheen on glass
+vec3 viewDirW = normalize(vViewPosition);
+float ndotv = clamp(abs(dot(viewDirW, normalize(vNormal))), 0.0, 1.0);
+float glassFresnel = pow(1.0 - ndotv, 2.4);
+float paneGrad = clamp((yFrac - 0.25) / 0.65, 0.0, 1.0);
+vec3 glassCol = mix(uGlassColor, uGlassSky, paneGrad * 0.55 + glassFresnel * 0.42);
+glassCol *= (0.93 + 0.14 * rRand2) * lumAO;
+
+vec3 wallCol = uWallColor * baseTint * microWave;
+vec3 bandCol = uBandColor * baseTint * microWave;
+vec3 mullionCol = uMullionColor * lumAO;
+
+vec3 facadeAlbedo = wallCol;
+float facadeRough = uWallRough;
+float facadeMetal = uWallMetal;
+float glassMask = 0.0;
+float soffitBounce = 0.0;
+
+if (uStyleId < 0.5) {
+  // === UTOWN & RC: Sunlit white cantilevered balcony slabs, frosted glass balustrades, shaded loggias ===
+  float slabBand = aaBand(yFrac, 0.0, 0.22, fwY);
+  float slabHi = aaBand(yFrac, 0.18, 0.225, fwY);
+  float slabUnderShadow = aaBand(yFrac, 0.85, 1.0, fwY);
+  float bayOpenX = aaBand(uFrac, 0.11, 0.89, fwU);
+  float doorOpenX = aaBand(uFrac, 0.14, 0.86, fwU);
+  float balcGlassY = aaBand(yFrac, 0.225, 0.44, fwY);
+  float handrail = aaLine(yFrac, 0.445, 0.015, fwY) * bayOpenX;
+  float loggiaY = aaBand(yFrac, 0.45, 0.85, fwY);
+  float doorGlassY = aaBand(yFrac, 0.46, 0.82, fwY);
+  float doorMullion = (aaLine(uFrac, 0.50, 0.014, fwU) + aaLine(uFrac, 0.14, 0.012, fwU) + aaLine(uFrac, 0.86, 0.012, fwU)) * doorGlassY;
+  float precastSeam = aaLine(uFrac, 0.0, 0.009, fwU) * (1.0 - slabBand);
+
+  // Recessed warm shaded balcony interior wall
+  vec3 loggiaShade = bandCol * 0.82;
+  facadeAlbedo = mix(wallCol, loggiaShade, bayOpenX * loggiaY);
+
+  // Cantilevered white horizontal balcony slab & underside soffit shadow
+  vec3 soffitCol = bandCol * 0.74;
+  facadeAlbedo = mix(facadeAlbedo, soffitCol, slabUnderShadow * bayOpenX);
+  facadeAlbedo = mix(facadeAlbedo, wallCol * 1.045, slabBand);
+  facadeAlbedo = mix(facadeAlbedo, wallCol * 1.09, slabHi);
+
+  // Sleek frosted/tinted glass balcony balustrade
+  float balcMask = balcGlassY * bayOpenX;
+  vec3 frostedBalc = mix(glassCol * 1.28, vec3(0.58, 0.69, 0.76) * lumAO, 0.42);
+  facadeAlbedo = mix(facadeAlbedo, frostedBalc, balcMask);
+  facadeRough = mix(facadeRough, 0.24, balcMask);
+  facadeMetal = mix(facadeMetal, 0.22, balcMask);
+
+  // Recessed sliding glass doors
+  float slidingGlass = clamp(doorOpenX * doorGlassY - doorMullion, 0.0, 1.0);
+  facadeAlbedo = mix(facadeAlbedo, glassCol * 0.92, slidingGlass);
+  facadeRough = mix(facadeRough, uGlassRough, slidingGlass);
+  facadeMetal = mix(facadeMetal, uGlassMetal, slidingGlass);
+
+  // Slim metallic handrails & sliding door mullions
+  float frameMask = clamp(handrail + doorMullion, 0.0, 1.0);
+  facadeAlbedo = mix(facadeAlbedo, mullionCol, frameMask);
+  facadeRough = mix(facadeRough, 0.36, frameMask);
+  facadeMetal = mix(facadeMetal, 0.45, frameMask);
+
+  // Subtle vertical precast seam on white party-wall piers
+  facadeAlbedo *= (1.0 - precastSeam * 0.09);
+
+  glassMask = slidingGlass;
+  soffitBounce = slabUnderShadow * bayOpenX * 0.22;
+
+} else if (uStyleId < 1.5) {
+  // === GLASS: Sleek modern Singapore unitized blue-silver curtain-wall glazing ===
+  float spandrelY = aaBand(yFrac, 0.0, 0.21, fwY);
+  float spandrelReveal = (aaLine(yFrac, 0.0, 0.012, fwY) + aaLine(yFrac, 0.21, 0.012, fwY));
+  float paneX = aaBand(uFrac, 0.04, 0.96, fwU);
+  float paneY = aaBand(yFrac, 0.215, 0.975, fwY);
+  float vertMullion = aaLine(uFrac, 0.0, 0.036, fwU);
+  float transom = aaLine(yFrac, 0.74, 0.016, fwY) * paneX;
+
+  // Metallic brushed spandrel panel base
+  facadeAlbedo = mix(bandCol, bandCol * 0.76, clamp(spandrelReveal, 0.0, 1.0));
+  facadeRough = 0.42;
+  facadeMetal = 0.38;
+
+  // Glossy blue-silver architectural curtain-wall glass
+  float paneMask = clamp(paneX * paneY - transom, 0.0, 1.0);
+  vec3 curtainGlass = mix(glassCol, uGlassSky * 1.12 * lumAO, glassFresnel * 0.55);
+  facadeAlbedo = mix(facadeAlbedo, curtainGlass, paneMask);
+  facadeRough = mix(facadeRough, uGlassRough, paneMask);
+  facadeMetal = mix(facadeMetal, uGlassMetal, paneMask);
+
+  // Crisp metallic aluminum mullions & transoms
+  float alumMask = clamp(vertMullion + transom, 0.0, 1.0);
+  facadeAlbedo = mix(facadeAlbedo, mullionCol * 1.04, alumMask);
+  facadeRough = mix(facadeRough, 0.32, alumMask);
+  facadeMetal = mix(facadeMetal, 0.62, alumMask);
+
+  glassMask = paneMask * (1.0 - spandrelY);
+
+} else if (uStyleId < 2.5) {
+  // === ACADEMIC & LANDMARK: NUS modernist off-white concrete + brise-soleil ledges + ribbon windows ===
+  float winX = aaBand(uFrac, 0.085, 0.915, fwU);
+  float winY = aaBand(yFrac, 0.36, 0.78, fwY);
+  float briseLedge = aaBand(yFrac, 0.78, 0.87, fwY);
+  float briseShadow = aaBand(yFrac, 0.72, 0.785, fwY) * winX;
+  float sillHi = aaBand(yFrac, 0.33, 0.36, fwY) * winX;
+  float lintelBand = aaBand(yFrac, 0.87, 1.0, fwY);
+  float mullionX = (aaLine(uFrac, 0.36, 0.013, fwU) + aaLine(uFrac, 0.64, 0.013, fwU)) * winY;
+  float panelJoint = (aaLine(uFrac, 0.0, 0.008, fwU) + aaLine(yFrac, 0.18, 0.008, fwY)) * (1.0 - winX * winY);
+
+  facadeAlbedo = mix(wallCol, bandCol, lintelBand);
+  facadeAlbedo = mix(facadeAlbedo, wallCol * 1.07, briseLedge);
+  facadeAlbedo = mix(facadeAlbedo, wallCol * 1.05, sillHi);
+
+  // Continuous recessed dark-tinted ribbon windows with overhang shade near top
+  float paneMask = clamp(winX * winY - mullionX, 0.0, 1.0);
+  vec3 shadedGlass = mix(glassCol, glassCol * 0.66, briseShadow);
+  facadeAlbedo = mix(facadeAlbedo, shadedGlass, paneMask);
+  facadeRough = mix(facadeRough, uGlassRough, paneMask);
+  facadeMetal = mix(facadeMetal, uGlassMetal, paneMask);
+
+  // Slim aluminum mullions
+  facadeAlbedo = mix(facadeAlbedo, mullionCol, mullionX);
+  facadeRough = mix(facadeRough, 0.38, mullionX);
+  facadeMetal = mix(facadeMetal, 0.42, mullionX);
+
+  // Subtle architectural concrete expansion seam
+  facadeAlbedo *= (1.0 - clamp(panelJoint, 0.0, 1.0) * 0.075);
+
+  glassMask = paneMask;
+
+} else if (uStyleId < 3.5) {
+  // === HALL: Warm Singapore ivory/cream stucco + horizontal louvered strips + recessed corridors ===
+  float floorBand = aaBand(yFrac, 0.0, 0.17, fwY);
+  float bandShadow = aaBand(yFrac, 0.17, 0.20, fwY);
+  float winY = aaBand(yFrac, 0.38, 0.75, fwY);
+  float caseX = aaBand(uFrac, 0.13, 0.61, fwU);
+  float louverX = aaBand(uFrac, 0.65, 0.87, fwU);
+  float hoodBand = aaBand(yFrac, 0.75, 0.81, fwY) * aaBand(uFrac, 0.11, 0.89, fwU);
+  float sillBand = aaBand(yFrac, 0.35, 0.38, fwY) * aaBand(uFrac, 0.11, 0.89, fwU);
+  float caseMullion = aaLine(uFrac, 0.37, 0.015, fwU) * winY;
+
+  facadeAlbedo = mix(wallCol, bandCol, floorBand);
+  facadeAlbedo = mix(facadeAlbedo, bandCol * 0.86, bandShadow);
+  facadeAlbedo = mix(facadeAlbedo, wallCol * 1.06, hoodBand + sillBand);
+
+  // Warm-tinted casement dorm window
+  float paneMask = clamp(caseX * winY - caseMullion, 0.0, 1.0);
+  facadeAlbedo = mix(facadeAlbedo, glassCol, paneMask);
+  facadeRough = mix(facadeRough, uGlassRough, paneMask);
+  facadeMetal = mix(facadeMetal, uGlassMetal, paneMask);
+
+  // Horizontal tropical louver ventilation strip (band-limited via fwidth so zero moire)
+  float louverPhase = fract(yScaled * 9.0);
+  float louverSlat = aaBand(louverPhase, 0.15, 0.58, fwY * 9.0);
+  vec3 louverCol = mix(bandCol * 0.62, wallCol * 0.96, louverSlat);
+  float louverMask = louverX * winY;
+  facadeAlbedo = mix(facadeAlbedo, louverCol, louverMask);
+
+  // Mullion frame
+  facadeAlbedo = mix(facadeAlbedo, mullionCol, caseMullion);
+  facadeRough = mix(facadeRough, 0.45, caseMullion);
+
+  glassMask = paneMask;
+
+} else if (uStyleId < 4.5) {
+  // === CANTEEN & TRANSIT: Open airy sunlit glass bays + slim structural steel frames ===
+  float slabBand = aaBand(yFrac, 0.0, 0.18, fwY);
+  float bayX = aaBand(uFrac, 0.08, 0.92, fwU);
+  float bayY = aaBand(yFrac, 0.22, 0.82, fwY);
+  float overhangShadow = aaBand(yFrac, 0.76, 0.84, fwY) * bayX;
+  float midMullion = (aaLine(uFrac, 0.36, 0.014, fwU) + aaLine(uFrac, 0.64, 0.014, fwU)) * bayY;
+  float transom = aaLine(yFrac, 0.56, 0.014, fwY) * bayX;
+
+  facadeAlbedo = mix(wallCol, bandCol, slabBand);
+  float paneMask = clamp(bayX * bayY - midMullion - transom, 0.0, 1.0);
+  vec3 shadedGlass = mix(glassCol, glassCol * 0.72, overhangShadow);
+  facadeAlbedo = mix(facadeAlbedo, shadedGlass, paneMask);
+  facadeRough = mix(facadeRough, uGlassRough, paneMask);
+  facadeMetal = mix(facadeMetal, uGlassMetal, paneMask);
+
+  float frameMask = clamp(midMullion + transom, 0.0, 1.0);
+  facadeAlbedo = mix(facadeAlbedo, mullionCol, frameMask);
+  facadeRough = mix(facadeRough, 0.36, frameMask);
+  facadeMetal = mix(facadeMetal, 0.48, frameMask);
+
+  glassMask = paneMask;
+
+} else {
+  // === SPORTS & GENERIC: Clean contemporary Singapore concrete + understated recessed glazing ===
+  float floorBand = aaBand(yFrac, 0.0, 0.18, fwY);
+  float winX = aaBand(uFrac, 0.12, 0.88, fwU);
+  float winY = aaBand(yFrac, 0.42, 0.78, fwY);
+  float mullionX = aaLine(uFrac, 0.50, 0.014, fwU) * winY;
+  float seamLine = aaLine(uFrac, 0.0, 0.009, fwU) * (1.0 - winX * winY);
+
+  facadeAlbedo = mix(wallCol, bandCol, floorBand);
+  float paneMask = clamp(winX * winY - mullionX, 0.0, 1.0);
+  facadeAlbedo = mix(facadeAlbedo, glassCol, paneMask);
+  facadeRough = mix(facadeRough, uGlassRough, paneMask);
+  facadeMetal = mix(facadeMetal, uGlassMetal, paneMask);
+
+  facadeAlbedo = mix(facadeAlbedo, mullionCol, mullionX);
+  facadeAlbedo *= (1.0 - seamLine * 0.07);
+
+  glassMask = paneMask;
+}
+
+// Blend roofline parapet fascia & hillside foundation plinth smoothly over facade
+vec3 plinthCol = bandCol * 0.88;
+vec3 parapetCol = wallCol * 1.03;
+vec3 trimCol = mix(plinthCol, parapetCol, parapetMask);
+facadeAlbedo = mix(facadeAlbedo, trimCol, trimMask);
+facadeRough = mix(facadeRough, uWallRough, trimMask);
+facadeMetal = mix(facadeMetal, uWallMetal, trimMask);
+glassMask *= (1.0 - trimMask);
+soffitBounce *= (1.0 - trimMask);
+
+// === REALISTIC NIGHT INTERIOR GLOW (tasteful warm tungsten / ivory, ~28-38% lit rooms) ===
+vec3 facadeEmissive = vec3(0.0);
+if (uNightGlow > 0.001) {
+  float isLit = step(1.0 - uLitProb, rRand1);
+  // Subtle ceiling-downward interior brightness gradient
+  float roomGrad = mix(0.68, 1.08, clamp((yFrac - 0.32) / 0.50, 0.0, 1.0));
+  float roomBright = (0.48 + 0.52 * rRand3) * roomGrad;
+  // Linear warm tungsten (#ffd59a) vs soft ivory (#fff2d6) vs occasional cool study lamp
+  vec3 warmTungsten = vec3(1.0, 0.67, 0.31);
+  vec3 softIvory = vec3(1.0, 0.88, 0.66);
+  vec3 coolStudy = vec3(0.76, 0.88, 1.0);
+  vec3 roomHue = (rRand2 < uWarmProb)
+    ? mix(warmTungsten, softIvory, rRand3 * 0.65)
+    : mix(softIvory, coolStudy, 0.55);
+
+  float emitStrength = uNightGlow * uEmissiveBoost * isLit * roomBright;
+  facadeEmissive = roomHue * emitStrength * (glassMask * 0.72 + soffitBounce * 0.35);
+}
+
+diffuseColor.rgb = facadeAlbedo;
+`;
+
+function createFacadeMaterial(
   style: BuildingStyle,
-  palette: StylePalette
-): { map: THREE.CanvasTexture; emissiveMap: THREE.CanvasTexture } {
-  const size = 512;
-  const cols = 4;
-  const rows = 4;
-  const cellW = size / cols;
-  const cellH = size / rows;
+  spec: StyleSpec,
+  sharedNightGlow: { value: number }
+): THREE.MeshStandardMaterial {
+  const mat = new THREE.MeshStandardMaterial({
+    color: '#ffffff',
+    vertexColors: true,
+    roughness: spec.wallRoughness,
+    metalness: spec.wallMetalness,
+  });
 
-  const albedoCanvas = document.createElement('canvas');
-  albedoCanvas.width = size;
-  albedoCanvas.height = size;
-  const ctx = albedoCanvas.getContext('2d')!;
+  // Share a single compiled WebGL program across all building styles
+  mat.customProgramCacheKey = () => 'nus-analytical-facade-v2';
 
-  const emisCanvas = document.createElement('canvas');
-  emisCanvas.width = size;
-  emisCanvas.height = size;
-  const ectx = emisCanvas.getContext('2d')!;
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uStyleId = { value: spec.shaderStyle };
+    shader.uniforms.uWallColor = { value: new THREE.Color(spec.wallBase) };
+    shader.uniforms.uBandColor = { value: new THREE.Color(spec.wallBand) };
+    shader.uniforms.uGlassColor = { value: new THREE.Color(spec.glassBase) };
+    shader.uniforms.uGlassSky = { value: new THREE.Color(spec.glassSky) };
+    shader.uniforms.uMullionColor = { value: new THREE.Color(spec.mullion) };
+    shader.uniforms.uFloorH = { value: spec.floorH };
+    shader.uniforms.uBayW = { value: spec.bayW };
+    shader.uniforms.uWallRough = { value: spec.wallRoughness };
+    shader.uniforms.uWallMetal = { value: spec.wallMetalness };
+    shader.uniforms.uGlassRough = { value: spec.glassRoughness };
+    shader.uniforms.uGlassMetal = { value: spec.glassMetalness };
+    shader.uniforms.uNightGlow = sharedNightGlow;
+    shader.uniforms.uEmissiveBoost = { value: spec.emissiveBoost };
+    shader.uniforms.uLitProb = { value: spec.litProb };
+    shader.uniforms.uWarmProb = { value: spec.warmProb };
 
-  ctx.fillStyle = palette.wallBase;
-  ctx.fillRect(0, 0, size, size);
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+varying vec3 vWorldPos;
+varying vec3 vWorldNormal;
+varying vec2 vWallMeta;`
+      )
+      .replace(
+        '#include <worldpos_vertex>',
+        `#include <worldpos_vertex>
+vec4 wpFacade = modelMatrix * vec4( transformed, 1.0 );
+vWorldPos = wpFacade.xyz;
+vWorldNormal = normalize( mat3( modelMatrix ) * objectNormal );
+vWallMeta = uv;`
+      );
 
-  ectx.fillStyle = '#000000';
-  ectx.fillRect(0, 0, size, size);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>\n${FACADE_PARS_FRAG}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\n${FACADE_EVAL_FRAG}`)
+      .replace(
+        '#include <roughnessmap_fragment>',
+        `#include <roughnessmap_fragment>\nroughnessFactor = facadeRough;`
+      )
+      .replace(
+        '#include <metalnessmap_fragment>',
+        `#include <metalnessmap_fragment>\nmetalnessFactor = facadeMetal;`
+      )
+      .replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>\ntotalEmissiveRadiance += facadeEmissive;`
+      );
+  };
 
-  const rand = seededRand(Math.floor(hashStr(style) * 99991) + 7);
+  void style;
+  return mat;
+}
 
-  for (let r = 0; r < rows; r++) {
-    const y0 = r * cellH;
+/**
+ * Analytical GLSL flat-roof & NUS solar photovoltaic panel shader.
+ * Renders crisp waterproof roof membrane seams, subtle concrete/gravel texture,
+ * clean parapet walls, and dark blue-navy monocrystalline solar PV arrays with aluminum frames.
+ */
+function createFlatRoofMaterial(): THREE.MeshStandardMaterial {
+  const mat = new THREE.MeshStandardMaterial({
+    color: '#ffffff',
+    vertexColors: true,
+    roughness: 0.88,
+    metalness: 0.02,
+  });
 
-    // Horizontal architectural slab band
-    ctx.fillStyle = palette.wallBand;
-    ctx.fillRect(0, y0, size, cellH * 0.16);
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.08)';
-    ctx.fillRect(0, y0 + cellH * 0.16, size, 3);
+  mat.customProgramCacheKey = () => 'nus-analytical-roof-v2';
 
-    for (let c = 0; c < cols; c++) {
-      const x0 = c * cellW;
-      const winW = cellW * palette.windowRatio;
-      const winH = cellH * palette.windowHeight;
-      const wx = x0 + (cellW - winW) * 0.5;
-      const wy = y0 + cellH * 0.28;
+  mat.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+varying vec3 vRoofWorldPos;
+varying vec2 vRoofUv;`
+      )
+      .replace(
+        '#include <worldpos_vertex>',
+        `#include <worldpos_vertex>
+vec4 wpRoof = modelMatrix * vec4( transformed, 1.0 );
+vRoofWorldPos = wpRoof.xyz;
+vRoofUv = uv;`
+      );
 
-      // Subtle exterior window recess shadow
-      ctx.fillStyle = 'rgba(20, 28, 36, 0.24)';
-      ctx.fillRect(wx - 2, wy - 2, winW + 4, winH + 4);
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+varying vec3 vRoofWorldPos;
+varying vec2 vRoofUv;
 
-      // Glass gradient (subtle equatorial sky reflection)
-      const grad = ctx.createLinearGradient(wx, wy, wx, wy + winH);
-      grad.addColorStop(0, palette.windowDay);
-      grad.addColorStop(0.55, '#6a90a8');
-      grad.addColorStop(1, '#395264');
-      ctx.fillStyle = grad;
-      ctx.fillRect(wx, wy, winW, winH);
+float roofAaLine(float f, float center, float halfW, float fw) {
+  float d = abs(f - center);
+  d = min(d, 1.0 - d);
+  float w = max(fw * 0.85, 0.0015);
+  float ln = 1.0 - smoothstep(halfW - w, halfW + w, d);
+  float nyquist = smoothstep(0.32, 0.70, fw);
+  return mix(ln, clamp(halfW * 2.0, 0.0, 1.0), nyquist);
+}
 
-      // Subtle sunlit upper highlight + mullion cross
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
-      ctx.fillRect(wx + 2, wy + 2, winW - 4, winH * 0.24);
+float roofHash(vec2 p) {
+  p = fract(p * vec2(127.1, 311.7));
+  p += dot(p, p + 19.19);
+  return fract(p.x * p.y);
+}
 
-      ctx.fillStyle = palette.windowMullion;
-      ctx.fillRect(wx + winW * 0.5 - 1.5, wy, 3, winH);
-      ctx.fillRect(wx, wy + winH * 0.55, winW, 2);
+float roofNoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(roofHash(i), roofHash(i + vec2(1.0, 0.0)), u.x),
+    mix(roofHash(i + vec2(0.0, 1.0)), roofHash(i + vec2(1.0, 1.0)), u.x),
+    u.y
+  );
+}`
+      )
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+float roofRough = 0.88;
+float roofMetal = 0.02;
 
-      // Subtle concrete sill
-      ctx.fillStyle = 'rgba(255, 252, 244, 0.42)';
-      ctx.fillRect(wx - 3, wy + winH + 1, winW + 6, 3);
+if (vRoofUv.x >= 0.0) {
+  // === NUS ROOFTOP SOLAR PHOTOVOLTAIC ARRAY ===
+  vec2 pvGrid = vRoofUv;
+  vec2 pvFrac = fract(pvGrid);
+  vec2 fwPv = fwidth(pvGrid);
 
-      // Deterministic glowing night window
-      if (rand() < palette.litProb) {
-        const warm = rand() < palette.warmProb;
-        const bright = 0.65 + rand() * 0.35;
-        const eGrad = ectx.createLinearGradient(wx, wy, wx, wy + winH);
-        if (warm) {
-          eGrad.addColorStop(0, `rgba(255, 214, 134, ${bright})`);
-          eGrad.addColorStop(1, `rgba(255, 168, 72, ${bright * 0.85})`);
-        } else {
-          eGrad.addColorStop(0, `rgba(218, 238, 255, ${bright * 0.9})`);
-          eGrad.addColorStop(1, `rgba(176, 212, 245, ${bright * 0.78})`);
-        }
-        ectx.fillStyle = eGrad;
-        ectx.fillRect(wx + 2, wy + 2, winW - 4, winH - 4);
-        // Dark mullion silhouette over lit pane
-        ectx.fillStyle = 'rgba(18, 16, 14, 0.75)';
-        ectx.fillRect(wx + winW * 0.5 - 1.5, wy, 3, winH);
-      }
-    }
-  }
+  // Outer silver aluminum module frame
+  float frameX = roofAaLine(pvFrac.x, 0.0, 0.032, fwPv.x);
+  float frameY = roofAaLine(pvFrac.y, 0.0, 0.022, fwPv.y);
+  float frameMask = clamp(max(frameX, frameY), 0.0, 1.0);
 
-  const map = new THREE.CanvasTexture(albedoCanvas);
-  map.wrapS = THREE.RepeatWrapping;
-  map.wrapT = THREE.RepeatWrapping;
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.anisotropy = 4;
-  map.needsUpdate = true;
+  // Fine monocrystalline silicon sub-cell busbar grid (4x6 cells per module)
+  vec2 cellGrid = pvGrid * vec2(4.0, 6.0);
+  vec2 cellFrac = fract(cellGrid);
+  vec2 fwCell = fwidth(cellGrid);
+  float cellLine = clamp(max(
+    roofAaLine(cellFrac.x, 0.0, 0.024, fwCell.x),
+    roofAaLine(cellFrac.y, 0.0, 0.024, fwCell.y)
+  ), 0.0, 1.0);
 
-  const emissiveMap = new THREE.CanvasTexture(emisCanvas);
-  emissiveMap.wrapS = THREE.RepeatWrapping;
-  emissiveMap.wrapT = THREE.RepeatWrapping;
-  emissiveMap.colorSpace = THREE.SRGBColorSpace;
-  emissiveMap.anisotropy = 4;
-  emissiveMap.needsUpdate = true;
+  // Subtle module-to-module silicon sheen variation
+  float modTone = 0.92 + 0.16 * roofHash(floor(pvGrid) + floor(vRoofWorldPos.xz * 0.05));
+  vec3 viewDirR = normalize(vViewPosition);
+  float fresnelR = pow(1.0 - clamp(abs(dot(viewDirR, normalize(vNormal))), 0.0, 1.0), 2.2);
 
-  return { map, emissiveMap };
+  // Dark blue-slate photovoltaic glass (linear RGB)
+  vec3 pvDark = vec3(0.024, 0.042, 0.078) * modTone;
+  vec3 pvSkySheen = vec3(0.085, 0.145, 0.235);
+  vec3 pvCol = mix(pvDark, pvSkySheen, fresnelR * 0.55);
+  pvCol = mix(pvCol, vec3(0.16, 0.22, 0.29), cellLine * 0.42);
+  vec3 frameAlum = vec3(0.46, 0.50, 0.54);
+
+  diffuseColor.rgb = mix(pvCol, frameAlum, frameMask);
+  roofRough = mix(0.20, 0.42, frameMask);
+  roofMetal = mix(0.36, 0.58, frameMask);
+
+} else if (vRoofUv.x > -1.5) {
+  // === FLAT ARCHITECTURAL ROOF MEMBRANE & GRAVEL TEXTURE ===
+  vec2 mCoord = vRoofWorldPos.xz / 6.0;
+  vec2 mFrac = fract(mCoord);
+  vec2 fwM = fwidth(mCoord);
+  float seam = clamp(max(
+    roofAaLine(mFrac.x, 0.0, 0.012, fwM.x),
+    roofAaLine(mFrac.y, 0.0, 0.012, fwM.y)
+  ), 0.0, 1.0);
+
+  // Multi-scale smooth world-space membrane/gravel tonal weathering
+  float nCoarse = roofNoise(vRoofWorldPos.xz * 0.14);
+  float nFine = roofNoise(vRoofWorldPos.xz * 1.15);
+  float gravel = 0.94 + 0.07 * nCoarse + 0.03 * nFine;
+  diffuseColor.rgb *= gravel * (1.0 - seam * 0.085);
+  roofRough = 0.90;
+  roofMetal = 0.02;
+
+} else {
+  // === CRISP CONCRETE PARAPET & COPING ===
+  float nPar = 0.97 + 0.04 * roofNoise(vRoofWorldPos.xz * 0.8 + vRoofWorldPos.y * 0.5);
+  diffuseColor.rgb *= nPar;
+  roofRough = 0.82;
+  roofMetal = 0.03;
+}`
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        `#include <roughnessmap_fragment>\nroughnessFactor = roofRough;`
+      )
+      .replace(
+        '#include <metalnessmap_fragment>',
+        `#include <metalnessmap_fragment>\nmetalnessFactor = roofMetal;`
+      );
+  };
+
+  return mat;
 }
 
 function isStarShapedAround(
@@ -446,14 +1012,16 @@ function appendWallRing(
   tintB: number
 ): void {
   const n = ring.length;
-  const wallH = Math.max(topY - bottomY, 0.5);
-  const vBottom = (bottomY - groundRefY) / 3.4;
-  const vTop = (topY - groundRefY) / 3.4;
-  let uCursor = 0;
 
-  // Grounded AO gradient (darker at base, sunlit brighter toward parapet)
-  const aoBot = 0.72;
-  const aoTop = 1.04;
+  // Grounded AO gradient (slightly darker at hillside base, sunlit brighter toward roofline)
+  const aoBot = 0.78;
+  const aoTop = 1.03;
+
+  // Pass height above base (u) & depth below roofline (v) for clean plinth/parapet bands
+  const metaBotU = bottomY - groundRefY;
+  const metaTopU = topY - groundRefY;
+  const metaBotV = topY - bottomY;
+  const metaTopV = 0;
 
   for (let i = 0; i < n; i++) {
     const a = ring[i];
@@ -467,12 +1035,8 @@ function appendWallRing(
     const nx = -dz / segLen;
     const nz = dx / segLen;
 
-    const u0 = uCursor;
-    const u1 = uCursor + segLen / 4.2;
-    uCursor = u1;
-
     // Subtle directional facade nuance so adjacent orthogonal faces separate crisply
-    const faceShade = 0.96 + 0.04 * (nx * 0.6 - nz * 0.4);
+    const faceShade = 0.965 + 0.035 * (nx * 0.6 - nz * 0.4);
     const br = tintR * aoBot * faceShade;
     const bg = tintG * aoBot * faceShade;
     const bb = tintB * aoBot * faceShade;
@@ -480,12 +1044,169 @@ function appendWallRing(
     const tg = tintG * aoTop * faceShade;
     const tb = tintB * aoTop * faceShade;
 
-    const i0 = batch.addVert(a[0], bottomY, a[1], nx, 0, nz, u0, vBottom, br, bg, bb);
-    const i1 = batch.addVert(b[0], bottomY, b[1], nx, 0, nz, u1, vBottom, br, bg, bb);
-    const i2 = batch.addVert(b[0], topY, b[1], nx, 0, nz, u1, vTop, tr, tg, tb);
-    const i3 = batch.addVert(a[0], topY, a[1], nx, 0, nz, u0, vTop, tr, tg, tb);
+    const i0 = batch.addVert(a[0], bottomY, a[1], nx, 0, nz, metaBotU, metaBotV, br, bg, bb);
+    const i1 = batch.addVert(b[0], bottomY, b[1], nx, 0, nz, metaBotU, metaBotV, br, bg, bb);
+    const i2 = batch.addVert(b[0], topY, b[1], nx, 0, nz, metaTopU, metaTopV, tr, tg, tb);
+    const i3 = batch.addVert(a[0], topY, a[1], nx, 0, nz, metaTopU, metaTopV, tr, tg, tb);
     batch.addQuad(i0, i1, i2, i3);
-    void wallH;
+  }
+}
+
+/** Scatter realistic oriented NUS rooftop solar PV arrays strictly inside flat roof polygons */
+function appendRoofSolarArrays(
+  roofBatch: GeoBatch,
+  outer: [number, number][],
+  holes: [number, number][][],
+  topY: number,
+  bldgId: string,
+  style: BuildingStyle,
+  explicitSolar: boolean
+): void {
+  const area = Math.abs(signedAreaXZ(outer));
+  if (!explicitSolar && area < 210) return;
+  if (
+    !explicitSolar &&
+    style !== 'academic' &&
+    style !== 'utown' &&
+    style !== 'rc' &&
+    style !== 'glass' &&
+    style !== 'sports' &&
+    style !== 'transit' &&
+    style !== 'landmark' &&
+    style !== 'generic'
+  ) {
+    return;
+  }
+
+  const pvChance =
+    explicitSolar
+      ? 1.0
+      : style === 'academic' || style === 'sports' || style === 'utown' || style === 'rc'
+        ? 0.74
+        : 0.48;
+  if (hashStr(bldgId + '_pv') > pvChance) return;
+
+  // Align solar rows parallel to the building's longest exterior wall
+  let bestLenSq = 0;
+  let dirX = 1;
+  let dirZ = 0;
+  for (let i = 0; i < outer.length; i++) {
+    const a = outer[i];
+    const b = outer[(i + 1) % outer.length];
+    const dx = b[0] - a[0];
+    const dz = b[1] - a[1];
+    const lSq = dx * dx + dz * dz;
+    if (lSq > bestLenSq) {
+      bestLenSq = lSq;
+      const len = Math.sqrt(lSq) || 1;
+      dirX = dx / len;
+      dirZ = dz / len;
+    }
+  }
+  const perpX = -dirZ;
+  const perpZ = dirX;
+
+  // Project polygon into building-aligned local frame
+  let lMinU = Infinity;
+  let lMaxU = -Infinity;
+  let lMinV = Infinity;
+  let lMaxV = -Infinity;
+  for (let i = 0; i < outer.length; i++) {
+    const u = outer[i][0] * dirX + outer[i][1] * dirZ;
+    const v = outer[i][0] * perpX + outer[i][1] * perpZ;
+    if (u < lMinU) lMinU = u;
+    if (u > lMaxU) lMaxU = u;
+    if (v < lMinV) lMinV = v;
+    if (v > lMaxV) lMaxV = v;
+  }
+
+  const spanU = lMaxU - lMinU;
+  const spanV = lMaxV - lMinV;
+  if (spanU < 8.5 || spanV < 7.0) return;
+
+  const margin = 1.65;
+  const marginSq = margin * margin;
+  const bankW = 4.6; // 4 PV modules wide (~1.15m each)
+  const bankD = 2.0; // 1 tilted PV row deep
+  const stepU = bankW + 0.85;
+  const stepV = bankD + 1.15;
+
+  const yLow = topY + 0.11;
+  const yHigh = topY + 0.35;
+  const tiltLen = Math.hypot(bankD, yHigh - yLow);
+  const tiltRise = (yHigh - yLow) / tiltLen;
+  const tiltRun = bankD / tiltLen;
+  // Tilted panel upward normal (tilted slightly along -perp)
+  const pNx = -perpX * tiltRise;
+  const pNy = tiltRun;
+  const pNz = -perpZ * tiltRise;
+
+  const toWorld = (u: number, v: number): [number, number] => [
+    u * dirX + v * perpX,
+    u * dirZ + v * perpZ,
+  ];
+
+  const isInsideSafe = (wx: number, wz: number): boolean => {
+    if (!pointInRingXZ(wx, wz, outer)) return false;
+    if (distSqToRingXZ(wx, wz, outer) < marginSq) return false;
+    for (let h = 0; h < holes.length; h++) {
+      if (pointInRingXZ(wx, wz, holes[h])) return false;
+      if (distSqToRingXZ(wx, wz, holes[h]) < marginSq) return false;
+    }
+    return true;
+  };
+
+  let bankIdx = 0;
+  const maxBanks = 90;
+
+  for (let u0 = lMinU + margin; u0 + bankW <= lMaxU - margin && bankIdx < maxBanks; u0 += stepU) {
+    for (let v0 = lMinV + margin; v0 + bankD <= lMaxV - margin && bankIdx < maxBanks; v0 += stepV) {
+      // Leave occasional realistic rooftop HVAC / maintenance gaps unless explicitly full solar
+      if (!explicitSolar && hashStr(`${bldgId}_b_${bankIdx}`) < 0.14) {
+        bankIdx++;
+        continue;
+      }
+
+      const c0 = toWorld(u0, v0);
+      const c1 = toWorld(u0 + bankW, v0);
+      const c2 = toWorld(u0 + bankW, v0 + bankD);
+      const c3 = toWorld(u0, v0 + bankD);
+      const cm = toWorld(u0 + bankW * 0.5, v0 + bankD * 0.5);
+
+      if (
+        !isInsideSafe(cm[0], cm[1]) ||
+        !isInsideSafe(c0[0], c0[1]) ||
+        !isInsideSafe(c1[0], c1[1]) ||
+        !isInsideSafe(c2[0], c2[1]) ||
+        !isInsideSafe(c3[0], c3[1])
+      ) {
+        continue;
+      }
+
+      // Emit tilted solar panel surface (uv >= 0 signals solar PV in createFlatRoofMaterial)
+      const i0 = roofBatch.addVert(c0[0], yLow, c0[1], pNx, pNy, pNz, 0, 0, 1, 1, 1);
+      const i1 = roofBatch.addVert(c1[0], yLow, c1[1], pNx, pNy, pNz, 4, 0, 1, 1, 1);
+      const i2 = roofBatch.addVert(c2[0], yHigh, c2[1], pNx, pNy, pNz, 4, 1, 1, 1, 1);
+      const i3 = roofBatch.addVert(c3[0], yHigh, c3[1], pNx, pNy, pNz, 0, 1, 1, 1, 1);
+
+      // Ensure upward (+Y) triangle winding
+      const crossY =
+        (c1[1] - c0[1]) * (c2[0] - c0[0]) - (c1[0] - c0[0]) * (c2[1] - c0[1]);
+      if (crossY >= 0) {
+        roofBatch.addQuad(i0, i1, i2, i3);
+      } else {
+        roofBatch.addQuad(i0, i3, i2, i1);
+      }
+
+      // Dark anodized racking back-skirt for grounded crispness
+      const s0 = roofBatch.addVert(c3[0], topY + 0.02, c3[1], perpX, 0, perpZ, -2, 0, 0.24, 0.26, 0.29);
+      const s1 = roofBatch.addVert(c2[0], topY + 0.02, c2[1], perpX, 0, perpZ, -2, 0, 0.24, 0.26, 0.29);
+      const s2 = roofBatch.addVert(c2[0], yHigh, c2[1], perpX, 0, perpZ, -2, 0, 0.30, 0.33, 0.37);
+      const s3 = roofBatch.addVert(c3[0], yHigh, c3[1], perpX, 0, perpZ, -2, 0, 0.30, 0.33, 0.37);
+      roofBatch.addQuad(s0, s1, s2, s3);
+
+      bankIdx++;
+    }
   }
 }
 
@@ -494,7 +1215,10 @@ function appendFlatRoofAndParapet(
   outer: [number, number][],
   holes: [number, number][][],
   topY: number,
-  roofColor: THREE.Color
+  roofColor: THREE.Color,
+  bldgId: string,
+  style: BuildingStyle,
+  explicitSolar: boolean
 ): void {
   const contour = outer.map((p) => new THREE.Vector2(p[0], p[1]));
   const holeVecs = holes.map((h) => h.map((p) => new THREE.Vector2(p[0], p[1])));
@@ -507,14 +1231,15 @@ function appendFlatRoofAndParapet(
     }
   }
 
-  const rSlab = roofColor.r * 0.93;
-  const gSlab = roofColor.g * 0.93;
-  const bSlab = roofColor.b * 0.93;
+  const rSlab = roofColor.r * 0.94;
+  const gSlab = roofColor.g * 0.94;
+  const bSlab = roofColor.b * 0.94;
 
+  // uv = (-1, 0) identifies flat waterproof roof membrane in createFlatRoofMaterial
   const baseIdx = roofBatch.vertCount;
   for (let i = 0; i < allPts.length; i++) {
     const p = allPts[i];
-    roofBatch.addVert(p[0], topY, p[1], 0, 1, 0, p[0] * 0.05, p[1] * 0.05, rSlab, gSlab, bSlab);
+    roofBatch.addVert(p[0], topY, p[1], 0, 1, 0, -1, 0, rSlab, gSlab, bSlab);
   }
 
   for (let i = 0; i < tris.length; i++) {
@@ -531,14 +1256,14 @@ function appendFlatRoofAndParapet(
     roofBatch.addTri(baseIdx + i0, baseIdx + i1, baseIdx + i2);
   }
 
-  // Crisp architectural parapet band around outer edge
-  const parapetH = 0.42;
-  const pr = clamp(roofColor.r * 1.07, 0, 1);
-  const pg = clamp(roofColor.g * 1.07, 0, 1);
-  const pb = clamp(roofColor.b * 1.07, 0, 1);
-  const prDark = roofColor.r * 0.85;
-  const pgDark = roofColor.g * 0.85;
-  const pbDark = roofColor.b * 0.85;
+  // Crisp architectural parapet band around outer edge (uv = (-2, 0) = concrete parapet)
+  const parapetH = 0.46;
+  const pr = clamp(roofColor.r * 1.09, 0, 1);
+  const pg = clamp(roofColor.g * 1.09, 0, 1);
+  const pb = clamp(roofColor.b * 1.09, 0, 1);
+  const prDark = roofColor.r * 0.86;
+  const pgDark = roofColor.g * 0.86;
+  const pbDark = roofColor.b * 0.86;
 
   const n = outer.length;
   for (let i = 0; i < n; i++) {
@@ -550,24 +1275,33 @@ function appendFlatRoofAndParapet(
     if (len < 0.05) continue;
     const nx = -dz / len;
     const nz = dx / len;
-    // Slight inset thickness (0.28m)
-    const ix = -nx * 0.28;
-    const iz = -nz * 0.28;
+    const ix = -nx * 0.3;
+    const iz = -nz * 0.3;
 
     // Outer parapet face
-    const o0 = roofBatch.addVert(a[0], topY, a[1], nx, 0, nz, 0, 0, prDark, pgDark, pbDark);
-    const o1 = roofBatch.addVert(b[0], topY, b[1], nx, 0, nz, 1, 0, prDark, pgDark, pbDark);
-    const o2 = roofBatch.addVert(b[0], topY + parapetH, b[1], nx, 0, nz, 1, 1, pr, pg, pb);
-    const o3 = roofBatch.addVert(a[0], topY + parapetH, a[1], nx, 0, nz, 0, 1, pr, pg, pb);
+    const o0 = roofBatch.addVert(a[0], topY, a[1], nx, 0, nz, -2, 0, prDark, pgDark, pbDark);
+    const o1 = roofBatch.addVert(b[0], topY, b[1], nx, 0, nz, -2, 0, prDark, pgDark, pbDark);
+    const o2 = roofBatch.addVert(b[0], topY + parapetH, b[1], nx, 0, nz, -2, 0, pr, pg, pb);
+    const o3 = roofBatch.addVert(a[0], topY + parapetH, a[1], nx, 0, nz, -2, 0, pr, pg, pb);
     roofBatch.addQuad(o0, o1, o2, o3);
 
+    // Inner parapet drop
+    const in0 = roofBatch.addVert(b[0] + ix, topY, b[1] + iz, -nx, 0, -nz, -2, 0, prDark * 0.92, pgDark * 0.92, pbDark * 0.92);
+    const in1 = roofBatch.addVert(a[0] + ix, topY, a[1] + iz, -nx, 0, -nz, -2, 0, prDark * 0.92, pgDark * 0.92, pbDark * 0.92);
+    const in2 = roofBatch.addVert(a[0] + ix, topY + parapetH, a[1] + iz, -nx, 0, -nz, -2, 0, pr * 0.95, pg * 0.95, pb * 0.95);
+    const in3 = roofBatch.addVert(b[0] + ix, topY + parapetH, b[1] + iz, -nx, 0, -nz, -2, 0, pr * 0.95, pg * 0.95, pb * 0.95);
+    roofBatch.addQuad(in0, in1, in2, in3);
+
     // Top coping lip
-    const t0 = roofBatch.addVert(a[0], topY + parapetH, a[1], 0, 1, 0, 0, 0, pr, pg, pb);
-    const t1 = roofBatch.addVert(b[0], topY + parapetH, b[1], 0, 1, 0, 1, 0, pr, pg, pb);
-    const t2 = roofBatch.addVert(b[0] + ix, topY + parapetH, b[1] + iz, 0, 1, 0, 1, 1, pr, pg, pb);
-    const t3 = roofBatch.addVert(a[0] + ix, topY + parapetH, a[1] + iz, 0, 1, 0, 0, 1, pr, pg, pb);
+    const t0 = roofBatch.addVert(a[0], topY + parapetH, a[1], 0, 1, 0, -2, 0, pr, pg, pb);
+    const t1 = roofBatch.addVert(b[0], topY + parapetH, b[1], 0, 1, 0, -2, 0, pr, pg, pb);
+    const t2 = roofBatch.addVert(b[0] + ix, topY + parapetH, b[1] + iz, 0, 1, 0, -2, 0, pr, pg, pb);
+    const t3 = roofBatch.addVert(a[0] + ix, topY + parapetH, a[1] + iz, 0, 1, 0, -2, 0, pr, pg, pb);
     roofBatch.addQuad(t0, t1, t2, t3);
   }
+
+  // NUS rooftop solar photovoltaic panel rows on larger flat roofs
+  appendRoofSolarArrays(roofBatch, outer, holes, topY, bldgId, style, explicitSolar);
 }
 
 function appendPitchedRoof(
@@ -581,10 +1315,22 @@ function appendPitchedRoof(
   cz: number,
   minDim: number,
   flatFallbackColor: THREE.Color,
-  terracottaColor: THREE.Color
+  terracottaColor: THREE.Color,
+  bldgId: string,
+  style: BuildingStyle,
+  explicitSolar: boolean
 ): void {
   if (holes.length > 0 || outer.length < 3 || outer.length > 16 || !isStarShapedAround(outer, cx, cz)) {
-    appendFlatRoofAndParapet(roofBatch, outer, holes, topY, flatFallbackColor);
+    appendFlatRoofAndParapet(
+      roofBatch,
+      outer,
+      holes,
+      topY,
+      flatFallbackColor,
+      bldgId,
+      style,
+      explicitSolar
+    );
     return;
   }
 
@@ -654,7 +1400,7 @@ function appendPitchedRoof(
   for (let i = 0; i < n; i++) {
     const a = outer[i];
     const b = outer[(i + 1) % n];
-    const shade = 0.92 + 0.08 * ((i % 2 === 0) ? 1 : 0);
+    const shade = 0.92 + 0.08 * (i % 2 === 0 ? 1 : 0);
     pitchedBatch.addFlatTri(
       a[0],
       topY,
@@ -682,9 +1428,9 @@ function buildBridges(
   const deckBatch = new GeoBatch();
   const railBatch = new GeoBatch();
 
-  const deckCol = new THREE.Color('#666b74');
-  const sideCol = new THREE.Color('#cfc9be');
-  const railCol = new THREE.Color('#e4dfd4');
+  const deckCol = new THREE.Color('#5e646d');
+  const sideCol = new THREE.Color('#d4cfc5');
+  const railCol = new THREE.Color('#e8e4da');
 
   for (let rIdx = 0; rIdx < roads.length; rIdx++) {
     const road = roads[rIdx];
@@ -694,7 +1440,7 @@ function buildBridges(
     const deckThick = 0.55;
     const railH = 0.95;
 
-    // Interpolate bridge elevation smoothly between endpoints while staying >= ground + 0.45m
+    // Interpolate bridge elevation smoothly between endpoints while staying >= ground + 0.35m
     const pts = road.pts;
     const ys: number[] = new Array(pts.length);
     const startY = terrain.getGroundHeight(pts[0][0], pts[0][1]) + 0.35;
@@ -769,7 +1515,7 @@ function buildBridges(
       const rr3 = railBatch.addVert(bRx, yb + railH, bRz, -sNx, 0, -sNz, 0, 1, railCol.r, railCol.g, railCol.b);
       railBatch.addQuad(rr0, rr1, rr2, rr3);
 
-      // Walkable bridge deck collider (pure roof slab, thin minY so you can walk under tall bridges too)
+      // Walkable bridge deck collider (thin minY so you can walk under tall bridges too)
       const deckY = (ya + yb) * 0.5;
       colliders.push({
         id: `bridge_${road.id}_${i}`,
@@ -795,7 +1541,7 @@ function buildBridges(
   if (deckGeo) {
     const deckMat = new THREE.MeshStandardMaterial({
       vertexColors: true,
-      roughness: 0.85,
+      roughness: 0.84,
       metalness: 0.04,
     });
     const deckMesh = new THREE.Mesh(deckGeo, deckMat);
@@ -809,8 +1555,8 @@ function buildBridges(
   if (railGeo) {
     const railMat = new THREE.MeshStandardMaterial({
       vertexColors: true,
-      roughness: 0.72,
-      metalness: 0.08,
+      roughness: 0.68,
+      metalness: 0.1,
       side: THREE.DoubleSide,
     });
     const railMesh = new THREE.Mesh(railGeo, railMat);
@@ -912,13 +1658,13 @@ function buildCoveredWalkways(
 
   if (roofs.length === 0) return;
 
-  // Stylized shallow pitched linkway canopy profile (unit width=1, unit len=1 along Z)
+  // Sleek shallow pitched Singapore linkway canopy profile
   const canopyShape = new THREE.Shape();
   canopyShape.moveTo(-0.5, 0);
-  canopyShape.lineTo(0, 0.18);
+  canopyShape.lineTo(0, 0.17);
   canopyShape.lineTo(0.5, 0);
   canopyShape.lineTo(0.5, 0.08);
-  canopyShape.lineTo(0, 0.27);
+  canopyShape.lineTo(0, 0.25);
   canopyShape.lineTo(-0.5, 0.08);
   canopyShape.closePath();
 
@@ -929,9 +1675,9 @@ function buildCoveredWalkways(
   canopyGeo.translate(0, 0, -0.5);
 
   const canopyMat = new THREE.MeshStandardMaterial({
-    color: '#ece5d8',
-    roughness: 0.62,
-    metalness: 0.14,
+    color: '#f0ece2',
+    roughness: 0.54,
+    metalness: 0.18,
   });
 
   const roofMesh = new THREE.InstancedMesh(canopyGeo, canopyMat, roofs.length);
@@ -953,12 +1699,12 @@ function buildCoveredWalkways(
   parent.add(roofMesh);
 
   // Slim dark charcoal steel pillars
-  const pillarGeo = new THREE.CylinderGeometry(0.065, 0.075, 1, 6);
+  const pillarGeo = new THREE.CylinderGeometry(0.062, 0.074, 1, 8);
   pillarGeo.translate(0, 0.5, 0);
   const pillarMat = new THREE.MeshStandardMaterial({
-    color: '#464d56',
-    roughness: 0.55,
-    metalness: 0.35,
+    color: '#434a54',
+    roughness: 0.5,
+    metalness: 0.4,
   });
 
   const pillarMesh = new THREE.InstancedMesh(pillarGeo, pillarMat, pillars.length);
@@ -1014,7 +1760,9 @@ function mergePartsToColoredGeometry(
       norm.push(nAttr.getX(i), nAttr.getY(i), nAttr.getZ(i));
 
       const t = clamp((y - minY) / spanY, 0, 1);
-      cTmp.copy(cBot).lerp(cTop, t);
+      // Soft S-curve vertical canopy gradient (deep shade underside -> sunlit crown top)
+      const s = t * t * (3 - 2 * t);
+      cTmp.copy(cBot).lerp(cTop, s);
       col.push(cTmp.r, cTmp.g, cTmp.b);
     }
 
@@ -1040,6 +1788,161 @@ function mergePartsToColoredGeometry(
   return merged;
 }
 
+/**
+ * Create a smooth organic botanical canopy lobe from IcosahedronGeometry(radius, 2)
+ * with continuous analytical smooth normals (zero flat-shading facets!) and subtle natural undulation.
+ */
+function makeOrganicCanopyLobe(
+  radius: number,
+  detail: number,
+  sx: number,
+  sy: number,
+  sz: number,
+  tx: number,
+  ty: number,
+  tz: number,
+  seed: number,
+  flattenUnder = 0.25
+): THREE.BufferGeometry {
+  const geo = new THREE.IcosahedronGeometry(1, detail);
+  const pAttr = geo.getAttribute('position');
+  const nAttr = geo.getAttribute('normal');
+
+  const evalPos = (ux: number, uy: number, uz: number, out: [number, number, number]): void => {
+    // Smooth low-frequency botanical crown undulation
+    const w1 = Math.sin(ux * 3.1 + seed) * Math.cos(uz * 2.9 - seed * 0.7);
+    const w2 = Math.sin((ux + uz) * 4.4 + seed * 1.9) * Math.sin(uy * 3.5 + seed * 0.4);
+    const disp = 1.0 + 0.075 * w1 + 0.042 * w2;
+    // Gently flatten underside of tropical umbrella/broadleaf crowns
+    const yScale = uy < 0 ? sy * (1.0 - flattenUnder * (-uy)) : sy;
+    out[0] = ux * radius * sx * disp;
+    out[1] = uy * radius * yScale * disp;
+    out[2] = uz * radius * sz * disp;
+  };
+
+  const p0: [number, number, number] = [0, 0, 0];
+  const p1: [number, number, number] = [0, 0, 0];
+  const p2: [number, number, number] = [0, 0, 0];
+  const eps = 0.025;
+
+  for (let i = 0; i < pAttr.count; i++) {
+    const ux = pAttr.getX(i);
+    const uy = pAttr.getY(i);
+    const uz = pAttr.getZ(i);
+    const uLen = Math.hypot(ux, uy, uz) || 1;
+    const dx = ux / uLen;
+    const dy = uy / uLen;
+    const dz = uz / uLen;
+
+    evalPos(dx, dy, dz, p0);
+
+    // Orthonormal spherical tangent basis for continuous C-infinity smooth normals
+    const rx = Math.abs(dy) < 0.9 ? 0 : 1;
+    const ry = Math.abs(dy) < 0.9 ? 1 : 0;
+    const rz = 0;
+    let e1x = ry * dz - rz * dy;
+    let e1y = rz * dx - rx * dz;
+    let e1z = rx * dy - ry * dx;
+    const e1Len = Math.hypot(e1x, e1y, e1z) || 1;
+    e1x /= e1Len;
+    e1y /= e1Len;
+    e1z /= e1Len;
+
+    const e2x = dy * e1z - dz * e1y;
+    const e2y = dz * e1x - dx * e1z;
+    const e2z = dx * e1y - dy * e1x;
+
+    let q1x = dx + eps * e1x;
+    let q1y = dy + eps * e1y;
+    let q1z = dz + eps * e1z;
+    const q1L = Math.hypot(q1x, q1y, q1z) || 1;
+    evalPos(q1x / q1L, q1y / q1L, q1z / q1L, p1);
+
+    let q2x = dx + eps * e2x;
+    let q2y = dy + eps * e2y;
+    let q2z = dz + eps * e2z;
+    const q2L = Math.hypot(q2x, q2y, q2z) || 1;
+    evalPos(q2x / q2L, q2y / q2L, q2z / q2L, p2);
+
+    const v1x = p1[0] - p0[0];
+    const v1y = p1[1] - p0[1];
+    const v1z = p1[2] - p0[2];
+    const v2x = p2[0] - p0[0];
+    const v2y = p2[1] - p0[1];
+    const v2z = p2[2] - p0[2];
+
+    let nx = v1y * v2z - v1z * v2y;
+    let ny = v1z * v2x - v1x * v2z;
+    let nz = v1x * v2y - v1y * v2x;
+    if (nx * dx + ny * dy + nz * dz < 0) {
+      nx = -nx;
+      ny = -ny;
+      nz = -nz;
+    }
+    // Slight upward canopy dome normal softness for lush sunlit rainforest foliage
+    ny += 0.12 * Math.hypot(nx, ny, nz);
+    const nLen = Math.hypot(nx, ny, nz) || 1;
+
+    pAttr.setXYZ(i, p0[0] + tx, p0[1] + ty, p0[2] + tz);
+    nAttr.setXYZ(i, nx / nLen, ny / nLen, nz / nLen);
+  }
+
+  return geo;
+}
+
+/** Create a smooth gracefully arching tropical palm frond blade */
+function makeArchingPalmFrond(angle: number, length: number, droop: number, crownX: number, crownY: number): THREE.BufferGeometry {
+  const segs = 6;
+  const pos: number[] = [];
+  const norm: number[] = [];
+  const idx: number[] = [];
+
+  const cosA = Math.cos(angle);
+  const sinA = Math.sin(angle);
+
+  for (let i = 0; i <= segs; i++) {
+    const t = i / segs;
+    // Parabolic graceful arch: rises then droops smoothly toward frond tip
+    const r = t * length;
+    const y = Math.sin(t * Math.PI * 0.72) * 0.28 - t * t * droop;
+    // Tapered leaf blade width: slender at stem, full mid-blade, sharp tip
+    const halfW = Math.sin(Math.pow(t, 0.72) * Math.PI) * 0.19;
+    const ridgeY = halfW * 0.32;
+
+    const cx = crownX + sinA * r;
+    const cz = cosA * r;
+    const px = cosA * halfW;
+    const pz = -sinA * halfW;
+
+    // 3 vertices per cross-section: left edge, center raised rib, right edge (gives crisp 3D leaf fold)
+    pos.push(cx - px, crownY + y - ridgeY * 0.4, cz - pz);
+    pos.push(cx, crownY + y + ridgeY, cz);
+    pos.push(cx + px, crownY + y - ridgeY * 0.4, cz + pz);
+
+    // Smooth outward/upward leaf normals
+    norm.push(-cosA * 0.45, 0.88, sinA * 0.45);
+    norm.push(0, 1, 0);
+    norm.push(cosA * 0.45, 0.88, -sinA * 0.45);
+
+    if (i < segs) {
+      const a = i * 3;
+      const b = (i + 1) * 3;
+      // Top surface
+      idx.push(a, a + 1, b + 1, a, b + 1, b);
+      idx.push(a + 1, a + 2, b + 2, a + 1, b + 2, b + 1);
+      // Underside surface so frond is visible from street level looking up
+      idx.push(a, b + 1, a + 1, a, b, b + 1);
+      idx.push(a + 1, b + 2, a + 2, a + 1, b + 1, b + 2);
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(norm, 3));
+  geo.setIndex(idx);
+  return geo;
+}
+
 function makeSpeciesGeometries(species: number): {
   trunk: THREE.BufferGeometry;
   foliage: THREE.BufferGeometry;
@@ -1047,222 +1950,226 @@ function makeSpeciesGeometries(species: number): {
   // Normalized to roughly 1-unit canopy radius; scaled per tree by radius
   switch (species) {
     case 0: {
-      // Singapore Rain Tree: wide iconic umbrella canopy + branching dark trunk
-      const tMain = new THREE.CylinderGeometry(0.11, 0.19, 1.05, 6);
-      tMain.translate(0, 0.5, 0);
+      // Singapore Rain Tree (Samanea saman): smooth wide umbrella parasol canopy + branching dark trunk
+      const tMain = new THREE.CylinderGeometry(0.11, 0.21, 1.08, 8);
+      tMain.translate(0, 0.52, 0);
 
-      const b1 = new THREE.CylinderGeometry(0.06, 0.1, 0.65, 5);
-      b1.translate(0, 0.32, 0);
-      b1.rotateZ(0.55);
-      b1.translate(0, 0.85, 0);
+      const boughs: { geo: THREE.BufferGeometry; color: string; topColor?: string }[] = [
+        { geo: tMain, color: '#423125', topColor: '#5b4636' },
+      ];
+      const boughAngles = [0.2, 1.8, 3.4, 5.0];
+      for (let i = 0; i < boughAngles.length; i++) {
+        const br = new THREE.CylinderGeometry(0.055, 0.098, 0.68, 6);
+        br.translate(0, 0.34, 0);
+        br.rotateZ(0.56);
+        br.rotateY(boughAngles[i]);
+        br.translate(0, 0.86, 0);
+        boughs.push({ geo: br, color: '#4f3b2c', topColor: '#614a39' });
+      }
+      const trunk = mergePartsToColoredGeometry(boughs);
 
-      const b2 = new THREE.CylinderGeometry(0.06, 0.1, 0.65, 5);
-      b2.translate(0, 0.32, 0);
-      b2.rotateZ(-0.52);
-      b2.rotateY(2.1);
-      b2.translate(0, 0.85, 0);
-
-      const b3 = new THREE.CylinderGeometry(0.055, 0.095, 0.62, 5);
-      b3.translate(0, 0.31, 0);
-      b3.rotateZ(0.48);
-      b3.rotateY(4.2);
-      b3.translate(0, 0.85, 0);
-
-      const trunk = mergePartsToColoredGeometry([
-        { geo: tMain, color: '#4c382a', topColor: '#624a38' },
-        { geo: b1, color: '#584132' },
-        { geo: b2, color: '#584132' },
-        { geo: b3, color: '#584132' },
-      ]);
-
-      // Wide flattened multi-puff parasol crown
+      // Smooth multi-lobe organic parasol umbrella crown (IcosahedronGeometry detail=2)
       const puffs: { geo: THREE.BufferGeometry; color: string; topColor?: string }[] = [];
-      const center = new THREE.IcosahedronGeometry(0.76, 1);
-      center.scale(1.22, 0.44, 1.22);
-      center.translate(0, 1.56, 0);
-      puffs.push({ geo: center, color: '#2f6e33', topColor: '#66aa47' });
+      puffs.push({
+        geo: makeOrganicCanopyLobe(0.84, 2, 1.24, 0.43, 1.24, 0, 1.56, 0, 1.1, 0.34),
+        color: '#205629',
+        topColor: '#5c973d',
+      });
 
-      const ringAngles = [0, 1.25, 2.5, 3.77, 5.02];
+      const ringAngles = [0.1, 1.35, 2.6, 3.85, 5.1];
       for (let i = 0; i < ringAngles.length; i++) {
         const ang = ringAngles[i];
-        const puff = new THREE.IcosahedronGeometry(0.54, 1);
-        puff.scale(1.12, 0.42, 1.05);
-        puff.translate(Math.cos(ang) * 0.68, 1.38 + (i % 2) * 0.08, Math.sin(ang) * 0.68);
-        puffs.push({ geo: puff, color: '#2b6530', topColor: '#5ea142' });
+        const rDist = 0.64 + (i % 2) * 0.06;
+        puffs.push({
+          geo: makeOrganicCanopyLobe(
+            0.56,
+            2,
+            1.14,
+            0.40,
+            1.06,
+            Math.cos(ang) * rDist,
+            1.39 + (i % 2) * 0.07,
+            Math.sin(ang) * rDist,
+            2.3 + i * 1.7,
+            0.38
+          ),
+          color: i % 2 === 0 ? '#1d4f25' : '#245c2c',
+          topColor: i % 2 === 0 ? '#558e39' : '#659e41',
+        });
       }
       const foliage = mergePartsToColoredGeometry(puffs);
       return { trunk, foliage };
     }
 
     case 1: {
-      // Tropical Palm: slender curved ringed trunk + 7 arching palm fronds + coconuts
+      // Tropical Palm: graceful curved ringed trunk + 9 arching multi-segment palm fronds + coconuts
       const trunkParts: { geo: THREE.BufferGeometry; color: string; topColor?: string }[] = [];
-      const segs = 5;
+      const segs = 7;
       for (let s = 0; s < segs; s++) {
         const t = s / segs;
-        const rBot = 0.11 - t * 0.035;
-        const rTop = 0.105 - (t + 0.2) * 0.035;
-        const seg = new THREE.CylinderGeometry(rTop, rBot, 0.48, 6);
-        seg.rotateZ(0.08 - t * 0.05);
-        seg.translate(Math.sin(t * 1.3) * 0.16, 0.22 + s * 0.43, 0);
+        const rBot = 0.115 - t * 0.042;
+        const rTop = 0.11 - (t + 1 / segs) * 0.042;
+        const seg = new THREE.CylinderGeometry(rTop, rBot, 0.36, 8);
+        seg.rotateZ(0.09 - t * 0.06);
+        seg.translate(Math.sin(t * 1.35) * 0.17, 0.17 + s * 0.32, 0);
         trunkParts.push({
           geo: seg,
-          color: s % 2 === 0 ? '#775e48' : '#8a6f56',
-          topColor: '#91765d',
+          color: s % 2 === 0 ? '#745c47' : '#856b53',
+          topColor: '#8f755d',
         });
       }
       const trunk = mergePartsToColoredGeometry(trunkParts);
 
-      const crownX = Math.sin(1.3) * 0.16;
-      const crownY = 2.28;
+      const crownX = Math.sin(1.35) * 0.17;
+      const crownY = 2.32;
       const frondParts: { geo: THREE.BufferGeometry; color: string; topColor?: string }[] = [];
 
-      // Coconuts nestled at crown base
+      // Coconuts tucked under crown
       for (let c = 0; c < 3; c++) {
         const ang = (c / 3) * Math.PI * 2;
-        const nut = new THREE.IcosahedronGeometry(0.085, 0);
-        nut.translate(crownX + Math.cos(ang) * 0.1, crownY - 0.08, Math.sin(ang) * 0.1);
-        frondParts.push({ geo: nut, color: '#6d4b2d' });
+        const nut = new THREE.IcosahedronGeometry(0.082, 1);
+        nut.translate(crownX + Math.cos(ang) * 0.1, crownY - 0.09, Math.sin(ang) * 0.1);
+        frondParts.push({ geo: nut, color: '#65452a', topColor: '#7a5636' });
       }
 
-      // 7 radiating curved palm fronds
-      for (let f = 0; f < 7; f++) {
-        const ang = (f / 7) * Math.PI * 2 + 0.2;
-        const inner = new THREE.ConeGeometry(0.18, 0.65, 4);
-        inner.scale(0.85, 1, 0.22);
-        inner.rotateX(Math.PI * 0.38);
-        inner.translate(0, 0.06, 0.34);
-        inner.rotateY(ang);
-        inner.translate(crownX, crownY, 0);
-        frondParts.push({ geo: inner, color: '#3b8234', topColor: '#6fb84a' });
-
-        const tip = new THREE.ConeGeometry(0.14, 0.62, 4);
-        tip.scale(0.75, 1, 0.2);
-        tip.rotateX(Math.PI * 0.68);
-        tip.translate(0, -0.06, 0.84);
-        tip.rotateY(ang);
-        tip.translate(crownX, crownY, 0);
-        frondParts.push({ geo: tip, color: '#4d963b', topColor: '#7ec452' });
+      // 9 graceful arching palm fronds (lower outer ring + upper sunlit inner ring)
+      for (let f = 0; f < 9; f++) {
+        const ang = (f / 9) * Math.PI * 2 + (f % 2) * 0.14;
+        const isUpper = f % 3 === 0;
+        const len = isUpper ? 0.96 : 1.18;
+        const droop = isUpper ? 0.24 : 0.48;
+        const frondGeo = makeArchingPalmFrond(ang, len, droop, crownX, crownY + (isUpper ? 0.06 : 0));
+        frondParts.push({
+          geo: frondGeo,
+          color: isUpper ? '#317630' : '#266528',
+          topColor: isUpper ? '#6db344' : '#589c3b',
+        });
       }
       const foliage = mergePartsToColoredGeometry(frondParts);
       return { trunk, foliage };
     }
 
     case 2: {
-      // Angsana / Broadleaf Tropical Tree: sturdy trunk + rounded layered foliage clusters
-      const t = new THREE.CylinderGeometry(0.1, 0.17, 1.0, 6);
-      t.translate(0, 0.48, 0);
+      // Angsana / Kent Ridge Rainforest Broadleaf: sturdy trunk + lush smooth multi-lobe tropical crown
+      const t = new THREE.CylinderGeometry(0.105, 0.185, 1.05, 8);
+      t.translate(0, 0.5, 0);
       const trunk = mergePartsToColoredGeometry([
-        { geo: t, color: '#594232', topColor: '#705540' },
+        { geo: t, color: '#513c2d', topColor: '#69503d' },
       ]);
 
-      const c0 = new THREE.IcosahedronGeometry(0.68, 1);
-      c0.scale(1.05, 0.9, 1.05);
-      c0.translate(0, 1.38, 0);
-
-      const c1 = new THREE.IcosahedronGeometry(0.5, 1);
-      c1.translate(0.45, 1.15, 0.28);
-
-      const c2 = new THREE.IcosahedronGeometry(0.48, 1);
-      c2.translate(-0.42, 1.18, 0.22);
-
-      const c3 = new THREE.IcosahedronGeometry(0.46, 1);
-      c3.translate(0.06, 1.14, -0.46);
-
-      const foliage = mergePartsToColoredGeometry([
-        { geo: c0, color: '#387d39', topColor: '#6db54b' },
-        { geo: c1, color: '#327234', topColor: '#63a944' },
-        { geo: c2, color: '#357836', topColor: '#68b048' },
-        { geo: c3, color: '#2f6a31', topColor: '#5da140' },
-      ]);
+      const lobes: { geo: THREE.BufferGeometry; color: string; topColor?: string }[] = [
+        {
+          geo: makeOrganicCanopyLobe(0.72, 2, 1.08, 0.88, 1.08, 0, 1.42, 0, 0.6, 0.22),
+          color: '#235e2b',
+          topColor: '#619f41',
+        },
+        {
+          geo: makeOrganicCanopyLobe(0.52, 2, 1.06, 0.84, 1.04, 0.44, 1.18, 0.26, 2.1, 0.25),
+          color: '#1e5426',
+          topColor: '#56933b',
+        },
+        {
+          geo: makeOrganicCanopyLobe(0.50, 2, 1.04, 0.86, 1.06, -0.42, 1.20, 0.22, 3.8, 0.25),
+          color: '#225b29',
+          topColor: '#5d9b3f',
+        },
+        {
+          geo: makeOrganicCanopyLobe(0.49, 2, 1.05, 0.85, 1.02, 0.05, 1.16, -0.44, 5.2, 0.25),
+          color: '#1c4d23',
+          topColor: '#4e8a36',
+        },
+      ];
+      const foliage = mergePartsToColoredGeometry(lobes);
       return { trunk, foliage };
     }
 
     case 3: {
-      // Bougainvillea / Tropical Shrub: lush bushy mound + vibrant magenta/coral blossoms
-      const stem = new THREE.CylinderGeometry(0.06, 0.09, 0.35, 5);
+      // Bougainvillea / Tropical Shrub: smooth lush rounded foliage mound + tropical magenta/coral blossoms
+      const stem = new THREE.CylinderGeometry(0.06, 0.095, 0.35, 6);
       stem.translate(0, 0.16, 0);
-      const trunk = mergePartsToColoredGeometry([{ geo: stem, color: '#543f2f' }]);
+      const trunk = mergePartsToColoredGeometry([{ geo: stem, color: '#4d3a2c' }]);
 
-      const parts: { geo: THREE.BufferGeometry; color: string; topColor?: string }[] = [];
-      const b0 = new THREE.IcosahedronGeometry(0.58, 1);
-      b0.scale(1.15, 0.72, 1.15);
-      b0.translate(0, 0.42, 0);
-      parts.push({ geo: b0, color: '#2f6b33', topColor: '#529340' });
+      const parts: { geo: THREE.BufferGeometry; color: string; topColor?: string }[] = [
+        {
+          geo: makeOrganicCanopyLobe(0.60, 2, 1.16, 0.72, 1.16, 0, 0.42, 0, 1.4, 0.3),
+          color: '#205527',
+          topColor: '#4a8839',
+        },
+        {
+          geo: makeOrganicCanopyLobe(0.43, 2, 1.12, 0.74, 1.06, 0.35, 0.34, 0.23, 3.1, 0.3),
+          color: '#1d4f24',
+          topColor: '#448035',
+        },
+        {
+          geo: makeOrganicCanopyLobe(0.41, 2, 1.06, 0.74, 1.12, -0.34, 0.33, -0.20, 4.7, 0.3),
+          color: '#1e5225',
+          topColor: '#468337',
+        },
+      ];
 
-      const b1 = new THREE.IcosahedronGeometry(0.42, 1);
-      b1.scale(1.1, 0.75, 1.05);
-      b1.translate(0.36, 0.34, 0.24);
-      parts.push({ geo: b1, color: '#2d6631', topColor: '#4c8d3c' });
-
-      const b2 = new THREE.IcosahedronGeometry(0.4, 1);
-      b2.scale(1.05, 0.75, 1.1);
-      b2.translate(-0.34, 0.32, -0.2);
-      parts.push({ geo: b2, color: '#2d6631', topColor: '#4c8d3c' });
-
-      // Vibrant bougainvillea magenta & coral blossom puffs
       const blossomPos: [number, number, number, string][] = [
-        [0.24, 0.72, 0.18, '#de3c7f'],
-        [-0.28, 0.68, 0.22, '#e84d8a'],
-        [0.05, 0.78, -0.24, '#f05f72'],
-        [0.48, 0.52, -0.1, '#d93778'],
-        [-0.45, 0.5, 0.12, '#ec5584'],
+        [0.24, 0.72, 0.18, '#d43a7a'],
+        [-0.27, 0.68, 0.22, '#df4b86'],
+        [0.05, 0.78, -0.24, '#e65a6e'],
+        [0.46, 0.52, -0.1, '#cf3673'],
+        [-0.44, 0.50, 0.12, '#e25280'],
       ];
       for (let i = 0; i < blossomPos.length; i++) {
         const [bx, by, bz, col] = blossomPos[i];
-        const fl = new THREE.IcosahedronGeometry(0.18, 0);
+        const fl = new THREE.IcosahedronGeometry(0.17, 1);
         fl.translate(bx, by, bz);
-        parts.push({ geo: fl, color: col, topColor: '#ff96ba' });
+        parts.push({ geo: fl, color: col, topColor: '#f892b6' });
       }
       const foliage = mergePartsToColoredGeometry(parts);
       return { trunk, foliage };
     }
 
     default: {
-      // 4: Frangipani / Ornamental Tree: sculptural forked pale trunk + airy crown with cream/gold accents
-      const t0 = new THREE.CylinderGeometry(0.08, 0.13, 0.75, 6);
+      // 4: Frangipani / Ornamental Courtyard Tree: smooth forked pale trunk + airy sunlit olive crown
+      const t0 = new THREE.CylinderGeometry(0.08, 0.135, 0.76, 7);
       t0.translate(0, 0.36, 0);
-      const t1 = new THREE.CylinderGeometry(0.055, 0.08, 0.55, 5);
-      t1.translate(0, 0.26, 0);
+      const t1 = new THREE.CylinderGeometry(0.055, 0.082, 0.56, 6);
+      t1.translate(0, 0.27, 0);
       t1.rotateZ(0.46);
       t1.translate(0, 0.66, 0);
-      const t2 = new THREE.CylinderGeometry(0.055, 0.08, 0.55, 5);
-      t2.translate(0, 0.26, 0);
+      const t2 = new THREE.CylinderGeometry(0.055, 0.082, 0.56, 6);
+      t2.translate(0, 0.27, 0);
       t2.rotateZ(-0.44);
       t2.rotateY(2.2);
       t2.translate(0, 0.66, 0);
 
       const trunk = mergePartsToColoredGeometry([
-        { geo: t0, color: '#877f73', topColor: '#a29a8d' },
-        { geo: t1, color: '#968e82' },
-        { geo: t2, color: '#968e82' },
+        { geo: t0, color: '#837b6f', topColor: '#9e9689' },
+        { geo: t1, color: '#91897d' },
+        { geo: t2, color: '#91897d' },
       ]);
 
       const parts: { geo: THREE.BufferGeometry; color: string; topColor?: string }[] = [];
       const crownOffsets: [number, number, number, number][] = [
-        [0, 1.24, 0, 0.52],
-        [0.42, 1.12, 0.14, 0.42],
-        [-0.36, 1.14, -0.24, 0.42],
-        [-0.1, 1.1, 0.38, 0.38],
+        [0, 1.24, 0, 0.54],
+        [0.42, 1.12, 0.14, 0.43],
+        [-0.36, 1.14, -0.24, 0.43],
+        [-0.10, 1.10, 0.38, 0.39],
       ];
       for (let i = 0; i < crownOffsets.length; i++) {
         const [ox, oy, oz, rad] = crownOffsets[i];
-        const puff = new THREE.IcosahedronGeometry(rad, 1);
-        puff.scale(1.1, 0.68, 1.1);
-        puff.translate(ox, oy, oz);
-        parts.push({ geo: puff, color: '#4e8f44', topColor: '#86c45c' });
+        parts.push({
+          geo: makeOrganicCanopyLobe(rad, 2, 1.12, 0.66, 1.12, ox, oy, oz, 1.9 + i * 2.1, 0.28),
+          color: '#346d34',
+          topColor: '#75b24d',
+        });
       }
-      // Cream & warm-yellow frangipani flower clusters
+
       const blooms: [number, number, number][] = [
         [0.16, 1.54, 0.12],
         [-0.26, 1.44, -0.14],
-        [0.44, 1.36, 0.2],
+        [0.44, 1.36, 0.20],
         [-0.12, 1.36, 0.42],
       ];
       for (let i = 0; i < blooms.length; i++) {
-        const fl = new THREE.IcosahedronGeometry(0.14, 0);
+        const fl = new THREE.IcosahedronGeometry(0.13, 1);
         fl.translate(blooms[i][0], blooms[i][1], blooms[i][2]);
-        parts.push({ geo: fl, color: '#f7ebb8', topColor: '#fffdf2' });
+        parts.push({ geo: fl, color: '#f5e8b5', topColor: '#fffdf2' });
       }
 
       const foliage = mergePartsToColoredGeometry(parts);
@@ -1290,7 +2197,7 @@ function buildTropicalTrees(
   });
   const foliageMat = new THREE.MeshStandardMaterial({
     vertexColors: true,
-    roughness: 0.84,
+    roughness: 0.86,
     metalness: 0.0,
   });
 
@@ -1318,32 +2225,35 @@ function buildTropicalTrees(
       const rnd = seed - Math.floor(seed);
       const rnd2 = (Math.sin(x * 41.3 + z * 19.7) * 43758.5453) % 1;
       const u2 = rnd2 < 0 ? rnd2 + 1 : rnd2;
+      const rnd3 = (Math.sin(x * 17.7 - z * 53.1) * 43758.5453) % 1;
+      const u3 = rnd3 < 0 ? rnd3 + 1 : rnd3;
 
       const scaleXZ =
         sp === 3
           ? clamp(radius * 0.48, 1.1, 2.4)
           : sp === 1
-            ? clamp(radius * 0.72, 2.4, 4.6)
-            : clamp(radius * 0.95, 2.6, 6.8);
+            ? clamp(radius * 0.74, 2.4, 4.6)
+            : clamp(radius * 0.96, 2.7, 6.9);
       const scaleY = scaleXZ * (0.88 + u2 * 0.28);
 
       dummy.position.set(x, y, z);
-      dummy.rotation.set(0, rnd * Math.PI * 2, (u2 - 0.5) * 0.07);
+      dummy.rotation.set((u3 - 0.5) * 0.05, rnd * Math.PI * 2, (u2 - 0.5) * 0.06);
       dummy.scale.set(scaleXZ, scaleY, scaleXZ);
       dummy.updateMatrix();
 
       trunkMesh.setMatrixAt(i, dummy.matrix);
       foliageMesh.setMatrixAt(i, dummy.matrix);
 
-      // Subtle painterly per-tree color warmth variation
-      const bright = 0.88 + rnd * 0.22;
+      // Rich natural rainforest canopy color variation (deep emerald to sunlit olive)
+      const bright = 0.84 + rnd * 0.26;
+      const oliveShift = (u2 - 0.5) * 0.14;
       tint.setRGB(
-        bright * (0.96 + u2 * 0.09),
-        bright * (0.98 + (1 - u2) * 0.06),
-        bright * 0.94
+        clamp(bright * (0.94 + oliveShift * 1.1), 0.72, 1.15),
+        clamp(bright * (1.0 + (u3 - 0.45) * 0.08), 0.76, 1.16),
+        clamp(bright * (0.90 - oliveShift * 0.75), 0.68, 1.06)
       );
       foliageMesh.setColorAt(i, tint);
-      trunkMesh.setColorAt(i, tint.setScalar(0.92 + rnd * 0.14));
+      trunkMesh.setColorAt(i, tint.setScalar(0.9 + rnd * 0.16));
     }
 
     trunkMesh.instanceMatrix.needsUpdate = true;
@@ -1413,18 +2323,18 @@ function buildStreetlamps(
     color: '#fff6e0',
     emissive: new THREE.Color('#ffb854'),
     emissiveIntensity: 0.08,
-    roughness: 0.3,
+    roughness: 0.28,
     metalness: 0.0,
   });
 
   if (lamps.length === 0) return globeMat;
 
-  // Pole + modern curved luminaire arm
-  const poleStem = new THREE.CylinderGeometry(0.055, 0.095, 5.4, 6);
+  // Sleek dark architectural pole + curved luminaire arm
+  const poleStem = new THREE.CylinderGeometry(0.055, 0.092, 5.4, 8);
   poleStem.translate(0, 2.7, 0);
-  const poleArm = new THREE.BoxGeometry(0.09, 0.09, 0.85);
+  const poleArm = new THREE.BoxGeometry(0.085, 0.085, 0.85);
   poleArm.translate(0, 5.38, 0.36);
-  const poleCap = new THREE.CylinderGeometry(0.18, 0.24, 0.14, 7);
+  const poleCap = new THREE.CylinderGeometry(0.18, 0.24, 0.14, 10);
   poleCap.translate(0, 5.42, 0.72);
   const poleGeo = mergePartsToColoredGeometry([
     { geo: poleStem, color: '#39404a', topColor: '#4a525e' },
@@ -1434,11 +2344,11 @@ function buildStreetlamps(
 
   const poleMat = new THREE.MeshStandardMaterial({
     vertexColors: true,
-    roughness: 0.55,
-    metalness: 0.35,
+    roughness: 0.52,
+    metalness: 0.38,
   });
 
-  const globeGeo = new THREE.SphereGeometry(0.19, 8, 6);
+  const globeGeo = new THREE.SphereGeometry(0.19, 12, 8);
   globeGeo.translate(0, 5.26, 0.72);
 
   const poleMesh = new THREE.InstancedMesh(poleGeo, poleMat, lamps.length);
@@ -1492,6 +2402,9 @@ export function buildCampus(
   const roofCol = new THREE.Color();
   const terraCol = new THREE.Color();
   const slateCol = new THREE.Color('#66717d');
+  const hallTerraDefault = new THREE.Color('#b5593f');
+  const whiteCol = new THREE.Color('#ffffff');
+  const tmpWallTint = new THREE.Color();
 
   // 1. Batch all campus buildings cleanly grouped by architectural style
   for (let i = 0; i < world.buildings.length; i++) {
@@ -1515,7 +2428,7 @@ export function buildCampus(
       }
     }
 
-    // Sample terrain corners + centroid so zero buildings float on Kent Ridge slopes
+    // Sample terrain corners, edge midpoints & centroid so zero buildings float on Kent Ridge hills
     let minGroundY = terrain.getGroundHeight(b.cx, b.cz);
     let maxGroundY = minGroundY;
     let minX = Infinity;
@@ -1525,44 +2438,87 @@ export function buildCampus(
 
     for (let k = 0; k < outer.length; k++) {
       const [px, pz] = outer[k];
+      const [nx, nz] = outer[(k + 1) % outer.length];
       if (px < minX) minX = px;
       if (px > maxX) maxX = px;
       if (pz < minZ) minZ = pz;
       if (pz > maxZ) maxZ = pz;
+
       const gY = terrain.getGroundHeight(px, pz);
       if (gY < minGroundY) minGroundY = gY;
       if (gY > maxGroundY) maxGroundY = gY;
+
+      const midY = terrain.getGroundHeight((px + nx) * 0.5, (pz + nz) * 0.5);
+      if (midY < minGroundY) minGroundY = midY;
+      if (midY > maxGroundY) maxGroundY = midY;
     }
 
     const bldgHeight = Math.max(b.height || 8, 3.2);
     const hasMinH = typeof b.minHeight === 'number' && b.minHeight > 0.4;
-    const bottomY = hasMinH ? maxGroundY + b.minHeight! : minGroundY - 4.0;
+    // Anchor 5.0m below lowest ground point on Kent Ridge's steep hills
+    const bottomY = hasMinH ? maxGroundY + b.minHeight! : minGroundY - 5.0;
     const topY = maxGroundY + Math.max(bldgHeight, hasMinH ? b.minHeight! + 3.0 : 3.2);
 
-    const style: BuildingStyle = STYLE_PALETTES[b.style] ? b.style : 'generic';
-    const palette = STYLE_PALETTES[style];
+    const style: BuildingStyle = STYLE_SPECS[b.style] ? b.style : 'generic';
+    const spec = STYLE_SPECS[style];
     const wallBatch = getWallBatch(style);
 
-    // Subtle deterministic per-building warmth & brightness variation
+    // Subtle deterministic per-building warmth & brightness variation + optional real OSM wallColour tint
     const hVal = hashStr(b.id);
-    const jitter = 0.94 + hVal * 0.12;
-    const warmShift = (hashStr(b.id + '_w') - 0.5) * 0.05;
-    const tintR = clamp(jitter + warmShift, 0.85, 1.08);
-    const tintG = clamp(jitter, 0.85, 1.06);
-    const tintB = clamp(jitter - warmShift, 0.85, 1.06);
+    const jitter = 0.95 + hVal * 0.1;
+    const warmShift = (hashStr(b.id + '_w') - 0.5) * 0.04;
+    let tintR = clamp(jitter + warmShift, 0.88, 1.07);
+    let tintG = clamp(jitter, 0.88, 1.06);
+    let tintB = clamp(jitter - warmShift, 0.88, 1.06);
 
-    appendWallRing(wallBatch, outer, bottomY, minGroundY, topY, tintR, tintG, tintB);
-    for (let h = 0; h < holes.length; h++) {
-      appendWallRing(wallBatch, holes[h], bottomY, minGroundY, topY, tintR * 0.92, tintG * 0.92, tintB * 0.92);
+    const parsedWall = parseOsmColor(b.wallColour);
+    if (parsedWall) {
+      // Blend subtly toward real OSM wallColour while keeping crisp sunlit architectural value
+      tmpWallTint.copy(whiteCol).lerp(parsedWall.color, 0.42);
+      const lum = tmpWallTint.r * 0.299 + tmpWallTint.g * 0.587 + tmpWallTint.b * 0.114;
+      const lift = lum < 0.48 ? 0.48 / Math.max(lum, 0.1) : 1.0;
+      tintR = clamp(tintR * tmpWallTint.r * lift, 0.55, 1.1);
+      tintG = clamp(tintG * tmpWallTint.g * lift, 0.55, 1.1);
+      tintB = clamp(tintB * tmpWallTint.b * lift, 0.55, 1.1);
     }
 
-    // Roof geometry
-    roofCol.set(palette.roofColor).multiplyScalar(0.95 + hVal * 0.1);
-    const roofType = b.roof ?? 'flat';
+    appendWallRing(wallBatch, outer, bottomY, maxGroundY, topY, tintR, tintG, tintB);
+    for (let h = 0; h < holes.length; h++) {
+      appendWallRing(
+        wallBatch,
+        holes[h],
+        bottomY,
+        maxGroundY,
+        topY,
+        tintR * 0.92,
+        tintG * 0.92,
+        tintB * 0.92
+      );
+    }
+
+    // Roof geometry respecting real OSM roofColour + roofMaterial + hall terracotta pitched roofs
+    const parsedRoof = parseOsmColor(b.roofColour);
+    const explicitSolar =
+      (parsedRoof?.isSolar ?? false) ||
+      (typeof b.roofMaterial === 'string' && b.roofMaterial.toLowerCase().includes('solar'));
+
+    if (parsedRoof) {
+      roofCol.copy(parsedRoof.color).multiplyScalar(0.95 + hVal * 0.1);
+    } else {
+      roofCol.set(spec.roofColor).multiplyScalar(0.95 + hVal * 0.1);
+    }
+
+    const roofType = b.roof ?? (style === 'hall' ? 'hip' : 'flat');
     if (roofType === 'hip' || roofType === 'gable' || roofType === 'dome' || roofType === 'curved') {
       const minDim = Math.min(maxX - minX, maxZ - minZ);
       const useSlate = style === 'sports' || style === 'transit' || style === 'glass';
-      terraCol.copy(useSlate ? slateCol : new THREE.Color('#bc6244')).multiplyScalar(0.92 + hVal * 0.16);
+      if (parsedRoof) {
+        terraCol.copy(parsedRoof.color).multiplyScalar(0.94 + hVal * 0.12);
+      } else {
+        terraCol
+          .copy(useSlate ? slateCol : hallTerraDefault)
+          .multiplyScalar(0.92 + hVal * 0.16);
+      }
       appendPitchedRoof(
         pitchedBatch,
         roofBatch,
@@ -1574,10 +2530,22 @@ export function buildCampus(
         b.cz,
         minDim,
         roofCol,
-        terraCol
+        terraCol,
+        b.id,
+        style,
+        explicitSolar
       );
     } else {
-      appendFlatRoofAndParapet(roofBatch, outer, holes, topY, roofCol);
+      appendFlatRoofAndParapet(
+        roofBatch,
+        outer,
+        holes,
+        topY,
+        roofCol,
+        b.id,
+        style,
+        explicitSolar
+      );
     }
 
     // Register building collider (walkable rooftop + climbable walls)
@@ -1595,26 +2563,15 @@ export function buildCampus(
     });
   }
 
-  // Create one batched wall Mesh per style with glowing window emissiveMap
-  const emissiveMaterials: { mat: THREE.MeshStandardMaterial; boost: number }[] = [];
+  // Create one batched wall Mesh per architectural style with analytical GLSL facade shader
+  const sharedNightGlow = { value: 0 };
 
   for (const [style, batch] of wallBatches.entries()) {
     const geo = batch.toBufferGeometry();
     if (!geo) continue;
 
-    const palette = STYLE_PALETTES[style];
-    const { map, emissiveMap } = createFacadeTextures(style, palette);
-    const mat = new THREE.MeshStandardMaterial({
-      map,
-      emissive: new THREE.Color('#ffffff'),
-      emissiveMap,
-      emissiveIntensity: 0,
-      vertexColors: true,
-      roughness: palette.roughness,
-      metalness: palette.metalness,
-    });
-
-    emissiveMaterials.push({ mat, boost: palette.emissiveBoost });
+    const spec = STYLE_SPECS[style];
+    const mat = createFacadeMaterial(style, spec, sharedNightGlow);
 
     const mesh = new THREE.Mesh(geo, mat);
     mesh.name = `nus-buildings-${style}`;
@@ -1625,11 +2582,7 @@ export function buildCampus(
 
   const roofGeo = roofBatch.toBufferGeometry();
   if (roofGeo) {
-    const roofMat = new THREE.MeshStandardMaterial({
-      vertexColors: true,
-      roughness: 0.88,
-      metalness: 0.02,
-    });
+    const roofMat = createFlatRoofMaterial();
     const roofMesh = new THREE.Mesh(roofGeo, roofMat);
     roofMesh.name = 'nus-building-roofs';
     roofMesh.castShadow = true;
@@ -1641,7 +2594,7 @@ export function buildCampus(
   if (pitchedGeo) {
     const pitchedMat = new THREE.MeshStandardMaterial({
       vertexColors: true,
-      roughness: 0.8,
+      roughness: 0.78,
       metalness: 0.04,
     });
     const pitchedMesh = new THREE.Mesh(pitchedGeo, pitchedMat);
@@ -1657,7 +2610,7 @@ export function buildCampus(
   // 3. Singapore Covered Walkways
   buildCoveredWalkways(world.roads, terrain, group);
 
-  // 4. Instanced Tropical Trees (~2,148 trees across 5 stylized species)
+  // 4. Instanced Tropical Trees (~2,148 trees across 5 smooth organic tropical species)
   buildTropicalTrees(world.trees, terrain, group);
 
   // 5. Campus Streetlamps along campus & covered roads
@@ -1679,10 +2632,7 @@ export function buildCampus(
       if (Math.abs(smoothGlow - currentGlow) < 0.002) return;
       currentGlow = smoothGlow;
 
-      for (let i = 0; i < emissiveMaterials.length; i++) {
-        const entry = emissiveMaterials[i];
-        entry.mat.emissiveIntensity = smoothGlow * entry.boost * 0.44;
-      }
+      sharedNightGlow.value = smoothGlow;
       lampGlobeMat.emissiveIntensity = 0.06 + smoothGlow * 2.55;
     },
   };

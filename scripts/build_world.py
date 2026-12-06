@@ -463,6 +463,8 @@ def detect_landmark(name: str, cx: float, cz: float) -> str | None:
         return "utown-src"
     if "education resource" in nl or nl == "erc":
         return "utown-erc"
+    if "town plaza" in nl:
+        return "utown-plaza"
     if "create tower" in nl or (nl == "create" and cz < -700):
         return "utown-create"
     if "central library" in nl:
@@ -928,6 +930,12 @@ def build_world():
                 b["minHeight"] = round(min_h, 1)
             if lm:
                 b["landmark"] = lm
+            if tags.get("roof:colour"):
+                b["roofColour"] = tags["roof:colour"]
+            if tags.get("building:colour"):
+                b["wallColour"] = tags["building:colour"]
+            if tags.get("roof:material"):
+                b["roofMaterial"] = tags["roof:material"]
             buildings.append(b)
 
     for wid, (nds, tags) in ways.items():
@@ -964,6 +972,12 @@ def build_world():
             b["minHeight"] = round(min_h, 1)
         if lm:
             b["landmark"] = lm
+        if tags.get("roof:colour"):
+            b["roofColour"] = tags["roof:colour"]
+        if tags.get("building:colour"):
+            b["wallColour"] = tags["building:colour"]
+        if tags.get("roof:material"):
+            b["roofMaterial"] = tags["roof:material"]
         buildings.append(b)
 
     # 2. Roads, footpaths, covered walkways, steps

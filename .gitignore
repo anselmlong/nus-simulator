@@ -6,5 +6,8 @@ dist/
 server/data/*.db
 server/data/*.db-*
 scripts/cache/
+scripts/.venv/
 *.log
 .DS_Store
+.vercel
+.env*
