@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.vercel/
+.env
+.env.local
+server/data/*.db
+server/data/*.db-*
+scripts/cache/
+*.log
+.DS_Store

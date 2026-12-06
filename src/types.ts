@@ -1,0 +1,321 @@
+import type * as THREE from 'three';
+
+export type BuildingStyle =
+  | 'academic'
+  | 'utown'
+  | 'glass'
+  | 'hall'
+  | 'rc'
+  | 'canteen'
+  | 'sports'
+  | 'transit'
+  | 'landmark'
+  | 'generic';
+
+export interface BuildingDef {
+  id: string;
+  name?: string;
+  poly: [number, number][];
+  holes?: [number, number][][];
+  height: number;
+  levels: number;
+  minHeight?: number;
+  roof?: 'flat' | 'hip' | 'gable' | 'dome' | 'curved';
+  style: BuildingStyle;
+  area?: string;
+  landmark?: string;
+  cx: number;
+  cz: number;
+}
+
+export type RoadKind =
+  | 'expressway'
+  | 'primary'
+  | 'secondary'
+  | 'campus'
+  | 'service'
+  | 'footway'
+  | 'steps'
+  | 'cycleway'
+  | 'covered';
+
+export interface RoadDef {
+  id: string;
+  name?: string;
+  kind: RoadKind;
+  pts: [number, number][];
+  width: number;
+  bridge?: boolean;
+  tunnel?: boolean;
+}
+
+export type LanduseKind =
+  | 'grass'
+  | 'forest'
+  | 'park'
+  | 'pitch'
+  | 'track'
+  | 'water'
+  | 'pool'
+  | 'plaza'
+  | 'parking';
+
+export interface LanduseDef {
+  kind: LanduseKind;
+  name?: string;
+  poly: [number, number][];
+}
+
+export interface BusStopDef {
+  id: string;
+  name: string;
+  code?: string;
+  x: number;
+  z: number;
+  routes: string[];
+}
+
+export interface BusRouteDef {
+  id: 'A1' | 'A2' | 'D1' | 'D2';
+  name: string;
+  color: string;
+  pts: [number, number][];
+  stops: { stopId: string; name: string; ptIdx: number }[];
+}
+
+export interface CanteenDef {
+  id: string;
+  name: string;
+  area: string;
+  tagline: string;
+  x: number;
+  z: number;
+  radius: number;
+}
+
+export interface AreaDef {
+  id: string;
+  name: string;
+  subtitle: string;
+  x: number;
+  z: number;
+  radius: number;
+  priority: number;
+  teleport?: [number, number];
+  flyover?: {
+    pos: [number, number, number];
+    look: [number, number, number];
+  };
+}
+
+export interface DtmGrid {
+  cols: number;
+  rows: number;
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+  /** Row-major elevations in meters above elevBase (row 0 = minZ, row rows-1 = maxZ) */
+  elevs: number[];
+}
+
+export interface WorldData {
+  v: number;
+  origin: { lat: number; lon: number; elevBase: number };
+  bounds: { minX: number; maxX: number; minZ: number; maxZ: number };
+  dtm: DtmGrid;
+  buildings: BuildingDef[];
+  roads: RoadDef[];
+  landuse: LanduseDef[];
+  /** [x, z, radius, speciesIdx] (0=raintree, 1=palm, 2=tropical, 3=shrub, 4=ornamental) */
+  trees: [number, number, number, number][];
+  busStops: BusStopDef[];
+  busRoutes: BusRouteDef[];
+  canteens: CanteenDef[];
+  areas: AreaDef[];
+}
+
+export interface ColliderBox {
+  id: string;
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
+  minZ: number;
+  maxZ: number;
+  /** Optional 2D polygon for tighter horizontal collision */
+  poly?: [number, number][];
+  isRoof?: boolean;
+  isClimbable?: boolean;
+}
+
+export interface PlayerAppearance {
+  name: string;
+  skin: string;
+  hair: string;
+  hairStyle: number; // 0 short, 1 parted, 2 bob, 3 ponytail, 4 buzz
+  top: string;
+  topStyle: 'tee' | 'hoodie' | 'polo';
+  pants: string;
+  shoes: string;
+  backpack: string;
+  faculty: string;
+}
+
+export type MoveMode =
+  | 'walk'
+  | 'sprint'
+  | 'air'
+  | 'bike'
+  | 'glide'
+  | 'swing'
+  | 'wallrun'
+  | 'climb'
+  | 'bus';
+
+export type WeatherKind = 'clear' | 'partly_cloudy' | 'overcast' | 'drizzle' | 'rain' | 'storm';
+
+export interface TimeWeatherState {
+  /** Hour of day 0..24 (Singapore time or user override) */
+  hour: number;
+  /** Whether synced to live Singapore clock & Open-Meteo weather */
+  liveMode: boolean;
+  weather: WeatherKind;
+  weatherLabel: string;
+  tempC: number;
+  rainIntensity: number; // 0..1
+  cloudCover: number; // 0..1
+  sunDir: THREE.Vector3;
+  sunElevation: number; // radians
+  nightFactor: number; // 0 = day, 1 = full night
+}
+
+export interface FunModeConfig {
+  enabled: boolean;
+  webSwing: boolean;
+  wallRun: boolean;
+  glide: boolean;
+  chargeJump: boolean;
+  ledgeClimb: boolean;
+}
+
+export interface BusSnapshot {
+  id: string;
+  routeId: 'A1' | 'A2' | 'D1' | 'D2';
+  color: string;
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  speed: number;
+  nextStop: string;
+  atStop: boolean;
+}
+
+export interface RemotePlayer {
+  id: string;
+  name: string;
+  appearance: PlayerAppearance;
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  mode: MoveMode;
+  speed: number;
+  chatText?: string;
+  chatUntil?: number;
+  isIt?: boolean;
+}
+
+export interface WorldNote {
+  id: string;
+  author: string;
+  text: string;
+  x: number;
+  y: number;
+  z: number;
+  createdAt: number;
+}
+
+export interface LeaderboardEntry {
+  id?: string;
+  name: string;
+  ms: number;
+  funMode: boolean;
+  createdAt: number;
+}
+
+export interface TagState {
+  active: boolean;
+  itId: string | null;
+  itName: string | null;
+  players: { id: string; name: string }[];
+  endsAt: number;
+  pendingInviteFrom?: { id: string; name: string } | null;
+}
+
+export interface CanteenHopState {
+  active: boolean;
+  startedAt: number;
+  elapsedMs: number;
+  visited: Set<string>;
+  remaining: CanteenDef[];
+  usedFunMode: boolean;
+  lastFinishedMs: number | null;
+}
+
+export interface TerrainQuery {
+  getGroundHeight(x: number, z: number): number;
+  getSurfaceHeight(x: number, z: number, fromY: number): number;
+  getGroundNormal(x: number, z: number, out?: THREE.Vector3): THREE.Vector3;
+  resolveHorizontal(x: number, y: number, z: number, radius: number, height: number): {
+    x: number;
+    z: number;
+    hitWall: boolean;
+    wallNormalX: number;
+    wallNormalZ: number;
+    wallTopY: number;
+  };
+  raycastSwingAnchor(
+    origin: THREE.Vector3,
+    dir: THREE.Vector3,
+    maxDist: number
+  ): THREE.Vector3 | null;
+  addColliders(boxes: ColliderBox[]): void;
+}
+
+export interface CharacterAnimState {
+  speed: number;
+  mode: MoveMode;
+  grounded: boolean;
+  raining: boolean;
+  /** Vertical velocity for jump/fall pose */
+  vy?: number;
+  /** Charge jump progress 0..1 */
+  charge?: number;
+  /** Wallrun side: -1 left, +1 right, 0 none */
+  wallSide?: number;
+}
+
+export interface CharacterRig {
+  root: THREE.Group;
+  body: THREE.Group;
+  head: THREE.Group;
+  leftArm: THREE.Group;
+  rightArm: THREE.Group;
+  leftLeg: THREE.Group;
+  rightLeg: THREE.Group;
+  bikeGroup: THREE.Group;
+  gliderGroup: THREE.Group;
+  umbrellaGroup: THREE.Group;
+  setAppearance(appearance: PlayerAppearance): void;
+  update(dt: number, state: CharacterAnimState): void;
+  dispose(): void;
+}
+
+export interface LandmarkBuildResult {
+  replacedIds: Set<string>;
+  colliders: ColliderBox[];
+  update(dt: number, nightFactor: number): void;
+}
+
