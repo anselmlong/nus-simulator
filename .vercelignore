@@ -1,0 +1,5 @@
+scripts/
+server/
+.git/
+node_modules/
+public/data/world.json
