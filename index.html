@@ -4,24 +4,32 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <title>NUS Simulator</title>
-  <meta name="description" content="A walkable, 1:1 stylised NUS Kent Ridge &amp; UTown campus in your browser. Ride the ISB, bike Kent Ridge, hop canteens, climb UTown." />
-  <meta name="theme-color" content="#081326" />
+  <meta name="description" content="A 1:1 walkable, bikeable, flyable 3D NUS Kent Ridge &amp; UTown campus in your browser. Ride the ISB, hop canteens, soar over UTown." />
+  <meta name="theme-color" content="#0b0a10" />
   <meta name="color-scheme" content="dark" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23003D7C'/%3E%3Cpath d='M7 22V10h3.2l5.8 7.5V10H19v12h-3.1L10 14.4V22H7zm14-12h4v12h-4V10z' fill='%23EF7C00'/%3E%3C/svg%3E" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%230b0a10'/%3E%3Cpath d='M7 22V10h3.4l5.6 7.5V10H19v12h-3.2L10 14.4V22H7zm14-12h4v12h-4V10z' fill='%23FF6B35'/%3E%3C/svg%3E" />
   <meta property="og:title" content="NUS Simulator" />
-  <meta property="og:description" content="A walkable, 1:1 stylised NUS Kent Ridge &amp; UTown campus in your browser." />
+  <meta property="og:description" content="A 1:1 walkable, bikeable, flyable 3D NUS Kent Ridge &amp; UTown campus in your browser." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://nus.anselmlong.com/" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,600;1,300&display=swap" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Barlow+Condensed:ital,wght@0,700;0,800;1,800&family=JetBrains+Mono:wght@400;500;600&display=swap" />
 </head>
 <body>
+  <!--
+    THESIS: Replace Stanford Simulator's centered Inter-Light frosted-glass clone with a GTA VI–inspired tropical Kent Ridge chapter interface: colossal condensed poster lettering anchored asymmetrically in the lower-left over the unobstructed live 3D campus, opaque matte charcoal HUD plates, warm sunset coral-orange and dusk pink accents, zero decorative glass blur, zero emojis.
+    OWN-WORLD: Deep humid-night ink (#0B0A10 / #13111C) solid matte architectural plates with crisp 1px sand hairlines, warm sand foreground (#F7EBD9), GTA VI tropical coral-orange (#FF6B35) primary actions, dusk flamingo (#F45B93) and equatorial teal (#2DD4BF) secondary markers, Barlow Condensed 800 display typography, Archivo clean neo-grotesk UI copy, JetBrains Mono strictly for tabular telemetry (clock, stopwatch, ISB codes, keycaps), and authored 1.75px single-weight SVG icons.
+    STORY: The visitor drops straight into golden-hour Kent Ridge as if opening a GTA VI chapter — seeing the real 1:1 3D campus unobstructed, reading the bold lower-left title block, entering directly or jumping to any campus district from the bottom destination bar, and playing with a sharp GTA-style bottom-left rectangular radar, bold condensed zone-entry stamps, and mission-style Canteen Hop tracker.
+    FIRST VIEWPORT: Full-bleed live 3D campus flyover; low-profile bottom scrim only behind lettering; lower-left colossal stacked NUS SIMULATOR condensed display title, crisp horizontal sunset accent rule, solid #FF6B35 Enter Campus primary button + sharp matte Customize button; bottom-right indexed campus jump strip (UTOWN · CLB · COM3 · SDE4 · SCIENCE · UHALL); top-right compact live online count. Zero eyebrows/kickers, zero center card.
+    FORM: GTA VI Vice-City-meets-Kent-Ridge Tropical Cinematic Chapter UI (user-steered direction; seed key 599b790d).
+    FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance.
+  -->
   <div id="boot" class="boot"></div>
   <div id="canvas-host"></div>
   <div id="ui-root"></div>
   <div id="reticle" class="reticle"></div>
-  <div class="credit">© OpenStreetMap contributors · Built for fun · Not affiliated with NUS</div>
+  <div class="credit">© OpenStreetMap contributors · NUS Simulator</div>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

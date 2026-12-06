@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import type {
   ColliderBox,
+  LanduseDef,
+  LanduseKind,
   RoadDef,
   RoadKind,
   TerrainQuery,
@@ -13,10 +15,10 @@ interface IndexedCollider {
 }
 
 const HASH_CELL = 40;
-const SAT_GRID = 4;
-const CHUNK_SEGS = 48; // 4 x 48 = 192 x 192 total smooth Kent Ridge elevation mesh
+const TERRAIN_SEGS = 192; // 192 x 192 smooth Kent Ridge elevation mesh
+const LANDUSE_SUBDIV_M = 10.0;
+const LANDUSE_MAX_SUBDIV_DEPTH = 14;
 const ROAD_SUBDIV_M = 6.0;
-const WATER_SUBDIV_M = 8.0;
 
 function clamp(v: number, lo: number, hi: number): number {
   return v < lo ? lo : v > hi ? hi : v;
@@ -136,15 +138,120 @@ float nusFbm3(vec2 p) {
 }
 `;
 
-/** Lush tropical green 1x1 sRGB placeholder texture while satellite JPEGs stream in */
-function createTropicalPlaceholderTexture(): THREE.DataTexture {
-  const data = new Uint8Array([90, 143, 73, 255]); // #5a8f49
-  const tex = new THREE.DataTexture(data, 1, 1, THREE.RGBAFormat);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = THREE.ClampToEdgeWrapping;
-  tex.wrapT = THREE.ClampToEdgeWrapping;
-  tex.needsUpdate = true;
-  return tex;
+/** Deduplicate consecutive ring vertices and remove closing duplicate */
+function cleanPolygonRing(ring: [number, number][]): THREE.Vector2[] {
+  const out: THREE.Vector2[] = [];
+  for (let i = 0; i < ring.length; i++) {
+    const pt = ring[i];
+    if (
+      out.length > 0 &&
+      Math.hypot(pt[0] - out[out.length - 1].x, pt[1] - out[out.length - 1].y) < 0.05
+    ) {
+      continue;
+    }
+    out.push(new THREE.Vector2(pt[0], pt[1]));
+  }
+  if (out.length >= 3 && out[0].distanceTo(out[out.length - 1]) < 0.05) {
+    out.pop();
+  }
+  return out;
+}
+
+function polygonAreaAbs(pts: [number, number][]): number {
+  let area = 0;
+  const n = pts.length;
+  for (let i = 0, j = n - 1; i < n; j = i++) {
+    area += pts[j][0] * pts[i][1] - pts[i][0] * pts[j][1];
+  }
+  return Math.abs(area) * 0.5;
+}
+
+interface PolyOBB {
+  axisX: number;
+  axisZ: number;
+  perpX: number;
+  perpZ: number;
+  minU: number;
+  minV: number;
+  spanU: number;
+  spanV: number;
+}
+
+/**
+ * Compute an oriented bounding box aligned with the polygon's longest edge
+ * so courts, pitches, and parking bays inherit crisp local meter coordinates.
+ */
+function computePolyOBB(contour: THREE.Vector2[]): PolyOBB {
+  let bestLenSq = 0;
+  let axisX = 1;
+  let axisZ = 0;
+  const n = contour.length;
+
+  for (let i = 0; i < n; i++) {
+    const a = contour[i];
+    const b = contour[(i + 1) % n];
+    const dx = b.x - a.x;
+    const dz = b.y - a.y;
+    const lenSq = dx * dx + dz * dz;
+    if (lenSq > bestLenSq) {
+      bestLenSq = lenSq;
+      const len = Math.sqrt(lenSq);
+      axisX = dx / len;
+      axisZ = dz / len;
+    }
+  }
+
+  const perpX = -axisZ;
+  const perpZ = axisX;
+
+  let minU = Infinity;
+  let maxU = -Infinity;
+  let minV = Infinity;
+  let maxV = -Infinity;
+
+  for (let i = 0; i < n; i++) {
+    const px = contour[i].x;
+    const pz = contour[i].y;
+    const u = px * axisX + pz * axisZ;
+    const v = px * perpX + pz * perpZ;
+    if (u < minU) minU = u;
+    if (u > maxU) maxU = u;
+    if (v < minV) minV = v;
+    if (v > maxV) maxV = v;
+  }
+
+  return {
+    axisX,
+    axisZ,
+    perpX,
+    perpZ,
+    minU,
+    minV,
+    spanU: Math.max(maxU - minU, 0.5),
+    spanV: Math.max(maxV - minV, 0.5),
+  };
+}
+
+type OpaqueLanduseLayerId =
+  | 'forest'
+  | 'grass'
+  | 'plaza'
+  | 'parking'
+  | 'pitch'
+  | 'track'
+  | 'tennis'
+  | 'basketball';
+
+interface LanduseLayerSpec {
+  id: OpaqueLanduseLayerId;
+  kinds: LanduseKind[];
+  yOff: number;
+  renderOrder: number;
+  polygonOffsetFactor: number;
+  polygonOffsetUnits: number;
+  roughness: number;
+  metalness: number;
+  autoPunchInnerPitches?: boolean;
 }
 
 export class TerrainSystem implements TerrainQuery {
@@ -183,25 +290,29 @@ export class TerrainSystem implements TerrainQuery {
     this.mesh = new THREE.Group();
     this.mesh.name = 'nus-terrain';
 
-    // 1. 4x4 real Esri World Imagery zoom-18 satellite terrain chunks (4096x4096 total)
-    const chunksGroup = this.buildSatelliteTerrainChunks();
-    this.mesh.add(chunksGroup);
+    // 1. 192x192 smooth Kent Ridge DTM base mesh with analytical tropical hillside GLSL shader
+    const baseTerrainMesh = this.buildBaseTerrainMesh();
+    this.mesh.add(baseTerrainMesh);
 
     // 2. Wide 4.2km seamless equatorial horizon skirt
     this.skirtMesh = this.buildOuterSkirtMesh();
     this.mesh.add(this.skirtMesh);
 
-    // 3. Razor-sharp 3D vector pedestrian footpaths, covered linkways, cycleways & steps
+    // 3. Crisp 3D vector OpenStreetMap landuse polygons (orders 1..5, respecting holes!)
+    const landuseGroup = this.buildVectorLanduseGroup();
+    this.mesh.add(landuseGroup);
+
+    // 4. Translucent turquoise/teal shimmering water & swimming pools (order 6)
+    const waterMesh = this.buildWaterPoolsMesh();
+    if (waterMesh) this.mesh.add(waterMesh);
+
+    // 5. Razor-sharp 3D vector pedestrian footpaths, covered linkways, cycleways & steps (order 7)
     const pathsMesh = this.buildVectorPathsMesh();
     if (pathsMesh) this.mesh.add(pathsMesh);
 
-    // 4. Razor-sharp 3D vector driveable asphalt roads with analytical markings
+    // 6. Razor-sharp 3D vector driveable asphalt roads with analytical markings (order 8)
     const roadsMesh = this.buildVectorRoadsMesh();
     if (roadsMesh) this.mesh.add(roadsMesh);
-
-    // 5. Crisp terrain-draped translucent turquoise water & swimming pools
-    const waterMesh = this.buildWaterPoolsMesh();
-    if (waterMesh) this.mesh.add(waterMesh);
   }
 
   getGroundHeight(x: number, z: number): number {
@@ -600,94 +711,34 @@ export class TerrainSystem implements TerrainQuery {
   }
 
   /**
-   * 4x4 Real Esri World Imagery zoom-18 satellite terrain chunks (16 meshes,
-   * 48x48 quads each = 192x192 total Kent Ridge elevation mesh) with close-range
-   * world-space procedural micro-detail shader and seamless cross-chunk normals.
+   * Single 192x192 smooth Kent Ridge DTM base terrain mesh with analytical
+   * world-space GLSL tropical hillside shader (zero raster textures, zero pixelation).
    */
-  private buildSatelliteTerrainChunks(): THREE.Group {
-    const group = new THREE.Group();
-    group.name = 'nus-satellite-chunks';
-
+  private buildBaseTerrainMesh(): THREE.Mesh {
     const { bounds } = this.world;
-    const bMinX = bounds.minX;
-    const bMaxX = bounds.maxX;
-    const bMinZ = bounds.minZ;
-    const bMaxZ = bounds.maxZ;
-    const spanX = bMaxX - bMinX;
-    const spanZ = bMaxZ - bMinZ;
+    const x0 = bounds.minX;
+    const x1 = bounds.maxX;
+    const z0 = bounds.minZ;
+    const z1 = bounds.maxZ;
+    const dx = x1 - x0;
+    const dz = z1 - z0;
 
-    const loader = new THREE.TextureLoader();
-    const placeholderTex = createTropicalPlaceholderTexture();
-    const tmpNormal = new THREE.Vector3();
-
-    for (let r = 0; r < SAT_GRID; r++) {
-      const z0 = bMinZ + (r / SAT_GRID) * spanZ;
-      const z1 = bMinZ + ((r + 1) / SAT_GRID) * spanZ;
-
-      for (let c = 0; c < SAT_GRID; c++) {
-        const x0 = bMinX + (c / SAT_GRID) * spanX;
-        const x1 = bMinX + ((c + 1) / SAT_GRID) * spanX;
-
-        const geo = this.buildChunkGeometry(x0, x1, z0, z1, CHUNK_SEGS, tmpNormal);
-        const mat = this.createSatelliteChunkMaterial(placeholderTex);
-
-        const tileUrl = `/data/sat/tile_${r}_${c}.jpg`;
-        loader.load(tileUrl, (tex) => {
-          tex.colorSpace = THREE.SRGBColorSpace;
-          tex.anisotropy = 16;
-          tex.minFilter = THREE.LinearMipmapLinearFilter;
-          tex.magFilter = THREE.LinearFilter;
-          tex.generateMipmaps = true;
-          tex.wrapS = THREE.ClampToEdgeWrapping;
-          tex.wrapT = THREE.ClampToEdgeWrapping;
-          tex.flipY = true;
-          tex.needsUpdate = true;
-          mat.map = tex;
-        });
-
-        const chunkMesh = new THREE.Mesh(geo, mat);
-        chunkMesh.name = `nus-sat-chunk-${r}-${c}`;
-        chunkMesh.receiveShadow = true;
-        chunkMesh.castShadow = false;
-        group.add(chunkMesh);
-      }
-    }
-
-    return group;
-  }
-
-  private buildChunkGeometry(
-    x0: number,
-    x1: number,
-    z0: number,
-    z1: number,
-    segs: number,
-    tmpNormal: THREE.Vector3
-  ): THREE.BufferGeometry {
+    const segs = TERRAIN_SEGS;
     const vertsPerSide = segs + 1;
     const count = vertsPerSide * vertsPerSide;
 
     const positions = new Float32Array(count * 3);
     const normals = new Float32Array(count * 3);
-    const uvs = new Float32Array(count * 2);
     const indices = new Uint32Array(segs * segs * 6);
-
-    const dx = x1 - x0;
-    const dz = z1 - z0;
+    const tmpNormal = new THREE.Vector3();
 
     let ptrP = 0;
     let ptrN = 0;
-    let ptrU = 0;
 
     for (let rz = 0; rz < vertsPerSide; rz++) {
-      const tz = rz / segs; // 0 = north (z0), 1 = south (z1)
-      const z = z0 + tz * dz;
-      // Three.js TextureLoader has flipY = true: image top (north, z0) -> v = 1, bottom (south, z1) -> v = 0
-      const v = 1 - tz;
-
+      const z = z0 + (rz / segs) * dz;
       for (let cx = 0; cx < vertsPerSide; cx++) {
-        const tx = cx / segs; // 0 = west (x0), 1 = east (x1)
-        const x = x0 + tx * dx;
+        const x = x0 + (cx / segs) * dx;
         const y = this.getGroundHeight(x, z);
         this.getGroundNormal(x, z, tmpNormal);
 
@@ -698,9 +749,6 @@ export class TerrainSystem implements TerrainQuery {
         normals[ptrN++] = tmpNormal.x;
         normals[ptrN++] = tmpNormal.y;
         normals[ptrN++] = tmpNormal.z;
-
-        uvs[ptrU++] = tx;
-        uvs[ptrU++] = v;
       }
     }
 
@@ -726,31 +774,38 @@ export class TerrainSystem implements TerrainQuery {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     geo.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
-    geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
     geo.setIndex(new THREE.BufferAttribute(indices, 1));
-    return geo;
+
+    const mat = this.createBaseTerrainMaterial();
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.name = 'nus-base-terrain';
+    mesh.receiveShadow = true;
+    mesh.castShadow = false;
+    mesh.renderOrder = 0;
+    return mesh;
   }
 
-  private createSatelliteChunkMaterial(initialMap: THREE.Texture): THREE.MeshStandardMaterial {
+  private createBaseTerrainMaterial(): THREE.MeshStandardMaterial {
     const mat = new THREE.MeshStandardMaterial({
-      map: initialMap,
       color: 0xffffff,
-      roughness: 0.9,
+      roughness: 0.92,
       metalness: 0.0,
     });
 
-    mat.customProgramCacheKey = () => 'nus-sat-terrain-v1';
+    mat.customProgramCacheKey = () => 'nus-vector-base-terrain-v1';
     mat.onBeforeCompile = (shader) => {
       shader.vertexShader = shader.vertexShader
         .replace(
           '#include <common>',
           `#include <common>
-varying vec3 vTerrainWorldPos;`
+varying vec3 vTerrainWorldPos;
+varying vec3 vTerrainWorldNormal;`
         )
         .replace(
           '#include <worldpos_vertex>',
           `#include <worldpos_vertex>
-vTerrainWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;`
+vTerrainWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
+vTerrainWorldNormal = normalize((modelMatrix * vec4(objectNormal, 0.0)).xyz);`
         );
 
       shader.fragmentShader = shader.fragmentShader
@@ -758,40 +813,732 @@ vTerrainWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;`
           '#include <common>',
           `#include <common>
 varying vec3 vTerrainWorldPos;
+varying vec3 vTerrainWorldNormal;
 ${GLSL_NOISE_HELPERS}`
         )
         .replace(
           '#include <map_fragment>',
           `#include <map_fragment>
-float nusCamDist = length(vViewPosition);
-float nusDetailFade = 1.0 - smoothstep(10.0, 42.0, nusCamDist);
-float nusGrassMask = 0.0;
-float nusMicroVal = 0.5;
-if (nusDetailFade > 0.002) {
-  vec2 wp = vTerrainWorldPos.xz;
-  float nBroad = nusFbm3(wp * 0.24);
-  float nMed = nusFbm3(wp * 1.18);
-  float nFine = nusVNoise(wp * 5.2);
-  nusMicroVal = nBroad * 0.28 + nMed * 0.44 + nFine * 0.28;
-  float greenness = diffuseColor.g - max(diffuseColor.r, diffuseColor.b);
-  nusGrassMask = smoothstep(0.006, 0.06, greenness);
-  float grainAmp = mix(0.09, 0.145, nusGrassMask);
-  diffuseColor.rgb *= 1.0 + (nusMicroVal - 0.5) * grainAmp * nusDetailFade;
-  vec3 organicTint = mix(vec3(0.965, 1.025, 0.94), vec3(1.035, 1.01, 0.955), nBroad);
-  diffuseColor.rgb *= mix(vec3(1.0), organicTint, nusGrassMask * 0.45 * nusDetailFade);
-}`
+vec2 btWp = vTerrainWorldPos.xz;
+float btElev = vTerrainWorldPos.y;
+float btCamDist = length(vViewPosition);
+
+// Multi-scale analytical world-space terrain noise (infinitely crisp at 0.3m, zero tiling)
+float btMacro = nusFbm3(btWp * 0.016);
+float btBroad = nusFbm3(btWp * 0.075);
+float btMed   = nusFbm3(btWp * 0.38);
+float btFineFade  = 1.0 - smoothstep(16.0, 64.0, btCamDist);
+float btBladeFade = 1.0 - smoothstep(4.0, 18.0, btCamDist);
+float btFine  = (nusVNoise(btWp * 2.4) * 0.55 + nusVNoise(btWp * 7.8) * 0.45);
+float btBlade = nusVNoise(btWp * 21.0);
+
+// Linear-space lush Singapore hillside grass (#588542 -> #6c9b4f)
+vec3 grassShade = vec3(0.098, 0.235, 0.054);
+vec3 grassSun   = vec3(0.150, 0.328, 0.078);
+vec3 hillsideCol = mix(grassShade, grassSun, clamp(btMacro * 0.62 + btBroad * 0.38, 0.0, 1.0));
+
+// Subtle warm equatorial sunlight modulation on ridges & open meadows
+float btRidgeWarm = smoothstep(8.0, 56.0, btElev) * 0.08 + (btMacro - 0.5) * 0.12;
+hillsideCol *= vec3(1.0 + btRidgeWarm * 0.55, 1.0 + btRidgeWarm * 0.35, 1.0 - btRidgeWarm * 0.20);
+
+// Steep Kent Ridge rainforest slopes (normal.y < 0.94 -> #2d5429 / #376130)
+vec3 jungleDeep = vec3(0.026, 0.089, 0.022);
+vec3 jungleMid  = vec3(0.038, 0.120, 0.029);
+vec3 jungleCol  = mix(jungleDeep, jungleMid, clamp(btBroad * 0.55 + btMed * 0.45, 0.0, 1.0));
+
+float slopeNy = clamp(vTerrainWorldNormal.y, 0.0, 1.0) + (btBroad - 0.5) * 0.035;
+float btSlopeMask = 1.0 - smoothstep(0.84, 0.942, slopeNy);
+vec3 btCol = mix(hillsideCol, jungleCol, btSlopeMask);
+
+// Subtle warm tropical soil/humus flecks on steepest embankments
+float btSoilMask = (1.0 - smoothstep(0.68, 0.84, vTerrainWorldNormal.y)) * smoothstep(0.45, 0.78, btMed);
+btCol = mix(btCol, vec3(0.072, 0.056, 0.032), btSoilMask * 0.42);
+
+// Multi-scale organic grass/soil micro-detail
+btCol *= 1.0 + (btMed - 0.5) * 0.14;
+btCol *= 1.0 + (btFine - 0.5) * 0.15 * btFineFade;
+btCol *= 1.0 + (btBlade - 0.5) * 0.12 * btBladeFade;
+
+diffuseColor.rgb = btCol;`
         )
         .replace(
           '#include <roughnessmap_fragment>',
           `#include <roughnessmap_fragment>
-if (nusDetailFade > 0.002) {
-  float targetRough = mix(0.84, 0.96, nusGrassMask) + (nusMicroVal - 0.5) * 0.14;
-  roughnessFactor = clamp(mix(roughnessFactor, targetRough, nusDetailFade * 0.85), 0.64, 0.98);
-}`
+roughnessFactor = clamp(mix(0.88, 0.96, btSlopeMask) + (btMed - 0.5) * 0.08 + (btFine - 0.5) * 0.06 * btFineFade, 0.78, 0.98);`
         );
     };
 
     return mat;
+  }
+
+  /**
+   * Batched 3D vector OpenStreetMap landuse polygon layers (respecting holes and
+   * subdivided <= 10m so every polygon hugs Kent Ridge's 74.7m hill slopes seamlessly).
+   */
+  private buildVectorLanduseGroup(): THREE.Group {
+    const group = new THREE.Group();
+    group.name = 'nus-vector-landuse';
+
+    const layers: LanduseLayerSpec[] = [
+      {
+        id: 'forest',
+        kinds: ['forest'],
+        yOff: 0.025,
+        renderOrder: 1,
+        polygonOffsetFactor: -1.0,
+        polygonOffsetUnits: -2,
+        roughness: 0.95,
+        metalness: 0.0,
+      },
+      {
+        id: 'grass',
+        kinds: ['grass', 'park'],
+        yOff: 0.035,
+        renderOrder: 2,
+        polygonOffsetFactor: -2.0,
+        polygonOffsetUnits: -3,
+        roughness: 0.90,
+        metalness: 0.0,
+      },
+      {
+        id: 'plaza',
+        kinds: ['plaza'],
+        yOff: 0.045,
+        renderOrder: 3,
+        polygonOffsetFactor: -3.0,
+        polygonOffsetUnits: -4,
+        roughness: 0.80,
+        metalness: 0.02,
+      },
+      {
+        id: 'parking',
+        kinds: ['parking'],
+        yOff: 0.050,
+        renderOrder: 3,
+        polygonOffsetFactor: -3.5,
+        polygonOffsetUnits: -5,
+        roughness: 0.87,
+        metalness: 0.02,
+      },
+      {
+        id: 'pitch',
+        kinds: ['pitch'],
+        yOff: 0.055,
+        renderOrder: 4,
+        polygonOffsetFactor: -4.0,
+        polygonOffsetUnits: -6,
+        roughness: 0.88,
+        metalness: 0.0,
+      },
+      {
+        id: 'track',
+        kinds: ['track'],
+        yOff: 0.062,
+        renderOrder: 5,
+        polygonOffsetFactor: -5.0,
+        polygonOffsetUnits: -7,
+        roughness: 0.86,
+        metalness: 0.0,
+        autoPunchInnerPitches: true,
+      },
+      {
+        id: 'tennis',
+        kinds: ['tennis'],
+        yOff: 0.066,
+        renderOrder: 5,
+        polygonOffsetFactor: -5.5,
+        polygonOffsetUnits: -8,
+        roughness: 0.82,
+        metalness: 0.0,
+      },
+      {
+        id: 'basketball',
+        kinds: ['basketball'],
+        yOff: 0.066,
+        renderOrder: 5,
+        polygonOffsetFactor: -5.5,
+        polygonOffsetUnits: -8,
+        roughness: 0.82,
+        metalness: 0.0,
+      },
+    ];
+
+    const pitchPolys = this.world.landuse.filter(
+      (lu) => lu.kind === 'pitch' && lu.poly.length >= 3
+    );
+
+    for (let i = 0; i < layers.length; i++) {
+      const spec = layers[i];
+      const items = this.world.landuse.filter(
+        (lu) => spec.kinds.includes(lu.kind) && lu.poly.length >= 3
+      );
+      if (items.length === 0) continue;
+
+      const geo = this.buildLanduseLayerGeometry(
+        items,
+        spec.yOff,
+        spec.autoPunchInnerPitches ? pitchPolys : undefined
+      );
+      if (!geo) continue;
+
+      const mat = this.createLanduseLayerMaterial(spec);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.name = `nus-landuse-${spec.id}`;
+      mesh.receiveShadow = true;
+      mesh.castShadow = false;
+      mesh.renderOrder = spec.renderOrder;
+      group.add(mesh);
+    }
+
+    return group;
+  }
+
+  private buildLanduseLayerGeometry(
+    items: LanduseDef[],
+    yOff: number,
+    innerPitchCandidates?: LanduseDef[]
+  ): THREE.BufferGeometry | null {
+    const positions: number[] = [];
+    const normals: number[] = [];
+    const uvs: number[] = [];
+    const polySizes: number[] = [];
+    const tmpNormal = new THREE.Vector3();
+
+    let curOBB: PolyOBB = {
+      axisX: 1,
+      axisZ: 0,
+      perpX: 0,
+      perpZ: 1,
+      minU: 0,
+      minV: 0,
+      spanU: 1,
+      spanV: 1,
+    };
+
+    const pushVertex = (x: number, z: number) => {
+      const y = this.getGroundHeight(x, z) + yOff;
+      this.getGroundNormal(x, z, tmpNormal);
+      positions.push(x, y, z);
+      normals.push(tmpNormal.x, tmpNormal.y, tmpNormal.z);
+
+      const u = ((x * curOBB.axisX + z * curOBB.axisZ) - curOBB.minU) / curOBB.spanU;
+      const v = ((x * curOBB.perpX + z * curOBB.perpZ) - curOBB.minV) / curOBB.spanV;
+      uvs.push(u, v);
+      polySizes.push(curOBB.spanU, curOBB.spanV);
+    };
+
+    const emitSubdividedTri = (
+      ax: number,
+      az: number,
+      bx: number,
+      bz: number,
+      cx: number,
+      cz: number,
+      depth: number
+    ) => {
+      const dAB = Math.hypot(bx - ax, bz - az);
+      const dBC = Math.hypot(cx - bx, cz - bz);
+      const dCA = Math.hypot(ax - cx, az - cz);
+      const maxEdge = Math.max(dAB, dBC, dCA);
+
+      if (maxEdge > LANDUSE_SUBDIV_M && depth < LANDUSE_MAX_SUBDIV_DEPTH) {
+        if (dAB >= dBC && dAB >= dCA) {
+          const mx = (ax + bx) * 0.5;
+          const mz = (az + bz) * 0.5;
+          emitSubdividedTri(ax, az, mx, mz, cx, cz, depth + 1);
+          emitSubdividedTri(mx, mz, bx, bz, cx, cz, depth + 1);
+        } else if (dBC >= dCA) {
+          const mx = (bx + cx) * 0.5;
+          const mz = (bz + cz) * 0.5;
+          emitSubdividedTri(ax, az, bx, bz, mx, mz, depth + 1);
+          emitSubdividedTri(ax, az, mx, mz, cx, cz, depth + 1);
+        } else {
+          const mx = (cx + ax) * 0.5;
+          const mz = (cz + az) * 0.5;
+          emitSubdividedTri(ax, az, bx, bz, mx, mz, depth + 1);
+          emitSubdividedTri(mx, mz, bx, bz, cx, cz, depth + 1);
+        }
+        return;
+      }
+
+      // Ensure +Y upward winding in XZ plane: (bz-az)*(cx-ax) - (bx-ax)*(cz-az) >= 0
+      const crossY = (bz - az) * (cx - ax) - (bx - ax) * (cz - az);
+      if (crossY >= 0) {
+        pushVertex(ax, az);
+        pushVertex(bx, bz);
+        pushVertex(cx, cz);
+      } else {
+        pushVertex(ax, az);
+        pushVertex(cx, cz);
+        pushVertex(bx, bz);
+      }
+    };
+
+    for (let i = 0; i < items.length; i++) {
+      const lu = items[i];
+      const contour = cleanPolygonRing(lu.poly);
+      if (contour.length < 3) continue;
+
+      const holes: THREE.Vector2[][] = [];
+      if (lu.holes && lu.holes.length > 0) {
+        for (let h = 0; h < lu.holes.length; h++) {
+          const cleanHole = cleanPolygonRing(lu.holes[h]);
+          if (cleanHole.length >= 3) holes.push(cleanHole);
+        }
+      } else if (innerPitchCandidates && innerPitchCandidates.length > 0) {
+        // For solid OSM running track ovals (e.g. NUS SRC Stadium), punch any strictly
+        // contained inner pitch polygon as a hole so the green infield shows cleanly.
+        const trackArea = polygonAreaAbs(lu.poly);
+        for (let p = 0; p < innerPitchCandidates.length; p++) {
+          const cand = innerPitchCandidates[p];
+          const candArea = polygonAreaAbs(cand.poly);
+          if (candArea <= 10 || candArea >= trackArea * 0.92) continue;
+          let allInside = true;
+          for (let k = 0; k < cand.poly.length; k++) {
+            if (!pointInPoly(cand.poly[k][0], cand.poly[k][1], lu.poly)) {
+              allInside = false;
+              break;
+            }
+          }
+          if (allInside) {
+            const cleanHole = cleanPolygonRing(cand.poly);
+            if (cleanHole.length >= 3) holes.push(cleanHole);
+          }
+        }
+      }
+
+      curOBB = computePolyOBB(contour);
+      const faces = THREE.ShapeUtils.triangulateShape(contour, holes);
+      if (faces.length === 0) continue;
+
+      // Build flat vertex list matching ShapeUtils.triangulateShape indices
+      const allPts: THREE.Vector2[] = contour.slice();
+      for (let h = 0; h < holes.length; h++) {
+        const hole = holes[h];
+        for (let k = 0; k < hole.length; k++) {
+          allPts.push(hole[k]);
+        }
+      }
+
+      for (let f = 0; f < faces.length; f++) {
+        const [i0, i1, i2] = faces[f];
+        const p0 = allPts[i0];
+        const p1 = allPts[i1];
+        const p2 = allPts[i2];
+        if (!p0 || !p1 || !p2) continue;
+        emitSubdividedTri(p0.x, p0.y, p1.x, p1.y, p2.x, p2.y, 0);
+      }
+    }
+
+    if (positions.length === 0) return null;
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geo.setAttribute('aPolySize', new THREE.Float32BufferAttribute(polySizes, 2));
+    return geo;
+  }
+
+  private createLanduseLayerMaterial(spec: LanduseLayerSpec): THREE.MeshStandardMaterial {
+    const mat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: spec.roughness,
+      metalness: spec.metalness,
+      polygonOffset: true,
+      polygonOffsetFactor: spec.polygonOffsetFactor,
+      polygonOffsetUnits: spec.polygonOffsetUnits,
+    });
+
+    const fragBody = this.getLanduseFragmentGlsl(spec.id);
+
+    mat.customProgramCacheKey = () => `nus-landuse-${spec.id}-v1`;
+    mat.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+attribute vec2 aPolySize;
+varying vec2 vLanduseUv;
+varying vec2 vLanduseSize;
+varying vec3 vLanduseWorldPos;`
+        )
+        .replace(
+          '#include <uv_vertex>',
+          `#include <uv_vertex>
+vLanduseUv = uv;
+vLanduseSize = aPolySize;`
+        )
+        .replace(
+          '#include <worldpos_vertex>',
+          `#include <worldpos_vertex>
+vLanduseWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;`
+        );
+
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+varying vec2 vLanduseUv;
+varying vec2 vLanduseSize;
+varying vec3 vLanduseWorldPos;
+${GLSL_NOISE_HELPERS}`
+        )
+        .replace(
+          '#include <map_fragment>',
+          `#include <map_fragment>
+vec2 luWp = vLanduseWorldPos.xz;
+vec2 luUv = vLanduseUv;
+vec2 luSize = max(vLanduseSize, vec2(1.0));
+float luCamDist = length(vViewPosition);
+float luFineFade = 1.0 - smoothstep(18.0, 68.0, luCamDist);
+float luUltraFade = 1.0 - smoothstep(4.5, 20.0, luCamDist);
+float luRoughOut = ${spec.roughness.toFixed(2)};
+${fragBody.colorCode}`
+        )
+        .replace(
+          '#include <roughnessmap_fragment>',
+          `#include <roughnessmap_fragment>
+roughnessFactor = clamp(luRoughOut, 0.55, 0.98);`
+        );
+    };
+
+    return mat;
+  }
+
+  private getLanduseFragmentGlsl(id: OpaqueLanduseLayerId): { colorCode: string } {
+    switch (id) {
+      case 'forest':
+        return {
+          colorCode: /* glsl */ `
+float fBroad = nusFbm3(luWp * 0.045);
+float fMed   = nusFbm3(luWp * 0.28);
+float fLeaf  = nusVNoise(luWp * 1.9) * 0.55 + nusVNoise(luWp * 6.8) * 0.45;
+float fFine  = nusVNoise(luWp * 19.0);
+
+// Deep lush tropical rainforest floor (#2b4f27) with dappled leafy undergrowth
+vec3 fDeep  = vec3(0.015, 0.049, 0.012);
+vec3 fBase  = vec3(0.024, 0.078, 0.020);
+vec3 fDapple = vec3(0.046, 0.132, 0.031);
+vec3 fHumus = vec3(0.050, 0.038, 0.020);
+
+vec3 fCol = mix(fDeep, fBase, smoothstep(0.22, 0.72, fBroad));
+fCol = mix(fCol, fDapple, smoothstep(0.54, 0.84, fMed * 0.7 + fBroad * 0.3) * 0.65);
+fCol = mix(fCol, fHumus, smoothstep(0.68, 0.92, fLeaf) * 0.24 * luFineFade);
+fCol *= 1.0 + (fLeaf - 0.5) * 0.20 * luFineFade + (fFine - 0.5) * 0.12 * luUltraFade;
+
+diffuseColor.rgb = fCol;
+luRoughOut = 0.95 + (fMed - 0.5) * 0.06;`,
+        };
+
+      case 'grass':
+        return {
+          colorCode: /* glsl */ `
+float gMacro = nusFbm3(luWp * 0.028);
+float gMed   = nusFbm3(luWp * 0.22);
+float gFine  = nusVNoise(luWp * 2.5) * 0.52 + nusVNoise(luWp * 8.4) * 0.48;
+float gBlade = nusVNoise(luWp * 24.0);
+
+// Vibrant manicured NUS lawn (#5ea043, UTown Town Green pops!)
+vec3 gLush = vec3(0.074, 0.252, 0.037);
+vec3 gBase = vec3(0.112, 0.352, 0.056);
+vec3 gSun  = vec3(0.165, 0.458, 0.078);
+
+vec3 gCol = mix(gLush, gBase, smoothstep(0.20, 0.65, gMacro));
+gCol = mix(gCol, gSun, smoothstep(0.56, 0.88, gMacro * 0.7 + gMed * 0.3) * 0.55);
+
+// Subtle mowed-lawn bands aligned cleanly to each lawn's OBB axis
+float gCoordM = luUv.x * luSize.x;
+float gFwM = max(fwidth(luUv.x) * luSize.x, 0.02);
+float gBandFade = 1.0 - smoothstep(1.2, 4.0, gFwM);
+float gStripe = sin(gCoordM * 1.14); // ~5.5m mowed bands
+gCol *= 1.0 + gStripe * 0.048 * gBandFade;
+
+// Crisp close-range analytical grass grain
+gCol *= 1.0 + (gMed - 0.5) * 0.10;
+gCol *= 1.0 + (gFine - 0.5) * 0.14 * luFineFade;
+gCol *= 1.0 + (gBlade - 0.5) * 0.11 * luUltraFade;
+
+diffuseColor.rgb = gCol;
+luRoughOut = 0.89 + (gFine - 0.5) * 0.08 * luFineFade;`,
+        };
+
+      case 'plaza':
+        return {
+          colorCode: /* glsl */ `
+// Warm Singapore granite paving (#cfc9be) with fwidth-antialiased 1.2m x 1.2m stone slab joints
+vec2 pTileCoord = luWp / 1.2;
+vec2 pTileId = floor(pTileCoord);
+vec2 pTileFrac = fract(pTileCoord);
+vec2 pFw = max(fwidth(pTileCoord), vec2(0.0035));
+
+float pTileVar = (nusHash21(pTileId) - 0.5) * 0.085;
+float pSpeck = nusVNoise(luWp * 5.5) * 0.55 + nusVNoise(luWp * 18.0) * 0.45;
+float pBroad = nusFbm3(luWp * 0.09);
+
+vec3 pBase = vec3(0.624, 0.584, 0.515); // #cfc9be linear
+vec3 pCol = pBase * (1.0 + pTileVar + (pBroad - 0.5) * 0.055 + (pSpeck - 0.5) * 0.075 * luFineFade);
+
+// Antialiased 1.2m x 1.2m recessed granite joint grid
+vec2 pDistEdge = min(pTileFrac, 1.0 - pTileFrac);
+float pJointHalf = 0.016; // ~1.9cm joint in 1.2m slab
+vec2 pJointAA = 1.0 - smoothstep(max(vec2(pJointHalf) - pFw, vec2(0.0)), vec2(pJointHalf) + pFw * 1.35, pDistEdge);
+float pJointFade = 1.0 - smoothstep(0.14, 0.42, max(pFw.x, pFw.y));
+float pJoint = max(pJointAA.x, pJointAA.y) * pJointFade;
+
+pCol = mix(pCol, vec3(0.25, 0.232, 0.205), pJoint * 0.68);
+
+diffuseColor.rgb = pCol;
+luRoughOut = mix(0.79, 0.94, pJoint) + (pSpeck - 0.5) * 0.06 * luFineFade;`,
+        };
+
+      case 'parking':
+        return {
+          colorCode: /* glsl */ `
+// Dark-slate asphalt (#3a3e46) with aggregate grain & faint OBB-aligned stall line accents
+float pkCoarse = nusFbm3(luWp * 0.22);
+float pkFine   = nusVNoise(luWp * 4.8) * 0.58 + nusVNoise(luWp * 14.5) * 0.42;
+
+vec3 pkCol = vec3(0.042, 0.048, 0.061); // #3a3e46 linear
+pkCol *= 0.93 + pkCoarse * 0.14;
+pkCol *= 1.0 + (pkFine - 0.5) * 0.18 * luFineFade;
+
+// Subtle OBB-aligned parking bay dividers (2.6m stall width x 5.2m bay depth + aisle)
+bool pkSwap = luSize.y > luSize.x;
+float pkL = pkSwap ? luSize.y : luSize.x;
+float pkW = pkSwap ? luSize.x : luSize.y;
+float pkU = (pkSwap ? luUv.y : luUv.x) * pkL;
+float pkV = (pkSwap ? luUv.x : luUv.y) * pkW;
+float pkFwU = max(fwidth(pkSwap ? luUv.y : luUv.x) * pkL, 0.018);
+float pkFwV = max(fwidth(pkSwap ? luUv.x : luUv.y) * pkW, 0.018);
+float pkLineFade = (1.0 - smoothstep(0.18, 0.55, max(pkFwU, pkFwV))) * step(9.0, pkL) * step(6.5, pkW);
+
+// Keep stall lines neatly inset from edges
+float pkInset = smoothstep(1.2, 2.2, pkU) * smoothstep(1.2, 2.2, pkL - pkU)
+              * smoothstep(0.6, 1.4, pkV) * smoothstep(0.6, 1.4, pkW - pkV);
+
+float bayPeriodU = 2.6;
+float bayPhaseU = fract(pkU / bayPeriodU);
+float bayDistU = min(bayPhaseU, 1.0 - bayPhaseU) * bayPeriodU;
+float stallLineU = 1.0 - smoothstep(max(0.055 - pkFwU, 0.0), 0.055 + pkFwU, bayDistU);
+
+// Alternating 5.0m bay rows separated by 6.0m driving aisles (11m repeat)
+float rowPeriodV = 11.0;
+float rowPhaseV = mod(pkV, rowPeriodV);
+float inBayRow = smoothstep(0.0, 0.25, rowPhaseV) * (1.0 - smoothstep(4.8, 5.1, rowPhaseV));
+float backLineV = 1.0 - smoothstep(max(0.06 - pkFwV, 0.0), 0.06 + pkFwV, abs(rowPhaseV - 5.0));
+
+float pkPaint = max(stallLineU * inBayRow, backLineV * 0.75) * pkInset * pkLineFade;
+pkCol = mix(pkCol, vec3(0.68, 0.67, 0.62), pkPaint * 0.42);
+
+diffuseColor.rgb = pkCol;
+luRoughOut = 0.87 - pkPaint * 0.10 + (pkFine - 0.5) * 0.08 * luFineFade;`,
+        };
+
+      case 'pitch':
+        return {
+          colorCode: /* glsl */ `
+// Lush manicured emerald sports turf (#44943a) with mowed stripes & subtle touchlines
+float ptMacro = nusFbm3(luWp * 0.04);
+float ptFine  = nusVNoise(luWp * 3.0) * 0.55 + nusVNoise(luWp * 10.5) * 0.45;
+float ptBlade = nusVNoise(luWp * 25.0);
+
+vec3 ptCol = vec3(0.058, 0.296, 0.042); // #44943a linear
+ptCol *= 0.94 + ptMacro * 0.13;
+
+// Stadium-style alternating mowed turf stripes (~6.2m wide along OBB long axis)
+bool ptSwap = luSize.y > luSize.x;
+float ptL = ptSwap ? luSize.y : luSize.x;
+float ptW = ptSwap ? luSize.x : luSize.y;
+float ptU = (ptSwap ? luUv.y : luUv.x) * ptL;
+float ptV = (ptSwap ? luUv.x : luUv.y) * ptW;
+float ptFwU = max(fwidth(ptSwap ? luUv.y : luUv.x) * ptL, 0.02);
+float ptFwV = max(fwidth(ptSwap ? luUv.x : luUv.y) * ptW, 0.02);
+
+float stripePhase = fract(ptU / 12.4);
+float stripeEdge = smoothstep(0.0, 0.035, stripePhase) * (1.0 - smoothstep(0.50, 0.535, stripePhase));
+float stripeFade = 1.0 - smoothstep(1.4, 4.5, ptFwU);
+vec3 ptStripeTint = mix(vec3(0.91, 0.94, 0.90), vec3(1.10, 1.07, 1.02), stripeEdge);
+ptCol *= mix(vec3(1.0), ptStripeTint, stripeFade * 0.85);
+
+// Crisp turf blade micro-grain
+ptCol *= 1.0 + (ptFine - 0.5) * 0.13 * luFineFade + (ptBlade - 0.5) * 0.10 * luUltraFade;
+
+// Subtle white pitch boundary & halfway line on full-size rectangular sports pitches
+float ptLineFade = (1.0 - smoothstep(0.20, 0.60, max(ptFwU, ptFwV))) * step(28.0, ptL) * step(18.0, ptW);
+if (ptLineFade > 0.01) {
+  float marginL = clamp(ptL * 0.06, 1.8, 4.0);
+  float marginW = clamp(ptW * 0.07, 1.6, 3.6);
+  float mx = abs(ptU - ptL * 0.5);
+  float mz = abs(ptV - ptW * 0.5);
+  float halfL = ptL * 0.5 - marginL;
+  float halfW = ptW * 0.5 - marginW;
+  float lw = 0.10;
+
+  float endL = (1.0 - smoothstep(max(lw - ptFwU, 0.0), lw + ptFwU, abs(mx - halfL))) * step(mz, halfW + lw);
+  float sideW = (1.0 - smoothstep(max(lw - ptFwV, 0.0), lw + ptFwV, abs(mz - halfW))) * step(mx, halfL + lw);
+  float midL = (1.0 - smoothstep(max(lw - ptFwU, 0.0), lw + ptFwU, mx)) * step(mz, halfW + lw);
+  float rDist = abs(length(vec2(mx, mz)) - min(9.15, halfW * 0.28));
+  float centerCircle = 1.0 - smoothstep(max(lw - max(ptFwU, ptFwV), 0.0), lw + max(ptFwU, ptFwV), rDist);
+  float ptLine = max(max(endL, sideW), max(midL, centerCircle));
+  ptCol = mix(ptCol, vec3(0.86, 0.87, 0.83), ptLine * ptLineFade * 0.58);
+}
+
+diffuseColor.rgb = ptCol;
+luRoughOut = 0.88 + (ptFine - 0.5) * 0.08 * luFineFade;`,
+        };
+
+      case 'track':
+        return {
+          colorCode: /* glsl */ `
+// Crisp terracotta-red synthetic athletic running track (#b94933) with fine EPDM rubber grain
+float trBroad = nusFbm3(luWp * 0.08);
+float trMed   = nusVNoise(luWp * 2.2) * 0.5 + nusVNoise(luWp * 8.0) * 0.5;
+float trGrain = nusVNoise(luWp * 24.0) * 0.6 + nusVNoise(luWp * 46.0) * 0.4;
+
+vec3 trBase = vec3(0.485, 0.067, 0.033); // #b94933 linear
+vec3 trCol  = trBase * (0.94 + trBroad * 0.12);
+trCol *= 1.0 + (trMed - 0.5) * 0.11 * luFineFade;
+trCol *= 1.0 + (trGrain - 0.5) * 0.16 * luUltraFade;
+
+// Subtle athletic lane-ring contrast around the oval OBB center
+vec2 trRel = (luUv - 0.5) * luSize;
+float trFw = max(max(fwidth(luUv.x) * luSize.x, fwidth(luUv.y) * luSize.y), 0.02);
+float trLaneFade = 1.0 - smoothstep(0.18, 0.55, trFw);
+float trHalf = min(luSize.x, luSize.y) * 0.5;
+float trStadiumD = length(vec2(max(abs(trRel.x) - max(luSize.x * 0.5 - trHalf, 0.0), 0.0),
+                               max(abs(trRel.y) - max(luSize.y * 0.5 - trHalf, 0.0), 0.0)));
+float trLanePhase = fract(trStadiumD / 1.22);
+float trLaneDist = min(trLanePhase, 1.0 - trLanePhase) * 1.22;
+float trLaneLine = 1.0 - smoothstep(max(0.032 - trFw, 0.0), 0.032 + trFw, trLaneDist);
+trCol = mix(trCol, vec3(0.88, 0.85, 0.80), trLaneLine * trLaneFade * 0.45);
+
+diffuseColor.rgb = trCol;
+luRoughOut = 0.86 + (trGrain - 0.5) * 0.09 * luFineFade;`,
+        };
+
+      case 'tennis':
+        return {
+          colorCode: /* glsl */ `
+// Crisp NUS hardcourt blue (#275d9c) + terracotta apron (#c05434) + white court lines
+float tnGrain = nusVNoise(luWp * 4.5) * 0.52 + nusVNoise(luWp * 16.0) * 0.48;
+float tnBroad = nusFbm3(luWp * 0.14);
+
+bool tnSwap = luSize.y > luSize.x;
+float tnL = tnSwap ? luSize.y : luSize.x;
+float tnW = tnSwap ? luSize.x : luSize.y;
+float tnU = tnSwap ? luUv.y : luUv.x;
+float tnV = tnSwap ? luUv.x : luUv.y;
+
+// Compute derivatives BEFORE fract() so multi-court tiling has zero seam artifacts
+float tnFwL = max(fwidth(tnU) * tnL, 0.015);
+float tnFwW = max(fwidth(tnV) * tnW, 0.015);
+
+float tnCellsL = tnL > 44.0 ? max(1.0, floor(tnL / 34.0 + 0.35)) : 1.0;
+float tnCellsW = tnW > 22.0 ? max(1.0, floor(tnW / 16.5 + 0.35)) : 1.0;
+float tnCellL = tnL / tnCellsL;
+float tnCellW = tnW / tnCellsW;
+
+float tnCu = fract(tnU * tnCellsL);
+float tnCv = fract(tnV * tnCellsW);
+float mx = (tnCu - 0.5) * tnCellL;
+float mz = (tnCv - 0.5) * tnCellW;
+
+float halfL = min(11.885, tnCellL * 0.37);
+float halfW = min(5.485, tnCellW * 0.37);
+float singlesW = halfW * 0.75;
+float serviceX = halfL * 0.538;
+
+float inX = 1.0 - smoothstep(halfL - tnFwL, halfL + tnFwL, abs(mx));
+float inZ = 1.0 - smoothstep(halfW - tnFwW, halfW + tnFwW, abs(mz));
+float inCourt = inX * inZ;
+
+vec3 tnBlue  = vec3(0.020, 0.110, 0.332); // #275d9c linear
+vec3 tnTerra = vec3(0.527, 0.089, 0.034); // #c05434 linear
+vec3 tnCol   = mix(tnTerra, tnBlue, inCourt);
+tnCol *= 0.96 + tnBroad * 0.08 + (tnGrain - 0.5) * 0.11 * luFineFade;
+
+float tnLineFade = (1.0 - smoothstep(0.14, 0.45, max(tnFwL, tnFwW))) * step(9.0, tnCellL) * step(6.0, tnCellW);
+if (tnLineFade > 0.01) {
+  float lw = 0.065;
+  float baseL = (1.0 - smoothstep(max(lw - tnFwL, 0.0), lw + tnFwL, abs(abs(mx) - halfL))) * step(abs(mz), halfW + lw);
+  float sideD = (1.0 - smoothstep(max(lw - tnFwW, 0.0), lw + tnFwW, abs(abs(mz) - halfW))) * step(abs(mx), halfL + lw);
+  float sideS = (1.0 - smoothstep(max(lw - tnFwW, 0.0), lw + tnFwW, abs(abs(mz) - singlesW))) * step(abs(mx), halfL + lw);
+  float servL = (1.0 - smoothstep(max(lw - tnFwL, 0.0), lw + tnFwL, abs(abs(mx) - serviceX))) * step(abs(mz), singlesW + lw);
+  float ctrS  = (1.0 - smoothstep(max(lw - tnFwW, 0.0), lw + tnFwW, abs(mz))) * step(abs(mx), serviceX + lw);
+  float netL  = (1.0 - smoothstep(max(0.08 - tnFwL, 0.0), 0.08 + tnFwL, abs(mx))) * step(abs(mz), halfW + 0.55);
+  float tnLine = max(max(baseL, sideD), max(max(sideS, servL), max(ctrS, netL)));
+  tnCol = mix(tnCol, vec3(0.90, 0.91, 0.89), tnLine * tnLineFade * 0.90);
+}
+
+diffuseColor.rgb = tnCol;
+luRoughOut = 0.81 + (tnGrain - 0.5) * 0.07 * luFineFade;`,
+        };
+
+      case 'basketball':
+        return {
+          colorCode: /* glsl */ `
+// Crisp slate-teal basketball court (#366873) with acrylic texture & white court markings
+float bbGrain = nusVNoise(luWp * 4.5) * 0.52 + nusVNoise(luWp * 16.0) * 0.48;
+float bbBroad = nusFbm3(luWp * 0.14);
+
+bool bbSwap = luSize.y > luSize.x;
+float bbL = bbSwap ? luSize.y : luSize.x;
+float bbW = bbSwap ? luSize.x : luSize.y;
+float bbU = bbSwap ? luUv.y : luUv.x;
+float bbV = bbSwap ? luUv.x : luUv.y;
+
+float bbFwL = max(fwidth(bbU) * bbL, 0.015);
+float bbFwW = max(fwidth(bbV) * bbW, 0.015);
+
+float bbCellsL = bbL > 42.0 ? max(1.0, floor(bbL / 30.0 + 0.35)) : 1.0;
+float bbCellsW = bbW > 22.0 ? max(1.0, floor(bbW / 16.5 + 0.35)) : 1.0;
+float bbCellL = bbL / bbCellsL;
+float bbCellW = bbW / bbCellsW;
+
+float bbCu = fract(bbU * bbCellsL);
+float bbCv = fract(bbV * bbCellsW);
+float mx = (bbCu - 0.5) * bbCellL;
+float mz = (bbCv - 0.5) * bbCellW;
+
+float halfL = min(14.0, bbCellL * 0.41);
+float halfW = min(7.5, bbCellW * 0.41);
+float inX = 1.0 - smoothstep(halfL - bbFwL, halfL + bbFwL, abs(mx));
+float inZ = 1.0 - smoothstep(halfW - bbFwW, halfW + bbFwW, abs(mz));
+float inCourt = inX * inZ;
+
+vec3 bbApron = vec3(0.025, 0.095, 0.122);
+vec3 bbBase  = vec3(0.037, 0.138, 0.171); // #366873 linear
+vec3 bbKey   = vec3(0.056, 0.168, 0.195);
+vec3 bbCol   = mix(bbApron, bbBase, inCourt);
+
+// Subtle painted free-throw key rectangles
+float keyLen = min(5.4, halfL * 0.40);
+float keyHalfW = min(2.45, halfW * 0.34);
+float inKey = (1.0 - smoothstep(keyHalfW - bbFwW, keyHalfW + bbFwW, abs(mz)))
+            * smoothstep(halfL - keyLen - bbFwL, halfL - keyLen + bbFwL, abs(mx)) * inX;
+bbCol = mix(bbCol, bbKey, inKey * 0.65);
+bbCol *= 0.96 + bbBroad * 0.08 + (bbGrain - 0.5) * 0.11 * luFineFade;
+
+float bbLineFade = (1.0 - smoothstep(0.15, 0.48, max(bbFwL, bbFwW))) * step(10.0, bbCellL) * step(7.0, bbCellW);
+if (bbLineFade > 0.01) {
+  float lw = 0.065;
+  float endL  = (1.0 - smoothstep(max(lw - bbFwL, 0.0), lw + bbFwL, abs(abs(mx) - halfL))) * step(abs(mz), halfW + lw);
+  float sideL = (1.0 - smoothstep(max(lw - bbFwW, 0.0), lw + bbFwW, abs(abs(mz) - halfW))) * step(abs(mx), halfL + lw);
+  float midL  = (1.0 - smoothstep(max(lw - bbFwL, 0.0), lw + bbFwL, abs(mx))) * step(abs(mz), halfW + lw);
+  float rCirc = min(1.8, halfW * 0.28);
+  float fwMax = max(bbFwL, bbFwW);
+  float ctrC  = 1.0 - smoothstep(max(lw - fwMax, 0.0), lw + fwMax, abs(length(vec2(mx, mz)) - rCirc));
+  float keyEdgeL = (1.0 - smoothstep(max(lw - bbFwL, 0.0), lw + bbFwL, abs(abs(mx) - (halfL - keyLen)))) * step(abs(mz), keyHalfW + lw);
+  float keyEdgeW = (1.0 - smoothstep(max(lw - bbFwW, 0.0), lw + bbFwW, abs(abs(mz) - keyHalfW))) * step(halfL - keyLen - lw, abs(mx)) * step(abs(mx), halfL + lw);
+  float bbLine = max(max(endL, sideL), max(max(midL, ctrC), max(keyEdgeL, keyEdgeW)));
+  bbCol = mix(bbCol, vec3(0.89, 0.90, 0.88), bbLine * bbLineFade * 0.85);
+}
+
+diffuseColor.rgb = bbCol;
+luRoughOut = 0.81 + (bbGrain - 0.5) * 0.07 * luFineFade;`,
+        };
+    }
   }
 
   /**
@@ -932,11 +1679,11 @@ if (nusDetailFade > 0.002) {
    */
   private buildVectorRoadsMesh(): THREE.Mesh | null {
     const driveableOrder: Partial<Record<RoadKind, { order: number; cls: number; yOff: number }>> = {
-      service: { order: 0, cls: 0.0, yOff: 0.064 },
-      campus: { order: 1, cls: 1.0, yOff: 0.072 },
-      secondary: { order: 2, cls: 2.0, yOff: 0.078 },
-      primary: { order: 3, cls: 2.0, yOff: 0.082 },
-      expressway: { order: 4, cls: 3.0, yOff: 0.088 },
+      service: { order: 0, cls: 0.0, yOff: 0.092 },
+      campus: { order: 1, cls: 1.0, yOff: 0.095 },
+      secondary: { order: 2, cls: 2.0, yOff: 0.098 },
+      primary: { order: 3, cls: 2.0, yOff: 0.100 },
+      expressway: { order: 4, cls: 3.0, yOff: 0.104 },
     };
 
     const roads: RoadDef[] = [];
@@ -989,11 +1736,11 @@ if (nusDetailFade > 0.002) {
       transparent: true,
       depthWrite: false,
       polygonOffset: true,
-      polygonOffsetFactor: -4,
-      polygonOffsetUnits: -4,
+      polygonOffsetFactor: -8,
+      polygonOffsetUnits: -13,
     });
 
-    mat.customProgramCacheKey = () => 'nus-vector-road-v1';
+    mat.customProgramCacheKey = () => 'nus-vector-road-v2';
     mat.onBeforeCompile = (shader) => {
       shader.vertexShader = shader.vertexShader
         .replace(
@@ -1038,7 +1785,7 @@ float edgeDistM = edgeU * roadW;
 float fwM = max(fwidth(u) * roadW, 0.015);
 float fwV = max(fwidth(v), 0.015);
 
-// Smooth feathered outer edge blending cleanly into the satellite kerb
+// Smooth feathered outer edge blending cleanly into the terrain kerb
 float featherM = clamp(roadW * 0.065, 0.22, 0.55);
 float roadAlpha = smoothstep(0.0, featherM + fwM, edgeDistM);
 
@@ -1128,7 +1875,7 @@ roughnessFactor = clamp(0.89 - wearMask * 0.14 - (paintMask + yellowMask) * 0.12
     mesh.name = 'nus-vector-roads';
     mesh.receiveShadow = true;
     mesh.castShadow = false;
-    mesh.renderOrder = 2;
+    mesh.renderOrder = 8;
     return mesh;
   }
 
@@ -1138,10 +1885,10 @@ roughnessFactor = clamp(0.89 - wearMask * 0.14 - (paintMask + yellowMask) * 0.12
    */
   private buildVectorPathsMesh(): THREE.Mesh | null {
     const pathSpec: Partial<Record<RoadKind, { order: number; kind: number; yOff: number }>> = {
-      footway: { order: 0, kind: 0.0, yOff: 0.052 },
-      cycleway: { order: 1, kind: 2.0, yOff: 0.056 },
-      steps: { order: 2, kind: 3.0, yOff: 0.058 },
-      covered: { order: 3, kind: 1.0, yOff: 0.060 },
+      footway: { order: 0, kind: 0.0, yOff: 0.082 },
+      cycleway: { order: 1, kind: 2.0, yOff: 0.085 },
+      steps: { order: 2, kind: 3.0, yOff: 0.087 },
+      covered: { order: 3, kind: 1.0, yOff: 0.089 },
     };
 
     const paths: RoadDef[] = [];
@@ -1194,11 +1941,11 @@ roughnessFactor = clamp(0.89 - wearMask * 0.14 - (paintMask + yellowMask) * 0.12
       transparent: true,
       depthWrite: false,
       polygonOffset: true,
-      polygonOffsetFactor: -2,
-      polygonOffsetUnits: -2,
+      polygonOffsetFactor: -7,
+      polygonOffsetUnits: -11,
     });
 
-    mat.customProgramCacheKey = () => 'nus-vector-path-v1';
+    mat.customProgramCacheKey = () => 'nus-vector-path-v2';
     mat.onBeforeCompile = (shader) => {
       shader.vertexShader = shader.vertexShader
         .replace(
@@ -1326,13 +2073,13 @@ roughnessFactor = clamp(0.84 + (microGrain - 0.5) * 0.10 * detailFade, 0.68, 0.9
     mesh.name = 'nus-vector-paths';
     mesh.receiveShadow = true;
     mesh.castShadow = false;
-    mesh.renderOrder = 1;
+    mesh.renderOrder = 7;
     return mesh;
   }
 
   /**
    * Crisp triangulated & terrain-draped translucent turquoise water & swimming pool
-   * meshes with animated view-space normal shimmer over the real satellite pools.
+   * meshes with animated view-space normal shimmer (respecting OSM holes).
    */
   private buildWaterPoolsMesh(): THREE.Mesh | null {
     const positions: number[] = [];
@@ -1364,7 +2111,7 @@ roughnessFactor = clamp(0.84 + (microGrain - 0.5) * 0.10 * detailFade, 0.68, 0.9
       const dCA = Math.hypot(ax - cx, az - cz);
       const maxEdge = Math.max(dAB, dBC, dCA);
 
-      if (maxEdge > WATER_SUBDIV_M && depth < 4) {
+      if (maxEdge > LANDUSE_SUBDIV_M && depth < LANDUSE_MAX_SUBDIV_DEPTH) {
         if (dAB >= dBC && dAB >= dCA) {
           const mx = (ax + bx) * 0.5;
           const mz = (az + bz) * 0.5;
@@ -1384,7 +2131,7 @@ roughnessFactor = clamp(0.84 + (microGrain - 0.5) * 0.10 * detailFade, 0.68, 0.9
         return;
       }
 
-      // Ensure +Y upward winding in XZ plane: (bz-az)*(cx-ax) - (bx-ax)*(cz-az) > 0
+      // Ensure +Y upward winding in XZ plane: (bz-az)*(cx-ax) - (bx-ax)*(cz-az) >= 0
       const crossY = (bz - az) * (cx - ax) - (bx - ax) * (cz - az);
       if (crossY >= 0) {
         pushVertex(ax, az, kindVal, yOff);
@@ -1402,35 +2149,37 @@ roughnessFactor = clamp(0.84 + (microGrain - 0.5) * 0.10 * detailFade, 0.68, 0.9
       if (lu.kind !== 'pool' && lu.kind !== 'water') continue;
       if (lu.poly.length < 3) continue;
 
-      const contour: THREE.Vector2[] = [];
-      for (let j = 0; j < lu.poly.length; j++) {
-        const pt = lu.poly[j];
-        if (
-          contour.length > 0 &&
-          Math.hypot(pt[0] - contour[contour.length - 1].x, pt[1] - contour[contour.length - 1].y) <
-            0.05
-        ) {
-          continue;
-        }
-        contour.push(new THREE.Vector2(pt[0], pt[1]));
-      }
-      if (
-        contour.length >= 3 &&
-        contour[0].distanceTo(contour[contour.length - 1]) < 0.05
-      ) {
-        contour.pop();
-      }
+      const contour = cleanPolygonRing(lu.poly);
       if (contour.length < 3) continue;
 
-      const faces = THREE.ShapeUtils.triangulateShape(contour, []);
+      const holes: THREE.Vector2[][] = [];
+      if (lu.holes && lu.holes.length > 0) {
+        for (let h = 0; h < lu.holes.length; h++) {
+          const cleanHole = cleanPolygonRing(lu.holes[h]);
+          if (cleanHole.length >= 3) holes.push(cleanHole);
+        }
+      }
+
+      const faces = THREE.ShapeUtils.triangulateShape(contour, holes);
+      if (faces.length === 0) continue;
+
+      const allPts: THREE.Vector2[] = contour.slice();
+      for (let h = 0; h < holes.length; h++) {
+        const hole = holes[h];
+        for (let k = 0; k < hole.length; k++) {
+          allPts.push(hole[k]);
+        }
+      }
+
       const kindVal = lu.kind === 'pool' ? 1.0 : 0.0;
-      const yOff = lu.kind === 'pool' ? 0.08 : 0.07;
+      const yOff = lu.kind === 'pool' ? 0.073 : 0.071;
 
       for (let f = 0; f < faces.length; f++) {
         const [i0, i1, i2] = faces[f];
-        const p0 = contour[i0];
-        const p1 = contour[i1];
-        const p2 = contour[i2];
+        const p0 = allPts[i0];
+        const p1 = allPts[i1];
+        const p2 = allPts[i2];
+        if (!p0 || !p1 || !p2) continue;
         emitSubdividedTri(p0.x, p0.y, p1.x, p1.y, p2.x, p2.y, kindVal, yOff, 0);
       }
     }
@@ -1453,11 +2202,11 @@ roughnessFactor = clamp(0.84 + (microGrain - 0.5) * 0.10 * detailFade, 0.68, 0.9
       transparent: true,
       depthWrite: false,
       polygonOffset: true,
-      polygonOffsetFactor: -3,
-      polygonOffsetUnits: -3,
+      polygonOffsetFactor: -6,
+      polygonOffsetUnits: -9,
     });
 
-    mat.customProgramCacheKey = () => 'nus-vector-water-v1';
+    mat.customProgramCacheKey = () => 'nus-vector-water-v2';
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.uTime = waterUniforms.uTime;
 
@@ -1514,7 +2263,7 @@ normal = normalize(normal + (viewMatrix * vec4(wNx, 0.0, wNz, 0.0)).xyz);`
     mesh.name = 'nus-vector-water';
     mesh.receiveShadow = true;
     mesh.castShadow = false;
-    mesh.renderOrder = 3;
+    mesh.renderOrder = 6;
     mesh.onBeforeRender = () => {
       waterUniforms.uTime.value = performance.now() * 0.001;
     };
@@ -1557,8 +2306,8 @@ normal = normalize(normal + (viewMatrix * vec4(wNx, 0.0, wNz, 0.0)).xyz);`
     const colors = new Float32Array(vertCount * 3);
     const indices: number[] = [];
 
-    const cInner = new THREE.Color('#5a9246');
-    const cHill = new THREE.Color('#477c43');
+    const cInner = new THREE.Color('#588542');
+    const cHill = new THREE.Color('#376130');
     const cFarLand = new THREE.Color('#58856c');
     const cSea = new THREE.Color('#3b7f99');
     const tmpColor = new THREE.Color();
@@ -1575,7 +2324,7 @@ normal = normalize(normal + (viewMatrix * vec4(wNx, 0.0, wNz, 0.0)).xyz);`
       // South side (+Z) hints at Singapore Strait sea beyond West Coast Park
       const southBlend = clamp((dirZ - 0.25) / 0.65, 0, 1);
 
-      // Ring 0: exact border seam tucked cleanly under satellite edge
+      // Ring 0: exact border seam tucked cleanly under base terrain edge
       let vi = i * 3;
       positions[vi] = ix;
       positions[vi + 1] = iy - 0.08;

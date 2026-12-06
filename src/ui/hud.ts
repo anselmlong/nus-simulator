@@ -31,6 +31,49 @@ export interface GameHudCallbacks {
 
 const CHARGE_CIRCUMFERENCE = 2 * Math.PI * 28;
 
+function svgIcon(paths: string, size = 16): string {
+  return `<svg class="ui-icon" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">${paths}</svg>`;
+}
+
+const ICONS = {
+  flag: svgIcon('<path d="M5 3v18M5 4h13l-3 5 3 5H5"/>', 16),
+  map: svgIcon('<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3V6zM9 3v15M15 6v15"/>', 16),
+  avatar: svgIcon('<circle cx="12" cy="8" r="4"/><path d="M4 20v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/>', 16),
+  soundOn: svgIcon('<path d="M11 5L6 9H3v6h3l5 4V5zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>', 16),
+  soundOff: svgIcon('<path d="M11 5L6 9H3v6h3l5 4V5zM16 9l6 6M22 9l-6 6"/>', 16),
+  menu: svgIcon('<path d="M3 6h18M3 12h18M3 18h18"/>', 16),
+  close: svgIcon('<path d="M6 6l12 12M18 6L6 18"/>', 16),
+  refresh: svgIcon('<path d="M20 12a8 8 0 1 1-2.3-5.6L20 9M20 4v5h-5"/>', 13),
+  check: svgIcon('<path d="M4 12l5 5L20 6"/>', 14),
+  box: svgIcon('<rect x="5" y="5" width="14" height="14"/>', 14),
+  sun: svgIcon(
+    '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M19.07 4.93l-2.12 2.12M7.05 16.95l-2.12 2.12"/>',
+    16
+  ),
+  moon: svgIcon('<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>', 16),
+  partlyCloudy: svgIcon(
+    '<path d="M12 3v2M5.6 5.6l1.4 1.4M18.4 5.6l-1.4 1.4M8 12a4 4 0 0 1 7.6-1.6"/><path d="M6 19h12a4 4 0 0 0 .5-7.97A5.5 5.5 0 0 0 7.7 12.1 3.5 3.5 0 0 0 6 19z"/>',
+    16
+  ),
+  overcast: svgIcon(
+    '<path d="M6 18h12a4 4 0 0 0 .5-7.97A5.5 5.5 0 0 0 7.7 11.1 3.5 3.5 0 0 0 6 18z"/>',
+    16
+  ),
+  rain: svgIcon(
+    '<path d="M6 15h12a4 4 0 0 0 .5-7.97A5.5 5.5 0 0 0 7.7 8.1 3.5 3.5 0 0 0 6 15z"/><path d="M9 18l-1 3M13 18l-1 3M17 18l-1 3"/>',
+    16
+  ),
+  storm: svgIcon(
+    '<path d="M6 15h12a4 4 0 0 0 .5-7.97A5.5 5.5 0 0 0 7.7 8.1 3.5 3.5 0 0 0 6 15z"/><path d="M13 15l-2 4h3l-2 4"/>',
+    16
+  ),
+  live: svgIcon(
+    '<circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.5 5.5a9 9 0 0 0 0 13M18.5 5.5a9 9 0 0 1 0 13"/>',
+    16
+  ),
+  golden: svgIcon('<path d="M3 17h18M7 17a5 5 0 0 1 10 0M12 5v4M5.6 9.6l2.1 2.1M18.4 9.6l-2.1 2.1"/>', 16),
+};
+
 function escapeHtml(str: string): string {
   return str
     .replace(/&/g, '&amp;')
@@ -55,21 +98,20 @@ function formatStopwatch(ms: number): string {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${String(cs).padStart(2, '0')}`;
 }
 
-function weatherIcon(kind: WeatherKind, nightFactor: number): string {
+function weatherIconKey(kind: WeatherKind, nightFactor: number): keyof typeof ICONS {
   switch (kind) {
     case 'storm':
-      return '⛈';
+      return 'storm';
     case 'rain':
-      return '🌧';
     case 'drizzle':
-      return '🌦';
+      return 'rain';
     case 'overcast':
-      return '☁';
+      return 'overcast';
     case 'partly_cloudy':
-      return nightFactor > 0.5 ? '☁' : '⛅';
+      return nightFactor > 0.5 ? 'overcast' : 'partlyCloudy';
     case 'clear':
     default:
-      return nightFactor > 0.55 ? '☾' : '☀';
+      return nightFactor > 0.55 ? 'moon' : 'sun';
   }
 }
 
@@ -88,6 +130,7 @@ export class GameHud {
   private weatherTextEl: HTMLSpanElement;
   private liveBadgeEl: HTMLSpanElement;
   private fpsPillEl: HTMLDivElement;
+  private lastWeatherIconKey = '';
 
   // Canteen Hop HUD
   private canteenHudEl: HTMLDivElement;
@@ -168,48 +211,52 @@ export class GameHud {
     this.hudLayerEl.className = 'hud-layer hidden';
     this.hudLayerEl.innerHTML = `
       <div class="hud-top-left">
-        <div style="display:flex;align-items:center;gap:8px;">
-          <button type="button" class="hud-pill hud-pill-btn hud-weather-pill" data-action="open-weather" title="Weather & Time">
-            <span class="hud-clock">10:00</span>
+        <div class="hud-telemetry-row">
+          <button type="button" class="hud-plate hud-plate-btn hud-weather-plate" data-action="open-weather" title="Weather & Time">
+            <span class="hud-clock">10:00 SGT</span>
             <span class="hud-sep"></span>
-            <span class="hud-weather-icon">☀</span>
-            <span class="hud-weather-text">Warm · 30°C</span>
+            <span class="hud-weather-icon">${ICONS.sun}</span>
+            <span class="hud-weather-text">30°C · Clear</span>
             <span class="hud-live-badge">LIVE</span>
           </button>
-          <div class="hud-pill hud-fps-pill hidden">60 FPS</div>
+          <div class="hud-plate hud-fps-plate hidden">60 FPS</div>
         </div>
 
         <div class="canteen-hud hidden">
           <div class="canteen-hud-head">
             <span class="canteen-hud-title">Canteen Hop</span>
-            <span class="canteen-count">0 / ${world.canteens.length}</span>
+            <span class="canteen-count">0/${world.canteens.length}</span>
           </div>
-          <div class="canteen-hud-timer-row">
-            <span class="canteen-timer">00:00.00</span>
-          </div>
-          <div class="canteen-list"></div>
-          <div class="canteen-hud-foot">
-            <span class="mode-pill">Standard</span>
-            <button type="button" class="canteen-cancel-btn" data-action="cancel-canteen">Cancel</button>
+          <div class="canteen-hud-body">
+            <div class="canteen-hud-timer-row">
+              <span class="canteen-timer">00:00.00</span>
+            </div>
+            <div class="canteen-list"></div>
+            <div class="canteen-hud-foot">
+              <span class="mode-tag">Standard</span>
+              <button type="button" class="canteen-cancel-btn" data-action="cancel-canteen">Cancel</button>
+            </div>
           </div>
         </div>
       </div>
 
       <div class="hud-top-right">
-        <div class="hud-pill" title="Students online">
+        <div class="hud-plate hud-online-plate" title="Students online">
           <span class="online-dot"></span>
-          <span class="hud-online-count">1</span>
+          <span class="hud-online-count">1 ONLINE</span>
         </div>
-        <button type="button" class="hud-pill hud-pill-btn hud-pill-icon" data-action="open-canteen" title="Canteen Hop & Leaderboard" aria-label="Canteen Hop">★</button>
-        <button type="button" class="hud-pill hud-pill-btn hud-pill-icon" data-action="toggle-map" title="Campus Map (M)" aria-label="Campus Map">🗺</button>
-        <button type="button" class="hud-pill hud-pill-btn hud-pill-icon" data-action="customize" title="Customize Avatar" aria-label="Customize Avatar">☺</button>
-        <button type="button" class="hud-pill hud-pill-btn hud-pill-icon" data-action="mute" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
-        <button type="button" class="hud-pill hud-pill-btn hud-pill-icon" data-action="open-menu" title="Menu & Settings (Esc)" aria-label="Settings">☰</button>
+        <div class="hud-icon-bar" role="toolbar" aria-label="Campus controls">
+          <button type="button" class="hud-icon-btn" data-action="open-canteen" title="Canteen Hop & Leaderboard (H)" aria-label="Canteen Hop">${ICONS.flag}</button>
+          <button type="button" class="hud-icon-btn" data-action="toggle-map" title="Campus Map (M)" aria-label="Campus Map">${ICONS.map}</button>
+          <button type="button" class="hud-icon-btn" data-action="customize" title="Customize Avatar" aria-label="Customize Avatar">${ICONS.avatar}</button>
+          <button type="button" class="hud-icon-btn" data-action="mute" title="Toggle Sound" aria-label="Toggle Sound">${ICONS.soundOn}</button>
+          <button type="button" class="hud-icon-btn" data-action="open-menu" title="Campus Menu (Esc)" aria-label="Campus Menu">${ICONS.menu}</button>
+        </div>
       </div>
 
       <div class="area-banner">
-        <div class="area-banner-rule"></div>
         <div class="area-banner-name"></div>
+        <div class="area-banner-rule"></div>
         <div class="area-banner-sub"></div>
       </div>
 
@@ -238,12 +285,11 @@ export class GameHud {
         <span><b>X</b> Fly</span>
         <span><b>B</b> Bike</span>
         <span><b>R</b> Swing</span>
-        <span><b>E</b> Interact</span>
+        <span><b>E</b> Act</span>
         <span><b>M</b> Map</span>
         <span><b>H</b> Hop</span>
         <span><b>/</b> Chat</span>
         <span><b>N</b> Note</span>
-        <span><b>Esc</b> Menu</span>
       </div>
     `;
     this.container.appendChild(this.hudLayerEl);
@@ -254,13 +300,13 @@ export class GameHud {
     this.weatherIconEl = this.hudLayerEl.querySelector('.hud-weather-icon') as HTMLSpanElement;
     this.weatherTextEl = this.hudLayerEl.querySelector('.hud-weather-text') as HTMLSpanElement;
     this.liveBadgeEl = this.hudLayerEl.querySelector('.hud-live-badge') as HTMLSpanElement;
-    this.fpsPillEl = this.hudLayerEl.querySelector('.hud-fps-pill') as HTMLDivElement;
+    this.fpsPillEl = this.hudLayerEl.querySelector('.hud-fps-plate') as HTMLDivElement;
 
     this.canteenHudEl = this.hudLayerEl.querySelector('.canteen-hud') as HTMLDivElement;
     this.canteenTimerEl = this.hudLayerEl.querySelector('.canteen-timer') as HTMLSpanElement;
     this.canteenCountEl = this.hudLayerEl.querySelector('.canteen-count') as HTMLSpanElement;
     this.canteenListEl = this.hudLayerEl.querySelector('.canteen-list') as HTMLDivElement;
-    this.canteenModePillEl = this.hudLayerEl.querySelector('.canteen-hud .mode-pill') as HTMLSpanElement;
+    this.canteenModePillEl = this.hudLayerEl.querySelector('.canteen-hud .mode-tag') as HTMLSpanElement;
 
     this.onlineCountEl = this.hudLayerEl.querySelector('.hud-online-count') as HTMLSpanElement;
     this.muteBtnEl = this.hudLayerEl.querySelector('[data-action="mute"]') as HTMLButtonElement;
@@ -370,7 +416,7 @@ export class GameHud {
         <button type="button" class="mobile-btn" data-msprint="1">Sprint</button>
         <button type="button" class="mobile-btn" data-maction="bike">Bike</button>
         <button type="button" class="mobile-btn" data-maction="interact">Use</button>
-        <button type="button" class="mobile-btn primary" data-maction="jump" style="grid-column:span 2;width:100%;border-radius:999px;height:50px;">Jump</button>
+        <button type="button" class="mobile-btn primary" data-maction="jump">Jump</button>
       </div>
     `;
 
@@ -461,13 +507,13 @@ export class GameHud {
       <div class="hud-modal" role="dialog" aria-modal="true" aria-label="Campus Menu">
         <div class="modal-header">
           <h2 class="modal-title">Campus Menu</h2>
-          <button type="button" class="icon-btn" data-action="close-modal" aria-label="Close">✕</button>
+          <button type="button" class="icon-btn" data-action="close-modal" aria-label="Close">${ICONS.close}</button>
         </div>
-        <div class="modal-tabs">
-          <button type="button" class="modal-tab active" data-tab="weather">Weather & Time</button>
-          <button type="button" class="modal-tab" data-tab="fun">Fun Mode</button>
-          <button type="button" class="modal-tab" data-tab="canteen">Canteen Hop</button>
-          <button type="button" class="modal-tab" data-tab="controls">Controls</button>
+        <div class="modal-tabs" role="tablist">
+          <button type="button" class="modal-tab active" data-tab="weather" role="tab">Weather &amp; Time</button>
+          <button type="button" class="modal-tab" data-tab="fun" role="tab">Parkour &amp; Fly</button>
+          <button type="button" class="modal-tab" data-tab="canteen" role="tab">Canteen Hop</button>
+          <button type="button" class="modal-tab" data-tab="controls" role="tab">Controls</button>
         </div>
         <div class="modal-body"></div>
       </div>
@@ -505,16 +551,16 @@ export class GameHud {
     backdrop.className = 'hud-modal-backdrop hidden';
     backdrop.innerHTML = `
       <div class="hud-modal canteen-finish-card" role="dialog" aria-modal="true" aria-label="Canteen Hop Complete">
-        <div class="finish-kicker">Canteen Hop Complete</div>
+        <h2 class="finish-heading">Canteen Hop Complete</h2>
         <div class="finish-time">00:00.00</div>
-        <div style="display:flex;justify-content:center;">
-          <span class="mode-pill">Standard</span>
+        <div class="finish-mode-wrap">
+          <span class="mode-tag">Standard</span>
         </div>
-        <p class="finish-sub">You visited all ${this.world.canteens.length} NUS campus canteens!</p>
+        <p class="finish-sub">All ${this.world.canteens.length} NUS campus canteens cleared.</p>
         <form class="finish-form">
-          <input type="text" class="glass-input" maxlength="20" placeholder="Your name for the leaderboard" autocomplete="off" />
+          <input type="text" class="field-input" maxlength="20" placeholder="Your name for the leaderboard" autocomplete="off" />
           <div class="finish-actions">
-            <button type="button" class="btn-glass btn-sm" data-action="close-finish">Close</button>
+            <button type="button" class="btn-secondary btn-sm" data-action="close-finish">Close</button>
             <button type="submit" class="btn-primary btn-sm">Submit Score</button>
           </div>
         </form>
@@ -522,7 +568,7 @@ export class GameHud {
     `;
 
     const timeEl = backdrop.querySelector('.finish-time') as HTMLDivElement;
-    const modePillEl = backdrop.querySelector('.mode-pill') as HTMLSpanElement;
+    const modePillEl = backdrop.querySelector('.mode-tag') as HTMLSpanElement;
     const nameInputEl = backdrop.querySelector('input') as HTMLInputElement;
     const submitBtnEl = backdrop.querySelector('button[type="submit"]') as HTMLButtonElement;
     const form = backdrop.querySelector('form') as HTMLFormElement;
@@ -544,7 +590,7 @@ export class GameHud {
       submitBtnEl.textContent = 'Submitting…';
       try {
         await this.callbacks.onSubmitLeaderboard(name, ms, funMode);
-        this.toast('Score submitted to the Canteen Hop leaderboard!', true);
+        this.toast('Score submitted to the Canteen Hop leaderboard.', true);
         this.finishOpen = false;
         this.finishBackdropEl.classList.add('hidden');
         this.openSettings('canteen');
@@ -592,11 +638,11 @@ export class GameHud {
 
   private renderWeatherTab(): void {
     const presets: { id: WeatherPreset; icon: string; label: string }[] = [
-      { id: 'live', icon: '🛰', label: 'Live SG' },
-      { id: 'golden', icon: '🌅', label: 'Golden Hour' },
-      { id: 'noon', icon: '☀', label: 'High Noon' },
-      { id: 'storm', icon: '⛈', label: 'Monsoon' },
-      { id: 'night', icon: '☾', label: 'Midnight' },
+      { id: 'live', icon: ICONS.live, label: 'Live SG' },
+      { id: 'golden', icon: ICONS.golden, label: 'Golden' },
+      { id: 'noon', icon: ICONS.sun, label: 'Noon' },
+      { id: 'storm', icon: ICONS.storm, label: 'Monsoon' },
+      { id: 'night', icon: ICONS.moon, label: 'Night' },
     ];
 
     this.settingsBodyEl.innerHTML = `
@@ -606,8 +652,8 @@ export class GameHud {
           ${presets
             .map(
               (p) => `
-                <button type="button" class="preset-card ${this.activePreset === p.id ? 'active' : ''}" data-preset="${p.id}">
-                  <span class="preset-icon">${p.icon}</span>
+                <button type="button" class="preset-btn ${this.activePreset === p.id ? 'active' : ''}" data-preset="${p.id}">
+                  ${p.icon}
                   <span>${p.label}</span>
                 </button>`
             )
@@ -618,9 +664,9 @@ export class GameHud {
       <div class="slider-row">
         <div class="slider-head">
           <span>Singapore Time of Day</span>
-          <span class="slider-value" data-hour-readout>${formatHour(this.currentHour)}</span>
+          <span class="slider-value" data-hour-readout>${formatHour(this.currentHour)} SGT</span>
         </div>
-        <input type="range" class="glass-range" min="0" max="24" step="0.25" value="${this.currentHour.toFixed(2)}" />
+        <input type="range" class="hud-range" min="0" max="24" step="0.25" value="${this.currentHour.toFixed(2)}" />
       </div>
     `;
 
@@ -649,8 +695,8 @@ export class GameHud {
       const h = parseFloat(slider.value);
       this.currentHour = h;
       this.activePreset = null;
-      readout.textContent = formatHour(h);
-      this.settingsBodyEl.querySelectorAll('.preset-card').forEach((c) => c.classList.remove('active'));
+      readout.textContent = `${formatHour(h)} SGT`;
+      this.settingsBodyEl.querySelectorAll('.preset-btn').forEach((c) => c.classList.remove('active'));
       this.callbacks.onHourChange(h);
     });
   }
@@ -658,7 +704,7 @@ export class GameHud {
   private renderFunTab(): void {
     const items: { key: keyof Omit<FunModeConfig, 'enabled'>; name: string; desc: string }[] = [
       { key: 'creativeFly', name: 'Creative Flight', desc: 'Press X or double-tap Space to fly freely (Space up, C down, Shift boost)' },
-      { key: 'webSwing', name: 'Web Swing', desc: 'Hold R to shoot a silk line and swing across NUS buildings' },
+      { key: 'webSwing', name: 'Web Swing', desc: 'Hold R to shoot a line and swing across NUS buildings' },
       { key: 'wallRun', name: 'Wall Run', desc: 'Jump near a building wall while holding W to run along facades' },
       { key: 'glide', name: 'Campus Glider', desc: 'Hold Space while falling to glide smoothly over Kent Ridge' },
       { key: 'chargeJump', name: 'Charge Jump', desc: 'Hold C on the ground and release for a rooftop super-leap' },
@@ -669,10 +715,10 @@ export class GameHud {
       <div class="toggle-list">
         <div class="toggle-row master">
           <div class="toggle-info">
-            <span class="toggle-name">Enable Fun Mode</span>
-            <span class="toggle-desc">Parkour & aerial traversal across NUS (tagged on leaderboards)</span>
+            <span class="toggle-name">Enable Parkour &amp; Fly</span>
+            <span class="toggle-desc">Aerial traversal across NUS (tagged as Fun Mode on leaderboards)</span>
           </div>
-          <button type="button" class="switch ${this.funMode.enabled ? 'on' : ''}" data-fun-key="enabled" aria-label="Toggle Fun Mode"></button>
+          <button type="button" class="switch ${this.funMode.enabled ? 'on' : ''}" data-fun-key="enabled" aria-label="Toggle Parkour and Fly"></button>
         </div>
         ${items
           .map(
@@ -710,7 +756,7 @@ export class GameHud {
     const rowsHtml = this.leaderboardLoading
       ? `<div class="lb-empty">Loading leaderboard…</div>`
       : filtered.length === 0
-      ? `<div class="lb-empty">No times recorded yet. Be the first to conquer all ${this.world.canteens.length} canteens!</div>`
+      ? `<div class="lb-empty">No times recorded yet. Clear all ${this.world.canteens.length} canteens to set the benchmark.</div>`
       : `
         <table class="lb-table">
           <thead>
@@ -729,7 +775,7 @@ export class GameHud {
                   <tr>
                     <td class="lb-rank">${idx + 1}</td>
                     <td>${escapeHtml(entry.name)}</td>
-                    <td><span class="mode-pill ${entry.funMode ? 'fun' : ''}">${entry.funMode ? 'Fun' : 'Standard'}</span></td>
+                    <td><span class="mode-tag ${entry.funMode ? 'fun' : ''}">${entry.funMode ? 'Fun' : 'Standard'}</span></td>
                     <td class="lb-time">${formatStopwatch(entry.ms)}</td>
                   </tr>`
               )
@@ -739,25 +785,25 @@ export class GameHud {
       `;
 
     this.settingsBodyEl.innerHTML = `
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+      <div class="canteen-tab-head">
         <div>
-          <div style="font-size:13px;font-weight:500;color:var(--ink);">The NUS Canteen Hop</div>
-          <div style="font-size:11.5px;color:var(--ink-muted);margin-top:3px;">
-            Touch all ${this.world.canteens.length} campus canteens in one run. Map teleports are locked during a run.
+          <div class="canteen-tab-title">NUS Canteen Hop</div>
+          <div class="canteen-tab-desc">
+            Visit all ${this.world.canteens.length} campus canteens in one run. Map teleports are locked during a run.
           </div>
         </div>
-        <button type="button" class="${this.canteenActive ? 'btn-glass btn-sm' : 'btn-primary btn-sm'}" data-action="toggle-hop">
+        <button type="button" class="${this.canteenActive ? 'btn-secondary btn-sm' : 'btn-primary btn-sm'}" data-action="toggle-hop">
           ${this.canteenActive ? 'Cancel Run' : 'Start Run'}
         </button>
       </div>
 
       <div class="lb-controls">
-        <div style="display:flex;gap:6px;">
-          <button type="button" class="map-filter-chip ${this.leaderboardFilter === 'all' ? 'active' : ''}" data-lb-filter="all">All</button>
-          <button type="button" class="map-filter-chip ${this.leaderboardFilter === 'standard' ? 'active' : ''}" data-lb-filter="standard">Standard</button>
-          <button type="button" class="map-filter-chip ${this.leaderboardFilter === 'fun' ? 'active' : ''}" data-lb-filter="fun">Fun Mode</button>
+        <div class="lb-filter-group">
+          <button type="button" class="map-filter-tab ${this.leaderboardFilter === 'all' ? 'active' : ''}" data-lb-filter="all">All</button>
+          <button type="button" class="map-filter-tab ${this.leaderboardFilter === 'standard' ? 'active' : ''}" data-lb-filter="standard">Standard</button>
+          <button type="button" class="map-filter-tab ${this.leaderboardFilter === 'fun' ? 'active' : ''}" data-lb-filter="fun">Fun Mode</button>
         </div>
-        <button type="button" class="map-filter-chip" data-action="refresh-lb">↻ Refresh</button>
+        <button type="button" class="map-filter-tab" data-action="refresh-lb">${ICONS.refresh}<span>Refresh</span></button>
       </div>
 
       <div>${rowsHtml}</div>
@@ -788,15 +834,15 @@ export class GameHud {
     const bindings: [string, string][] = [
       ['W A S D', 'Walk / Steer / Fly'],
       ['Shift', 'Sprint / Fly Boost'],
-      ['Space', 'Jump / Hold Glide / Fly Up'],
-      ['X / 2×Space', 'Creative Fly Mode'],
+      ['Space', 'Jump / Glide / Fly Up'],
+      ['X / 2x Space', 'Creative Fly Mode'],
       ['C', 'Charge Jump / Fly Down'],
       ['B / G', 'Bicycle / Ring Bell'],
       ['R', 'Web Swing (Fun)'],
       ['E', 'Board ISB Bus / Pet Cat'],
-      ['F / Q / V', 'Camera View / 1st Person'],
-      ['M / Y', 'Campus Map / Mini-Radar'],
-      ['H', 'Canteen Hop Speedrun'],
+      ['F / Q / V', 'Camera / 1st Person'],
+      ['M / Y', 'Campus Map / Radar'],
+      ['H', 'Canteen Hop Run'],
       ['/ · N', 'Campus Chat · Sticky Note'],
     ];
 
@@ -814,13 +860,14 @@ export class GameHud {
       </div>
 
       <div class="modal-footer-actions">
-        <button type="button" class="btn-glass btn-sm" data-action="modal-mute">
-          ${this.muted ? '🔇 Sound: Muted' : '🔊 Sound: On'}
+        <button type="button" class="btn-secondary btn-sm" data-action="modal-mute">
+          ${this.muted ? ICONS.soundOff : ICONS.soundOn}
+          <span>${this.muted ? 'Sound: Muted' : 'Sound: On'}</span>
         </button>
-        <button type="button" class="btn-glass btn-sm" data-action="modal-customize">
+        <button type="button" class="btn-secondary btn-sm" data-action="modal-customize">
           Customize Avatar
         </button>
-        <button type="button" class="btn-glass btn-sm" data-action="return-title" style="margin-left:auto;">
+        <button type="button" class="btn-secondary btn-sm" data-action="return-title" style="margin-left:auto;">
           Return to Title
         </button>
       </div>
@@ -862,8 +909,8 @@ export class GameHud {
   }
 
   private updateMuteButton(): void {
-    this.muteBtnEl.textContent = this.muted ? '🔇' : '🔊';
-    this.muteBtnEl.classList.toggle('hud-pill-muted', this.muted);
+    this.muteBtnEl.innerHTML = this.muted ? ICONS.soundOff : ICONS.soundOn;
+    this.muteBtnEl.classList.toggle('hud-plate-muted', this.muted);
   }
 
   private syncMobileFunButtons(): void {
@@ -903,7 +950,7 @@ export class GameHud {
       this.promptEl.classList.remove('visible');
       return;
     }
-    // Render bracketed keys like [E] or [Space] as styled kbd pills
+    // Render bracketed keys like [E] or [Space] as styled kbd badges
     const formatted = escapeHtml(text).replace(/\[([^\]]+)\]/g, '<span class="kbd">$1</span>');
     if (this.promptEl.innerHTML !== formatted) {
       this.promptEl.innerHTML = formatted;
@@ -917,29 +964,33 @@ export class GameHud {
       return;
     }
     this.busRouteBadgeEl.textContent = bus.routeId;
-    this.busRouteBadgeEl.style.backgroundColor = bus.color || '#ef7c00';
-    this.busStatusLabelEl.textContent = bus.atStop ? 'At Bus Stop' : 'Next Stop';
+    this.busRouteBadgeEl.style.backgroundColor = bus.color || '#ff6b35';
+    this.busStatusLabelEl.textContent = bus.atStop ? 'At Stop' : 'Next Stop';
     this.busStopNameEl.textContent = bus.nextStop;
     this.busBarEl.classList.add('visible');
   }
 
   public setWeatherDisplay(state: TimeWeatherState): void {
     this.currentHour = state.hour;
-    this.clockEl.textContent = formatHour(state.hour);
-    this.weatherIconEl.textContent = weatherIcon(state.weather, state.nightFactor);
-    this.weatherTextEl.textContent = `${state.weatherLabel} · ${Math.round(state.tempC)}°C`;
+    this.clockEl.textContent = `${formatHour(state.hour)} SGT`;
+    const iconKey = weatherIconKey(state.weather, state.nightFactor);
+    if (iconKey !== this.lastWeatherIconKey) {
+      this.lastWeatherIconKey = iconKey;
+      this.weatherIconEl.innerHTML = ICONS[iconKey];
+    }
+    this.weatherTextEl.textContent = `${Math.round(state.tempC)}°C · ${state.weatherLabel}`;
     this.liveBadgeEl.style.display = state.liveMode ? '' : 'none';
 
     if (this.settingsOpen && this.activeTab === 'weather' && !this.sliderDragging) {
       const slider = this.settingsBodyEl.querySelector<HTMLInputElement>('input[type="range"]');
       const readout = this.settingsBodyEl.querySelector<HTMLElement>('[data-hour-readout]');
       if (slider) slider.value = state.hour.toFixed(2);
-      if (readout) readout.textContent = formatHour(state.hour);
+      if (readout) readout.textContent = `${formatHour(state.hour)} SGT`;
     }
   }
 
   public setOnlineCount(n: number): void {
-    this.onlineCountEl.textContent = String(Math.max(1, Math.floor(n)));
+    this.onlineCountEl.textContent = `${Math.max(1, Math.floor(n))} ONLINE`;
   }
 
   public setChargeProgress(p: number): void {
@@ -965,7 +1016,7 @@ export class GameHud {
 
     const total = this.world.canteens.length;
     this.canteenTimerEl.textContent = formatStopwatch(state.elapsedMs);
-    this.canteenCountEl.textContent = `${state.visited.size} / ${total}`;
+    this.canteenCountEl.textContent = `${state.visited.size}/${total}`;
     this.canteenModePillEl.textContent = state.usedFunMode ? 'Fun Mode' : 'Standard';
     this.canteenModePillEl.classList.toggle('fun', state.usedFunMode);
 
@@ -978,7 +1029,7 @@ export class GameHud {
           const done = state.visited.has(c.id);
           return `
             <div class="canteen-item ${done ? 'done' : ''}">
-              <span class="canteen-star">${done ? '★' : '☆'}</span>
+              <span class="canteen-check">${done ? ICONS.check : ICONS.box}</span>
               <span>${escapeHtml(c.name)}</span>
             </div>
           `;
@@ -1020,7 +1071,7 @@ export class GameHud {
 
     window.setTimeout(() => {
       el.classList.remove('visible');
-      window.setTimeout(() => el.remove(), 280);
+      window.setTimeout(() => el.remove(), 260);
     }, 3200);
   }
 

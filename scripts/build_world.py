@@ -1044,7 +1044,7 @@ def build_world():
             r["tunnel"] = True
         roads.append(r)
 
-    # 3. Landuse: grass, forest, parks, sports pitches, tracks, water, pools, plazas, parking
+    # 3. Landuse: grass, forest, parks, sports pitches/tennis/basketball, tracks, water, pools, plazas, parking
     landuse = []
 
     def classify_landuse(tags: dict) -> str | None:
@@ -1052,33 +1052,74 @@ def build_world():
         le = tags.get("leisure", "")
         nat = tags.get("natural", "")
         am = tags.get("amenity", "")
-        if le == "swimming_pool" or tags.get("sport") == "swimming":
+        sp = tags.get("sport", "")
+        sf = tags.get("surface", "")
+        if le == "swimming_pool" or sp == "swimming":
             return "pool"
         if nat == "water" or lu in ("reservoir", "basin"):
             return "water"
         if le == "track":
             return "track"
-        if le in ("pitch", "stadium", "sports_centre"):
+        if le in ("pitch", "stadium", "sports_centre", "playground"):
+            if "tennis" in sp:
+                return "tennis"
+            if "basketball" in sp or "netball" in sp or "volleyball" in sp:
+                return "basketball"
             return "pitch"
         if nat in ("wood", "scrub") or lu == "forest":
             return "forest"
-        if le in ("park", "garden", "common", "recreation_ground") or lu in ("grass", "meadow", "village_green", "recreation_ground"):
+        if le in ("park", "garden", "common", "recreation_ground") or lu in ("grass", "meadow", "village_green", "recreation_ground") or nat == "grassland":
             return "grass"
-        if tags.get("highway") == "pedestrian" and tags.get("area") == "yes":
+        if (tags.get("highway") == "pedestrian" and (tags.get("area") == "yes" or tags.get("type") == "multipolygon")) or sf in ("paving_stones", "concrete", "paved"):
+            if am == "parking" or lu == "parking":
+                return "parking"
+            if "highway" in tags and tags.get("area") != "yes" and tags.get("type") != "multipolygon":
+                return None
             return "plaza"
         if am == "parking" or lu == "parking":
             return "parking"
         return None
 
+    used_lu_ways: set[str] = set()
+    # 3a. Multipolygon landuse relations (real SRC/UTown running tracks with inner field holes, pedestrian plazas, forests, carparks)
+    for rid, (members, tags) in relations.items():
+        if "building" in tags or "building:part" in tags:
+            continue
+        if tags.get("type") != "multipolygon":
+            continue
+        kind = classify_landuse(tags)
+        if not kind:
+            continue
+        outer_wids = [ref for mtype, ref, role in members if mtype == "way" and role in ("outer", "")]
+        inner_wids = [ref for mtype, ref, role in members if mtype == "way" and role == "inner"]
+        used_lu_ways.update(outer_wids)
+        used_lu_ways.update(inner_wids)
+        outers = stitch_ways(outer_wids, ways, nodes)
+        inners = stitch_ways(inner_wids, ways, nodes)
+        for poly in outers:
+            if abs(poly_area(poly)) < 20.0:
+                continue
+            cx, cz = poly_centroid(poly)
+            if not in_bounds(cx, cz, 50.0):
+                continue
+            holes = [h for h in inners if point_in_poly(h[0][0], h[0][1], poly)]
+            item = {"kind": kind, "poly": [[p[0], p[1]] for p in poly]}
+            if holes:
+                item["holes"] = [[[p[0], p[1]] for p in hl] for hl in holes]
+            if tags.get("name"):
+                item["name"] = tags["name"]
+            landuse.append(item)
+
+    # 3b. Standalone closed landuse ways
     for wid, (nds, tags) in ways.items():
-        if "building" in tags or len(nds) < 4 or nds[0] != nds[-1]:
+        if wid in used_lu_ways or "building" in tags or len(nds) < 4 or nds[0] != nds[-1]:
             continue
         kind = classify_landuse(tags)
         if not kind:
             continue
         pts = [latlon_to_xz(nodes[nid][0], nodes[nid][1]) for nid in nds if nid in nodes]
-        pts = simplify_ring(pts, eps=0.8)
-        if len(pts) < 3 or abs(poly_area(pts)) < 30.0:
+        pts = simplify_ring(pts, eps=0.6)
+        if len(pts) < 3 or abs(poly_area(pts)) < 20.0:
             continue
         cx, cz = poly_centroid(pts)
         if not in_bounds(cx, cz, 50.0):

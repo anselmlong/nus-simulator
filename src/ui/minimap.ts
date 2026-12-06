@@ -26,6 +26,18 @@ interface PoiItem {
 
 const BASE_SIZE = 1400;
 
+function svgIcon(paths: string, size = 16): string {
+  return `<svg class="ui-icon" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">${paths}</svg>`;
+}
+
+const MAP_ICONS = {
+  close: svgIcon('<path d="M6 6l12 12M18 6L6 18"/>', 16),
+  zoomIn: svgIcon('<path d="M12 5v14M5 12h14"/>', 16),
+  zoomOut: svgIcon('<path d="M5 12h14"/>', 16),
+  center: svgIcon('<circle cx="12" cy="12" r="5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>', 16),
+  fit: svgIcon('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', 16),
+};
+
 function escapeHtml(str: string): string {
   return str
     .replace(/&/g, '&amp;')
@@ -37,68 +49,73 @@ function escapeHtml(str: string): string {
 function landuseColor(kind: LanduseKind): string {
   switch (kind) {
     case 'forest':
-      return '#0f2922';
+      return '#11221b';
     case 'grass':
     case 'park':
-      return '#133229';
+      return '#162d23';
     case 'pitch':
+      return '#1d3e2d';
     case 'track':
-      return '#183f31';
+      return '#6e3328';
+    case 'tennis':
+      return '#204e78';
+    case 'basketball':
+      return '#1d5158';
     case 'water':
     case 'pool':
-      return '#103b5e';
+      return '#123d56';
     case 'plaza':
-      return '#1b2b45';
+      return '#1f1c2b';
     case 'parking':
-      return '#152136';
+      return '#171521';
     default:
-      return '#13243b';
+      return '#151320';
   }
 }
 
 function buildingColors(style: BuildingStyle): { fill: string; stroke: string } {
   switch (style) {
     case 'landmark':
-      return { fill: '#2c5385', stroke: 'rgba(239, 124, 0, 0.72)' };
+      return { fill: '#2e2940', stroke: 'rgba(255, 107, 53, 0.85)' };
     case 'utown':
-      return { fill: '#284973', stroke: 'rgba(130, 185, 245, 0.48)' };
+      return { fill: '#292439', stroke: 'rgba(244, 91, 147, 0.54)' };
     case 'canteen':
-      return { fill: '#6e4720', stroke: 'rgba(239, 124, 0, 0.85)' };
+      return { fill: '#4c2c1d', stroke: 'rgba(255, 107, 53, 0.92)' };
     case 'academic':
     case 'glass':
-      return { fill: '#223857', stroke: 'rgba(155, 185, 224, 0.3)' };
+      return { fill: '#221f31', stroke: 'rgba(247, 235, 217, 0.24)' };
     case 'hall':
     case 'rc':
-      return { fill: '#273652', stroke: 'rgba(170, 190, 220, 0.26)' };
+      return { fill: '#262235', stroke: 'rgba(247, 235, 217, 0.20)' };
     case 'sports':
-      return { fill: '#1e3e52', stroke: 'rgba(120, 200, 230, 0.3)' };
+      return { fill: '#1c2d39', stroke: 'rgba(45, 212, 191, 0.44)' };
     case 'transit':
-      return { fill: '#334866', stroke: 'rgba(239, 124, 0, 0.48)' };
+      return { fill: '#2d283d', stroke: 'rgba(255, 107, 53, 0.58)' };
     default:
-      return { fill: '#1c2d47', stroke: 'rgba(145, 170, 205, 0.22)' };
+      return { fill: '#1d1a29', stroke: 'rgba(247, 235, 217, 0.16)' };
   }
 }
 
 function roadStyle(kind: RoadKind): { color: string; width: number } {
   switch (kind) {
     case 'expressway':
-      return { color: '#475e80', width: 5.5 };
+      return { color: '#524b64', width: 5.5 };
     case 'primary':
-      return { color: '#374f72', width: 3.8 };
+      return { color: '#413b52', width: 3.8 };
     case 'secondary':
-      return { color: '#2e4466', width: 3.0 };
+      return { color: '#363146', width: 3.0 };
     case 'campus':
-      return { color: '#283d5c', width: 2.3 };
+      return { color: '#2e2a3c', width: 2.3 };
     case 'service':
-      return { color: '#21334d', width: 1.5 };
+      return { color: '#252231', width: 1.5 };
     case 'cycleway':
-      return { color: '#2b4d5a', width: 1.4 };
+      return { color: '#244a4d', width: 1.4 };
     case 'covered':
-      return { color: '#2c3d59', width: 1.3 };
+      return { color: '#352f42', width: 1.3 };
     case 'footway':
     case 'steps':
     default:
-      return { color: '#1d2d45', width: 1.0 };
+      return { color: '#201d2b', width: 1.0 };
   }
 }
 
@@ -202,7 +219,7 @@ export class MinimapSystem {
     this.pois = this.buildPoiList();
     this.lastCanteens = world.canteens;
 
-    // Corner mini-radar
+    // Corner GTA rectangular radar
     this.miniWrapEl = document.createElement('div');
     this.miniWrapEl.className = 'minimap-corner';
     this.miniWrapEl.title = 'Click to open full campus map (M)';
@@ -228,16 +245,16 @@ export class MinimapSystem {
         <aside class="map-sidebar">
           <div class="map-sidebar-head">
             <div class="map-title-row">
-              <h2 class="map-title">NUS Campus Map</h2>
-              <button type="button" class="icon-btn" data-action="close-map" aria-label="Close Map">✕</button>
+              <h2 class="map-title">Campus Map</h2>
+              <button type="button" class="icon-btn" data-action="close-map" aria-label="Close Map">${MAP_ICONS.close}</button>
             </div>
-            <input type="search" class="glass-input" placeholder="Search buildings, canteens, stops…" autocomplete="off" />
+            <input type="search" class="field-input" placeholder="Search buildings, canteens, stops…" autocomplete="off" />
             <div class="map-filter-row">
-              <button type="button" class="map-filter-chip active" data-cat="all">All</button>
-              <button type="button" class="map-filter-chip" data-cat="area">Areas</button>
-              <button type="button" class="map-filter-chip" data-cat="canteen">Canteens</button>
-              <button type="button" class="map-filter-chip" data-cat="bus">Bus Stops</button>
-              <button type="button" class="map-filter-chip" data-cat="building">Buildings</button>
+              <button type="button" class="map-filter-tab active" data-cat="all">All</button>
+              <button type="button" class="map-filter-tab" data-cat="area">Areas</button>
+              <button type="button" class="map-filter-tab" data-cat="canteen">Canteens</button>
+              <button type="button" class="map-filter-tab" data-cat="bus">Bus Stops</button>
+              <button type="button" class="map-filter-tab" data-cat="building">Buildings</button>
             </div>
           </div>
           <div class="map-poi-list"></div>
@@ -248,15 +265,15 @@ export class MinimapSystem {
           <div class="map-hover-tip"></div>
           <div class="map-toast"></div>
           <div class="map-toolbar">
-            <button type="button" class="map-tool-btn" data-tool="zoom-in" title="Zoom In">+</button>
-            <button type="button" class="map-tool-btn" data-tool="zoom-out" title="Zoom Out">−</button>
-            <button type="button" class="map-tool-btn" data-tool="center" title="Center on You">◎</button>
-            <button type="button" class="map-tool-btn" data-tool="reset" title="Fit Campus">⊞</button>
+            <button type="button" class="map-tool-btn" data-tool="zoom-in" title="Zoom In" aria-label="Zoom In">${MAP_ICONS.zoomIn}</button>
+            <button type="button" class="map-tool-btn" data-tool="zoom-out" title="Zoom Out" aria-label="Zoom Out">${MAP_ICONS.zoomOut}</button>
+            <button type="button" class="map-tool-btn" data-tool="center" title="Center on You" aria-label="Center on You">${MAP_ICONS.center}</button>
+            <button type="button" class="map-tool-btn" data-tool="reset" title="Fit Campus" aria-label="Fit Campus">${MAP_ICONS.fit}</button>
           </div>
           <div class="map-legend">
             <div class="map-legend-items">
-              <span><span class="legend-dot" style="background:#ef7c00;"></span>Canteens</span>
-              <span><span class="legend-dot" style="background:#38bdf8;"></span>Players</span>
+              <span><span class="legend-dot" style="background:#ff6b35;"></span>Canteens</span>
+              <span><span class="legend-dot" style="background:#2dd4bf;"></span>Players</span>
               ${world.busRoutes
                 .map(
                   (r) =>
@@ -296,16 +313,25 @@ export class MinimapSystem {
     return [x, z];
   }
 
+  private traceRing(ctx: CanvasRenderingContext2D, ring: [number, number][]): void {
+    for (let i = 0; i < ring.length; i++) {
+      const [bx, by] = this.worldToBase(ring[i][0], ring[i][1]);
+      if (i === 0) ctx.moveTo(bx, by);
+      else ctx.lineTo(bx, by);
+    }
+    ctx.closePath();
+  }
+
   private renderStaticBaseMap(): void {
     const ctx = this.baseCanvas.getContext('2d');
     if (!ctx) return;
 
-    // Midnight cartographic base
-    ctx.fillStyle = '#081224';
+    // Deep humid-night cartographic base
+    ctx.fillStyle = '#0b0a10';
     ctx.fillRect(0, 0, BASE_SIZE, BASE_SIZE);
 
-    // Subtle coordinate grid
-    ctx.strokeStyle = 'rgba(245, 242, 235, 0.035)';
+    // Architectural coordinate grid
+    ctx.strokeStyle = 'rgba(247, 235, 217, 0.04)';
     ctx.lineWidth = 1;
     const gridStep = BASE_SIZE / 14;
     ctx.beginPath();
@@ -318,7 +344,7 @@ export class MinimapSystem {
     }
     ctx.stroke();
 
-    // 1. Landuse polygons
+    // 1. Landuse polygons (with full support for tennis, basketball, and running track holes)
     const landuseOrder: LanduseKind[] = [
       'forest',
       'grass',
@@ -327,6 +353,8 @@ export class MinimapSystem {
       'plaza',
       'pitch',
       'track',
+      'tennis',
+      'basketball',
       'water',
       'pool',
     ];
@@ -335,15 +363,28 @@ export class MinimapSystem {
       for (const lu of this.world.landuse) {
         if (lu.kind !== kind || lu.poly.length < 3) continue;
         ctx.beginPath();
-        for (let i = 0; i < lu.poly.length; i++) {
-          const [bx, by] = this.worldToBase(lu.poly[i][0], lu.poly[i][1]);
-          if (i === 0) ctx.moveTo(bx, by);
-          else ctx.lineTo(bx, by);
+        this.traceRing(ctx, lu.poly);
+        if (lu.holes && lu.holes.length > 0) {
+          for (const hole of lu.holes) {
+            if (hole.length >= 3) {
+              this.traceRing(ctx, hole);
+            }
+          }
+          ctx.fill('evenodd');
+        } else {
+          ctx.fill();
         }
-        ctx.closePath();
-        ctx.fill();
-        if (kind === 'pitch' || kind === 'track' || kind === 'pool') {
-          ctx.strokeStyle = 'rgba(245, 242, 235, 0.14)';
+        if (
+          kind === 'pitch' ||
+          kind === 'track' ||
+          kind === 'tennis' ||
+          kind === 'basketball' ||
+          kind === 'pool'
+        ) {
+          ctx.strokeStyle =
+            kind === 'tennis' || kind === 'basketball'
+              ? 'rgba(247, 235, 217, 0.28)'
+              : 'rgba(247, 235, 217, 0.16)';
           ctx.lineWidth = 1;
           ctx.stroke();
         }
@@ -385,8 +426,8 @@ export class MinimapSystem {
       if (route.pts.length < 2) continue;
       ctx.save();
       ctx.strokeStyle = route.color;
-      ctx.globalAlpha = 0.5;
-      ctx.lineWidth = 3.2;
+      ctx.globalAlpha = 0.56;
+      ctx.lineWidth = 3.0;
       ctx.beginPath();
       for (let i = 0; i < route.pts.length; i++) {
         const [bx, by] = this.worldToBase(route.pts[i][0], route.pts[i][1]);
@@ -397,19 +438,24 @@ export class MinimapSystem {
       ctx.restore();
     }
 
-    // 4. Buildings
+    // 4. Buildings (with hole support for courtyards)
     for (const bld of this.world.buildings) {
       if (bld.poly.length < 3) continue;
       const col = buildingColors(bld.style);
       ctx.beginPath();
-      for (let i = 0; i < bld.poly.length; i++) {
-        const [bx, by] = this.worldToBase(bld.poly[i][0], bld.poly[i][1]);
-        if (i === 0) ctx.moveTo(bx, by);
-        else ctx.lineTo(bx, by);
+      this.traceRing(ctx, bld.poly);
+      if (bld.holes && bld.holes.length > 0) {
+        for (const hole of bld.holes) {
+          if (hole.length >= 3) {
+            this.traceRing(ctx, hole);
+          }
+        }
+        ctx.fillStyle = col.fill;
+        ctx.fill('evenodd');
+      } else {
+        ctx.fillStyle = col.fill;
+        ctx.fill();
       }
-      ctx.closePath();
-      ctx.fillStyle = col.fill;
-      ctx.fill();
       ctx.strokeStyle = col.stroke;
       ctx.lineWidth = 0.9;
       ctx.stroke();
@@ -419,11 +465,11 @@ export class MinimapSystem {
     for (const stop of this.world.busStops) {
       const [bx, by] = this.worldToBase(stop.x, stop.z);
       ctx.beginPath();
-      ctx.arc(bx, by, 3.2, 0, Math.PI * 2);
-      ctx.fillStyle = '#0c1b36';
+      ctx.rect(bx - 2.6, by - 2.6, 5.2, 5.2);
+      ctx.fillStyle = '#0b0a10';
       ctx.fill();
-      ctx.strokeStyle = '#7ec0ff';
-      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = '#2dd4bf';
+      ctx.lineWidth = 1.3;
       ctx.stroke();
     }
 
@@ -439,13 +485,13 @@ export class MinimapSystem {
       if (tooClose) continue;
       placedLabels.push({ x: bx, y: by });
 
-      const fontSize = area.priority >= 8 ? 15 : 12.5;
-      ctx.font = `500 ${fontSize}px Inter, system-ui, sans-serif`;
+      const fontSize = area.priority >= 8 ? 16 : 13;
+      ctx.font = `700 ${fontSize}px "Barlow Condensed", sans-serif`;
       const label = area.name.toUpperCase();
       ctx.lineWidth = 4;
-      ctx.strokeStyle = 'rgba(6, 12, 26, 0.86)';
+      ctx.strokeStyle = 'rgba(11, 10, 16, 0.92)';
       ctx.strokeText(label, bx, by);
-      ctx.fillStyle = 'rgba(245, 242, 235, 0.86)';
+      ctx.fillStyle = 'rgba(247, 235, 217, 0.9)';
       ctx.fillText(label, bx, by);
     }
   }
@@ -560,7 +606,7 @@ export class MinimapSystem {
           this.close();
         } else {
           this.waypoint = { x: item.x, z: item.z };
-          this.showMapToast('Teleport disabled during Canteen Hop — pinned waypoint instead!');
+          this.showMapToast('Teleport locked during Canteen Hop — waypoint pinned.');
           this.drawFullMap();
         }
       });
@@ -659,7 +705,7 @@ export class MinimapSystem {
           this.callbacks.onTeleport(wx, wz);
           this.close();
         } else {
-          this.showMapToast('Teleporting is disabled during Canteen Hop!');
+          this.showMapToast('Teleporting is locked during Canteen Hop.');
         }
       }
     });
@@ -812,56 +858,62 @@ export class MinimapSystem {
 
   private drawMiniRadar(): void {
     const rect = this.miniWrapEl.getBoundingClientRect();
-    const cssSize = Math.max(100, Math.round(rect.width || 186));
+    const cssW = Math.max(100, Math.round(rect.width || 216));
+    const cssH = Math.max(70, Math.round(rect.height || 144));
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const targetPx = Math.round(cssSize * dpr);
+    const targetPxW = Math.round(cssW * dpr);
+    const targetPxH = Math.round(cssH * dpr);
 
-    if (this.miniCanvas.width !== targetPx || this.miniCanvas.height !== targetPx) {
-      this.miniCanvas.width = targetPx;
-      this.miniCanvas.height = targetPx;
+    if (this.miniCanvas.width !== targetPxW || this.miniCanvas.height !== targetPxH) {
+      this.miniCanvas.width = targetPxW;
+      this.miniCanvas.height = targetPxH;
     }
 
     const ctx = this.miniCtx;
     ctx.save();
     ctx.scale(dpr, dpr);
 
-    ctx.fillStyle = '#081224';
-    ctx.fillRect(0, 0, cssSize, cssSize);
+    ctx.fillStyle = '#0b0a10';
+    ctx.fillRect(0, 0, cssW, cssH);
 
-    // Local 320m window centered on player
-    const viewMeters = 320;
-    const baseCropSpan = (viewMeters / this.mapSpan) * BASE_SIZE;
+    // Aspect-preserving rectangular GTA radar crop centered on player
+    const viewMetersW = 340;
+    const pxPerMeter = cssW / viewMetersW;
+    const viewMetersH = cssH / pxPerMeter;
+    const baseCropW = (viewMetersW / this.mapSpan) * BASE_SIZE;
+    const baseCropH = (viewMetersH / this.mapSpan) * BASE_SIZE;
     const [pbx, pby] = this.worldToBase(this.playerX, this.playerZ);
-    const sx = pbx - baseCropSpan / 2;
-    const sy = pby - baseCropSpan / 2;
-    const pxPerMeter = cssSize / viewMeters;
+    const sx = pbx - baseCropW / 2;
+    const sy = pby - baseCropH / 2;
 
     ctx.drawImage(
       this.baseCanvas,
       sx,
       sy,
-      baseCropSpan,
-      baseCropSpan,
+      baseCropW,
+      baseCropH,
       0,
       0,
-      cssSize,
-      cssSize
+      cssW,
+      cssH
     );
 
+    const halfW = cssW / 2;
+    const halfH = cssH / 2;
     const toMini = (wx: number, wz: number): [number, number] => [
-      cssSize / 2 + (wx - this.playerX) * pxPerMeter,
-      cssSize / 2 + (wz - this.playerZ) * pxPerMeter,
+      halfW + (wx - this.playerX) * pxPerMeter,
+      halfH + (wz - this.playerZ) * pxPerMeter,
     ];
 
-    // Golden canteen stars
+    // Canteen markers
     for (const c of this.lastCanteens) {
       const [mx, my] = toMini(c.x, c.z);
-      if (mx < -12 || mx > cssSize + 12 || my < -12 || my > cssSize + 12) continue;
+      if (mx < -12 || mx > cssW + 12 || my < -12 || my > cssH + 12) continue;
       const visited = this.lastVisited.has(c.id);
-      drawStar(ctx, mx, my, 6.2, 2.8);
-      ctx.fillStyle = visited ? 'rgba(239, 124, 0, 0.38)' : '#ffb238';
+      drawStar(ctx, mx, my, 5.8, 2.6);
+      ctx.fillStyle = visited ? 'rgba(45, 212, 191, 0.45)' : '#ff6b35';
       ctx.fill();
-      ctx.strokeStyle = visited ? 'rgba(245, 242, 235, 0.45)' : '#fff4d6';
+      ctx.strokeStyle = visited ? 'rgba(247, 235, 217, 0.5)' : '#f7ebd9';
       ctx.lineWidth = 1;
       ctx.stroke();
     }
@@ -869,65 +921,68 @@ export class MinimapSystem {
     // Live ISB buses
     for (const bus of this.lastBuses) {
       const [mx, my] = toMini(bus.x, bus.z);
-      if (mx < -10 || mx > cssSize + 10 || my < -10 || my > cssSize + 10) continue;
+      if (mx < -10 || mx > cssW + 10 || my < -10 || my > cssH + 10) continue;
       ctx.beginPath();
-      ctx.arc(mx, my, 4.2, 0, Math.PI * 2);
-      ctx.fillStyle = bus.color || '#ef7c00';
+      ctx.rect(mx - 4, my - 4, 8, 8);
+      ctx.fillStyle = bus.color || '#ff6b35';
       ctx.fill();
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = '#0b0a10';
+      ctx.lineWidth = 1.4;
       ctx.stroke();
     }
 
     // Remote online players
     for (const r of this.lastRemotes) {
       const [mx, my] = toMini(r.x, r.z);
-      if (mx < -8 || mx > cssSize + 8 || my < -8 || my > cssSize + 8) continue;
+      if (mx < -8 || mx > cssW + 8 || my < -8 || my > cssH + 8) continue;
       ctx.beginPath();
       ctx.arc(mx, my, 3.2, 0, Math.PI * 2);
-      ctx.fillStyle = '#38bdf8';
+      ctx.fillStyle = '#2dd4bf';
       ctx.fill();
-      ctx.strokeStyle = '#081224';
-      ctx.lineWidth = 1;
+      ctx.strokeStyle = '#0b0a10';
+      ctx.lineWidth = 1.1;
       ctx.stroke();
     }
 
-    // Waypoint marker or edge direction indicator
+    // Waypoint marker or rectangular edge indicator
     if (this.waypoint) {
       const [wx, wy] = toMini(this.waypoint.x, this.waypoint.z);
-      const half = cssSize / 2;
-      const dx = wx - half;
-      const dy = wy - half;
-      const dist = Math.hypot(dx, dy);
-      if (dist <= half - 12) {
+      const dx = wx - halfW;
+      const dy = wy - halfH;
+      const maxX = halfW - 11;
+      const maxY = halfH - 11;
+      if (Math.abs(dx) <= maxX && Math.abs(dy) <= maxY) {
         ctx.beginPath();
-        ctx.arc(wx, wy, 5, 0, Math.PI * 2);
-        ctx.fillStyle = '#ef7c00';
+        ctx.arc(wx, wy, 4.8, 0, Math.PI * 2);
+        ctx.fillStyle = '#f45b93';
         ctx.fill();
-        ctx.strokeStyle = '#f5f2eb';
-        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = '#f7ebd9';
+        ctx.lineWidth = 1.5;
         ctx.stroke();
       } else {
+        const scaleEdge = Math.min(
+          dx !== 0 ? maxX / Math.abs(dx) : Infinity,
+          dy !== 0 ? maxY / Math.abs(dy) : Infinity
+        );
+        const ex = halfW + dx * scaleEdge;
+        const ey = halfH + dy * scaleEdge;
         const angle = Math.atan2(dy, dx);
-        const edgeR = half - 12;
-        const ex = half + Math.cos(angle) * edgeR;
-        const ey = half + Math.sin(angle) * edgeR;
         ctx.save();
         ctx.translate(ex, ey);
         ctx.rotate(angle + Math.PI / 2);
         ctx.beginPath();
-        ctx.moveTo(0, -6);
-        ctx.lineTo(4.5, 4);
-        ctx.lineTo(-4.5, 4);
+        ctx.moveTo(0, -5.5);
+        ctx.lineTo(4.2, 4);
+        ctx.lineTo(-4.2, 4);
         ctx.closePath();
-        ctx.fillStyle = '#ef7c00';
+        ctx.fillStyle = '#f45b93';
         ctx.fill();
         ctx.restore();
       }
     }
 
-    // Player chevron in center
-    this.drawPlayerMarker(ctx, cssSize / 2, cssSize / 2, this.playerYaw, 7.5);
+    // Crisp coral-orange player chevron in center
+    this.drawPlayerMarker(ctx, halfW, halfH, this.playerYaw, 7.2);
 
     ctx.restore();
   }
@@ -949,7 +1004,7 @@ export class MinimapSystem {
     ctx.save();
     ctx.scale(dpr, dpr);
 
-    ctx.fillStyle = '#071122';
+    ctx.fillStyle = '#0b0a10';
     ctx.fillRect(0, 0, viewW, viewH);
 
     const scale = this.getFullMapScale(viewW, viewH);
@@ -969,8 +1024,8 @@ export class MinimapSystem {
       const [px, py] = toScreen(this.playerX, this.playerZ);
       const [wx, wy] = toScreen(this.waypoint.x, this.waypoint.z);
       ctx.save();
-      ctx.setLineDash([6, 6]);
-      ctx.strokeStyle = 'rgba(239, 124, 0, 0.72)';
+      ctx.setLineDash([6, 5]);
+      ctx.strokeStyle = 'rgba(244, 91, 147, 0.82)';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(px, py);
@@ -979,41 +1034,41 @@ export class MinimapSystem {
       ctx.restore();
 
       ctx.beginPath();
-      ctx.arc(wx, wy, 7, 0, Math.PI * 2);
-      ctx.fillStyle = '#ef7c00';
+      ctx.arc(wx, wy, 6.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#f45b93';
       ctx.fill();
-      ctx.strokeStyle = '#f5f2eb';
+      ctx.strokeStyle = '#f7ebd9';
       ctx.lineWidth = 2;
       ctx.stroke();
     }
 
-    // Golden canteen stars
-    ctx.font = '500 10.5px Inter, system-ui, sans-serif';
+    // Canteen markers
+    ctx.font = '600 10.5px Archivo, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
     for (const c of this.lastCanteens) {
       const [sx, sy] = toScreen(c.x, c.z);
       if (sx < -40 || sx > viewW + 40 || sy < -40 || sy > viewH + 40) continue;
       const visited = this.lastVisited.has(c.id);
-      drawStar(ctx, sx, sy, 8.5, 3.8);
-      ctx.fillStyle = visited ? 'rgba(239, 124, 0, 0.4)' : '#ffb238';
+      drawStar(ctx, sx, sy, 8.2, 3.6);
+      ctx.fillStyle = visited ? 'rgba(45, 212, 191, 0.45)' : '#ff6b35';
       ctx.fill();
-      ctx.strokeStyle = visited ? 'rgba(245, 242, 235, 0.45)' : '#fff7de';
+      ctx.strokeStyle = visited ? 'rgba(247, 235, 217, 0.55)' : '#f7ebd9';
       ctx.lineWidth = 1.4;
       ctx.stroke();
 
       if (this.viewZoom >= 1.25) {
-        const label = visited ? `✓ ${c.name}` : c.name;
+        const label = visited ? `${c.name} [DONE]` : c.name;
         ctx.lineWidth = 3;
-        ctx.strokeStyle = 'rgba(6, 12, 26, 0.88)';
+        ctx.strokeStyle = 'rgba(11, 10, 16, 0.92)';
         ctx.strokeText(label, sx, sy + 11);
-        ctx.fillStyle = visited ? 'rgba(245, 242, 235, 0.55)' : '#ffd285';
+        ctx.fillStyle = visited ? '#2dd4bf' : '#f7ebd9';
         ctx.fillText(label, sx, sy + 11);
       }
     }
 
-    // Live ISB buses with route tag pills
-    ctx.font = '600 9.5px Inter, system-ui, sans-serif';
+    // Live ISB buses with sharp route code squares
+    ctx.font = '600 9.5px "JetBrains Mono", monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     for (const bus of this.lastBuses) {
@@ -1022,18 +1077,18 @@ export class MinimapSystem {
       const w = 24;
       const h = 15;
       ctx.beginPath();
-      ctx.roundRect(sx - w / 2, sy - h / 2, w, h, 7);
-      ctx.fillStyle = bus.color || '#ef7c00';
+      ctx.rect(sx - w / 2, sy - h / 2, w, h);
+      ctx.fillStyle = bus.color || '#ff6b35';
       ctx.fill();
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = '#0b0a10';
+      ctx.lineWidth = 1.5;
       ctx.stroke();
       ctx.fillStyle = '#ffffff';
       ctx.fillText(bus.routeId, sx, sy + 0.5);
     }
 
     // Online remote players
-    ctx.font = '400 10px Inter, system-ui, sans-serif';
+    ctx.font = '600 10px Archivo, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';
     for (const r of this.lastRemotes) {
@@ -1041,16 +1096,16 @@ export class MinimapSystem {
       if (sx < -30 || sx > viewW + 30 || sy < -30 || sy > viewH + 30) continue;
       ctx.beginPath();
       ctx.arc(sx, sy, 4.5, 0, Math.PI * 2);
-      ctx.fillStyle = '#38bdf8';
+      ctx.fillStyle = '#2dd4bf';
       ctx.fill();
-      ctx.strokeStyle = '#f5f2eb';
-      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = '#0b0a10';
+      ctx.lineWidth = 1.5;
       ctx.stroke();
       if (this.viewZoom >= 1.15) {
         ctx.lineWidth = 3;
-        ctx.strokeStyle = 'rgba(6, 12, 26, 0.88)';
+        ctx.strokeStyle = 'rgba(11, 10, 16, 0.92)';
         ctx.strokeText(r.name, sx, sy - 7);
-        ctx.fillStyle = '#bae6fd';
+        ctx.fillStyle = '#2dd4bf';
         ctx.fillText(r.name, sx, sy - 7);
       }
     }
@@ -1059,7 +1114,7 @@ export class MinimapSystem {
     const [px, py] = toScreen(this.playerX, this.playerZ);
     ctx.beginPath();
     ctx.arc(px, py, 14, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(239, 124, 0, 0.18)';
+    ctx.fillStyle = 'rgba(255, 107, 53, 0.16)';
     ctx.fill();
     this.drawPlayerMarker(ctx, px, py, this.playerYaw, 9.5);
 
@@ -1079,12 +1134,12 @@ export class MinimapSystem {
     ctx.beginPath();
     ctx.moveTo(0, -size);
     ctx.lineTo(size * 0.72, size * 0.72);
-    ctx.lineTo(0, size * 0.35);
+    ctx.lineTo(0, size * 0.34);
     ctx.lineTo(-size * 0.72, size * 0.72);
     ctx.closePath();
-    ctx.fillStyle = '#f5f2eb';
+    ctx.fillStyle = '#ff6b35';
     ctx.fill();
-    ctx.strokeStyle = '#003d7c';
+    ctx.strokeStyle = '#0b0a10';
     ctx.lineWidth = 1.8;
     ctx.stroke();
     ctx.restore();

@@ -57,6 +57,8 @@ export type LanduseKind =
   | 'forest'
   | 'park'
   | 'pitch'
+  | 'tennis'
+  | 'basketball'
   | 'track'
   | 'water'
   | 'pool'
@@ -67,6 +69,7 @@ export interface LanduseDef {
   kind: LanduseKind;
   name?: string;
   poly: [number, number][];
+  holes?: [number, number][][];
 }
 
 export interface BusStopDef {

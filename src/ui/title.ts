@@ -36,8 +36,33 @@ const TOP_STYLES: { value: PlayerAppearance['topStyle']; label: string }[] = [
   { value: 'polo', label: 'Polo' },
 ];
 
+const DEST_SHORT_LABELS: Record<string, string> = {
+  utown: 'UTOWN',
+  clb: 'CLB',
+  soc: 'COM3',
+  sde: 'SDE4',
+  science: 'SCIENCE',
+  uhall: 'UHALL',
+  yih: 'YIH',
+  fass: 'FASS',
+  biz: 'BIZ',
+  engineering: 'ENG',
+};
+
 const SHOT_DURATION = 9.0;
 const FADE_WINDOW = 0.85;
+
+function svgIcon(paths: string, size = 16): string {
+  return `<svg class="ui-icon" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">${paths}</svg>`;
+}
+
+const ICON_ARROW_RIGHT = svgIcon('<path d="M5 12h13M13 6l6 6-6 6"/>', 18);
+const ICON_SHUFFLE = svgIcon('<path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>', 16);
+const ICON_CLOSE = svgIcon('<path d="M6 6l12 12M18 6L6 18"/>', 16);
+const ICON_DICE = svgIcon(
+  '<rect x="3" y="3" width="18" height="18"/><circle cx="8.5" cy="8.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="15.5" cy="8.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="8.5" cy="15.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="1.1" fill="currentColor" stroke="none"/>',
+  16
+);
 
 function escapeHtml(str: string): string {
   return str
@@ -49,6 +74,10 @@ function escapeHtml(str: string): string {
 
 function pickRandom<T>(arr: readonly T[]): T {
   return arr[Math.floor(Math.random() * arr.length)];
+}
+
+function destShortLabel(area: AreaDef): string {
+  return DEST_SHORT_LABELS[area.id] ?? area.name.split(' ')[0].toUpperCase();
 }
 
 export class TitleAndCustomizerUI {
@@ -70,7 +99,7 @@ export class TitleAndCustomizerUI {
   private titleOverlayEl: HTMLDivElement;
   private onlineTextEl: HTMLSpanElement;
   private captionEl: HTMLDivElement;
-  private captionNameEl: HTMLDivElement;
+  private captionNameEl: HTMLSpanElement;
   private captionSubEl: HTMLDivElement;
 
   // Customizer elements
@@ -112,59 +141,63 @@ export class TitleAndCustomizerUI {
     this.titleOverlayEl.className = 'title-overlay';
 
     const quickAreas = this.pickQuickAreas(world.areas);
-    const quickChipsHtml = quickAreas
-      .map((a, i) => `<button type="button" class="quick-chip" data-quick-idx="${i}">${escapeHtml(a.name)}</button>`)
+    const destButtonsHtml = quickAreas
+      .map((a, i) => {
+        const code = destShortLabel(a);
+        const idx = String(i + 1).padStart(2, '0');
+        return `<button type="button" class="dest-btn" data-quick-idx="${i}" title="Spawn at ${escapeHtml(a.name)}"><span class="dest-btn-idx">${idx}</span><span>${escapeHtml(code)}</span></button>`;
+      })
       .join('');
 
     this.titleOverlayEl.innerHTML = `
       <div class="title-top-bar">
-        <div class="title-brand-tag">
-          <span class="title-brand-accent"></span>
-          <span>Kent Ridge · 1:1 Campus</span>
-        </div>
-        <div class="title-online-pill">
+        <div class="title-online-badge">
           <span class="online-dot"></span>
-          <span class="title-online-text">Connecting...</span>
+          <span class="title-online-text">1 ONLINE</span>
         </div>
       </div>
 
-      <div class="title-center">
-        <div class="title-eyebrow">National University of Singapore</div>
-        <h1 class="title-hero">NUS Simulator</h1>
-        <div class="title-rule"></div>
-        <p class="title-subtitle">Kent Ridge · University Town · Internal Shuttle</p>
-        <div class="title-actions">
-          <button type="button" class="btn-primary" data-action="play">
-            <span>Explore Campus</span>
-            <span aria-hidden="true">→</span>
-          </button>
-          <button type="button" class="btn-glass" data-action="customize">
-            <span>Customize Avatar</span>
-          </button>
+      <div class="title-bottom-stage">
+        <div class="title-hero-block">
+          <h1 class="title-hero">
+            <span class="title-hero-top">NUS</span>
+            <span class="title-hero-bottom">SIMULATOR</span>
+          </h1>
+          <div class="title-accent-bar"></div>
+          <p class="title-subtitle">Kent Ridge &amp; University Town · 1:1 OpenStreetMap Campus</p>
+          <div class="title-actions">
+            <button type="button" class="btn-primary" data-action="play">
+              <span>Enter Campus</span>
+              ${ICON_ARROW_RIGHT}
+            </button>
+            <button type="button" class="btn-secondary" data-action="customize">
+              <span>Customize Avatar</span>
+            </button>
+          </div>
         </div>
-        ${
-          quickAreas.length > 0
-            ? `<div class="title-quick-row">
-                 <span class="title-quick-label">Spawn at</span>
-                 ${quickChipsHtml}
-               </div>`
-            : ''
-        }
-      </div>
 
-      <div class="title-bottom-bar">
-        <div class="flyover-caption">
-          <div class="flyover-caption-name"></div>
-          <div class="flyover-caption-sub"></div>
+        <div class="title-dest-block">
+          <div class="flyover-caption">
+            <div class="flyover-caption-row">
+              <span class="flyover-tag">FLYOVER</span>
+              <span class="flyover-sep">·</span>
+              <span class="flyover-caption-name"></span>
+            </div>
+            <div class="flyover-caption-sub"></div>
+          </div>
+          ${
+            quickAreas.length > 0
+              ? `<div class="title-dest-rail" role="group" aria-label="Quick campus spawn points">${destButtonsHtml}</div>`
+              : ''
+          }
         </div>
-        <div class="title-hint-keys">WASD Move · B Bike · M Map · E Board Bus</div>
       </div>
     `;
     this.container.appendChild(this.titleOverlayEl);
 
     this.onlineTextEl = this.titleOverlayEl.querySelector('.title-online-text') as HTMLSpanElement;
     this.captionEl = this.titleOverlayEl.querySelector('.flyover-caption') as HTMLDivElement;
-    this.captionNameEl = this.titleOverlayEl.querySelector('.flyover-caption-name') as HTMLDivElement;
+    this.captionNameEl = this.titleOverlayEl.querySelector('.flyover-caption-name') as HTMLSpanElement;
     this.captionSubEl = this.titleOverlayEl.querySelector('.flyover-caption-sub') as HTMLDivElement;
 
     this.titleOverlayEl.querySelector('[data-action="play"]')?.addEventListener('click', () => {
@@ -181,7 +214,9 @@ export class TitleAndCustomizerUI {
         if (!area) return;
         const [tx, tz] = area.teleport ?? [area.x, area.z];
         this.callbacks.onQuickTeleport(tx, tz);
-        this.callbacks.onPlay();
+        if (this.mode !== 'playing') {
+          this.callbacks.onPlay();
+        }
       });
     });
 
@@ -199,11 +234,10 @@ export class TitleAndCustomizerUI {
     if (!this.bootEl) return;
     this.bootEl.innerHTML = `
       <div class="boot-inner">
-        <div class="boot-crest">
-          <span class="boot-crest-dot"></span>
-          <span>Kent Ridge · Singapore</span>
-        </div>
-        <h1 class="boot-title">NUS Simulator</h1>
+        <h1 class="boot-title">
+          <span>NUS</span>
+          <span class="boot-title-accent">SIMULATOR</span>
+        </h1>
         <div class="boot-bar-wrap">
           <div class="boot-bar-fill"></div>
         </div>
@@ -283,13 +317,10 @@ export class TitleAndCustomizerUI {
 
     drawer.innerHTML = `
       <div class="customizer-header">
-        <div class="customizer-title-group">
-          <span class="customizer-kicker">Student Pass</span>
-          <h2 class="customizer-heading">Customize Avatar</h2>
-        </div>
-        <div style="display:flex;gap:6px;">
-          <button type="button" class="icon-btn" data-action="randomize-all" title="Randomize Look" aria-label="Randomize Look">✦</button>
-          <button type="button" class="icon-btn" data-action="close" title="Back" aria-label="Back">✕</button>
+        <h2 class="customizer-heading">Avatar</h2>
+        <div class="customizer-header-actions">
+          <button type="button" class="icon-btn" data-action="randomize-all" title="Randomize Look" aria-label="Randomize Look">${ICON_SHUFFLE}</button>
+          <button type="button" class="icon-btn" data-action="close" title="Back" aria-label="Back">${ICON_CLOSE}</button>
         </div>
       </div>
 
@@ -299,8 +330,8 @@ export class TitleAndCustomizerUI {
             <span>Display Name</span>
           </label>
           <div class="input-row">
-            <input id="nus-name-input" type="text" class="glass-input" maxlength="20" autocomplete="off" spellcheck="false" />
-            <button type="button" class="icon-btn" data-action="random-name" title="Randomize Name" aria-label="Randomize Name">🎲</button>
+            <input id="nus-name-input" type="text" class="field-input" maxlength="20" autocomplete="off" spellcheck="false" />
+            <button type="button" class="icon-btn" data-action="random-name" title="Randomize Name" aria-label="Randomize Name">${ICON_DICE}</button>
           </div>
         </div>
 
@@ -308,7 +339,7 @@ export class TitleAndCustomizerUI {
           <label class="field-label" for="nus-faculty-select">
             <span>Faculty / College</span>
           </label>
-          <select id="nus-faculty-select" class="glass-select">
+          <select id="nus-faculty-select" class="field-select">
             ${facultyOptions}
           </select>
         </div>
@@ -355,8 +386,11 @@ export class TitleAndCustomizerUI {
       </div>
 
       <div class="customizer-footer">
-        <button type="button" class="btn-glass btn-sm" data-action="close">Back</button>
-        <button type="button" class="btn-primary" data-action="enter">Enter Campus →</button>
+        <button type="button" class="btn-secondary btn-sm" data-action="close">Back</button>
+        <button type="button" class="btn-primary" data-action="enter">
+          <span>Enter Campus</span>
+          ${ICON_ARROW_RIGHT}
+        </button>
       </div>
     `;
 
@@ -513,14 +547,15 @@ export class TitleAndCustomizerUI {
     this.lastCaptionIdx = idx;
     const shot = this.shots[idx];
     if (!shot) return;
-    this.captionNameEl.textContent = shot.name;
+    this.captionNameEl.textContent = shot.name.toUpperCase();
     this.captionSubEl.textContent = shot.subtitle;
   }
 
   public setLoadProgress(f: number): void {
     const clamped = Math.max(0, Math.min(1, f));
     if (this.bootBarFill) {
-      this.bootBarFill.style.width = `${Math.max(4, Math.round(clamped * 100))}%`;
+      const s = Math.max(0.04, clamped);
+      this.bootBarFill.style.transform = `scaleX(${s.toFixed(3)})`;
     }
     if (this.bootStatusEl) {
       if (clamped < 0.3) {
@@ -545,7 +580,7 @@ export class TitleAndCustomizerUI {
         if (this.bootEl && this.bootEl.parentElement) {
           this.bootEl.style.display = 'none';
         }
-      }, 950);
+      }, 720);
     }
   }
 
@@ -602,12 +637,8 @@ export class TitleAndCustomizerUI {
   }
 
   public setOnlineCount(n: number): void {
-    const count = Math.max(0, Math.floor(n));
-    if (count <= 1) {
-      this.onlineTextEl.textContent = '1 student on campus';
-    } else {
-      this.onlineTextEl.textContent = `${count} students online`;
-    }
+    const count = Math.max(1, Math.floor(n));
+    this.onlineTextEl.textContent = `${count} ONLINE`;
   }
 
   public setMode(mode: UiMode): void {
