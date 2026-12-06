@@ -1,0 +1,16 @@
+{
+  "name": "nus-simulator-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Lightweight WebSocket & REST multiplayer server for NUS Simulator",
+  "scripts": {
+    "start": "node index.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

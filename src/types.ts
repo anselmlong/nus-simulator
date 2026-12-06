@@ -171,6 +171,7 @@ export type MoveMode =
   | 'swing'
   | 'wallrun'
   | 'climb'
+  | 'fly'
   | 'bus';
 
 export type WeatherKind = 'clear' | 'partly_cloudy' | 'overcast' | 'drizzle' | 'rain' | 'storm';
@@ -192,6 +193,7 @@ export interface TimeWeatherState {
 
 export interface FunModeConfig {
   enabled: boolean;
+  creativeFly: boolean;
   webSwing: boolean;
   wallRun: boolean;
   glide: boolean;
