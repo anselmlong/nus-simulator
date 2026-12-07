@@ -1,0 +1,407 @@
+{
+  "utown-erc-green": {
+    "title": "UTown Town Green & Education Resource Centre (ERC)",
+    "targetFile": "src/landmarks/utown.ts",
+    "camera": {
+      "pos": [
+        -362,
+        22,
+        -930
+      ],
+      "look": [
+        -390,
+        26,
+        -1040
+      ]
+    },
+    "photos": [
+      {
+        "file": "references/utown-erc-green/ref_01.jpg",
+        "title": "File:CREATE Tower, National University of Singapore at night 13Jul2026.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/a/af/CREATE_Tower%2C_National_University_of_Singapore_at_night_13Jul2026.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+      },
+      {
+        "file": "references/utown-erc-green/ref_02.jpg",
+        "title": "File:NUS UTown towers.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/f/f8/NUS_UTown_towers.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+      },
+      {
+        "file": "references/utown-erc-green/ref_03.jpg",
+        "title": "File:National University of Singapore UTown entrance (Dover Road) 12Jul2026.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/0/0a/National_University_of_Singapore_UTown_entrance_%28Dover_Road%29_12Jul2026.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+      },
+      {
+        "file": "references/utown-erc-green/ref_04.jpg",
+        "title": "File:Pastamania food truck in NUS University Town 20251024 113552.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/e/ef/Pastamania_food_truck_in_NUS_University_Town_20251024_113552.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+      }
+    ]
+  },
+  "utown-src-pool": {
+    "title": "Stephen Riady Centre (SRC), Circular Disc Canopy & Rooftop Pool",
+    "targetFile": "src/landmarks/utown.ts",
+    "camera": {
+      "pos": [
+        -385,
+        34,
+        -905
+      ],
+      "look": [
+        -435,
+        24,
+        -924
+      ]
+    },
+    "photos": []
+  },
+  "utown-create-plaza": {
+    "title": "CREATE Tower, Town Plaza & UTown Residential Colleges",
+    "targetFile": "src/landmarks/utown.ts",
+    "camera": {
+      "pos": [
+        -350,
+        48,
+        -895
+      ],
+      "look": [
+        -305,
+        42,
+        -815
+      ]
+    },
+    "photos": [
+      {
+        "file": "references/utown-create-plaza/ref_01.jpg",
+        "title": "File:CREATE Tower, National University of Singapore 15Jul2026.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/5/58/CREATE_Tower%2C_National_University_of_Singapore_15Jul2026.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+      },
+      {
+        "file": "references/utown-create-plaza/ref_02.jpg",
+        "title": "File:CREATE Tower, National University of Singapore at night 13Jul2026.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/a/af/CREATE_Tower%2C_National_University_of_Singapore_at_night_13Jul2026.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+      },
+      {
+        "file": "references/utown-create-plaza/ref_03.jpg",
+        "title": "File:CREATE Tower, University Town, National University of Singapore, at night - 20140920.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/4/40/CREATE_Tower%2C_University_Town%2C_National_University_of_Singapore%2C_at_night_-_20140920.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+      },
+      {
+        "file": "references/utown-create-plaza/ref_04.jpg",
+        "title": "File:CREATE Tower, University Town, National University of Singapore - 20140920.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/c/cc/CREATE_Tower%2C_University_Town%2C_National_University_of_Singapore_-_20140920.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+      }
+    ]
+  },
+  "clb-forum": {
+    "title": "NUS Central Library & Central Forum",
+    "targetFile": "src/landmarks/central.ts",
+    "camera": {
+      "pos": [
+        -315,
+        62,
+        55
+      ],
+      "look": [
+        -360,
+        56,
+        -10
+      ]
+    },
+    "photos": [
+      {
+        "file": "references/clb-forum/ref_01.jpg",
+        "title": "File:NUS, Central Library, Nov 06.JPG",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/1/18/NUS%2C_Central_Library%2C_Nov_06.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+      },
+      {
+        "file": "references/clb-forum/ref_02.jpg",
+        "title": "File:NUS Central Library Interior 20240312 174244.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/3/30/NUS_Central_Library_Interior_20240312_174244.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+      },
+      {
+        "file": "references/clb-forum/ref_03.jpg",
+        "title": "File:NUS Central Library Interior 20240312 174332.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/9/93/NUS_Central_Library_Interior_20240312_174332.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+      },
+      {
+        "file": "references/clb-forum/ref_04.jpg",
+        "title": "File:NUS Central Library Interior 20240312 174423.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/2/2c/NUS_Central_Library_Interior_20240312_174423.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+      }
+    ]
+  },
+  "sde4": {
+    "title": "SDE4 Net-Zero Building (School of Design & Environment)",
+    "targetFile": "src/landmarks/central.ts",
+    "camera": {
+      "pos": [
+        -615,
+        62,
+        25
+      ],
+      "look": [
+        -670,
+        54,
+        -35
+      ]
+    },
+    "photos": [
+      {
+        "file": "references/sde4/ref_01.jpg",
+        "title": "File:NUS SDE4, February 2020.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/1/18/NUS_SDE4%2C_February_2020.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+      }
+    ]
+  },
+  "soc-com": {
+    "title": "School of Computing (COM1, COM2, COM3)",
+    "targetFile": "src/landmarks/central.ts",
+    "camera": {
+      "pos": [
+        -235,
+        58,
+        265
+      ],
+      "look": [
+        -245,
+        45,
+        200
+      ]
+    },
+    "photos": [
+      {
+        "file": "references/soc-com/ref_01.jpg",
+        "title": "File:COM 2 Building, NUS School of Computing, National University of Singapore - 20100813.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/e/e0/COM_2_Building%2C_NUS_School_of_Computing%2C_National_University_of_Singapore_-_20100813.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+      },
+      {
+        "file": "references/soc-com/ref_02.jpg",
+        "title": "File:NUS, School of Computing, Nov 06.JPG",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/0/08/NUS%2C_School_of_Computing%2C_Nov_06.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+      },
+      {
+        "file": "references/soc-com/ref_03.jpg",
+        "title": "File:NUS, School of Computing 2, Nov 06.JPG",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/a/ad/NUS%2C_School_of_Computing_2%2C_Nov_06.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+      },
+      {
+        "file": "references/soc-com/ref_04.jpg",
+        "title": "File:NUS, School of Computing 3, Nov 06.JPG",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/b/b3/NUS%2C_School_of_Computing_3%2C_Nov_06.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+      }
+    ]
+  },
+  "ucc-museum": {
+    "title": "University Cultural Centre (UCC) & NUS Museum",
+    "targetFile": "src/landmarks/central.ts",
+    "camera": {
+      "pos": [
+        -515,
+        44,
+        -520
+      ],
+      "look": [
+        -462,
+        34,
+        -568
+      ]
+    },
+    "photos": [
+      {
+        "file": "references/ucc-museum/ref_01.jpg",
+        "title": "File:NUS, University Cultural Centre, Nov 06.JPG",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/6/69/NUS%2C_University_Cultural_Centre%2C_Nov_06.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+      },
+      {
+        "file": "references/ucc-museum/ref_02.jpg",
+        "title": "File:NUS, University Cultural Centre 3, Nov 06.JPG",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/a/a8/NUS%2C_University_Cultural_Centre_3%2C_Nov_06.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+      },
+      {
+        "file": "references/ucc-museum/ref_03.jpg",
+        "title": "File:NUS, University Cultural Centre 6, Nov 06.JPG",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/a/ac/NUS%2C_University_Cultural_Centre_6%2C_Nov_06.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+      },
+      {
+        "file": "references/ucc-museum/ref_04.jpg",
+        "title": "File:NUS, University Cultural Centre 8, Nov 06.JPG",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/c/c3/NUS%2C_University_Cultural_Centre_8%2C_Nov_06.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+      }
+    ]
+  },
+  "uhall": {
+    "title": "University Hall (Kent Ridge Crest)",
+    "targetFile": "src/landmarks/central.ts",
+    "camera": {
+      "pos": [
+        95,
+        76,
+        10
+      ],
+      "look": [
+        132,
+        66,
+        -55
+      ]
+    },
+    "photos": [
+      {
+        "file": "references/uhall/ref_01.jpg",
+        "title": "File:NUS, University Hall, Nov 06.JPG",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/4/4c/NUS%2C_University_Hall%2C_Nov_06.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+      },
+      {
+        "file": "references/uhall/ref_02.jpg",
+        "title": "File:NUS, University Hall 2, Nov 06.JPG",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/7/78/NUS%2C_University_Hall_2%2C_Nov_06.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+      },
+      {
+        "file": "references/uhall/ref_03.jpg",
+        "title": "File:NUS, University Hall 3, Nov 06.JPG",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/8/82/NUS%2C_University_Hall_3%2C_Nov_06.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+      },
+      {
+        "file": "references/uhall/ref_04.jpg",
+        "title": "File:NUS University Hall, Singapore.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/6/65/NUS_University_Hall%2C_Singapore.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+      }
+    ]
+  },
+  "yih": {
+    "title": "Yusof Ishak House (YIH)",
+    "targetFile": "src/landmarks/central.ts",
+    "camera": {
+      "pos": [
+        -115,
+        52,
+        -175
+      ],
+      "look": [
+        -170,
+        44,
+        -211
+      ]
+    },
+    "photos": [
+      {
+        "file": "references/yih/ref_01.jpg",
+        "title": "File:NUS, Yusof Ishak House, Nov 06.JPG",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/e/e0/NUS%2C_Yusof_Ishak_House%2C_Nov_06.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+      },
+      {
+        "file": "references/yih/ref_02.jpg",
+        "title": "File:NUS Centre for Future-ready Graduates at Yusof Ishak House 20251015 110603.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/0/0d/NUS_Centre_for_Future-ready_Graduates_at_Yusof_Ishak_House_20251015_110603.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+      },
+      {
+        "file": "references/yih/ref_03.jpg",
+        "title": "File:NUS Centre for Future-ready Graduates at Yusof Ishak House 20251015 110606.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/c/c7/NUS_Centre_for_Future-ready_Graduates_at_Yusof_Ishak_House_20251015_110606.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+      },
+      {
+        "file": "references/yih/ref_04.jpg",
+        "title": "File:NUS Yusof Ishak House opening ceremony 20251015 104541.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/9/9f/NUS_Yusof_Ishak_House_opening_ceremony_20251015_104541.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+      }
+    ]
+  },
+  "usc-src": {
+    "title": "University Sports Centre (USC), Olympic Pool & SRC Track",
+    "targetFile": "src/landmarks/central.ts",
+    "camera": {
+      "pos": [
+        -30,
+        56,
+        -290
+      ],
+      "look": [
+        -85,
+        34,
+        -355
+      ]
+    },
+    "photos": [
+      {
+        "file": "references/usc-src/ref_01.jpg",
+        "title": "File:National University of Singapore - Sports and Recreation Centre.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/a/ae/National_University_of_Singapore_-_Sports_and_Recreation_Centre.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+      }
+    ]
+  },
+  "kr-mrt": {
+    "title": "Kent Ridge MRT Station (CC24) & NUH Gateway",
+    "targetFile": "src/landmarks/central.ts",
+    "camera": {
+      "pos": [
+        845,
+        42,
+        295
+      ],
+      "look": [
+        892,
+        32,
+        260
+      ]
+    },
+    "photos": [
+      {
+        "file": "references/kr-mrt/ref_01.jpg",
+        "title": "File:CC23 Kent Ridge MRT Concourse 20210426 155600.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/2/2f/CC23_Kent_Ridge_MRT_Concourse_20210426_155600.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+      },
+      {
+        "file": "references/kr-mrt/ref_02.jpg",
+        "title": "File:CC23 Kent Ridge MRT Exit A 20210426 155844.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/5/51/CC23_Kent_Ridge_MRT_Exit_A_20210426_155844.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+      },
+      {
+        "file": "references/kr-mrt/ref_03.jpg",
+        "title": "File:CC23 Kent Ridge MRT Platform B 20210426 155417.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/5/56/CC23_Kent_Ridge_MRT_Platform_B_20210426_155417.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+      },
+      {
+        "file": "references/kr-mrt/ref_04.jpg",
+        "title": "File:CC23 Kent Ridge MRT Platforms 20210426 155217.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/2/21/CC23_Kent_Ridge_MRT_Platforms_20210426_155217.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+      }
+    ]
+  },
+  "fass-eng-sci-halls": {
+    "title": "FASS (The Deck), Engineering (Techno Edge), Science (Frontier) & Halls",
+    "targetFile": "src/engine/campus.ts",
+    "camera": {
+      "pos": [
+        -420,
+        66,
+        255
+      ],
+      "look": [
+        -434,
+        48,
+        209
+      ]
+    },
+    "photos": [
+      {
+        "file": "references/fass-eng-sci-halls/ref_01.jpg",
+        "title": "File:Entrance E of the National University of Singapore 20210426 165000.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/0/04/Entrance_E_of_the_National_University_of_Singapore_20210426_165000.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+      },
+      {
+        "file": "references/fass-eng-sci-halls/ref_02.jpg",
+        "title": "File:Entrance E of the National University of Singapore 20210426 165110.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/3/39/Entrance_E_of_the_National_University_of_Singapore_20210426_165110.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+      },
+      {
+        "file": "references/fass-eng-sci-halls/ref_03.jpg",
+        "title": "File:Entrance E of the National University of Singapore 20210426 165548.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/3/38/Entrance_E_of_the_National_University_of_Singapore_20210426_165548.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+      },
+      {
+        "file": "references/fass-eng-sci-halls/ref_04.jpg",
+        "title": "File:Faculty of Arts and Social Sciences (Entrance B), NUS, February 2020.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/4/43/Faculty_of_Arts_and_Social_Sciences_%28Entrance_B%29%2C_NUS%2C_February_2020.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+      }
+    ]
+  }
+}
