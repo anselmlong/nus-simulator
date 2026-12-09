@@ -1839,7 +1839,14 @@ if (roadCls > 0.5 && markFade > 0.01) {
   float edgeInset = roadCls > 2.5 ? 0.95 : (roadCls > 1.5 ? 0.68 : 0.55);
   float edgeHalfW = 0.075;
   float edgeLine = 1.0 - smoothstep(max(edgeHalfW - fwM, 0.0), edgeHalfW + fwM, abs(edgeDistM - edgeInset));
-  paintMask = max(paintMask, edgeLine * 0.85);
+  if (roadCls < 1.5) {
+    // NUS campus roads: Singapore double-yellow no-parking kerb lines
+    float y1 = 1.0 - smoothstep(max(0.05 - fwM, 0.0), 0.05 + fwM, abs(edgeDistM - 0.36));
+    float y2 = 1.0 - smoothstep(max(0.05 - fwM, 0.0), 0.05 + fwM, abs(edgeDistM - 0.56));
+    yellowMask = max(yellowMask, max(y1, y2) * 0.9);
+  } else {
+    paintMask = max(paintMask, edgeLine * 0.85);
+  }
 
   if (roadCls < 2.5) {
     // Clean dashed white center lane divider (campus / secondary / primary)

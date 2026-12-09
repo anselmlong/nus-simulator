@@ -2519,7 +2519,7 @@ function buildShrubs(flat: number[] | undefined, terrain: TerrainSystem, parent:
       dummy.updateMatrix();
       dummy.matrix.toArray(ma, j * 16);
       c.copy(leafA).lerp(leafB, r);
-      if (k === 2 && r > 0.35) c.lerp(flowers[Math.floor(r * 97) % flowers.length], 0.55);
+      if (k === 2 && r > 0.55) c.lerp(flowers[Math.floor(r * 97) % flowers.length], 0.32);
       c.toArray(ca, j * 3);
       px[j] = x;
       pz[j] = z;
@@ -2560,6 +2560,89 @@ function buildShrubs(flat: number[] | undefined, terrain: TerrainSystem, parent:
       }
     },
   };
+}
+
+/** Singapore open concrete monsoon drains along campus/secondary road verges (one merged mesh) */
+function buildMonsoonDrains(roads: WorldData['roads'], terrain: TerrainSystem, parent: THREE.Group): void {
+  const pos: number[] = [];
+  const col: number[] = [];
+  const idx: number[] = [];
+  // cross-section (offset from drain centreline, colour): lip | wall | wet channel | wall | lip
+  const prof: [number, number, number, number][] = [
+    [-0.55, 0.56, 0.55, 0.52],
+    [-0.36, 0.5, 0.49, 0.46],
+    [-0.2, 0.2, 0.21, 0.2],
+    [0.2, 0.2, 0.21, 0.2],
+    [0.36, 0.5, 0.49, 0.46],
+    [0.55, 0.56, 0.55, 0.52],
+  ];
+  const step = 3.0;
+  for (const r of roads) {
+    if (r.kind !== 'campus' && r.kind !== 'secondary') continue;
+    if (r.tunnel || r.bridge || r.pts.length < 2) continue;
+    const off = r.width * 0.5 + 0.95;
+    // resample polyline at fixed step, skipping 9 m at each end (junctions)
+    const pts = r.pts;
+    let total = 0;
+    const cum: number[] = [0];
+    for (let i = 1; i < pts.length; i++) {
+      total += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+      cum.push(total);
+    }
+    if (total < 30) continue;
+    const sample = (d: number): [number, number, number, number] => {
+      let i = 1;
+      while (i < pts.length - 1 && cum[i] < d) i++;
+      const seg = cum[i] - cum[i - 1] || 1;
+      const t = (d - cum[i - 1]) / seg;
+      const dx = (pts[i][0] - pts[i - 1][0]) / seg;
+      const dz = (pts[i][1] - pts[i - 1][1]) / seg;
+      return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * t, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * t, -dz, dx];
+    };
+    for (const side of [-1, 1]) {
+      let prevRow = -1;
+      for (let d = 9; d <= total - 9; d += step) {
+        const [cx, cz, nx, nz] = sample(d);
+        const row = pos.length / 3;
+        for (const [o, rr, gg, bb] of prof) {
+          const x = cx + nx * (off + o) * side;
+          const z = cz + nz * (off + o) * side;
+          const y = terrain.getGroundHeight(x, z) + (Math.abs(o) < 0.25 ? 0.03 : 0.07);
+          pos.push(x, y, z);
+          col.push(rr, gg, bb);
+        }
+        if (prevRow >= 0) {
+          for (let k = 0; k < prof.length - 1; k++) {
+            const a = prevRow + k;
+            const b = prevRow + k + 1;
+            const c = row + k + 1;
+            const e = row + k;
+            if (side > 0) idx.push(a, b, c, a, c, e);
+            else idx.push(a, c, b, a, e, c);
+          }
+        }
+        prevRow = row;
+      }
+    }
+  }
+  if (idx.length === 0) return;
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  const mat = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.88,
+    polygonOffset: true,
+    polygonOffsetFactor: -3,
+    polygonOffsetUnits: -4,
+    side: THREE.DoubleSide,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.name = 'nus-monsoon-drains';
+  mesh.receiveShadow = true;
+  parent.add(mesh);
 }
 
 /** Place stylized NUS campus streetlamps along major campus & covered roads */
@@ -2931,6 +3014,8 @@ export function buildCampus(
   const treeLod = buildTropicalTrees(world.trees, terrain, group);
   treeLod.update(0, 0);
   const shrubLod = buildShrubs(world.shrubs, terrain, group);
+
+  buildMonsoonDrains(world.roads, terrain, group);
 
   // 4c. NUS wayfinding pylons (navy/orange building signs) — one merged mesh
   buildCampusSigns(world, terrain, group);
