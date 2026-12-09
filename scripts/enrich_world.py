@@ -313,6 +313,71 @@ def enrich_shrubs(world: dict, rng: random.Random) -> None:
     print(f"[shrubs] {len(out) // 4}")
 
 
+NON_NUS = re.compile(r"(Shopee|Fusionopolis|Church|Masjid|Condo|Mansions|Villa|Parkview|Citadines|Thales|DSO|GSK|DNV|"
+                     r"Rochester|Min Jiang|Ayer Rajah|Singtel|SingTel|Power Station|Pillbox|Salvation|Jamiyah|"
+                     r"Chatsworth|Dover Court|Haven|Nursing|Chin-Kon|Legendary|Hui Oriental|Les Bouchons|Chingu|"
+                     r"Da Paolo|Mr\. Bean|Ghim Moh|JTC|Train Pod|Symbiosis|Science Park|Ascent|Capricorn|Gemini|"
+                     r"Crimson|Canopy|Innovillage|Wilmer|Heritage View|Boarding House|NUS High|Royal Palm|Connexis|"
+                     r"Temasek Life|Tropical Technologies|Center for Protective|Integrated Simulation|Train|"
+                     r"Asia-Europe|Asia-Pacific Economic|ESSEC|OCS|Investigation|Director|Department of|i4\.0|Shell|"
+                     r"Aldersgate|Singapore Wind|Singapore Synchrotron|NUHS|NUH|Khoo Teck Puat|Medical Centre|Node|"
+                     r"Ridge View Annex|Service Block|Communal Hall|Dining Hall)", re.I)
+SKIP = re.compile(r"^(Link|link|Blk|Block|Canteen$|[A-Za-z]$|\d+$|Library$|Adminstration|Main Building|Greenhouse|"
+                  r"Spectator|Supper|FC5|Hockey|Swimming Pool|Former|T6 to K|Central Water|Sheares Block [B-F])")
+
+
+def enrich_signs(world: dict) -> None:
+    """NUS wayfinding pylons: one per NUS building name, at the facade nearest a road, facing it."""
+    areas = world["areas"]
+    roads = [r for r in world["roads"] if r["kind"] in ("campus", "service", "secondary", "footway", "covered")]
+    seg = []
+    for r in roads:
+        for a, b in zip(r["pts"], r["pts"][1:]):
+            seg.append((a[0], a[1], b[0], b[1], r["width"]))
+    segs = np.array(seg, dtype=np.float64)
+
+    def nearest_road(x, z):
+        ax, az, bx, bz = segs[:, 0], segs[:, 1], segs[:, 2], segs[:, 3]
+        dx, dz = bx - ax, bz - az
+        l2 = np.maximum(dx * dx + dz * dz, 1e-6)
+        t = np.clip(((x - ax) * dx + (z - az) * dz) / l2, 0, 1)
+        px, pz = ax + t * dx, az + t * dz
+        d = np.hypot(px - x, pz - z)
+        i = int(np.argmin(d))
+        return px[i], pz[i], d[i], segs[i, 4]
+
+    best: dict[str, tuple] = {}
+    for b in world["buildings"]:
+        name = b.get("name")
+        if not name or NON_NUS.search(name) or SKIP.match(name):
+            continue
+        if b.get("style") in ("generic", "transit") and not re.match(r"^(AS|COM|E\d|EA|EW|S\d|SDE|MD|BIZ|LT|T\d|W\d)", name):
+            continue
+        if not any(math.hypot(b["cx"] - a["x"], b["cz"] - a["z"]) < a["radius"] + 60 for a in areas):
+            continue
+        # building vertex nearest to its nearest road
+        cand = None
+        for p in b["poly"]:
+            rx, rz, d, w = nearest_road(p[0], p[1])
+            if cand is None or d < cand[2]:
+                cand = (rx, rz, d, w, p)
+        rx, rz, d, w, p = cand
+        if d > 45:
+            continue
+        # place sign 40% of the way from facade to road edge, facing the road
+        vx, vz = rx - p[0], rz - p[1]
+        L = max(math.hypot(vx, vz), 1e-3)
+        off = min(max(2.2, (L - w * 0.5) * 0.45), 6.0)
+        sx, sz = p[0] + vx / L * off, p[1] + vz / L * off
+        rot = math.atan2(vx, vz)
+        area = abs(sum(q[0] * r_[1] - r_[0] * q[1] for q, r_ in zip(b["poly"], b["poly"][1:] + b["poly"][:1]))) * 0.5
+        key = name
+        if key not in best or area > best[key][3]:
+            best[key] = (round(sx, 2), round(sz, 2), round(rot, 3), area)
+    world["signs"] = [{"name": k, "x": v[0], "z": v[1], "rot": v[2]} for k, v in sorted(best.items())]
+    print(f"[signs] {len(world['signs'])}")
+
+
 def hexok(v) -> bool:
     return isinstance(v, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", v) is not None
 
@@ -370,6 +435,7 @@ def main():
     apply_building_overrides(world)
     enrich_trees(world, rng)
     enrich_shrubs(world, rng)
+    enrich_signs(world)
     world["v"] = 2
     js = json.dumps(world, separators=(",", ":"))
     (OUT_DIR / "world.json").write_text(js)

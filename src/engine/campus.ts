@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { buildCampusSigns } from './signs';
 import type {
   BuildingDef,
   BuildingStyle,
@@ -2930,6 +2931,13 @@ export function buildCampus(
   const treeLod = buildTropicalTrees(world.trees, terrain, group);
   treeLod.update(0, 0);
   const shrubLod = buildShrubs(world.shrubs, terrain, group);
+
+  // 4c. NUS wayfinding pylons (navy/orange building signs) — one merged mesh
+  buildCampusSigns(world, terrain, group);
+  for (const sg of world.signs ?? []) {
+    const gy = terrain.getGroundHeight(sg.x, sg.z);
+    colliders.push({ id: `sign-${sg.name}`, minX: sg.x - 0.6, maxX: sg.x + 0.6, minY: gy - 0.2, maxY: gy + 2.8, minZ: sg.z - 0.6, maxZ: sg.z + 0.6 });
+  }
 
   // 5. Campus Streetlamps along campus & covered roads
   const lampGlobeMat = buildStreetlamps(world.roads, terrain, group);
