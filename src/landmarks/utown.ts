@@ -9,13 +9,17 @@ import type {
 import {
   addBox,
   addExtrudedPoly,
+  addFacadeWalls,
   addFlatPoly,
   addPerimeterInstances,
   addPerimeterTrim,
   addRoofSolarGrid,
   cleanPoly,
+  clipPolyHalfPlane,
   computeBuildingOBB,
   computePolyBounds,
+  createFacadeMaterial,
+  createLetteringTexture,
   createSignTexture,
   createWaterRippleTexture,
   findEdgeFacingPoint,
@@ -98,16 +102,6 @@ export function buildUtownLandmarks(
     roughness: 0.24,
     metalness: 0.62,
   });
-  const matNusBlue = new THREE.MeshStandardMaterial({
-    color: 0x003d7c,
-    roughness: 0.44,
-    metalness: 0.14,
-  });
-  const matNusOrange = new THREE.MeshStandardMaterial({
-    color: 0xef7c00,
-    roughness: 0.42,
-    metalness: 0.12,
-  });
   const matRoadDeck = new THREE.MeshStandardMaterial({
     color: 0x43474f,
     roughness: 0.88,
@@ -177,7 +171,6 @@ export function buildUtownLandmarks(
   };
 
   const matWarmGlass = makeGlowGlass(0x466b88, 0xffd084, 1.02, 0.3);
-  const matCreateGlass = makeGlowGlass(0x4e7494, 0x9cd6ff, 0.92, 1.6);
   const matCreateWarmGlass = makeGlowGlass(0x52738f, 0xffd796, 1.05, 2.9);
   const matPlazaGlass = makeGlowGlass(0x4a6c82, 0xffd699, 1.15, 0.9);
   const matSoffitLight = makeWarmLight(0xffe1a8, 1.7);
@@ -212,8 +205,8 @@ export function buildUtownLandmarks(
       const floorH = 4.35;
       const roofY = datumY + levels * floorH; // ~13.05m + 0.5m fascia = 13.55m
 
-      // Deep slope-following foundation plinth on exact curved footprint
-      addExtrudedPoly(root, poly, erc.holes, foundBottom, datumY, matPlinth, true, true);
+      // Below-datum storey on the downhill side reads as more glazing, not a grey plinth
+      addExtrudedPoly(root, poly, erc.holes, foundBottom, datumY, matWarmGlass, true, true);
 
       // 3-storey floor-to-ceiling tinted glass curtain wall extruded directly from b.poly
       addExtrudedPoly(root, poly, erc.holes, datumY, roofY, matWarmGlass, true, false);
@@ -642,8 +635,10 @@ export function buildUtownLandmarks(
 
   // =========================================================================
   // 3. TOWN PLAZA — utown-plaza (r15314907_0)
-  //    Exact 55-pt OSM polygon, 3-4 storeys, crisp white modernist colonnade
-  //    & cantilevered curved canopy framing Fine Food on east side of Town Green!
+  //    Per references/utown-create-plaza/ref_04 (seen across Town Green with CREATE Tower
+  //    behind): white curved block — L1 recessed glazing behind slim round white columns,
+  //    an L2 white band with windows, then a tall near-black glass curtain wall under a thin
+  //    white roof fascia, planted roof edges, and a white spiral ramp at the west tip.
   // =========================================================================
   {
     const plaza = findById('r15314907_0') ?? findByLandmark('utown-plaza')[0];
@@ -653,68 +648,105 @@ export function buildUtownLandmarks(
       const elev = sampleFootprintElevation(poly, plaza.cx, plaza.cz, terrain);
       const datumY = elev.midY + 0.2;
       const foundBottom = elev.minY - 6.0;
-      const colH = 4.6; // Ground modernist colonnade height
-      const upperFloors = 3;
-      const flH = 3.55;
-      const roofY = datumY + colH + upperFloors * flH; // ~15.25m
+      const colH = 4.6;
+      const l2H = 4.0;
+      const darkH = 7.6;
+      const l2Y = datumY + colH;
+      const darkY = l2Y + l2H;
+      const roofY = darkY + darkH;
 
-      // Deep foundation plinth
-      addExtrudedPoly(root, poly, plaza.holes, foundBottom, datumY, matPlinth, true, true);
+      const matPlazaL2 = createFacadeMaterial({
+        bayW: 5.4,
+        floorH: l2H,
+        wall: '#f3f3f0',
+        glass: '#2e3a42',
+        frame: '#e8e8e5',
+        mullions: 2,
+        winX0: 0.06,
+        winX1: 0.94,
+        winY0: 0.22,
+        winY1: 0.78,
+      });
+      glowTargets.push({ material: matPlazaL2, dayEmissive: 0.0, nightEmissive: 0.85 });
+      const matPlazaDark = createFacadeMaterial({
+        bayW: 1.6,
+        floorH: darkH,
+        wall: '#3b4247',
+        glass: '#14191d',
+        winX0: 0.04,
+        winX1: 0.96,
+        winY0: 0.0,
+        winY1: 1.0,
+        glow: '#ffd9a0',
+      });
+      glowTargets.push({ material: matPlazaDark, dayEmissive: 0.0, nightEmissive: 0.55 });
 
-      // Recessed warm glowing Fine Food & retail ground level + modernist perimeter colonnade
-      addExtrudedPoly(root, poly, plaza.holes, datumY, datumY + colH, matPlazaGlass, true, false);
+      addExtrudedPoly(root, poly, plaza.holes, foundBottom, Math.min(datumY, elev.minY - 0.3), matPlinth, true, true);
+      // L1: recessed glazing behind a colonnade of slim round white columns
+      addExtrudedPoly(root, offsetPoly(poly, -1.8), undefined, Math.min(datumY, elev.minY - 0.3), l2Y, matPlazaGlass, true, false);
       addPerimeterInstances(
         root,
         poly,
-        5.4,
-        new THREE.CylinderGeometry(0.32, 0.36, colH, 10),
+        6.0,
+        new THREE.CylinderGeometry(0.3, 0.3, colH, 12),
         datumY + colH * 0.5,
-        0.52,
+        -0.5,
         matWhiteFascia,
         { minEdgeLen: 4.0, castShadow: true }
       );
-      // Warm soffit light tucked under the colonnade overhang
-      addPerimeterTrim(root, poly, datumY + colH - 0.14, datumY + colH, 0.72, 0.15, matSoffitLight, false, false);
+      addPerimeterTrim(root, poly, l2Y - 0.14, l2Y, 0.3, 1.6, matSoffitLight, false, false);
+      // L2 white band + slab edge with planters
+      addFacadeWalls(root, poly, l2Y, darkY, matPlazaL2, 5.4);
+      addPerimeterTrim(root, poly, l2Y - 0.45, l2Y + 0.15, 0.5, 0.2, matWhiteFascia, true, true);
+      addPerimeterTrim(root, poly, darkY - 0.25, darkY + 0.3, 0.7, 0.2, matWhiteFascia, true, true);
+      addPerimeterTrim(root, poly, darkY + 0.3, darkY + 0.85, 0.65, 0.0, matGreenRoof, false, true);
+      // Upper near-black glass curtain wall + thin white fascia + green roof
+      addFacadeWalls(root, poly, darkY, roofY, matPlazaDark, 1.6);
+      addExtrudedPoly(root, offsetPoly(poly, -0.3), undefined, l2Y, roofY, matConcrete, false, false);
+      addPerimeterTrim(root, poly, roofY - 0.2, roofY + 0.9, 0.6, 0.4, matWhiteFascia, true, true);
+      addExtrudedPoly(root, poly, plaza.holes, roofY - 0.08, roofY + 0.2, matGreenRoof, false, true);
 
-      // Upper 3 storeys extruded directly from exact OSM polygon
-      addExtrudedPoly(root, poly, plaza.holes, datumY + colH, roofY, matPlazaGlass, true, false);
-      addPerimeterInstances(
-        root,
-        poly,
-        3.2,
-        new THREE.BoxGeometry(0.18, roofY - (datumY + colH), 0.34),
-        datumY + colH + (roofY - (datumY + colH)) * 0.5,
-        0.16,
-        matNeutralAlum,
-        { minEdgeLen: 2.0 }
-      );
-      for (let f = 0; f <= upperFloors; f++) {
-        const sy = datumY + colH + f * flH;
-        const proj = f === 0 || f === upperFloors ? 1.15 : 0.62;
-        addPerimeterTrim(root, poly, sy - 0.18, sy + 0.42, proj, 0.25, matWhiteFascia, true, true);
+      // White spiral ramp at the west tip (ref_04)
+      let tip = poly[0];
+      for (const p of poly) if (p[0] < tip[0]) tip = p;
+      const rampR = 5.2;
+      const rampW = 2.2;
+      const turns = 1.25;
+      const rampH = darkY - datumY;
+      const rcx = tip[0] - 4.5;
+      const rcz = tip[1] + 2.5;
+      const segs = 72;
+      const pos: number[] = [];
+      const idx: number[] = [];
+      const ring = (a: number, r: number, y: number): void => {
+        pos.push(rcx + Math.cos(a) * r, y, rcz + Math.sin(a) * r);
+      };
+      for (let i = 0; i <= segs; i++) {
+        const t = i / segs;
+        const a = t * turns * Math.PI * 2;
+        const y = datumY + t * rampH;
+        ring(a, rampR, y + 1.2); // parapet top (outer)
+        ring(a, rampR, y - 0.35); // outer bottom
+        ring(a, rampR - rampW, y - 0.35); // inner bottom
+        ring(a, rampR - rampW, y); // inner deck
+        if (i < segs) {
+          const b = i * 4;
+          const n = b + 4;
+          // outer parapet wall, soffit, deck
+          idx.push(b, n, b + 1, n, n + 1, b + 1);
+          idx.push(b + 1, n + 1, b + 2, n + 1, n + 2, b + 2);
+          idx.push(b + 2, n + 2, b + 3, n + 2, n + 3, b + 3);
+        }
       }
-
-      // Clean white roof deck & parapet fascia
-      addExtrudedPoly(root, poly, plaza.holes, roofY - 0.08, roofY + 0.16, matConcrete, false, true);
-      addPerimeterTrim(root, poly, roofY, roofY + 0.85, 1.25, 0.65, matWhiteFascia, true, true);
-
-      // Crisp "TOWN PLAZA · FINE FOOD" sign flush on Town Green-facing facade
-      const plazaTex = createSignTexture('TOWN PLAZA', 'FINE FOOD · AUDITORIUM · COMMONS', {
-        bg: '#0f2540',
-        fg: '#ffffff',
-        accent: '#ef7c00',
-        accentSide: 'left',
-      });
-      const plazaSignMat = new THREE.MeshStandardMaterial({
-        map: plazaTex,
-        roughness: 0.3,
-        emissive: new THREE.Color(0xffffff),
-        emissiveMap: plazaTex,
-        emissiveIntensity: 0.14,
-      });
-      glowTargets.push({ material: plazaSignMat, dayEmissive: 0.1, nightEmissive: 0.9 });
-      const plazaMount = findEdgeFacingPoint(poly, townGreenX, townGreenZ, 8);
-      mountFacadeSign(root, plazaMount, datumY + colH + 1.35, 14.5, 2.2, 1.32, plazaSignMat);
+      const rampGeo = new THREE.BufferGeometry();
+      rampGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      rampGeo.setIndex(idx);
+      rampGeo.computeVertexNormals();
+      const matRamp = new THREE.MeshStandardMaterial({ color: 0xf4f4f1, roughness: 0.6, side: THREE.DoubleSide });
+      const ramp = new THREE.Mesh(rampGeo, matRamp);
+      ramp.castShadow = true;
+      ramp.receiveShadow = true;
+      root.add(ramp);
 
       colliders.push(
         makePolygonCollider('utown-town-plaza', poly, foundBottom, roofY + 0.35, {
@@ -726,200 +758,207 @@ export function buildUtownLandmarks(
   }
 
   // =========================================================================
-  // 4. CREATE TOWER (16 storeys, 64m) & RESEARCH WING — utown-create
-  //    DP Architects + Perkins+Will: Exact OSM polygon w125842215 + w420847275,
-  //    sleek blue-silver steel & glass curtain wall, triple-storey recessed
-  //    vertical sky terraces filled with lush living green walls every 4 floors,
-  //    clean rooftop MEP crown & pulsing red aviation beacons!
+  // 4. CREATE TOWER & RESEARCH WINGS — utown-create (w125842215 + w420847275)
+  //    Sources: World-Architects review — the tower is 16 storeys, "three sliding bars side
+  //    by side", bars ~15 m wide; the wet-lab bar wings are 5/6/7 storeys.
+  //    references/utown-create-plaza/ref_01–04 + utown-erc-green/ref_01–02: green-grey glass
+  //    curtain walls with strong horizontal grey spandrel bands, white solid bar ends, a
+  //    lower front bar with red "CREATE" letters on top, a glazed steel-framed rooftop crown
+  //    on the tallest bar, an exposed white frame with planted ledges (sky garden) on one
+  //    side; wings with grey bands, rooftop PV arrays and big "RESEARCH / INNOVATION /
+  //    ENTERPRISE" parapet lettering. Which bar sits where in plan is inferred, not surveyed.
   // =========================================================================
   {
     const towerB = findById('w125842215') ?? findByLandmark('utown-create').find((b) => b.height >= 40);
     const wingB = findById('w420847275') ?? findByLandmark('utown-create').find((b) => b.id !== towerB?.id);
 
+    const createFloorH = 4.0;
+    const matCreateCurtain = createFacadeMaterial({
+      bayW: 1.6,
+      floorH: createFloorH,
+      wall: '#8f9a9e',
+      glass: '#6e8d93',
+      frame: '#a9b4b8',
+      mullions: 0,
+      winX0: 0.03,
+      winX1: 0.97,
+      winY0: 0.26,
+      winY1: 0.98,
+      glow: '#fff0cc',
+    });
+    glowTargets.push({ material: matCreateCurtain, dayEmissive: 0.0, nightEmissive: 0.75 });
+    const matCreateEnd = createFacadeMaterial({
+      bayW: 4.0,
+      floorH: createFloorH,
+      wall: '#f1f1ee',
+      glass: '#5a7379',
+      winX0: 0.4,
+      winX1: 0.6,
+      winY0: 0.26,
+      winY1: 0.9,
+    });
+
     if (towerB) {
       replacedIds.add(towerB.id);
       const poly = cleanPoly(towerB.poly);
-      const obb = computeBuildingOBB(towerB, terrain, townGreenX, townGreenZ);
-      const datumY = obb.midY + 0.3;
-      const foundBottom = obb.minY - 6.0;
-      const levels = 16;
-      const floorH = 4.0;
-      const towerTopY = datumY + levels * floorH; // exact 64m!
+      const elev = sampleFootprintElevation(poly, towerB.cx, towerB.cz, terrain);
+      const datumY = elev.midY + 0.3;
+      const foundBottom = elev.minY - 6.0;
+      const podiumTop = datumY + 3 * createFloorH;
 
-      // Deep foundation plinth
-      addExtrudedPoly(root, poly, towerB.holes, foundBottom, datumY, matPlinth, true, true);
+      // Podium (lobby + labs) on the full OSM outline
+      addExtrudedPoly(root, poly, towerB.holes, foundBottom, Math.min(datumY, elev.minY - 0.3), matPlinth, true, true);
+      addFacadeWalls(root, poly, Math.min(datumY, elev.minY - 0.3), podiumTop, matCreateCurtain, 1.6);
+      addExtrudedPoly(root, offsetPoly(poly, -0.3), undefined, datumY, podiumTop, matConcrete, false, false);
+      addExtrudedPoly(root, poly, undefined, podiumTop - 0.1, podiumTop + 0.3, matWhiteFascia, true, true);
+      addPerimeterTrim(root, poly, podiumTop + 0.3, podiumTop + 0.8, 0.0, 1.0, matGreenRoof, false, true);
+      colliders.push(makePolygonCollider('utown-create-podium', poly, foundBottom, podiumTop + 0.3, { isRoof: true, isClimbable: true }));
 
-      // Sleek 16-storey blue-silver curtain wall tower extruded directly from exact OSM polygon
-      addExtrudedPoly(root, poly, towerB.holes, datumY, towerTopY, matCreateGlass, true, false);
+      // Three ~15 m-wide bars stacked across u and "sliding" along their long axis v; the
+      // stepped NW edge of the OSM outline gives the bar boundaries (u = x*ux + z*uz).
+      const ux = 0.402;
+      const uz = 0.916;
+      const vx = 0.916;
+      const vz = -0.402;
+      const bars: { u0: number; u1: number; v0: number; v1: number; levels: number; kind: 'main' | 'sign' | 'rear' }[] = [
+        { u0: -891, u1: -871.4, v0: -5, v1: 34, levels: 16, kind: 'main' },
+        { u0: -871.4, u1: -853.1, v0: 10, v1: 46, levels: 13, kind: 'sign' },
+        { u0: -853.1, u1: -837.9, v0: 21.7, v1: 56, levels: 15, kind: 'rear' },
+      ];
+      for (const bar of bars) {
+        let bp = poly;
+        bp = clipPolyHalfPlane(bp, vx * bar.v0, vz * bar.v0, vx, vz);
+        bp = clipPolyHalfPlane(bp, vx * bar.v1, vz * bar.v1, -vx, -vz);
+        bp = clipPolyHalfPlane(bp, ux * bar.u0, uz * bar.u0, ux, uz);
+        bp = clipPolyHalfPlane(bp, ux * bar.u1, uz * bar.u1, -ux, -uz);
+        if (bp.length < 3) continue;
+        const topY = datumY + bar.levels * createFloorH;
+        // Long faces (normals along u): curtain wall; bar ends: white solid with a glazed slot
+        const isLong = (nx: number, nz: number): boolean => Math.abs(nx * ux + nz * uz) > 0.7;
+        addFacadeWalls(root, bp, podiumTop, topY, matCreateCurtain, 1.6, true, true, (nx, nz) => isLong(nx, nz));
+        addFacadeWalls(root, bp, podiumTop, topY, matCreateEnd, 4.0, true, true, (nx, nz) => !isLong(nx, nz));
+        addExtrudedPoly(root, offsetPoly(bp, -0.3), undefined, podiumTop, topY, matConcrete, false, false);
+        addExtrudedPoly(root, bp, undefined, topY - 0.1, topY + 0.4, matWhiteFascia, true, true);
+        colliders.push(makePolygonCollider(`utown-create-bar-${bar.kind}`, bp, podiumTop, topY + 0.4, { isRoof: true, isClimbable: true }));
 
-      // Subtle warm glowing lab bands alternating up the tower
-      for (let f = 0; f < levels; f++) {
-        const fy = datumY + f * floorH;
-        // Crisp horizontal silver floor spandrel bands on every floor
-        addPerimeterTrim(root, poly, fy - 0.14, fy + 0.42, 0.55, 0.22, matNeutralAlum, false, true);
-
-        // Warm lit lab bands on selected non-terrace levels
-        if (f % 4 === 1) {
-          addPerimeterTrim(root, poly, fy + 0.48, fy + floorH - 0.22, 0.08, 0.04, matCreateWarmGlass, false, false);
+        if (bar.kind === 'main') {
+          // Glazed, steel-framed rooftop pavilion (lit glass box at night in ref_02)
+          const crownP = offsetPoly(bp, -0.6);
+          addExtrudedPoly(root, crownP, undefined, topY + 0.4, topY + 4.6, matCreateWarmGlass, false, false);
+          addPerimeterTrim(root, bp, topY + 4.6, topY + 5.1, 0.2, 0.3, matWhiteFascia, true, true);
+          addPerimeterInstances(root, bp, 3.0, new THREE.BoxGeometry(0.2, 4.6, 0.2), topY + 2.6, 0.1, matWhiteFascia, { minEdgeLen: 2 });
+          // Sky garden: exposed white frame with planted ledges over the bar's east end
+          let gp = clipPolyHalfPlane(bp, vx * (bar.v1 - 14), vz * (bar.v1 - 14), vx, vz);
+          gp = offsetPoly(gp, 1.2);
+          for (let f = 4; f < bar.levels; f += 2) {
+            const fy = datumY + f * createFloorH;
+            addPerimeterTrim(root, gp, fy - 0.2, fy + 0.25, 0.4, 0.8, matWhiteFascia, false, true);
+            addPerimeterTrim(root, gp, fy + 0.25, fy + 1.1, 0.3, 0.6, matLivingWall, false, true);
+          }
+          addPerimeterInstances(root, gp, 6.5, new THREE.BoxGeometry(0.45, topY - podiumTop, 0.45), (topY + podiumTop) / 2, 0.3, matWhiteFascia, { minEdgeLen: 5 });
+        } else if (bar.kind === 'sign') {
+          // Red "CREATE" letters across the top of the bar's east end (ref_01, ref_02)
+          const m = findEdgeFacingPoint(bp, (bp[0][0] + bp[1][0]) * 0.5 + vx * 300, (bp[0][1] + bp[1][1]) * 0.5 + vz * 300, 6);
+          const redTex = createLetteringTexture('CREATE', '#e4352b', { width: 512, height: 128, weight: 800, spacing: 0.12 });
+          const redMat = new THREE.MeshStandardMaterial({
+            map: redTex,
+            transparent: true,
+            alphaTest: 0.35,
+            roughness: 0.4,
+            emissive: new THREE.Color(0xff3b2b),
+            emissiveMap: redTex,
+            emissiveIntensity: 0.15,
+          });
+          glowTargets.push({ material: redMat, dayEmissive: 0.15, nightEmissive: 1.6 });
+          const red = new THREE.Mesh(new THREE.PlaneGeometry(11, 2.75), redMat);
+          red.position.set(m.x + m.nx * 0.3, topY - 1.6, m.z + m.nz * 0.3);
+          red.rotation.y = m.rotY;
+          root.add(red);
         }
       }
-
-      // Dense vertical brushed-aluminum sun-shading fins hugging exact CREATE Tower perimeter
-      addPerimeterInstances(
-        root,
-        poly,
-        2.8,
-        new THREE.BoxGeometry(0.18, levels * floorH - 0.5, 0.58),
-        datumY + (levels * floorH) * 0.5,
-        0.28,
-        matNeutralAlum,
-        { minEdgeLen: 2.2 }
-      );
-
-      // ICONIC TRIPLE-STOREY RECESSED VERTICAL SKY TERRACES WITH LIVING GREEN WALLS (every 4 floors!)
-      // Floors 4..6, 8..10, 12..14 — signature CREATE vertical sky-garden cutouts facing Town Green!
-      const terraceStarts = [3, 7, 11];
-      const sign = signedAreaXZ(poly) >= 0 ? 1 : -1;
-      for (const fStart of terraceStarts) {
-        const ty0 = datumY + fStart * floorH + 0.35;
-        const ty1 = datumY + (fStart + 3) * floorH - 0.2;
-        const tH = ty1 - ty0;
-
-        for (let i = 0; i < poly.length; i++) {
-          const [x1, z1] = poly[i];
-          const [x2, z2] = poly[(i + 1) % poly.length];
-          const dx = x2 - x1;
-          const dz = z2 - z1;
-          const len = Math.hypot(dx, dz);
-          if (len < 7.5) continue;
-
-          const nx = (sign * dz) / len;
-          const nz = (-sign * dx) / len;
-          const mx = (x1 + x2) * 0.5;
-          const mz = (z1 + z2) * 0.5;
-
-          // Place triple-storey sky gardens along primary long facades (especially facing Town Green / NW / SE)
-          const toTgX = townGreenX - mx;
-          const toTgZ = townGreenZ - mz;
-          const facing = Math.abs((nx * toTgX + nz * toTgZ) / Math.max(1, Math.hypot(toTgX, toTgZ)));
-          if (facing < 0.45) continue;
-
-          const bayW = Math.min(len * 0.52, 14.5);
-          const rotY = Math.atan2(nx, nz);
-          const tg = new THREE.Group();
-          tg.position.set(mx + nx * 0.48, ty0, mz + nz * 0.48);
-          tg.rotation.y = rotY;
-          root.add(tg);
-
-          // Dark architectural portal frame outlining the triple-height sky terrace void
-          addBox(tg, bayW + 0.7, 0.45, 1.35, 0, 0.2, 0.15, matWhiteFascia, false, true);
-          addBox(tg, bayW + 0.7, 0.45, 1.35, 0, tH - 0.2, 0.15, matWhiteFascia, false, true);
-          addBox(tg, 0.5, tH, 1.25, -bayW * 0.5, tH * 0.5, 0.12, matDarkSteel, false, false);
-          addBox(tg, 0.5, tH, 1.25, bayW * 0.5, tH * 0.5, 0.12, matDarkSteel, false, false);
-
-          // Lush living vertical green wall filling the triple-height recess
-          addBox(tg, bayW - 0.7, tH - 0.85, 0.55, 0, tH * 0.5, -0.05, matLivingWall, false, true);
-          // Terraced planter troughs & warm timber deck soffit inside the sky garden
-          addBox(tg, bayW - 0.6, 0.72, 1.1, 0, 0.78, 0.25, matGreenRoof, false, true);
-          addBox(tg, bayW - 0.8, 0.14, 0.55, 0, tH - 0.48, 0.35, matSoffitLight, false, false);
-        }
-      }
-
-      // Clean architectural rooftop crown (matching sat_utown_z18.jpg — crisp white frame + MEP screens!)
-      addExtrudedPoly(root, poly, towerB.holes, towerTopY - 0.08, towerTopY + 0.25, matConcrete, false, true);
-      addPerimeterTrim(root, poly, towerTopY, towerTopY + 2.4, 0.75, 0.75, matWhiteFascia, true, true);
-
-      // Recessed rooftop MEP screen enclosure centered cleanly inside polygon
-      const mepG = new THREE.Group();
-      mepG.position.set(obb.cx, towerTopY + 0.25, obb.cz);
-      mepG.rotation.y = obb.rotY;
-      root.add(mepG);
-      const mepL = Math.min(obb.length * 0.45, 22);
-      const mepW = Math.min(obb.width * 0.32, 12);
-      addBox(mepG, mepL, 3.2, mepW, 0, 1.6, 0, matDarkSteel, true, true);
-      addBox(mepG, mepL + 0.5, 0.35, mepW + 0.5, 0, 3.3, 0, matNeutralAlum, false, true);
-
-      // Twin sleek lightning spires + pulsing red aviation beacons
-      const beaconMat = new THREE.MeshStandardMaterial({
-        color: 0xff3b2f,
-        emissive: new THREE.Color(0xff2a1f),
-        emissiveIntensity: 0.6,
-        roughness: 0.2,
-      });
-      glowTargets.push({
-        material: beaconMat,
-        dayEmissive: 0.35,
-        nightEmissive: 2.8,
-        pulseSpeed: 3.0,
-        pulsePhase: 0,
-        pulseMin: 0.15,
-      });
-      for (const sx of [-mepL * 0.42, mepL * 0.42]) {
-        const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.26, 7.5, 8), matNeutralAlum);
-        spire.position.set(sx, 6.9, 0);
-        mepG.add(spire);
-        const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.48, 10, 8), beaconMat);
-        beacon.position.set(sx, 10.8, 0);
-        mepG.add(beacon);
-      }
-
-      // Crisp "CREATE · NUS" facade sign high on the Town Green-facing elevation
-      const createTex = createSignTexture('CREATE', 'CAMPUS FOR RESEARCH EXCELLENCE · NUS', {
-        bg: '#0c2340',
-        fg: '#ffffff',
-        accent: '#00b4db',
-        accentSide: 'bottom',
-      });
-      const createSignMat = new THREE.MeshStandardMaterial({
-        map: createTex,
-        roughness: 0.28,
-        emissive: new THREE.Color(0xffffff),
-        emissiveMap: createTex,
-        emissiveIntensity: 0.18,
-      });
-      glowTargets.push({ material: createSignMat, dayEmissive: 0.12, nightEmissive: 1.0 });
-      const createMount = findEdgeFacingPoint(poly, townGreenX, townGreenZ, 10);
-      mountFacadeSign(root, createMount, towerTopY - 2.2, 16, 2.8, 0.85, createSignMat);
-
-      colliders.push(
-        makePolygonCollider('utown-create-tower', poly, foundBottom, towerTopY + 0.4, {
-          isRoof: true,
-          isClimbable: true,
-        })
-      );
     }
 
-    // Adjacent 4-storey CREATE research bar wing (w420847275) with lush green roof garden terraces
+    // CREATE research wings (w420847275): 6 storeys of grey bands + glass, rooftop PV
     if (wingB) {
       replacedIds.add(wingB.id);
       const poly = cleanPoly(wingB.poly);
       const elev = sampleFootprintElevation(poly, wingB.cx, wingB.cz, terrain);
       const datumY = elev.midY + 0.2;
       const foundBottom = elev.minY - 6.0;
-      const levels = 4;
-      const flH = 3.9;
-      const roofY = datumY + levels * flH; // ~15.6m
+      const levels = 6;
+      const flH = 4.2;
+      const roofY = datumY + levels * flH;
+      const matWing = createFacadeMaterial({
+        bayW: 1.8,
+        floorH: flH,
+        wall: '#a6a8a4',
+        glass: '#5c7177',
+        frame: '#b3b7b5',
+        winX0: 0.03,
+        winX1: 0.97,
+        winY0: 0.3,
+        winY1: 0.86,
+      });
+      glowTargets.push({ material: matWing, dayEmissive: 0.0, nightEmissive: 0.85 });
 
-      addExtrudedPoly(root, poly, wingB.holes, foundBottom, datumY, matPlinth, true, true);
-      addExtrudedPoly(root, poly, wingB.holes, datumY, roofY, matCreateGlass, true, false);
-      addPerimeterInstances(
-        root,
-        poly,
-        3.2,
-        new THREE.BoxGeometry(0.18, roofY - datumY - 0.3, 0.36),
-        datumY + (roofY - datumY) * 0.5,
-        0.18,
-        matNeutralAlum,
-        { minEdgeLen: 2.2 }
-      );
-      for (let f = 0; f < levels; f++) {
-        const sy = datumY + f * flH;
-        addPerimeterTrim(root, poly, sy, sy + 0.44, 0.58, 0.22, matWhiteFascia, false, true);
+      addExtrudedPoly(root, poly, wingB.holes, foundBottom, Math.min(datumY, elev.minY - 0.3), matPlinth, true, true);
+      addFacadeWalls(root, poly, Math.min(datumY, elev.minY - 0.3), roofY, matWing, 1.8);
+      addExtrudedPoly(root, offsetPoly(poly, -0.3), undefined, datumY, roofY, matConcrete, false, false);
+      addExtrudedPoly(root, poly, wingB.holes, roofY - 0.1, roofY + 0.2, matConcrete, false, true);
+      addPerimeterTrim(root, poly, roofY - 0.2, roofY + 2.6, 0.15, 0.35, matConcrete, true, true);
+      const wObb = computeBuildingOBB(wingB, terrain, townGreenX, townGreenZ);
+      addRoofSolarGrid(root, poly, wingB.holes, wObb, roofY + 0.2, matSolarPanel, {
+        panelW: 4.0,
+        panelD: 2.0,
+        gapX: 0.4,
+        gapZ: 0.8,
+        margin: 2.5,
+        tiltX: 0.12,
+      });
+
+      // "RESEARCH / INNOVATION / ENTERPRISE" on the parapets of the three bars facing the
+      // tower (ref: utown-erc-green/ref_02 taken from inside CREATE Tower)
+      const towerX = towerB ? towerB.cx : -311;
+      const towerZ = towerB ? towerB.cz : -806;
+      const sgn = signedAreaXZ(poly) >= 0 ? 1 : -1;
+      const cands: { x: number; z: number; nx: number; nz: number; len: number; d: number }[] = [];
+      for (let i = 0; i < poly.length; i++) {
+        const [x1, z1] = poly[i];
+        const [x2, z2] = poly[(i + 1) % poly.length];
+        const len = Math.hypot(x2 - x1, z2 - z1);
+        if (len < 14) continue;
+        const nx = (sgn * (z2 - z1)) / len;
+        const nz = (-sgn * (x2 - x1)) / len;
+        const mx = (x1 + x2) / 2;
+        const mz = (z1 + z2) / 2;
+        const tx = towerX - mx;
+        const tz = towerZ - mz;
+        const d = Math.hypot(tx, tz);
+        if ((nx * tx + nz * tz) / d < 0.75) continue;
+        cands.push({ x: mx, z: mz, nx, nz, len, d });
       }
-
-      // Lush green roof garden terraces framed by crisp white parapet
-      addExtrudedPoly(root, poly, wingB.holes, roofY - 0.06, roofY + 0.18, matGreenRoof, false, true);
-      addPerimeterTrim(root, poly, roofY - 0.15, roofY + 0.72, 0.85, 0.65, matWhiteFascia, true, true);
+      cands.sort((a, b) => a.d - b.d);
+      const words = ['RESEARCH', 'INNOVATION', 'ENTERPRISE'];
+      cands.slice(0, 3).forEach((c, i) => {
+        const word = words[i];
+        const dayTex = createLetteringTexture(word, '#2e3236', { weight: 600, spacing: 0.18 });
+        const nightTex = createLetteringTexture(word, '#ffffff', { weight: 600, spacing: 0.18 });
+        const mat = new THREE.MeshStandardMaterial({
+          map: dayTex,
+          transparent: true,
+          alphaTest: 0.35,
+          roughness: 0.5,
+          emissive: new THREE.Color(0xffffff),
+          emissiveMap: nightTex,
+          emissiveIntensity: 0.0,
+        });
+        glowTargets.push({ material: mat, dayEmissive: 0.0, nightEmissive: 1.3 });
+        const w = Math.min(c.len * 0.9, 24);
+        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 8), mat);
+        mesh.position.set(c.x + c.nx * 0.5, roofY + 1.2, c.z + c.nz * 0.5);
+        mesh.rotation.y = Math.atan2(c.nx, c.nz);
+        root.add(mesh);
+      });
 
       colliders.push(
         makePolygonCollider('utown-create-wing', poly, foundBottom, roofY + 0.28, {
@@ -931,10 +970,11 @@ export function buildUtownLandmarks(
   }
 
   // =========================================================================
-  // 5. UTOWN MONUMENT SIGN (Clean Corner Verge — Town Green 100% Open!)
-  //    NO fake reflection pool, NO gray slab blocking walkways!
-  //    Sleek low-profile architectural stone-and-navy sign placed cleanly on
-  //    the corner verge near College Ave West / Town Green entrance (-418, -982).
+  // 5. UTOWN ENTRANCE SIGN — per references/utown-erc-green/ref_03 ("UTown entrance,
+  //    Dover Road"): a low two-piece sign on a grassy verge — a navy NUS panel (crest,
+  //    "NUS / National University of Singapore", orange base stripe) abutting a larger
+  //    off-white stone block with black "University Town" letters. Placed on the corner
+  //    verge near College Ave West (-418, -982); the exact entrance spot is unverified.
   // =========================================================================
   {
     const monX = -418.0;
@@ -946,43 +986,73 @@ export function buildUtownLandmarks(
     monG.rotation.y = monRot;
     root.add(monG);
 
-    const monBottom = monGroundY - 3.5;
-    const baseTop = monGroundY + 0.45;
-    // Low-profile architectural granite plinth
-    addBox(monG, 8.6, baseTop - monBottom, 1.65, 0, (baseTop + monBottom) * 0.5, 0, matPlinth, true, true);
-    // Subtle NUS orange vertical accent fin
-    addBox(monG, 0.65, 2.35, 0.72, -3.55, baseTop + 1.15, 0, matNusOrange, true, true);
-    // Low-profile NUS navy stone monument wall
-    addBox(monG, 7.1, 1.95, 0.62, 0.35, baseTop + 0.98, 0, matNusBlue, true, true);
+    const monBottom = monGroundY - 2.5;
+    const baseTop = monGroundY + 0.05;
 
-    const monTex = createSignTexture('NUS · UNIVERSITY TOWN', 'LEARN · LIVE · PLAY', {
-      bg: '#003d7c',
-      fg: '#ffffff',
-      accent: '#ef7c00',
-      accentSide: 'bottom',
-      width: 1024,
-      height: 256,
-      titleSize: 74,
-    });
-    const monSignMat = new THREE.MeshStandardMaterial({
-      map: monTex,
-      roughness: 0.28,
-      emissive: new THREE.Color(0xffffff),
-      emissiveMap: monTex,
-      emissiveIntensity: 0.16,
-    });
-    glowTargets.push({ material: monSignMat, dayEmissive: 0.1, nightEmissive: 0.95 });
+    const nusCanvas = document.createElement('canvas');
+    nusCanvas.width = 512;
+    nusCanvas.height = 256;
+    {
+      const c = nusCanvas.getContext('2d')!;
+      c.fillStyle = '#1e4fa3';
+      c.fillRect(0, 0, 512, 256);
+      c.fillStyle = '#ef7c00';
+      c.fillRect(0, 220, 512, 36);
+      // Simplified crest shield
+      c.fillStyle = '#ef7c00';
+      c.beginPath();
+      c.moveTo(40, 70);
+      c.lineTo(120, 70);
+      c.lineTo(120, 130);
+      c.quadraticCurveTo(80, 175, 80, 175);
+      c.quadraticCurveTo(40, 150, 40, 130);
+      c.closePath();
+      c.fill();
+      c.fillStyle = '#ffffff';
+      c.font = '800 78px "Inter", "Helvetica Neue", Arial, sans-serif';
+      c.textBaseline = 'middle';
+      c.fillText('NUS', 140, 105);
+      c.font = '500 24px "Inter", "Helvetica Neue", Arial, sans-serif';
+      c.fillText('National University', 142, 158);
+      c.fillText('of Singapore', 142, 186);
+    }
+    const nusTex = new THREE.CanvasTexture(nusCanvas);
+    nusTex.colorSpace = THREE.SRGBColorSpace;
+    nusTex.anisotropy = 8;
+    const stoneCanvas = document.createElement('canvas');
+    stoneCanvas.width = 1024;
+    stoneCanvas.height = 256;
+    {
+      const c = stoneCanvas.getContext('2d')!;
+      c.fillStyle = '#e7e4dc';
+      c.fillRect(0, 0, 1024, 256);
+      c.fillStyle = 'rgba(120,110,100,0.12)';
+      for (let i = 0; i < 900; i++) c.fillRect((i * 389) % 1024, (i * 151) % 256, 3, 2);
+      c.fillStyle = '#1f2226';
+      c.font = '600 92px "Inter", "Helvetica Neue", Arial, sans-serif';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText('University Town', 512, 132);
+    }
+    const stoneTex = new THREE.CanvasTexture(stoneCanvas);
+    stoneTex.colorSpace = THREE.SRGBColorSpace;
+    stoneTex.anisotropy = 8;
+    const matNusPanel = new THREE.MeshStandardMaterial({ color: 0x1e4fa3, roughness: 0.5 });
+    const matStoneBlock = new THREE.MeshStandardMaterial({ color: 0xe7e4dc, roughness: 0.85 });
+    const matNusFace = new THREE.MeshStandardMaterial({ map: nusTex, roughness: 0.5 });
+    const matStoneFace = new THREE.MeshStandardMaterial({ map: stoneTex, roughness: 0.85 });
 
-    const frontFace = new THREE.Mesh(new THREE.PlaneGeometry(6.9, 1.78), monSignMat);
-    frontFace.position.set(0.35, baseTop + 0.98, 0.33);
-    monG.add(frontFace);
-    const backFace = new THREE.Mesh(new THREE.PlaneGeometry(6.9, 1.78), monSignMat);
-    backFace.position.set(0.35, baseTop + 0.98, -0.33);
-    backFace.rotation.y = Math.PI;
-    monG.add(backFace);
-
-    // Subtle ground uplight bar
-    addBox(monG, 6.4, 0.08, 0.22, 0.35, baseTop + 0.04, 0.62, matSoffitLight, false, false);
+    // Navy NUS panel (left, slightly lower) + off-white stone block (right)
+    const nusH = 1.05;
+    const stoneH = 1.3;
+    addBox(monG, 2.3, nusH + (baseTop - monBottom), 0.45, -2.55, (monBottom + baseTop + nusH) * 0.5, -0.05, matNusPanel, true, true);
+    const nusFace = new THREE.Mesh(new THREE.PlaneGeometry(2.3, nusH), matNusFace);
+    nusFace.position.set(-2.55, baseTop + nusH * 0.5, 0.18);
+    monG.add(nusFace);
+    addBox(monG, 3.9, stoneH + (baseTop - monBottom), 0.6, 0.6, (monBottom + baseTop + stoneH) * 0.5, 0, matStoneBlock, true, true);
+    const stoneFace = new THREE.Mesh(new THREE.PlaneGeometry(3.9, stoneH), matStoneFace);
+    stoneFace.position.set(0.6, baseTop + stoneH * 0.5, 0.305);
+    monG.add(stoneFace);
 
     colliders.push(
       makeRotatedBoxCollider(
@@ -990,12 +1060,12 @@ export function buildUtownLandmarks(
         monX,
         monZ,
         monRot,
+        -0.4,
         0,
-        0,
-        8.6,
-        1.65,
+        6.4,
+        0.7,
         monBottom,
-        baseTop + 2.35
+        baseTop + stoneH
       )
     );
   }

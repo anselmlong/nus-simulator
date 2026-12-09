@@ -976,3 +976,340 @@ export function mountFacadeSign(
   parent.add(mesh);
   return mesh;
 }
+
+/**
+ * Keeps the part of `poly` on the side of the line through (px, pz) where
+ * (p - p0) · (nx, nz) >= 0 (Sutherland–Hodgman against a single half-plane).
+ */
+export function clipPolyHalfPlane(
+  poly: [number, number][],
+  px: number,
+  pz: number,
+  nx: number,
+  nz: number
+): [number, number][] {
+  const out: [number, number][] = [];
+  const n = poly.length;
+  const side = (p: [number, number]): number => (p[0] - px) * nx + (p[1] - pz) * nz;
+  for (let i = 0; i < n; i++) {
+    const a = poly[i];
+    const b = poly[(i + 1) % n];
+    const sa = side(a);
+    const sb = side(b);
+    if (sa >= 0) out.push(a);
+    if ((sa >= 0) !== (sb >= 0)) {
+      const t = sa / (sa - sb);
+      out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+    }
+  }
+  return out;
+}
+
+export interface FacadeSpec {
+  /** Bay width (m) and floor height (m) represented by one texture tile. */
+  bayW: number;
+  floorH: number;
+  wall: string;
+  glass: string;
+  /** Window opening as fractions of the tile, measured from the bottom-left. */
+  winX0: number;
+  winX1: number;
+  winY0: number;
+  winY1: number;
+  /** Mullion colour & count of vertical glazing divisions inside the opening. */
+  frame?: string;
+  mullions?: number;
+  /** Optional thin horizontal band (e.g. slab edge line) at the bottom of each tile. */
+  band?: string;
+  bandFrac?: number;
+  /** Speckle strength for stone/granite cladding (0 = smooth paint). */
+  speckle?: number;
+  /** Panel joint lines on the wall (e.g. stone or metal cladding grid), per tile. */
+  joints?: string;
+  /** Night window glow colour. */
+  glow?: string;
+  /** Number of vertical flutes (shaded ribs) drawn across the wall per tile. */
+  flutes?: number;
+  /** Horizontal sun-shading louvre blades drawn across the upper part of the opening. */
+  louvres?: number;
+  louvreColor?: string;
+}
+
+/**
+ * Builds a tiling facade material (wall + punched/strip windows) for walls built with
+ * addFacadeWalls (UVs in metres: U along the wall, V = height above the wall base).
+ * One texture tile = one structural bay x one storey. Roughness/metalness/emissive masks
+ * make only the glass reflect and glow at night (drive emissiveIntensity via a GlowTarget).
+ */
+export function createFacadeMaterial(spec: FacadeSpec): THREE.MeshStandardMaterial {
+  const S = 256;
+  const mk = (): [HTMLCanvasElement, CanvasRenderingContext2D] => {
+    const c = document.createElement('canvas');
+    c.width = S;
+    c.height = S;
+    return [c, c.getContext('2d')!];
+  };
+  const [cCol, col] = mk();
+  const [cPbr, pbr] = mk();
+  const [cEm, em] = mk();
+
+  // Canvas y grows downward; tile v=0 (bottom of storey) is the canvas bottom row.
+  const wx0 = Math.round(spec.winX0 * S);
+  const wx1 = Math.round(spec.winX1 * S);
+  const wy0 = Math.round((1 - spec.winY1) * S);
+  const wy1 = Math.round((1 - spec.winY0) * S);
+
+  col.fillStyle = spec.wall;
+  col.fillRect(0, 0, S, S);
+  if (spec.speckle && spec.speckle > 0) {
+    let seed = 1337;
+    const rnd = (): number => {
+      seed = (seed * 16807) % 2147483647;
+      return seed / 2147483647;
+    };
+    for (let i = 0; i < 2600; i++) {
+      const v = rnd() < 0.5 ? 0 : 255;
+      col.fillStyle = `rgba(${v},${v},${v},${spec.speckle * rnd()})`;
+      col.fillRect(Math.floor(rnd() * S), Math.floor(rnd() * S), 2, 2);
+    }
+  }
+  if (spec.flutes && spec.flutes > 0) {
+    const fw = S / spec.flutes;
+    for (let k = 0; k < spec.flutes; k++) {
+      const gx = col.createLinearGradient(k * fw, 0, (k + 1) * fw, 0);
+      gx.addColorStop(0, 'rgba(0,0,0,0.13)');
+      gx.addColorStop(0.45, 'rgba(255,255,255,0.10)');
+      gx.addColorStop(1, 'rgba(0,0,0,0.13)');
+      col.fillStyle = gx;
+      col.fillRect(k * fw, 0, fw, S);
+    }
+  }
+  if (spec.joints) {
+    col.strokeStyle = spec.joints;
+    col.lineWidth = 2;
+    col.strokeRect(1, 1, S - 2, S - 2);
+    col.beginPath();
+    col.moveTo(0, S * 0.5);
+    col.lineTo(S, S * 0.5);
+    col.stroke();
+  }
+  if (spec.band) {
+    const bh = Math.max(2, Math.round((spec.bandFrac ?? 0.06) * S));
+    col.fillStyle = spec.band;
+    col.fillRect(0, S - bh, S, bh);
+  }
+  const hasWin = wx1 > wx0 && wy1 > wy0;
+  if (hasWin) {
+    // Shadowed reveal around the opening, then the glass
+    col.fillStyle = 'rgba(0,0,0,0.28)';
+    col.fillRect(wx0 - 3, wy0 - 4, wx1 - wx0 + 6, wy1 - wy0 + 6);
+    col.fillStyle = spec.glass;
+    col.fillRect(wx0, wy0, wx1 - wx0, wy1 - wy0);
+    // Subtle sky reflection gradient on glass
+    const g = col.createLinearGradient(0, wy0, 0, wy1);
+    g.addColorStop(0, 'rgba(255,255,255,0.16)');
+    g.addColorStop(1, 'rgba(255,255,255,0.0)');
+    col.fillStyle = g;
+    col.fillRect(wx0, wy0, wx1 - wx0, wy1 - wy0);
+    const m = spec.mullions ?? 0;
+    if (spec.frame) {
+      col.fillStyle = spec.frame;
+      col.fillRect(wx0, wy0, wx1 - wx0, 3);
+      col.fillRect(wx0, wy1 - 3, wx1 - wx0, 3);
+      for (let k = 0; k <= m + 1; k++) {
+        const x = wx0 + ((wx1 - wx0) * k) / (m + 1);
+        col.fillRect(Math.round(x) - 1, wy0, 3, wy1 - wy0);
+      }
+    }
+    if (spec.louvres && spec.louvres > 0) {
+      col.fillStyle = spec.louvreColor ?? '#d8dcdf';
+      const lh = (wy1 - wy0) * 0.45;
+      for (let k = 0; k < spec.louvres; k++) {
+        const y = wy0 - 6 + (lh * k) / spec.louvres;
+        col.fillRect(wx0 - 6, Math.round(y), wx1 - wx0 + 12, 5);
+        col.fillStyle = 'rgba(0,0,0,0.25)';
+        col.fillRect(wx0 - 6, Math.round(y) + 5, wx1 - wx0 + 12, 2);
+        col.fillStyle = spec.louvreColor ?? '#d8dcdf';
+      }
+    }
+  }
+
+  // PBR mask: G = roughness, B = metalness
+  pbr.fillStyle = 'rgb(0,220,8)';
+  pbr.fillRect(0, 0, S, S);
+  pbr.fillStyle = 'rgb(0,70,45)';
+  if (hasWin) pbr.fillRect(wx0, wy0, wx1 - wx0, wy1 - wy0);
+
+  // Emissive mask: windows only
+  em.fillStyle = '#000';
+  em.fillRect(0, 0, S, S);
+  em.fillStyle = spec.glow ?? '#ffd590';
+  if (hasWin) em.fillRect(wx0 + 2, wy0 + 2, wx1 - wx0 - 4, wy1 - wy0 - 4);
+
+  const mkTex = (c: HTMLCanvasElement, srgb: boolean): THREE.CanvasTexture => {
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = THREE.RepeatWrapping;
+    t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(1 / spec.bayW, 1 / spec.floorH);
+    t.anisotropy = 8;
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  };
+  const mapTex = mkTex(cCol, true);
+  const pbrTex = mkTex(cPbr, false);
+  const emTex = mkTex(cEm, true);
+  return new THREE.MeshStandardMaterial({
+    map: mapTex,
+    roughnessMap: pbrTex,
+    metalnessMap: pbrTex,
+    roughness: 1,
+    metalness: 1,
+    emissive: new THREE.Color(0xffffff),
+    emissiveMap: emTex,
+    emissiveIntensity: 0.0,
+  });
+}
+
+/**
+ * Vertical perimeter walls only (no caps) for an OSM polygon, with UVs in metres:
+ * U runs along each edge (snapped so every edge holds a whole number of `bayW` bays) and
+ * V = height above yBottom. Pair with createFacadeMaterial + a roof slab. One draw call.
+ */
+export function addFacadeWalls(
+  parent: THREE.Object3D,
+  poly: [number, number][],
+  yBottom: number,
+  yTop: number,
+  mat: THREE.Material,
+  bayW: number,
+  castShadow = true,
+  receiveShadow = true,
+  edgeFilter?: (nx: number, nz: number, mx: number, mz: number, len: number) => boolean
+): THREE.Mesh | null {
+  const pts = cleanPoly(poly, 0.2);
+  const n = pts.length;
+  if (n < 3 || yTop <= yBottom) return null;
+  const sign = signedAreaXZ(pts) >= 0 ? 1 : -1;
+  const pos: number[] = [];
+  const nor: number[] = [];
+  const uv: number[] = [];
+  const idx: number[] = [];
+  const h = yTop - yBottom;
+  for (let i = 0; i < n; i++) {
+    const [x1, z1] = pts[i];
+    const [x2, z2] = pts[(i + 1) % n];
+    const dx = x2 - x1;
+    const dz = z2 - z1;
+    const len = Math.hypot(dx, dz);
+    if (len < 1e-3) continue;
+    const nx = (sign * dz) / len;
+    const nz = (-sign * dx) / len;
+    if (edgeFilter && !edgeFilter(nx, nz, (x1 + x2) * 0.5, (z1 + z2) * 0.5, len)) continue;
+    const bays = Math.max(1, Math.round(len / bayW));
+    const u1 = bays * bayW;
+    const base = pos.length / 3;
+    pos.push(x1, yBottom, z1, x2, yBottom, z2, x2, yTop, z2, x1, yTop, z1);
+    for (let k = 0; k < 4; k++) nor.push(nx, 0, nz);
+    uv.push(0, 0, u1, 0, u1, h, 0, h);
+    // Winding so the face points along the outward normal
+    const ex = dx / len;
+    const ez = dz / len;
+    // Triangle (p0, p1, p2) has normal ∝ (-ez, 0, ex); keep that order if it faces outward
+    if (-ez * nx + ex * nz > 0) {
+      idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    } else {
+      idx.push(base, base + 2, base + 1, base, base + 3, base + 2);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.castShadow = castShadow;
+  mesh.receiveShadow = receiveShadow;
+  parent.add(mesh);
+  return mesh;
+}
+
+/**
+ * Transparent canvas texture with spaced-out building lettering (e.g. "UNIVERSITY HALL"
+ * pin-mounted letters). Use on a plane with `transparent: true` / `alphaTest`.
+ */
+export function createLetteringTexture(
+  text: string,
+  color: string,
+  opts?: { width?: number; height?: number; weight?: number; spacing?: number; font?: string }
+): THREE.CanvasTexture {
+  const w = opts?.width ?? 1024;
+  const h = opts?.height ?? 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = color;
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'center';
+  const size = Math.round(h * 0.78);
+  ctx.font = `${opts?.weight ?? 700} ${size}px ${opts?.font ?? '"Inter", "Helvetica Neue", Arial, sans-serif'}`;
+  const spacing = (opts?.spacing ?? 0.25) * size;
+  const chars = [...text];
+  const widths = chars.map((c) => ctx.measureText(c).width);
+  const total = widths.reduce((a, b) => a + b, 0) + spacing * (chars.length - 1);
+  const scale = Math.min(1, (w * 0.98) / total);
+  ctx.save();
+  ctx.translate(w * 0.5, h * 0.5);
+  ctx.scale(scale, 1);
+  let x = -total * 0.5;
+  chars.forEach((c, i) => {
+    ctx.fillText(c, x + widths[i] * 0.5, 0);
+    x += widths[i] + spacing;
+  });
+  ctx.restore();
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+/** World-space rectangle polygon from an OBB-local centre/size (local X = along rotY frame). */
+export function rectPoly(
+  cx: number,
+  cz: number,
+  rotY: number,
+  lx: number,
+  lz: number,
+  sizeX: number,
+  sizeZ: number
+): [number, number][] {
+  const hx = sizeX * 0.5;
+  const hz = sizeZ * 0.5;
+  return [
+    localToWorldXZ(cx, cz, rotY, lx - hx, lz - hz),
+    localToWorldXZ(cx, cz, rotY, lx + hx, lz - hz),
+    localToWorldXZ(cx, cz, rotY, lx + hx, lz + hz),
+    localToWorldXZ(cx, cz, rotY, lx - hx, lz + hz),
+  ];
+}
+
+/** Clips a (possibly concave) polygon to a convex polygon (e.g. a rectangle from rectPoly). */
+export function clipPolyToConvex(
+  poly: [number, number][],
+  convex: [number, number][]
+): [number, number][] {
+  const sign = signedAreaXZ(convex) >= 0 ? 1 : -1;
+  let out = poly;
+  for (let i = 0; i < convex.length && out.length >= 3; i++) {
+    const [x1, z1] = convex[i];
+    const [x2, z2] = convex[(i + 1) % convex.length];
+    const len = Math.hypot(x2 - x1, z2 - z1);
+    if (len < 1e-6) continue;
+    // Inward normal = -outward
+    const nx = (-sign * (z2 - z1)) / len;
+    const nz = (sign * (x2 - x1)) / len;
+    out = clipPolyHalfPlane(out, x1, z1, nx, nz);
+  }
+  return out;
+}
