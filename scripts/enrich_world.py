@@ -229,6 +229,90 @@ def enrich_trees(world: dict, rng: random.Random) -> None:
     print(f"[trees] original kept {n_orig}, +avenue {n_avenue - n_orig}, +woodland {len(out) - n_avenue} => {len(out)}")
 
 
+def enrich_shrubs(world: dict, rng: random.Random) -> None:
+    """Manicured planter shrubs & hedges lining footpaths, covered linkways and building edges."""
+    R = Raster(world["bounds"])
+    pim, pd = R.new()
+    for r in world["roads"]:
+        pts = [R.px(*p) for p in r["pts"]]
+        if len(pts) >= 2:
+            pd.line(pts, fill=255, width=max(1, int(round((r["width"] + 0.6) / RES))))
+    for b in world["buildings"]:
+        pd.polygon([R.px(*p) for p in b["poly"]], fill=255)
+    for lu in world["landuse"]:
+        if lu["kind"] in ("parking", "pitch", "tennis", "basketball", "track", "pool", "water", "plaza"):
+            poly = [R.px(*p) for p in lu["poly"]]
+            if len(poly) >= 3:
+                pd.polygon(poly, fill=255)
+    paved = np.array(pim) > 0
+    tree_occ = {(int(t[0] // 2), int(t[1] // 2)) for t in world["trees"]}
+    out: list[float] = []
+    seen: set[tuple[int, int]] = set()
+
+    def place(x, z, size, kind):
+        i, j = R.ij(x, z)
+        if paved[i, j]:
+            return
+        k = (int(x // 1.6), int(z // 1.6))
+        if k in seen or (int(x // 2), int(z // 2)) in tree_occ:
+            return
+        seen.add(k)
+        out.extend([round(x, 1), round(z, 1), round(size, 2), kind])
+
+    def run_along(pts, off, step, p_on, kind_fn, size_fn):
+        on = rng.random() < p_on
+        for a, b in zip(pts, pts[1:]):
+            dx, dz = b[0] - a[0], b[1] - a[1]
+            L = math.hypot(dx, dz)
+            if L < 0.5:
+                continue
+            nx, nz = -dz / L, dx / L
+            t = 0.0
+            while t < L:
+                if rng.random() < 0.08:  # toggle hedge runs on/off -> continuous segments
+                    on = rng.random() < p_on
+                if on:
+                    bx, bz = a[0] + dx * t / L, a[1] + dz * t / L
+                    for side in (-1, 1):
+                        if rng.random() < 0.85:
+                            place(bx + nx * off * side, bz + nz * off * side, size_fn(), kind_fn())
+                t += step
+
+    for r in world["roads"]:
+        if r["kind"] in ("footway", "covered"):
+            run_along(r["pts"], r["width"] * 0.5 + 0.9, 1.7, 0.45 if r["kind"] == "footway" else 0.55,
+                      lambda: 1 if rng.random() < 0.7 else 0, lambda: rng.uniform(0.55, 0.85))
+        elif r["kind"] in ("campus", "secondary"):
+            run_along(r["pts"], r["width"] * 0.5 + 1.6, 2.0, 0.3,
+                      lambda: 2 if rng.random() < 0.5 else 0, lambda: rng.uniform(0.6, 1.1))
+    for b in world["buildings"]:
+        if b.get("style") not in ("academic", "hall", "utown", "rc", "canteen", "glass") or not b.get("name"):
+            continue
+        poly = b["poly"]
+        ring = poly + [poly[0]]
+        # ensure we offset outward: use signed area
+        area = sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(ring, ring[1:])) * 0.5
+        sign = 1 if area < 0 else -1
+        on = rng.random() < 0.5
+        for a, c in zip(ring, ring[1:]):
+            dx, dz = c[0] - a[0], c[1] - a[1]
+            L = math.hypot(dx, dz)
+            if L < 2:
+                continue
+            nx, nz = -dz / L * sign, dx / L * sign
+            t = 1.0
+            while t < L - 1.0:
+                if rng.random() < 0.1:
+                    on = rng.random() < 0.5
+                if on:
+                    o = 1.6
+                    place(a[0] + dx * t / L + nx * o, a[1] + dz * t / L + nz * o, rng.uniform(0.6, 1.0),
+                          0 if rng.random() < 0.6 else 2)
+                t += 1.8
+    world["shrubs"] = out
+    print(f"[shrubs] {len(out) // 4}")
+
+
 def hexok(v) -> bool:
     return isinstance(v, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", v) is not None
 
@@ -285,6 +369,7 @@ def main():
     rng = random.Random(20261209)
     apply_building_overrides(world)
     enrich_trees(world, rng)
+    enrich_shrubs(world, rng)
     world["v"] = 2
     js = json.dumps(world, separators=(",", ":"))
     (OUT_DIR / "world.json").write_text(js)

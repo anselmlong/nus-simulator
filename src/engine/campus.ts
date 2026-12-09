@@ -2459,6 +2459,108 @@ function buildTropicalTrees(
   };
 }
 
+/** Instanced planter shrubs & clipped hedges (world.shrubs: flat [x, z, size, kind]*) */
+function buildShrubs(flat: number[] | undefined, terrain: TerrainSystem, parent: THREE.Group): TreeLodSystem {
+  if (!flat || flat.length < 4) return { update() {} };
+  const n = flat.length / 4;
+  const kinds = 3;
+  // 0 = round mounded shrub, 1 = clipped box hedge, 2 = flowering bougainvillea/ixora
+  const geos: THREE.BufferGeometry[] = [];
+  {
+    const g = new THREE.IcosahedronGeometry(1, 1);
+    g.scale(1.0, 0.72, 1.0);
+    g.translate(0, 0.5, 0);
+    geos.push(g);
+    const h = new THREE.BoxGeometry(1.9, 1.0, 1.25, 2, 1, 1);
+    h.translate(0, 0.5, 0);
+    geos.push(h);
+    const f = new THREE.IcosahedronGeometry(1, 1);
+    f.scale(1.05, 0.62, 1.05);
+    f.translate(0, 0.45, 0);
+    geos.push(f);
+  }
+  const mat = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, flatShading: false });
+  const meshes: THREE.InstancedMesh[] = [];
+  const lists: number[][] = [[], [], []];
+  for (let i = 0; i < n; i++) lists[Math.min(kinds - 1, flat[i * 4 + 3] | 0)].push(i);
+  const mats: Float32Array[] = [];
+  const cols: Float32Array[] = [];
+  const pxs: Float32Array[] = [];
+  const pzs: Float32Array[] = [];
+  const dummy = new THREE.Object3D();
+  const c = new THREE.Color();
+  const leafA = new THREE.Color('#2f5a26');
+  const leafB = new THREE.Color('#4d7a32');
+  const flowers = ['#c2266b', '#e0482b', '#d9396f', '#f08a24'].map((h) => new THREE.Color(h));
+  for (let k = 0; k < kinds; k++) {
+    const L = lists[k];
+    const m = new THREE.InstancedMesh(geos[k], mat, Math.max(1, L.length));
+    m.name = `nus-shrubs-${k}`;
+    m.count = 0;
+    m.frustumCulled = false;
+    m.receiveShadow = true;
+    m.castShadow = false;
+    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    m.setColorAt(0, c);
+    const ma = new Float32Array(L.length * 16);
+    const ca = new Float32Array(L.length * 3);
+    const px = new Float32Array(L.length);
+    const pz = new Float32Array(L.length);
+    for (let j = 0; j < L.length; j++) {
+      const i = L[j];
+      const x = flat[i * 4];
+      const z = flat[i * 4 + 1];
+      const sz = flat[i * 4 + 2];
+      const r = Math.abs(Math.sin(x * 12.99 + z * 78.23) * 43758.55) % 1;
+      dummy.position.set(x, terrain.getGroundHeight(x, z) - 0.05, z);
+      dummy.rotation.set(0, r * Math.PI * 2, 0);
+      dummy.scale.set(sz, sz * (0.9 + r * 0.3), sz);
+      dummy.updateMatrix();
+      dummy.matrix.toArray(ma, j * 16);
+      c.copy(leafA).lerp(leafB, r);
+      if (k === 2 && r > 0.35) c.lerp(flowers[Math.floor(r * 97) % flowers.length], 0.55);
+      c.toArray(ca, j * 3);
+      px[j] = x;
+      pz[j] = z;
+    }
+    mats.push(ma);
+    cols.push(ca);
+    pxs.push(px);
+    pzs.push(pz);
+    meshes.push(m);
+    parent.add(m);
+  }
+  const R2 = 240 * 240;
+  let lx = Infinity;
+  let lz = Infinity;
+  return {
+    update(cx: number, cz: number) {
+      if ((cx - lx) ** 2 + (cz - lz) ** 2 < 25) return;
+      lx = cx;
+      lz = cz;
+      for (let k = 0; k < meshes.length; k++) {
+        const m = meshes[k];
+        const ia = m.instanceMatrix.array as Float32Array;
+        const ic = m.instanceColor!.array as Float32Array;
+        const px = pxs[k];
+        const pz = pzs[k];
+        let cnt = 0;
+        for (let j = 0; j < px.length; j++) {
+          const dx = px[j] - cx;
+          const dz = pz[j] - cz;
+          if (dx * dx + dz * dz > R2) continue;
+          ia.set(mats[k].subarray(j * 16, j * 16 + 16), cnt * 16);
+          ic.set(cols[k].subarray(j * 3, j * 3 + 3), cnt * 3);
+          cnt++;
+        }
+        m.count = cnt;
+        m.instanceMatrix.needsUpdate = true;
+        m.instanceColor!.needsUpdate = true;
+      }
+    },
+  };
+}
+
 /** Place stylized NUS campus streetlamps along major campus & covered roads */
 function buildStreetlamps(
   roads: RoadDef[],
@@ -2690,13 +2792,16 @@ export function buildCampus(
       tintB = ovWall.b * j;
       wallBatch.curFac = [ovAccent.r, ovAccent.g, ovAccent.b, patId + (b.pilotis ? 10 : 0)];
     }
-    appendWallRing(wallBatch, outer, bottomY, maxGroundY, topY, tintR, tintG, tintB);
+    // Facade grid references the LOWEST ground point so hillside buildings get real downhill
+    // storeys (as at NUS) instead of a blank plinth wall; elevated buildings keep their datum.
+    const facadeRefY = hasMinH ? maxGroundY : minGroundY;
+    appendWallRing(wallBatch, outer, bottomY, facadeRefY, topY, tintR, tintG, tintB);
     for (let h = 0; h < holes.length; h++) {
       appendWallRing(
         wallBatch,
         holes[h],
         bottomY,
-        maxGroundY,
+        facadeRefY,
         topY,
         tintR * 0.92,
         tintG * 0.92,
@@ -2824,6 +2929,7 @@ export function buildCampus(
   // 4. Instanced Tropical Trees (~2,148 trees across 5 smooth organic tropical species)
   const treeLod = buildTropicalTrees(world.trees, terrain, group);
   treeLod.update(0, 0);
+  const shrubLod = buildShrubs(world.shrubs, terrain, group);
 
   // 5. Campus Streetlamps along campus & covered roads
   const lampGlobeMat = buildStreetlamps(world.roads, terrain, group);
@@ -2838,7 +2944,10 @@ export function buildCampus(
     group,
     colliders,
     update(_dt: number, nightFactor: number, camPos?: THREE.Vector3): void {
-      if (camPos) treeLod.update(camPos.x, camPos.z);
+      if (camPos) {
+        treeLod.update(camPos.x, camPos.z);
+        shrubLod.update(camPos.x, camPos.z);
+      }
       // Smooth dusk-to-night ramp for warm windows & streetlamps
       const glow = clamp((nightFactor - 0.16) / 0.58, 0, 1);
       const smoothGlow = glow * glow * (3 - 2 * glow);

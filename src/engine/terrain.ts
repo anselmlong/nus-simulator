@@ -833,8 +833,8 @@ float btFine  = (nusVNoise(btWp * 2.4) * 0.55 + nusVNoise(btWp * 7.8) * 0.45);
 float btBlade = nusVNoise(btWp * 21.0);
 
 // Linear-space lush Singapore hillside grass (#588542 -> #6c9b4f)
-vec3 grassShade = vec3(0.098, 0.235, 0.054);
-vec3 grassSun   = vec3(0.150, 0.328, 0.078);
+vec3 grassShade = vec3(0.082, 0.170, 0.046);
+vec3 grassSun   = vec3(0.158, 0.268, 0.078);
 vec3 hillsideCol = mix(grassShade, grassSun, clamp(btMacro * 0.62 + btBroad * 0.38, 0.0, 1.0));
 
 // Subtle warm equatorial sunlight modulation on ridges & open meadows
@@ -853,6 +853,10 @@ vec3 btCol = mix(hillsideCol, jungleCol, btSlopeMask);
 // Subtle warm tropical soil/humus flecks on steepest embankments
 float btSoilMask = (1.0 - smoothstep(0.68, 0.84, vTerrainWorldNormal.y)) * smoothstep(0.45, 0.78, btMed);
 btCol = mix(btCol, vec3(0.072, 0.056, 0.032), btSoilMask * 0.42);
+
+// Sun-bleached straw patches on open ground
+float btDry = smoothstep(0.62, 0.86, nusFbm3(btWp * 0.045 + 13.7)) * (1.0 - btSlopeMask);
+btCol = mix(btCol, vec3(0.215, 0.235, 0.098), btDry * 0.45);
 
 // Multi-scale organic grass/soil micro-detail
 btCol *= 1.0 + (btMed - 0.5) * 0.14;
@@ -1240,12 +1244,16 @@ float gFine  = nusVNoise(luWp * 2.5) * 0.52 + nusVNoise(luWp * 8.4) * 0.48;
 float gBlade = nusVNoise(luWp * 24.0);
 
 // Vibrant manicured NUS lawn (#5ea043, UTown Town Green pops!)
-vec3 gLush = vec3(0.074, 0.252, 0.037);
-vec3 gBase = vec3(0.112, 0.352, 0.056);
-vec3 gSun  = vec3(0.165, 0.458, 0.078);
+vec3 gLush = vec3(0.068, 0.196, 0.040);
+vec3 gBase = vec3(0.110, 0.282, 0.060);
+vec3 gSun  = vec3(0.172, 0.360, 0.086);
 
 vec3 gCol = mix(gLush, gBase, smoothstep(0.20, 0.65, gMacro));
 gCol = mix(gCol, gSun, smoothstep(0.56, 0.88, gMacro * 0.7 + gMed * 0.3) * 0.55);
+
+// Patchy wear & straw-coloured dry spots typical of heavily-used campus lawns
+float gDry = smoothstep(0.64, 0.9, nusFbm3(luWp * 0.06 + 7.3));
+gCol = mix(gCol, vec3(0.22, 0.25, 0.10), gDry * 0.38);
 
 // Subtle mowed-lawn bands aligned cleanly to each lawn's OBB axis
 float gCoordM = luUv.x * luSize.x;

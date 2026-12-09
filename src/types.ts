@@ -132,6 +132,8 @@ export interface DtmGrid {
 }
 
 export interface WorldData {
+  /** Flat [x, z, size, kind]* planter shrubs & hedges (enrich_world.py) */
+  shrubs?: number[];
   v: number;
   origin: { lat: number; lon: number; elevBase: number };
   bounds: { minX: number; maxX: number; minZ: number; maxZ: number };
