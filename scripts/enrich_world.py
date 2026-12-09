@@ -443,11 +443,39 @@ def apply_building_overrides(world: dict) -> None:
     print(f"[buildings] {hit} exact overrides, {pat_hit} pattern defaults")
 
 
+HDB_ACCENTS = ["#B7C9A8", "#E3B5A4", "#A9C2D6", "#E6D29A", "#C9B6D8", "#9FC7BF", "#D8A98F", "#BCCBDD"]
+
+
+def style_offcampus_residential(world: dict, rng: random.Random) -> None:
+    """Unnamed / residential high-rises around campus read as HDB or condo blocks, not offices."""
+    n = 0
+    for b in world["buildings"]:
+        if b.get("wall") or b.get("facade") or b.get("landmark"):
+            continue
+        name = b.get("name") or ""
+        if b.get("style") not in ("generic", "hall") or b.get("levels", 0) < 9:
+            continue
+        if name and not re.search(r"(Blk|Block|Residence|Condo|Mansions|Parkview|Villa|Court)", name):
+            continue
+        h = int(hashlib_md5(b["id"])[:6], 16)
+        b["wall"] = "#EEECE6" if h % 3 else "#F2EFE7"
+        b["accent"] = HDB_ACCENTS[h % len(HDB_ACCENTS)]
+        b["facade"] = "punched_windows"
+        n += 1
+    print(f"[buildings] {n} off-campus residential towers styled")
+
+
+def hashlib_md5(s: str) -> str:
+    import hashlib
+    return hashlib.md5(s.encode()).hexdigest()
+
+
 def main():
     world = load_base()
     rng = random.Random(20261209)
     fix_implausible_heights(world)
     apply_building_overrides(world)
+    style_offcampus_residential(world, rng)
     enrich_trees(world, rng)
     enrich_shrubs(world, rng)
     enrich_signs(world)
