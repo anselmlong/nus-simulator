@@ -1324,6 +1324,92 @@ function appendRoofSolarArrays(
   }
 }
 
+/** Rooftop lift-motor rooms, water-tank housings & AC condenser compounds on flat roofs */
+function appendRooftopPlant(
+  batch: GeoBatch,
+  outer: [number, number][],
+  topY: number,
+  bldgId: string,
+  levels: number
+): void {
+  const area = Math.abs(signedAreaXZ(outer));
+  if (area < 260 || levels < 3) return;
+  // dominant edge direction -> align plant with the building grid
+  let bestLen = 0;
+  let ax = 1;
+  let az = 0;
+  for (let i = 0; i < outer.length; i++) {
+    const a = outer[i];
+    const b = outer[(i + 1) % outer.length];
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (l > bestLen) {
+      bestLen = l;
+      ax = (b[0] - a[0]) / l;
+      az = (b[1] - a[1]) / l;
+    }
+  }
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minZ = Infinity;
+  let maxZ = -Infinity;
+  for (const p of outer) {
+    minX = Math.min(minX, p[0]);
+    maxX = Math.max(maxX, p[0]);
+    minZ = Math.min(minZ, p[1]);
+    maxZ = Math.max(maxZ, p[1]);
+  }
+  let seed = hashStr(bldgId + '_plant') * 1000;
+  const rnd = () => {
+    seed = (seed * 9301 + 49297) % 233280;
+    return seed / 233280;
+  };
+  const count = Math.min(4, 1 + Math.floor(area / 900));
+  let placed = 0;
+  for (let attempt = 0; attempt < 40 && placed < count; attempt++) {
+    const kind = placed === 0 ? 0 : rnd() < 0.55 ? 1 : 0; // 0 = plant room, 1 = AC compound
+    const w = kind === 0 ? 3.5 + rnd() * 4 : 4 + rnd() * 6;
+    const d = kind === 0 ? 3 + rnd() * 3 : 2.5 + rnd() * 3;
+    const h = kind === 0 ? 2.8 + rnd() * 1.4 : 1.3 + rnd() * 0.4;
+    const cx = minX + rnd() * (maxX - minX);
+    const cz = minZ + rnd() * (maxZ - minZ);
+    if (!pointInRingXZ(cx, cz, outer)) continue;
+    const clear = Math.hypot(w, d) * 0.5 + 1.6;
+    if (distSqToRingXZ(cx, cz, outer) < clear * clear) continue;
+    const bx = -az;
+    const bz = ax;
+    const hw = w / 2;
+    const hd = d / 2;
+    const cs: [number, number][] = [
+      [cx - ax * hw - bx * hd, cz - az * hw - bz * hd],
+      [cx + ax * hw - bx * hd, cz + az * hw - bz * hd],
+      [cx + ax * hw + bx * hd, cz + az * hw + bz * hd],
+      [cx - ax * hw + bx * hd, cz - az * hw + bz * hd],
+    ];
+    const y0 = topY;
+    const y1 = topY + h;
+    const shade = 0.92 + rnd() * 0.08;
+    const [r, g, bb] = kind === 0 ? [0.78 * shade, 0.77 * shade, 0.74 * shade] : [0.5 * shade, 0.52 * shade, 0.53 * shade];
+    // walls (both windings so orientation never matters)
+    for (let i = 0; i < 4; i++) {
+      const p = cs[i];
+      const q = cs[(i + 1) % 4];
+      batch.addFlatTri(p[0], y0, p[1], q[0], y0, q[1], q[0], y1, q[1], r, g, bb);
+      batch.addFlatTri(p[0], y0, p[1], q[0], y1, q[1], p[0], y1, p[1], r, g, bb);
+      batch.addFlatTri(q[0], y0, q[1], p[0], y0, p[1], q[0], y1, q[1], r, g, bb);
+      batch.addFlatTri(q[0], y1, q[1], p[0], y0, p[1], p[0], y1, p[1], r, g, bb);
+    }
+    // lid (slightly lighter); AC compounds get a dark grille top
+    const lr = kind === 0 ? r * 1.06 : 0.22;
+    const lg = kind === 0 ? g * 1.06 : 0.23;
+    const lb = kind === 0 ? bb * 1.06 : 0.24;
+    batch.addFlatTri(cs[0][0], y1, cs[0][1], cs[2][0], y1, cs[2][1], cs[1][0], y1, cs[1][1], lr, lg, lb);
+    batch.addFlatTri(cs[0][0], y1, cs[0][1], cs[3][0], y1, cs[3][1], cs[2][0], y1, cs[2][1], lr, lg, lb);
+    batch.addFlatTri(cs[0][0], y1, cs[0][1], cs[1][0], y1, cs[1][1], cs[2][0], y1, cs[2][1], lr, lg, lb);
+    batch.addFlatTri(cs[0][0], y1, cs[0][1], cs[2][0], y1, cs[2][1], cs[3][0], y1, cs[3][1], lr, lg, lb);
+    placed++;
+  }
+}
+
 function appendFlatRoofAndParapet(
   roofBatch: GeoBatch,
   outer: [number, number][],
@@ -2990,6 +3076,9 @@ export function buildCampus(
         style,
         explicitSolar
       );
+      if (style !== 'utown' && style !== 'glass' && !b.landmark) {
+        appendRooftopPlant(pitchedBatch, outer, topY, b.id, b.levels || 1);
+      }
     }
 
     // Register building collider (walkable rooftop + climbable walls)
