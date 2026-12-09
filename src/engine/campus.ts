@@ -2752,8 +2752,53 @@ function buildStreetlamps(
 
   parent.add(poleMesh);
   parent.add(globeMesh);
+
+  // Warm sodium/LED light pools on the ground beneath each lamp (fade in at night)
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g2 = c.getContext('2d')!;
+  const grd = g2.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grd.addColorStop(0, 'rgba(255,255,255,1)');
+  grd.addColorStop(0.35, 'rgba(255,255,255,0.55)');
+  grd.addColorStop(1, 'rgba(255,255,255,0)');
+  g2.fillStyle = grd;
+  g2.fillRect(0, 0, 64, 64);
+  const poolTex = new THREE.CanvasTexture(c);
+  lampPoolMat = new THREE.MeshBasicMaterial({
+    map: poolTex,
+    color: new THREE.Color('#ffc98a'),
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -4,
+    polygonOffsetUnits: -6,
+    fog: true,
+  });
+  const poolGeo = new THREE.PlaneGeometry(15, 15);
+  poolGeo.rotateX(-Math.PI / 2);
+  const pools = new THREE.InstancedMesh(poolGeo, lampPoolMat, lamps.length);
+  pools.name = 'nus-streetlamp-pools';
+  pools.renderOrder = 5;
+  for (let i = 0; i < lamps.length; i++) {
+    const l = lamps[i];
+    const px = l.x + Math.sin(l.yaw) * 1.2;
+    const pz = l.z + Math.cos(l.yaw) * 1.2;
+    dummy.position.set(px, terrain.getGroundHeight(px, pz) + 0.16, pz);
+    dummy.rotation.set(0, 0, 0);
+    dummy.updateMatrix();
+    pools.setMatrixAt(i, dummy.matrix);
+  }
+  pools.instanceMatrix.needsUpdate = true;
+  pools.visible = false;
+  parent.add(pools);
+  lampPools = pools;
   return globeMat;
 }
+
+let lampPoolMat: THREE.MeshBasicMaterial | null = null;
+let lampPools: THREE.InstancedMesh | null = null;
 
 export function buildCampus(
   scene: THREE.Scene,
@@ -3049,6 +3094,10 @@ export function buildCampus(
 
       sharedNightGlow.value = smoothGlow;
       lampGlobeMat.emissiveIntensity = 0.06 + smoothGlow * 2.55;
+      if (lampPoolMat && lampPools) {
+        lampPoolMat.opacity = smoothGlow * 0.9;
+        lampPools.visible = smoothGlow > 0.01;
+      }
     },
   };
 }
