@@ -3123,3 +3123,20 @@ body.dialogue-open .wp {
     padding: 6px 12px;
   }
 }
+
+/* Narrow phones: the top-right control row would overrun the top-left clock plate.
+   Collapse the online plate to its live dot (count stays in the title tooltip). */
+@media (max-width: 600px) {
+  .hud-online-plate {
+    padding: 0 11px;
+    gap: 0;
+  }
+  .hud-online-plate .hud-online-count {
+    display: none;
+  }
+}
+@media (max-width: 430px) {
+  .hud-online-plate {
+    display: none;
+  }
+}

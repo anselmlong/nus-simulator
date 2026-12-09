@@ -999,6 +999,7 @@ export class GameHud {
 
   public setOnlineCount(n: number): void {
     this.onlineCountEl.textContent = `${Math.max(1, Math.floor(n))} ONLINE`;
+    this.onlineCountEl.parentElement?.setAttribute('title', `${Math.max(1, Math.floor(n))} students online`);
   }
 
   public setChargeProgress(p: number): void {
