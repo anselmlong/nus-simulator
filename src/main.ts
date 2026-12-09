@@ -634,6 +634,11 @@ async function boot() {
       fpsAccum = 0;
     }
 
+    const ov = (window as unknown as { __nusCam?: { pos: number[]; look: number[] } }).__nusCam;
+    if (ov) {
+      camera.position.set(ov.pos[0], ov.pos[1], ov.pos[2]);
+      camera.lookAt(ov.look[0], ov.look[1], ov.look[2]);
+    }
     renderer.render(scene, camera);
   }
 
