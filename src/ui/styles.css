@@ -2490,3 +2490,636 @@ svg.ui-icon {
     display: none;
   }
 }
+
+/* ============================================================================
+   Campus Game — Dialogue Panel, Quest Tracker, Quest Log, Waypoint Marker
+   ============================================================================ */
+
+.dlg {
+  position: fixed;
+  left: 50%;
+  bottom: calc(28px + var(--safe-bottom));
+  width: min(720px, calc(100vw - 24px));
+  transform: translate(-50%, 0);
+  z-index: 30;
+  opacity: 1;
+  transition: opacity 0.2s var(--ease), transform 0.24s var(--ease);
+  pointer-events: auto;
+}
+
+.dlg.hidden {
+  opacity: 0;
+  transform: translate(-50%, 16px);
+  pointer-events: none;
+}
+
+.dlg-plate {
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  padding: 16px 18px 12px;
+}
+
+.dlg-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.dlg-name {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 800;
+  font-style: italic;
+  line-height: 0.95;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.dlg-role {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--ink-secondary);
+}
+
+.dlg-rule {
+  width: 72px;
+  height: 3px;
+  margin: 10px 0 12px;
+  background: var(--accent);
+}
+
+.dlg-text {
+  margin: 0 0 14px;
+  font-family: var(--font-sans);
+  font-size: 15.5px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--ink);
+  max-width: 64ch;
+}
+
+.dlg-text.in {
+  animation: dlg-text-in 0.32s var(--ease);
+}
+
+@keyframes dlg-text-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.dlg-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dlg-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 12px;
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.14s var(--ease), border-color 0.14s var(--ease);
+}
+
+.dlg-choice:hover,
+.dlg-choice:focus-visible {
+  background: var(--surface-elevated);
+  border-color: var(--accent);
+}
+
+.dlg-choice:active {
+  background: var(--accent-soft);
+}
+
+.dlg-choice-text {
+  flex: 1;
+}
+
+.dlg-choice-tag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-xs);
+  padding: 2px 6px;
+}
+
+.dlg-foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 10px;
+}
+
+.dlg-leave {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 4px 8px;
+  background: transparent;
+  border: none;
+  color: var(--ink-muted);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.dlg-leave:hover {
+  color: var(--ink);
+}
+
+.dlg-leave .kbd {
+  background: var(--surface-elevated);
+  color: var(--ink-secondary);
+}
+
+/* While talking: clear the stage below the panel */
+body.dialogue-open .mobile-controls,
+body.dialogue-open .hud-prompt,
+body.dialogue-open .keybind-strip,
+body.dialogue-open .bus-bar,
+body.dialogue-open .wp {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* ---------------------------------------------------------------- Tracker */
+
+.qtrack {
+  width: 280px;
+  max-width: calc(100vw - 32px);
+  padding: 10px 12px 11px;
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xs);
+  box-shadow: var(--shadow-md);
+  pointer-events: none;
+  transition: opacity 0.2s var(--ease), transform 0.2s var(--ease);
+}
+
+.qtrack.hidden {
+  display: none;
+}
+
+.qtrack-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 6px;
+  margin-bottom: 6px;
+  border-bottom: 2px solid var(--accent);
+}
+
+.qtrack-title {
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 800;
+  font-style: italic;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.qtrack-dist {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+
+.qtrack-obj {
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--ink-secondary);
+}
+
+/* ---------------------------------------------------------------- Quest log */
+
+.qlog {
+  position: fixed;
+  top: calc(64px + var(--safe-top));
+  right: calc(16px + var(--safe-right));
+  bottom: calc(64px + var(--safe-bottom));
+  width: min(400px, calc(100vw - 32px));
+  z-index: 32;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel-solid);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  pointer-events: auto;
+  transition: opacity 0.2s var(--ease), transform 0.24s var(--ease);
+}
+
+.qlog.hidden {
+  opacity: 0;
+  transform: translateX(16px);
+  pointer-events: none;
+}
+
+.qlog-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.qlog-title {
+  margin: 0;
+  flex: 1;
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 800;
+  font-style: italic;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.qlog-count {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+
+.qlog-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+}
+
+.qlog-close:hover {
+  border-color: var(--accent);
+}
+
+.qlog-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 16px 16px;
+}
+
+.qsec {
+  margin: 16px 0 8px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.qempty {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+}
+
+.qcard {
+  padding: 12px;
+  margin-bottom: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+}
+
+.qcard.tracked {
+  border-color: var(--accent);
+}
+
+.qcard-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.qcard-head h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 800;
+  font-style: italic;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.qtag,
+.qtrack-btn {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 4px 8px;
+  border-radius: var(--radius-xs);
+}
+
+.qtag {
+  background: var(--accent);
+  color: #0b0a10;
+}
+
+.qtrack-btn {
+  min-height: 28px;
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.qtrack-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.qcard-blurb {
+  margin: 8px 0 10px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+}
+
+.qobjs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.qobj {
+  position: relative;
+  padding-left: 20px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--ink-muted);
+}
+
+.qobj::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 4px;
+  width: 9px;
+  height: 9px;
+  border: 1px solid var(--border-strong);
+  transform: rotate(45deg);
+}
+
+.qobj.now {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.qobj.now::before {
+  border-color: var(--accent);
+}
+
+.qobj.done {
+  text-decoration: line-through;
+}
+
+.qobj.done::before {
+  background: var(--teal);
+  border-color: var(--teal);
+}
+
+.qcard-reward {
+  margin: 10px 0 0;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.qlist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+}
+
+.qavail,
+.qdone {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 12px;
+  background: var(--panel-solid);
+}
+
+.qavail-t,
+.qdone > span:first-child {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.qavail-h,
+.qdone-r {
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+}
+
+.qavail.locked .qavail-t {
+  color: var(--ink-muted);
+}
+
+.qdone > span:first-child {
+  color: var(--teal);
+}
+
+/* ---------------------------------------------------------------- Waypoint */
+
+.wp {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 14;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  will-change: transform;
+  transition: opacity 0.2s var(--ease);
+}
+
+.wp.hidden {
+  display: none;
+}
+
+.wp-diamond {
+  position: absolute;
+  left: -9px;
+  top: -9px;
+  width: 18px;
+  height: 18px;
+  background: var(--accent);
+  border: 2px solid var(--bg);
+  transform: rotate(45deg);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+}
+
+.wp-arrow {
+  position: absolute;
+  left: -7px;
+  top: -7px;
+  width: 14px;
+  height: 14px;
+  display: none;
+  transform-origin: 7px 7px;
+}
+
+.wp-arrow::after {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 0;
+  border-left: 12px solid var(--accent);
+  border-top: 7px solid transparent;
+  border-bottom: 7px solid transparent;
+}
+
+.wp.edge .wp-arrow {
+  display: block;
+}
+
+.wp-text {
+  position: absolute;
+  left: 50%;
+  top: 16px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 8px;
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xs);
+  white-space: nowrap;
+}
+
+.wp-label {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.wp-dist {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+
+@media (max-width: 900px) {
+  .dlg {
+    bottom: calc(10px + var(--safe-bottom));
+    width: calc(100vw - 20px);
+  }
+
+  .dlg-plate {
+    padding: 14px 14px 10px;
+  }
+
+  .dlg-name {
+    font-size: 26px;
+  }
+
+  .dlg-text {
+    font-size: 14.5px;
+  }
+
+  .qtrack {
+    /* leave room for the top-right corner radar on phones */
+    width: min(240px, calc(100vw - 200px));
+    padding: 8px 10px 9px;
+  }
+
+  .qtrack-title {
+    font-size: 16px;
+  }
+
+  .qtrack-obj {
+    font-size: 12px;
+  }
+
+  .qlog {
+    top: calc(56px + var(--safe-top));
+    bottom: calc(10px + var(--safe-bottom));
+    right: 10px;
+    width: calc(100vw - 20px);
+  }
+}
+
+@media (pointer: coarse) {
+  .dlg-choice {
+    min-height: 52px;
+    font-size: 15px;
+  }
+
+  .dlg-leave {
+    min-height: 44px;
+    padding: 8px 12px;
+  }
+
+  .qtrack-btn {
+    min-height: 40px;
+    padding: 6px 12px;
+  }
+}

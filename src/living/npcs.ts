@@ -9,6 +9,7 @@ import {
   TOP_PALETTE,
 } from '../constants';
 import { createCharacterMesh } from '../player/avatar';
+import { mergeStaticRig } from '../game/mergeRig';
 import type {
   CharacterRig,
   PlayerAppearance,
@@ -33,7 +34,7 @@ const BOAR_CULL_DIST_SQ = 210 * 210;
 const CAT_CULL_DIST_SQ = 140 * 140;
 
 const NUS_QUOTES = [
-  'bro D2 full again 😭',
+  'bro D2 full again sia',
   'chope seat at Deck pls',
   'CS2040S finals cooked me',
   'utown starbucks got plug?',
@@ -50,8 +51,19 @@ const NUS_QUOTES = [
   'supper at supper stretch?',
 ];
 
+export interface TalkableStudent {
+  index: number;
+  x: number;
+  y: number;
+  z: number;
+  faculty: string;
+  year: number;
+}
+
 interface StudentNpc {
   rig: CharacterRig;
+  faculty: string;
+  year: number;
   kind: 'walker' | 'hangout';
   // Walker path
   pts?: [number, number][];
@@ -312,7 +324,7 @@ export class NpcAndWildlifeSystem {
     ctx.font = 'bold 26px system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(`🐱 ${name}`, 128, 37);
+    ctx.fillText(name, 128, 37);
 
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -599,6 +611,8 @@ export class NpcAndWildlifeSystem {
   }): void {
     const appearance = this.randomAppearance(cfg.idx);
     const rig = createCharacterMesh(appearance);
+    // Students never change outfit: bake static parts to cut ~130 meshes to ~25
+    mergeStaticRig(rig);
     rig.root.position.set(cfg.x, cfg.y, cfg.z);
     rig.root.rotation.y = cfg.yaw;
     this.root.add(rig.root);
@@ -619,6 +633,8 @@ export class NpcAndWildlifeSystem {
 
     this.npcs.push({
       rig,
+      faculty: appearance.faculty,
+      year: 1 + (cfg.idx % 4),
       kind: cfg.kind,
       pts: cfg.pts,
       cumDist: cfg.cumDist,
@@ -1178,6 +1194,51 @@ export class NpcAndWildlifeSystem {
     }
 
     return best ? { ...best.info } : null;
+  }
+
+  /** Nearest visible student within maxDist (xz metres), for talk interactions. */
+  public getNearestStudent(x: number, y: number, z: number, maxDist = 2.6): TalkableStudent | null {
+    let best = -1;
+    let bestSq = maxDist * maxDist;
+    for (let i = 0; i < this.npcs.length; i++) {
+      const n = this.npcs[i];
+      if (!n.rig.root.visible || Math.abs(n.y - y) > 2.5) continue;
+      const dx = n.x - x;
+      const dz = n.z - z;
+      const dSq = dx * dx + dz * dz;
+      if (dSq <= bestSq) {
+        bestSq = dSq;
+        best = i;
+      }
+    }
+    if (best < 0) return null;
+    const n = this.npcs[best];
+    return { index: best, x: n.x, y: n.y, z: n.z, faculty: n.faculty, year: n.year };
+  }
+
+  /** Stop a student for a chat: they pause and turn to face (faceX, faceZ). */
+  public holdStudent(index: number, seconds: number, faceX: number, faceZ: number): void {
+    const n = this.npcs[index];
+    if (!n) return;
+    if (n.kind === 'walker') {
+      n.pauseTimer = Math.max(n.pauseTimer, seconds);
+    } else {
+      n.targetX = n.x;
+      n.targetZ = n.z;
+      n.idleTimer = Math.max(n.idleTimer, seconds);
+    }
+    n.speed = 0;
+    n.yaw = Math.atan2(faceX - n.x, faceZ - n.z);
+    n.speaking = false;
+    n.speechSprite.visible = false;
+    n.speechCooldown = Math.max(n.speechCooldown, seconds);
+  }
+
+  public releaseStudent(index: number): void {
+    const n = this.npcs[index];
+    if (!n) return;
+    n.pauseTimer = Math.min(n.pauseTimer, 0.6);
+    n.idleTimer = Math.min(n.idleTimer, 1.5);
   }
 
   public petCat(catId: string): InteractableCat | null {

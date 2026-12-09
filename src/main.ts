@@ -17,6 +17,7 @@ import { GameHud } from './ui/hud';
 import { MinimapSystem } from './ui/minimap';
 import { CampusAudio } from './ui/audio';
 import { MultiplayerClient } from './net/client';
+import { CampusGame, type PlayerPose } from './game';
 
 function isTypingTarget(el: Element | null): boolean {
   if (!el) return false;
@@ -84,6 +85,7 @@ async function boot() {
   let net!: MultiplayerClient;
   let canteenHop!: CanteenHopSystem;
   let audio!: CampusAudio;
+  let game!: CampusGame;
 
   // Iconic default spawn: wide-open sunlit center of UTown Town Green (44m clear of all buildings)
   // facing north-west toward ERC's green boomerang roof & SRC's circular forum disc
@@ -240,6 +242,7 @@ async function boot() {
       syncPlayerEnabled();
     },
     onReturnTitle: () => {
+      game.closeAll();
       minimap.close();
       hud.closeModals();
       hud.setVisible(false);
@@ -248,6 +251,7 @@ async function boot() {
       if (document.pointerLockElement) document.exitPointerLock();
     },
     onOpenCustomize: () => {
+      game.closeAll();
       minimap.close();
       hud.closeModals();
       hud.setVisible(false);
@@ -267,6 +271,7 @@ async function boot() {
       player.funMode = { ...cfg };
     },
     onToggleMute: () => audio.toggleMute(),
+    onToggleQuests: () => game.toggleLog(),
     onStartCanteenHop: () => {
       canteenHop.start(player.funMode.enabled);
       hud.setCanteenHopState(canteenHop.state);
@@ -291,12 +296,34 @@ async function boot() {
   hud.setVisible(false);
   hud.setWeatherDisplay(sky.state);
 
+  // 6. Light RPG layer: named NPCs, dialogue, quests & waypoint
+  game = new CampusGame({
+    scene,
+    camera,
+    canvas: renderer.domElement,
+    uiRoot,
+    world,
+    terrain,
+    living,
+    toast: (msg, accent) => hud.toast(msg, accent),
+    getPlayerName: () => appearance.name,
+    sfx: {
+      click: () => audio.playUiClick(),
+      objective: () => audio.playCanteenPing(1, 3),
+      complete: () => audio.playCanteenWin(),
+    },
+    onUiChange: () => {
+      if (game.isUiOpen()) player.setMobileInput(0, 0, false);
+      syncPlayerEnabled();
+    },
+  });
+
   net.connect();
 
   // Helper: keep PlayerController enabled state synchronized with UI modals/overlays
   function syncPlayerEnabled() {
     const inGame = titleUI.getMode() === 'playing';
-    const blocked = minimap.isOpen || hud.isModalOpen() || net.isInputOpen();
+    const blocked = minimap.isOpen || hud.isModalOpen() || net.isInputOpen() || (game?.isUiOpen() ?? false);
     player.enabled = inGame && !blocked;
     if (!player.enabled && document.pointerLockElement) {
       document.exitPointerLock();
@@ -332,10 +359,38 @@ async function boot() {
     }
   }
 
-  // Context interaction (`E` key: board/exit ISB bus or pet campus cat)
+  // Context interaction (`E` key: board/exit ISB bus, pet campus cat, talk to NPCs).
+  // All candidates are resolved together and the nearest one wins.
   const pettedCats = new Set<string>();
 
+  type InteractKind = 'bus' | 'cat' | 'talk' | null;
+  function resolveInteract(): InteractKind {
+    const px = player.position.x;
+    const py = player.position.y;
+    const pz = player.position.z;
+    let kind: InteractKind = null;
+    let best = Infinity;
+    const bus = buses.getNearestBoardableBus(px, py, pz, 12);
+    if (bus) {
+      // Bus is long: measure to its hull rather than its centre
+      best = Math.max(0, Math.hypot(bus.x - px, bus.z - pz) - 4.5);
+      kind = 'bus';
+    }
+    const cat = living.getNearestPettableCat(px, py, pz, 4.2);
+    if (cat) {
+      const d = Math.hypot(cat.x - px, cat.z - pz);
+      if (d < best) {
+        best = d;
+        kind = 'cat';
+      }
+    }
+    const td = game.findInteractable(px, py, pz);
+    if (td >= 0 && td < best) kind = 'talk';
+    return kind;
+  }
+
   function handleInteract() {
+    if (game.isUiOpen()) return;
     if (player.ridingBusId) {
       const busId = player.ridingBusId;
       const exitPt = buses.getExitPoint(busId);
@@ -351,7 +406,13 @@ async function boot() {
       return;
     }
 
-    const bus = buses.getNearestBoardableBus(player.position.x, player.position.y, player.position.z, 12);
+    const kind = resolveInteract();
+    if (kind === 'talk') {
+      game.interact(player.position.x, player.position.z);
+      return;
+    }
+
+    const bus = kind === 'bus' ? buses.getNearestBoardableBus(player.position.x, player.position.y, player.position.z, 12) : null;
     if (bus) {
       player.boardBus(bus.id);
       hud.setBusHud(bus);
@@ -360,7 +421,7 @@ async function boot() {
       return;
     }
 
-    const cat = living.getNearestPettableCat(player.position.x, player.position.y, player.position.z, 4.2);
+    const cat = kind === 'cat' ? living.getNearestPettableCat(player.position.x, player.position.y, player.position.z, 4.2) : null;
     if (cat) {
       const res = living.petCat(cat.id);
       if (res) {
@@ -381,6 +442,11 @@ async function boot() {
       if (e.code === 'Escape' && titleUI.getMode() === 'customize') {
         titleUI.setMode('title');
       }
+      return;
+    }
+
+    if (game.handleKey(e, isTypingTarget(document.activeElement) || net.isInputOpen())) {
+      syncPlayerEnabled();
       return;
     }
 
@@ -459,6 +525,7 @@ async function boot() {
   let weatherUiTimer = 0;
   let customizeAngle = 0;
   const focusPos = new THREE.Vector3();
+  const gamePose: PlayerPose = { x: 0, y: 0, z: 0, yaw: 0, mode: 'walk', speed: 0, ridingRoute: null };
 
   // Expose debug handle for inspection / testing
   (window as unknown as Record<string, unknown>).__nusSim = {
@@ -470,6 +537,7 @@ async function boot() {
     player,
     buses,
     living,
+    game,
     canteenHop,
     net,
     titleUI,
@@ -551,17 +619,20 @@ async function boot() {
         hud.setPrompt('Press [E] to alight');
       } else if (player.mode === 'fly') {
         hud.setPrompt('Creative Fly · [Space] Up · [C] Down · [Shift] Boost · [X] Land');
+      } else if (game.isUiOpen()) {
+        hud.setPrompt(null);
       } else {
-        const nearBus = buses.getNearestBoardableBus(player.position.x, player.position.y, player.position.z, 12);
-        if (nearBus) {
-          hud.setPrompt(`Press [E] · Board ISB ${nearBus.routeId} → ${nearBus.nextStop}`);
-        } else {
+        const kind = resolveInteract();
+        if (kind === 'talk') {
+          hud.setPrompt(`Press [E] · ${game.interactLabel()}`);
+        } else if (kind === 'bus') {
+          const nearBus = buses.getNearestBoardableBus(player.position.x, player.position.y, player.position.z, 12);
+          hud.setPrompt(nearBus ? `Press [E] · Board ISB ${nearBus.routeId} → ${nearBus.nextStop}` : null);
+        } else if (kind === 'cat') {
           const nearCat = living.getNearestPettableCat(player.position.x, player.position.y, player.position.z, 4.2);
-          if (nearCat) {
-            hud.setPrompt(`Press [E] · Pet ${nearCat.name} the Campus Cat`);
-          } else {
-            hud.setPrompt(null);
-          }
+          hud.setPrompt(nearCat ? `Press [E] · Pet ${nearCat.name} the Campus Cat` : null);
+        } else {
+          hud.setPrompt(null);
         }
       }
 
@@ -617,6 +688,14 @@ async function boot() {
     campus.update(dt, sky.state.nightFactor, camera.position);
     landmarks.update(dt, sky.state.nightFactor);
     living.update(dt, focusPos, isRaining);
+    gamePose.x = player.position.x;
+    gamePose.y = player.position.y;
+    gamePose.z = player.position.z;
+    gamePose.yaw = player.yaw;
+    gamePose.mode = player.mode;
+    gamePose.speed = player.getSpeed();
+    gamePose.ridingRoute = player.ridingBusId ? (buses.getBus(player.ridingBusId)?.routeId ?? null) : null;
+    game.update(dt, gamePose, isRaining, uiMode === 'playing');
     net.update(dt, isRaining);
 
     audio.update(dt, {
