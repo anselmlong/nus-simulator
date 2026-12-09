@@ -382,6 +382,20 @@ def hexok(v) -> bool:
     return isinstance(v, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", v) is not None
 
 
+def fix_implausible_heights(world: dict) -> None:
+    """Some OSM-derived heights are absolute elevations, not building heights (e.g. S1: 47.6 m for 3 storeys)."""
+    n = 0
+    for b in world["buildings"]:
+        lv = b.get("levels") or 0
+        if lv <= 0 or b.get("landmark"):
+            continue
+        per = b["height"] / lv
+        if per > 6.5 or (per < 2.6 and lv < 20):
+            b["height"] = round(lv * 3.9 + 1.2, 1)
+            n += 1
+    print(f"[buildings] fixed {n} implausible heights")
+
+
 def apply_building_overrides(world: dict) -> None:
     research = json.loads(OVERRIDES.read_text()) if OVERRIDES.exists() else {}
     defaults = json.loads(DEFAULTS.read_text()) if DEFAULTS.exists() else {}
@@ -432,6 +446,7 @@ def apply_building_overrides(world: dict) -> None:
 def main():
     world = load_base()
     rng = random.Random(20261209)
+    fix_implausible_heights(world)
     apply_building_overrides(world)
     enrich_trees(world, rng)
     enrich_shrubs(world, rng)
