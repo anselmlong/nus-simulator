@@ -25,6 +25,7 @@ from scipy import ndimage
 ROOT = Path(__file__).resolve().parent.parent
 BASE = ROOT / "scripts" / "data" / "world_osm_base.json.gz"
 OVERRIDES = ROOT / "scripts" / "data" / "building_overrides.json"
+DEFAULTS = ROOT / "scripts" / "data" / "facade_defaults.json"
 OUT_DIR = ROOT / "public" / "data"
 
 RES = 2.0  # metres per mask pixel
@@ -233,12 +234,16 @@ def hexok(v) -> bool:
 
 
 def apply_building_overrides(world: dict) -> None:
-    if not OVERRIDES.exists():
-        print("[buildings] no overrides file yet")
-        return
-    data = json.loads(OVERRIDES.read_text())
-    per = data.get("buildings", {})
-    patterns = sorted(data.get("patterns", []), key=lambda p: -len(p.get("namePrefix", "")))
+    research = json.loads(OVERRIDES.read_text()) if OVERRIDES.exists() else {}
+    defaults = json.loads(DEFAULTS.read_text()) if DEFAULTS.exists() else {}
+    # Priority: researched exact > hand default exact > researched prefix pattern > hand prefix pattern.
+    # Field-level merge so research can supply e.g. levels while defaults supply colours.
+    per: dict = {}
+    for src in (defaults.get("buildings", {}), research.get("buildings", {})):
+        for k, v in src.items():
+            per.setdefault(k, {}).update({kk: vv for kk, vv in v.items() if vv is not None})
+    patterns = sorted(research.get("patterns", []), key=lambda p: -len(p.get("namePrefix", ""))) + sorted(
+        defaults.get("patterns", []), key=lambda p: -len(p.get("namePrefix", "")))
     hit = pat_hit = 0
     for b in world["buildings"]:
         name = b.get("name")

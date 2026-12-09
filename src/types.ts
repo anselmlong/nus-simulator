@@ -24,6 +24,12 @@ export interface BuildingDef {
   roofColour?: string;
   wallColour?: string;
   roofMaterial?: string;
+  /** Ground-truth overrides (enrich_world.py) */
+  wall?: string;
+  accent?: string;
+  facade?: string;
+  pilotis?: boolean;
+  slopeLevels?: number;
   style: BuildingStyle;
   area?: string;
   landmark?: string;

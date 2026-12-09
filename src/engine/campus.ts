@@ -362,7 +362,10 @@ class GeoBatch {
   norm: number[] = [];
   uv: number[] = [];
   col: number[] = [];
+  fac: number[] = [];
   idx: number[] = [];
+  /** Current per-vertex facade override (accent rgb, pattern id or -1) applied by addVert */
+  curFac: [number, number, number, number] = [0, 0, 0, -1];
 
   get vertCount(): number {
     return this.pos.length / 3;
@@ -386,6 +389,7 @@ class GeoBatch {
     this.norm.push(nx, ny, nz);
     this.uv.push(u, v);
     this.col.push(r, g, b);
+    this.fac.push(this.curFac[0], this.curFac[1], this.curFac[2], this.curFac[3]);
     return id;
   }
 
@@ -438,11 +442,25 @@ class GeoBatch {
     geo.setAttribute('normal', new THREE.Float32BufferAttribute(this.norm, 3));
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
     geo.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
+    if (this.fac.some((v, i) => i % 4 === 3 && v >= 0)) {
+      geo.setAttribute('aFacade', new THREE.Float32BufferAttribute(this.fac, 4));
+    }
     geo.setIndex(this.idx);
     geo.computeBoundingSphere();
     return geo;
   }
 }
+
+/** Facade pattern ids understood by the analytical facade shader */
+const FACADE_PATTERN_IDS: Record<string, number> = {
+  green_terraces: 0,
+  curtain_glass: 1,
+  ribbon_windows: 2,
+  punched_windows: 5,
+  louvres_sunshades: 6,
+  brick_columns: 7,
+  mesh_screen: 8,
+};
 
 /**
  * Shared analytical world-space GLSL architectural facade shader.
@@ -452,6 +470,7 @@ const FACADE_PARS_FRAG = /* glsl */ `
 varying vec3 vWorldPos;
 varying vec3 vWorldNormal;
 varying vec2 vWallMeta;
+varying vec4 vFacade;
 
 uniform float uStyleId;
 uniform vec3 uWallColor;
@@ -498,6 +517,12 @@ float aaLine(float f, float center, float halfW, float fw) {
 const FACADE_EVAL_FRAG = /* glsl */ `
 vec3 baseTint = diffuseColor.rgb;
 float lumAO = clamp(dot(baseTint, vec3(0.299, 0.587, 0.114)), 0.72, 1.06);
+// Per-building ground-truth override: vertex colour carries the real wall colour,
+// vFacade.rgb the accent/band colour, vFacade.w the facade pattern (+10 = open void-deck pilotis)
+bool hasOverride = vFacade.w > -0.5;
+float pat = hasOverride ? mod(vFacade.w, 10.0) : uStyleId;
+bool pilotis = hasOverride && vFacade.w > 9.5;
+if (hasOverride) lumAO = 1.0;
 
 // World-space wall-parallel horizontal metric coordinate (exact for orthogonal & diagonal walls)
 vec2 horizN = vWorldNormal.xz;
@@ -540,8 +565,8 @@ float paneGrad = clamp((yFrac - 0.25) / 0.65, 0.0, 1.0);
 vec3 glassCol = mix(uGlassColor, uGlassSky, paneGrad * 0.55 + glassFresnel * 0.42);
 glassCol *= (0.93 + 0.14 * rRand2) * lumAO;
 
-vec3 wallCol = uWallColor * baseTint * microWave;
-vec3 bandCol = uBandColor * baseTint * microWave;
+vec3 wallCol = (hasOverride ? baseTint : uWallColor * baseTint) * microWave;
+vec3 bandCol = (hasOverride ? vFacade.rgb : uBandColor * baseTint) * microWave;
 vec3 mullionCol = uMullionColor * lumAO;
 
 vec3 facadeAlbedo = wallCol;
@@ -550,7 +575,7 @@ float facadeMetal = uWallMetal;
 float glassMask = 0.0;
 float soffitBounce = 0.0;
 
-if (uStyleId < 0.5) {
+if (pat < 0.5) {
   // === UTOWN & RC: Sunlit white cantilevered balcony slabs, frosted glass balustrades, shaded loggias ===
   float slabBand = aaBand(yFrac, 0.0, 0.22, fwY);
   float slabHi = aaBand(yFrac, 0.18, 0.225, fwY);
@@ -599,7 +624,7 @@ if (uStyleId < 0.5) {
   glassMask = slidingGlass;
   soffitBounce = slabUnderShadow * bayOpenX * 0.22;
 
-} else if (uStyleId < 1.5) {
+} else if (pat < 1.5) {
   // === GLASS: Sleek modern Singapore unitized blue-silver curtain-wall glazing ===
   float spandrelY = aaBand(yFrac, 0.0, 0.21, fwY);
   float spandrelReveal = (aaLine(yFrac, 0.0, 0.012, fwY) + aaLine(yFrac, 0.21, 0.012, fwY));
@@ -628,7 +653,7 @@ if (uStyleId < 0.5) {
 
   glassMask = paneMask * (1.0 - spandrelY);
 
-} else if (uStyleId < 2.5) {
+} else if (pat < 2.5) {
   // === ACADEMIC & LANDMARK: NUS modernist off-white concrete + brise-soleil ledges + ribbon windows ===
   float winX = aaBand(uFrac, 0.085, 0.915, fwU);
   float winY = aaBand(yFrac, 0.36, 0.78, fwY);
@@ -660,7 +685,7 @@ if (uStyleId < 0.5) {
 
   glassMask = paneMask;
 
-} else if (uStyleId < 3.5) {
+} else if (pat < 3.5) {
   // === HALL: Warm Singapore ivory/cream stucco + horizontal louvered strips + recessed corridors ===
   float floorBand = aaBand(yFrac, 0.0, 0.17, fwY);
   float bandShadow = aaBand(yFrac, 0.17, 0.20, fwY);
@@ -694,7 +719,7 @@ if (uStyleId < 0.5) {
 
   glassMask = paneMask;
 
-} else if (uStyleId < 4.5) {
+} else if (pat < 4.5) {
   // === CANTEEN & TRANSIT: Open airy sunlit glass bays + slim structural steel frames ===
   float slabBand = aaBand(yFrac, 0.0, 0.18, fwY);
   float bayX = aaBand(uFrac, 0.08, 0.92, fwU);
@@ -717,6 +742,71 @@ if (uStyleId < 0.5) {
 
   glassMask = paneMask;
 
+} else if (pat > 5.5 && pat < 6.5) {
+  // === LOUVRES & SUNSHADES: deep horizontal concrete sun-breakers + thin vertical fins (SDE/Eng/Sci style) ===
+  float winX = aaBand(uFrac, 0.06, 0.94, fwU);
+  float winY = aaBand(yFrac, 0.30, 0.80, fwY);
+  float shadeSlab = aaBand(yFrac, 0.80, 0.90, fwY);
+  float shadeShadow = aaBand(yFrac, 0.66, 0.80, fwY) * winX;
+  float fin = aaLine(uFrac, 0.0, 0.045, fwU);
+  float finShadow = aaBand(uFrac, 0.045, 0.09, fwU) * winY;
+  float midLouvre = aaLine(fract(yScaled * 4.0), 0.5, 0.06, fwY * 4.0) * winY * winX;
+  facadeAlbedo = wallCol;
+  float paneMask = clamp(winX * winY - fin, 0.0, 1.0);
+  vec3 g = mix(glassCol, glassCol * 0.6, clamp(shadeShadow + finShadow * 0.6, 0.0, 1.0));
+  facadeAlbedo = mix(facadeAlbedo, g, paneMask);
+  facadeRough = mix(facadeRough, uGlassRough, paneMask);
+  facadeMetal = mix(facadeMetal, uGlassMetal, paneMask);
+  facadeAlbedo = mix(facadeAlbedo, bandCol * 0.92, midLouvre * 0.55);
+  facadeAlbedo = mix(facadeAlbedo, wallCol * 1.08, shadeSlab);
+  facadeAlbedo = mix(facadeAlbedo, bandCol, fin);
+  glassMask = paneMask * (1.0 - midLouvre * 0.5);
+
+} else if (pat > 6.5 && pat < 7.5) {
+  // === BRICK & COLUMNS: red-brown brick infill with running-bond coursing between concrete columns/beams ===
+  float colX = aaBand(uFrac, 0.0, 0.11, fwU);
+  float beamY = aaBand(yFrac, 0.0, 0.14, fwY);
+  float winX = aaBand(uFrac, 0.26, 0.85, fwU);
+  float winY = aaBand(yFrac, 0.38, 0.80, fwY);
+  float course = yCoord / 0.075;
+  float fwC = fwidth(course);
+  float brickRow = floor(course);
+  float bu = uCoord / 0.22 + mod(brickRow, 2.0) * 0.5;
+  float fwB = fwidth(bu);
+  float mortar = max(aaLine(fract(course), 0.0, 0.09, fwC), aaLine(fract(bu), 0.0, 0.035, fwB));
+  float brickVar = 0.9 + 0.2 * facadeHash21(vec2(floor(bu), brickRow));
+  vec3 brick = wallCol * mix(brickVar, 1.0, smoothstep(0.3, 0.7, fwC));
+  facadeAlbedo = mix(brick, vec3(0.78, 0.75, 0.70) * lumAO, mortar * 0.55);
+  facadeRough = 0.9;
+  facadeAlbedo = mix(facadeAlbedo, bandCol, clamp(colX + beamY, 0.0, 1.0));
+  float sill = aaBand(yFrac, 0.35, 0.38, fwY) * winX;
+  facadeAlbedo = mix(facadeAlbedo, bandCol * 1.05, sill);
+  float mull = aaLine(uFrac, 0.555, 0.012, fwU) * winY;
+  float paneMask = clamp(winX * winY - mull, 0.0, 1.0);
+  facadeAlbedo = mix(facadeAlbedo, glassCol, paneMask);
+  facadeRough = mix(facadeRough, uGlassRough, paneMask);
+  facadeMetal = mix(facadeMetal, uGlassMetal, paneMask);
+  facadeAlbedo = mix(facadeAlbedo, mullionCol, mull);
+  glassMask = paneMask;
+
+} else if (pat > 7.5) {
+  // === PERFORATED MESH SCREEN: metal screen panels over a recessed facade, glimpses of glazing behind ===
+  float panelU = uCoord / 1.2;
+  float panelV = yCoord / 2.4;
+  float seam = max(aaLine(fract(panelU), 0.0, 0.02, fwidth(panelU)), aaLine(fract(panelV), 0.0, 0.015, fwidth(panelV)));
+  float pr = facadeHash21(vec2(floor(panelU), floor(panelV)));
+  float openPanel = step(0.78, pr) * aaBand(yFrac, 0.3, 0.85, fwY);
+  vec2 dotUV = vec2(uCoord, yCoord) / 0.09;
+  float fwD = max(fwidth(dotUV.x), fwidth(dotUV.y));
+  float dotM = 1.0 - smoothstep(0.26 - fwD, 0.26 + fwD, length(fract(dotUV) - 0.5));
+  dotM = mix(dotM, 0.21, smoothstep(0.3, 0.7, fwD));
+  facadeAlbedo = mix(wallCol * (0.94 + 0.1 * pr), glassCol * 0.55, dotM * 0.6);
+  facadeRough = 0.5;
+  facadeMetal = 0.35;
+  facadeAlbedo = mix(facadeAlbedo, glassCol, openPanel);
+  facadeAlbedo = mix(facadeAlbedo, bandCol * 0.8, seam);
+  glassMask = clamp(openPanel + dotM * 0.25, 0.0, 1.0);
+
 } else {
   // === SPORTS & GENERIC: Clean contemporary Singapore concrete + understated recessed glazing ===
   float floorBand = aaBand(yFrac, 0.0, 0.18, fwY);
@@ -737,8 +827,22 @@ if (uStyleId < 0.5) {
   glassMask = paneMask;
 }
 
+// Open void-deck pilotis: recessed shaded ground storey with round columns (very common at NUS)
+if (pilotis) {
+  float hAbove = vWallMeta.x;
+  float fwH = max(fwidth(hAbove), 0.02);
+  float inVoid = (1.0 - smoothstep(uFloorH * 1.05 - fwH, uFloorH * 1.05 + fwH, hAbove)) * smoothstep(-0.3, 0.1, hAbove);
+  float colU = uCoord / (uBayW * 1.6);
+  float column = aaLine(fract(colU), 0.0, 0.07, fwidth(colU));
+  float depthGrad = mix(0.32, 0.55, clamp(hAbove / uFloorH, 0.0, 1.0));
+  vec3 voidCol = mix(vec3(0.16, 0.16, 0.155) * depthGrad * 1.6 * lumAO, wallCol * 0.92, column);
+  facadeAlbedo = mix(facadeAlbedo, voidCol, inVoid);
+  glassMask *= (1.0 - inVoid);
+  facadeRough = mix(facadeRough, 0.9, inVoid);
+}
+
 // Blend roofline parapet fascia & hillside foundation plinth smoothly over facade
-vec3 plinthCol = bandCol * 0.88;
+vec3 plinthCol = hasOverride ? wallCol * vec3(0.74, 0.74, 0.72) : bandCol * 0.88;
 vec3 parapetCol = wallCol * 1.03;
 vec3 trimCol = mix(plinthCol, parapetCol, parapetMask);
 facadeAlbedo = mix(facadeAlbedo, trimCol, trimMask);
@@ -781,8 +885,8 @@ function createFacadeMaterial(
     metalness: spec.wallMetalness,
   });
 
-  // Share a single compiled WebGL program across all building styles
-  mat.customProgramCacheKey = () => 'nus-analytical-facade-v2';
+  // Share a single compiled WebGL program across all building styles (one variant with overrides)
+  mat.customProgramCacheKey = () => (mat.defines?.USE_FACADE_OVERRIDE ? 'nus-facade-v3-ov' : 'nus-facade-v3');
 
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uStyleId = { value: spec.shaderStyle };
@@ -808,7 +912,11 @@ function createFacadeMaterial(
         `#include <common>
 varying vec3 vWorldPos;
 varying vec3 vWorldNormal;
-varying vec2 vWallMeta;`
+varying vec2 vWallMeta;
+varying vec4 vFacade;
+#ifdef USE_FACADE_OVERRIDE
+attribute vec4 aFacade;
+#endif`
       )
       .replace(
         '#include <worldpos_vertex>',
@@ -816,7 +924,12 @@ varying vec2 vWallMeta;`
 vec4 wpFacade = modelMatrix * vec4( transformed, 1.0 );
 vWorldPos = wpFacade.xyz;
 vWorldNormal = normalize( mat3( modelMatrix ) * objectNormal );
-vWallMeta = uv;`
+vWallMeta = uv;
+#ifdef USE_FACADE_OVERRIDE
+vFacade = aFacade;
+#else
+vFacade = vec4(0.0, 0.0, 0.0, -1.0);
+#endif`
       );
 
     shader.fragmentShader = shader.fragmentShader
@@ -2484,6 +2597,8 @@ export function buildCampus(
   const slateCol = new THREE.Color('#66717d');
   const hallTerraDefault = new THREE.Color('#b5593f');
   const whiteCol = new THREE.Color('#ffffff');
+  const ovWall = new THREE.Color();
+  const ovAccent = new THREE.Color();
   const tmpWallTint = new THREE.Color();
 
   // 1. Batch all campus buildings cleanly grouped by architectural style
@@ -2562,6 +2677,19 @@ export function buildCampus(
       tintB = clamp(tintB * tmpWallTint.b * lift, 0.55, 1.1);
     }
 
+    // Ground-truth per-building facade (scripts/data/building_overrides.json via enrich_world.py)
+    const hasWallOv = typeof b.wall === 'string' || typeof b.facade === 'string';
+    if (hasWallOv) {
+      ovWall.set(b.wall ?? spec.wallBase);
+      ovAccent.set(b.accent ?? (b.wall ? b.wall : spec.wallBand));
+      if (!b.accent) ovAccent.multiplyScalar(0.86);
+      const patId = FACADE_PATTERN_IDS[b.facade ?? ''] ?? spec.shaderStyle;
+      const j = 0.97 + hVal * 0.06;
+      tintR = ovWall.r * j;
+      tintG = ovWall.g * j;
+      tintB = ovWall.b * j;
+      wallBatch.curFac = [ovAccent.r, ovAccent.g, ovAccent.b, patId + (b.pilotis ? 10 : 0)];
+    }
     appendWallRing(wallBatch, outer, bottomY, maxGroundY, topY, tintR, tintG, tintB);
     for (let h = 0; h < holes.length; h++) {
       appendWallRing(
@@ -2575,6 +2703,8 @@ export function buildCampus(
         tintB * 0.92
       );
     }
+
+    wallBatch.curFac = [0, 0, 0, -1];
 
     // Roof geometry respecting real OSM roofColour + roofMaterial + hall terracotta pitched roofs
     const parsedRoof = parseOsmColor(b.roofColour);
@@ -2652,6 +2782,7 @@ export function buildCampus(
 
     const spec = STYLE_SPECS[style];
     const mat = createFacadeMaterial(style, spec, sharedNightGlow);
+    if (geo.getAttribute('aFacade')) mat.defines = { ...(mat.defines ?? {}), USE_FACADE_OVERRIDE: '' };
 
     const mesh = new THREE.Mesh(geo, mat);
     mesh.name = `nus-buildings-${style}`;
