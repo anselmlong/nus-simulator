@@ -10,7 +10,7 @@ import type { TerrainSystem } from './terrain';
 
 export interface CampusBuildResult {
   group: THREE.Group;
-  update(dt: number, nightFactor: number): void;
+  update(dt: number, nightFactor: number, camPos?: THREE.Vector3): void;
   colliders: ColliderBox[];
 }
 
@@ -1792,6 +1792,9 @@ function mergePartsToColoredGeometry(
  * Create a smooth organic botanical canopy lobe from IcosahedronGeometry(radius, 2)
  * with continuous analytical smooth normals (zero flat-shading facets!) and subtle natural undulation.
  */
+/** Detail reduction applied while generating mid-LOD tree geometry */
+let TREE_LOD_REDUCTION = 0;
+
 function makeOrganicCanopyLobe(
   radius: number,
   detail: number,
@@ -1804,7 +1807,7 @@ function makeOrganicCanopyLobe(
   seed: number,
   flattenUnder = 0.25
 ): THREE.BufferGeometry {
-  const geo = new THREE.IcosahedronGeometry(1, detail);
+  const geo = new THREE.IcosahedronGeometry(1, Math.max(0, detail - TREE_LOD_REDUCTION));
   const pAttr = geo.getAttribute('position');
   const nAttr = geo.getAttribute('normal');
 
@@ -2178,11 +2181,33 @@ function makeSpeciesGeometries(species: number): {
   }
 }
 
+/** Single cheap blob canopy + stub trunk used for far-distance trees */
+function makeFarTreeGeometry(species: number): THREE.BufferGeometry {
+  const parts: { geo: THREE.BufferGeometry; color: string; topColor?: string }[] = [];
+  const trunk = new THREE.CylinderGeometry(0.09, 0.16, 1.2, 4, 1, true);
+  trunk.translate(0, 0.6, 0);
+  parts.push({ geo: trunk, color: '#3f3024' });
+  const blob = new THREE.IcosahedronGeometry(1, 0);
+  if (species === 0) blob.scale(1.25, 0.5, 1.25), blob.translate(0, 1.6, 0);
+  else if (species === 1) blob.scale(0.8, 0.35, 0.8), blob.translate(0, 2.3, 0);
+  else if (species === 3) blob.scale(0.7, 0.8, 0.7), blob.translate(0, 1.5, 0);
+  else blob.scale(0.95, 0.8, 0.95), blob.translate(0, 1.7, 0);
+  parts.push({ geo: blob, color: '#235a2b', topColor: '#4f8a39' });
+  return mergePartsToColoredGeometry(parts);
+}
+
+interface TreeLodSystem {
+  update(camX: number, camZ: number): void;
+}
+
+const TREE_NEAR_M = 150;
+const TREE_MID_M = 360;
+
 function buildTropicalTrees(
   trees: [number, number, number, number][],
   terrain: TerrainSystem,
   parent: THREE.Group
-): void {
+): TreeLodSystem {
   const buckets: [number, number, number][][] = [[], [], [], [], []];
   for (let i = 0; i < trees.length; i++) {
     const [x, z, r, sp] = trees[i];
@@ -2190,35 +2215,38 @@ function buildTropicalTrees(
     buckets[idx].push([x, z, r]);
   }
 
-  const trunkMat = new THREE.MeshStandardMaterial({
-    vertexColors: true,
-    roughness: 0.92,
-    metalness: 0.0,
-  });
-  const foliageMat = new THREE.MeshStandardMaterial({
-    vertexColors: true,
-    roughness: 0.86,
-    metalness: 0.0,
-  });
+  const trunkMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0.0 });
+  const foliageMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0.0 });
 
   const dummy = new THREE.Object3D();
   const tint = new THREE.Color();
 
+  interface SpeciesLod {
+    n: number;
+    px: Float32Array;
+    pz: Float32Array;
+    mats: Float32Array; // 16 * n
+    fcol: Float32Array; // 3 * n
+    tcol: Float32Array; // 3 * n
+    meshes: { mesh: THREE.InstancedMesh; tier: number; isFoliage: boolean }[];
+  }
+  const species: SpeciesLod[] = [];
+
   for (let sp = 0; sp < 5; sp++) {
     const list = buckets[sp];
     if (list.length === 0) continue;
+    const n = list.length;
+    const data: SpeciesLod = {
+      n,
+      px: new Float32Array(n),
+      pz: new Float32Array(n),
+      mats: new Float32Array(n * 16),
+      fcol: new Float32Array(n * 3),
+      tcol: new Float32Array(n * 3),
+      meshes: [],
+    };
 
-    const { trunk, foliage } = makeSpeciesGeometries(sp);
-    const trunkMesh = new THREE.InstancedMesh(trunk, trunkMat, list.length);
-    const foliageMesh = new THREE.InstancedMesh(foliage, foliageMat, list.length);
-    trunkMesh.name = `nus-trees-trunk-${sp}`;
-    foliageMesh.name = `nus-trees-foliage-${sp}`;
-    trunkMesh.castShadow = true;
-    trunkMesh.receiveShadow = true;
-    foliageMesh.castShadow = true;
-    foliageMesh.receiveShadow = true;
-
-    for (let i = 0; i < list.length; i++) {
+    for (let i = 0; i < n; i++) {
       const [x, z, radius] = list[i];
       const y = terrain.getGroundHeight(x, z) - 0.18;
       const seed = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453;
@@ -2227,43 +2255,95 @@ function buildTropicalTrees(
       const u2 = rnd2 < 0 ? rnd2 + 1 : rnd2;
       const rnd3 = (Math.sin(x * 17.7 - z * 53.1) * 43758.5453) % 1;
       const u3 = rnd3 < 0 ? rnd3 + 1 : rnd3;
-
       const scaleXZ =
-        sp === 3
-          ? clamp(radius * 0.48, 1.1, 2.4)
-          : sp === 1
-            ? clamp(radius * 0.74, 2.4, 4.6)
-            : clamp(radius * 0.96, 2.7, 6.9);
+        sp === 3 ? clamp(radius * 0.48, 1.1, 2.4) : sp === 1 ? clamp(radius * 0.74, 2.4, 4.6) : clamp(radius * 0.96, 2.7, 6.9);
       const scaleY = scaleXZ * (0.88 + u2 * 0.28);
-
       dummy.position.set(x, y, z);
       dummy.rotation.set((u3 - 0.5) * 0.05, rnd * Math.PI * 2, (u2 - 0.5) * 0.06);
       dummy.scale.set(scaleXZ, scaleY, scaleXZ);
       dummy.updateMatrix();
-
-      trunkMesh.setMatrixAt(i, dummy.matrix);
-      foliageMesh.setMatrixAt(i, dummy.matrix);
-
-      // Rich natural rainforest canopy color variation (deep emerald to sunlit olive)
+      dummy.matrix.toArray(data.mats, i * 16);
+      data.px[i] = x;
+      data.pz[i] = z;
       const bright = 0.84 + rnd * 0.26;
       const oliveShift = (u2 - 0.5) * 0.14;
       tint.setRGB(
         clamp(bright * (0.94 + oliveShift * 1.1), 0.72, 1.15),
         clamp(bright * (1.0 + (u3 - 0.45) * 0.08), 0.76, 1.16),
-        clamp(bright * (0.90 - oliveShift * 0.75), 0.68, 1.06)
+        clamp(bright * (0.9 - oliveShift * 0.75), 0.68, 1.06)
       );
-      foliageMesh.setColorAt(i, tint);
-      trunkMesh.setColorAt(i, tint.setScalar(0.9 + rnd * 0.16));
+      tint.toArray(data.fcol, i * 3);
+      tint.setScalar(0.9 + rnd * 0.16).toArray(data.tcol, i * 3);
     }
 
-    trunkMesh.instanceMatrix.needsUpdate = true;
-    foliageMesh.instanceMatrix.needsUpdate = true;
-    if (foliageMesh.instanceColor) foliageMesh.instanceColor.needsUpdate = true;
-    if (trunkMesh.instanceColor) trunkMesh.instanceColor.needsUpdate = true;
-
-    parent.add(trunkMesh);
-    parent.add(foliageMesh);
+    // Tier 0 (near, full detail), tier 1 (mid, reduced lobes), tier 2 (far, single blob)
+    for (let tier = 0; tier < 3; tier++) {
+      let trunkGeo: THREE.BufferGeometry | null = null;
+      let foliageGeo: THREE.BufferGeometry;
+      if (tier < 2) {
+        TREE_LOD_REDUCTION = tier === 0 ? 0 : 1;
+        const g = makeSpeciesGeometries(sp);
+        TREE_LOD_REDUCTION = 0;
+        trunkGeo = g.trunk;
+        foliageGeo = g.foliage;
+      } else {
+        foliageGeo = makeFarTreeGeometry(sp);
+      }
+      const addMesh = (geo: THREE.BufferGeometry, mat: THREE.Material, isFoliage: boolean, label: string) => {
+        const mesh = new THREE.InstancedMesh(geo, mat, n);
+        mesh.name = `nus-trees-${label}-t${tier}-${sp}`;
+        mesh.count = 0;
+        mesh.frustumCulled = false;
+        mesh.castShadow = tier < 2;
+        mesh.receiveShadow = tier === 0;
+        mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        mesh.setColorAt(0, tint.setScalar(1));
+        mesh.instanceColor!.setUsage(THREE.DynamicDrawUsage);
+        data.meshes.push({ mesh, tier, isFoliage });
+        parent.add(mesh);
+      };
+      if (trunkGeo) addMesh(trunkGeo, trunkMat, false, 'trunk');
+      addMesh(foliageGeo, foliageMat, true, 'foliage');
+    }
+    species.push(data);
   }
+
+  const near2 = TREE_NEAR_M * TREE_NEAR_M;
+  const mid2 = TREE_MID_M * TREE_MID_M;
+  let lastX = Infinity;
+  let lastZ = Infinity;
+  const counts = [0, 0, 0];
+
+  return {
+    update(camX: number, camZ: number): void {
+      if ((camX - lastX) ** 2 + (camZ - lastZ) ** 2 < 36) return;
+      lastX = camX;
+      lastZ = camZ;
+      for (const d of species) {
+        counts[0] = counts[1] = counts[2] = 0;
+        const tierMeshes = [0, 1, 2].map((t) => d.meshes.filter((m) => m.tier === t));
+        for (let i = 0; i < d.n; i++) {
+          const dx = d.px[i] - camX;
+          const dz = d.pz[i] - camZ;
+          const dd = dx * dx + dz * dz;
+          const tier = dd < near2 ? 0 : dd < mid2 ? 1 : 2;
+          const slot = counts[tier]++;
+          for (const m of tierMeshes[tier]) {
+            (m.mesh.instanceMatrix.array as Float32Array).set(d.mats.subarray(i * 16, i * 16 + 16), slot * 16);
+            (m.mesh.instanceColor!.array as Float32Array).set(
+              (m.isFoliage ? d.fcol : d.tcol).subarray(i * 3, i * 3 + 3),
+              slot * 3
+            );
+          }
+        }
+        for (const m of d.meshes) {
+          m.mesh.count = counts[m.tier];
+          m.mesh.instanceMatrix.needsUpdate = true;
+          m.mesh.instanceColor!.needsUpdate = true;
+        }
+      }
+    },
+  };
 }
 
 /** Place stylized NUS campus streetlamps along major campus & covered roads */
@@ -2611,7 +2691,8 @@ export function buildCampus(
   buildCoveredWalkways(world.roads, terrain, group);
 
   // 4. Instanced Tropical Trees (~2,148 trees across 5 smooth organic tropical species)
-  buildTropicalTrees(world.trees, terrain, group);
+  const treeLod = buildTropicalTrees(world.trees, terrain, group);
+  treeLod.update(0, 0);
 
   // 5. Campus Streetlamps along campus & covered roads
   const lampGlobeMat = buildStreetlamps(world.roads, terrain, group);
@@ -2625,7 +2706,8 @@ export function buildCampus(
   return {
     group,
     colliders,
-    update(_dt: number, nightFactor: number): void {
+    update(_dt: number, nightFactor: number, camPos?: THREE.Vector3): void {
+      if (camPos) treeLod.update(camPos.x, camPos.z);
       // Smooth dusk-to-night ramp for warm windows & streetlamps
       const glow = clamp((nightFactor - 0.16) / 0.58, 0, 1);
       const smoothGlow = glow * glow * (3 - 2 * glow);

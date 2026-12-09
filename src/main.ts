@@ -463,6 +463,8 @@ async function boot() {
   // Expose debug handle for inspection / testing
   (window as unknown as Record<string, unknown>).__nusSim = {
     world,
+    scene,
+    renderer,
     terrain,
     sky,
     player,
@@ -603,9 +605,16 @@ async function boot() {
       focusPos.copy(camera.position);
     }
 
+    // Debug/photo-mode camera override (headless screenshots)
+    const ov = (window as unknown as { __nusCam?: { pos: number[]; look: number[] } }).__nusCam;
+    if (ov) {
+      camera.position.set(ov.pos[0], ov.pos[1], ov.pos[2]);
+      camera.lookAt(ov.look[0], ov.look[1], ov.look[2]);
+    }
+
     // World & environment updates
     sky.update(dt, focusPos);
-    campus.update(dt, sky.state.nightFactor);
+    campus.update(dt, sky.state.nightFactor, camera.position);
     landmarks.update(dt, sky.state.nightFactor);
     living.update(dt, focusPos, isRaining);
     net.update(dt, isRaining);
@@ -634,11 +643,6 @@ async function boot() {
       fpsAccum = 0;
     }
 
-    const ov = (window as unknown as { __nusCam?: { pos: number[]; look: number[] } }).__nusCam;
-    if (ov) {
-      camera.position.set(ov.pos[0], ov.pos[1], ov.pos[2]);
-      camera.lookAt(ov.look[0], ov.look[1], ov.look[2]);
-    }
     renderer.render(scene, camera);
   }
 
