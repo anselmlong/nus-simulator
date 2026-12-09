@@ -24,6 +24,12 @@ export interface BuildingDef {
   roofColour?: string;
   wallColour?: string;
   roofMaterial?: string;
+  /** Ground-truth overrides (enrich_world.py) */
+  wall?: string;
+  accent?: string;
+  facade?: string;
+  pilotis?: boolean;
+  slopeLevels?: number;
   style: BuildingStyle;
   area?: string;
   landmark?: string;
@@ -126,6 +132,10 @@ export interface DtmGrid {
 }
 
 export interface WorldData {
+  /** Flat [x, z, size, kind]* planter shrubs & hedges (enrich_world.py) */
+  shrubs?: number[];
+  /** NUS wayfinding pylons (enrich_world.py) */
+  signs?: { name: string; x: number; z: number; rot: number }[];
   v: number;
   origin: { lat: number; lon: number; elevBase: number };
   bounds: { minX: number; maxX: number; minZ: number; maxZ: number };

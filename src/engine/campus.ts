@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { buildCampusSigns } from './signs';
 import type {
   BuildingDef,
   BuildingStyle,
@@ -10,7 +11,7 @@ import type { TerrainSystem } from './terrain';
 
 export interface CampusBuildResult {
   group: THREE.Group;
-  update(dt: number, nightFactor: number): void;
+  update(dt: number, nightFactor: number, camPos?: THREE.Vector3): void;
   colliders: ColliderBox[];
 }
 
@@ -362,7 +363,10 @@ class GeoBatch {
   norm: number[] = [];
   uv: number[] = [];
   col: number[] = [];
+  fac: number[] = [];
   idx: number[] = [];
+  /** Current per-vertex facade override (accent rgb, pattern id or -1) applied by addVert */
+  curFac: [number, number, number, number] = [0, 0, 0, -1];
 
   get vertCount(): number {
     return this.pos.length / 3;
@@ -386,6 +390,7 @@ class GeoBatch {
     this.norm.push(nx, ny, nz);
     this.uv.push(u, v);
     this.col.push(r, g, b);
+    this.fac.push(this.curFac[0], this.curFac[1], this.curFac[2], this.curFac[3]);
     return id;
   }
 
@@ -438,11 +443,25 @@ class GeoBatch {
     geo.setAttribute('normal', new THREE.Float32BufferAttribute(this.norm, 3));
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
     geo.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
+    if (this.fac.some((v, i) => i % 4 === 3 && v >= 0)) {
+      geo.setAttribute('aFacade', new THREE.Float32BufferAttribute(this.fac, 4));
+    }
     geo.setIndex(this.idx);
     geo.computeBoundingSphere();
     return geo;
   }
 }
+
+/** Facade pattern ids understood by the analytical facade shader */
+const FACADE_PATTERN_IDS: Record<string, number> = {
+  green_terraces: 0,
+  curtain_glass: 1,
+  ribbon_windows: 2,
+  punched_windows: 5,
+  louvres_sunshades: 6,
+  brick_columns: 7,
+  mesh_screen: 8,
+};
 
 /**
  * Shared analytical world-space GLSL architectural facade shader.
@@ -452,6 +471,7 @@ const FACADE_PARS_FRAG = /* glsl */ `
 varying vec3 vWorldPos;
 varying vec3 vWorldNormal;
 varying vec2 vWallMeta;
+varying vec4 vFacade;
 
 uniform float uStyleId;
 uniform vec3 uWallColor;
@@ -498,6 +518,12 @@ float aaLine(float f, float center, float halfW, float fw) {
 const FACADE_EVAL_FRAG = /* glsl */ `
 vec3 baseTint = diffuseColor.rgb;
 float lumAO = clamp(dot(baseTint, vec3(0.299, 0.587, 0.114)), 0.72, 1.06);
+// Per-building ground-truth override: vertex colour carries the real wall colour,
+// vFacade.rgb the accent/band colour, vFacade.w the facade pattern (+10 = open void-deck pilotis)
+bool hasOverride = vFacade.w > -0.5;
+float pat = hasOverride ? mod(vFacade.w, 10.0) : uStyleId;
+bool pilotis = hasOverride && vFacade.w > 9.5;
+if (hasOverride) lumAO = 1.0;
 
 // World-space wall-parallel horizontal metric coordinate (exact for orthogonal & diagonal walls)
 vec2 horizN = vWorldNormal.xz;
@@ -540,8 +566,8 @@ float paneGrad = clamp((yFrac - 0.25) / 0.65, 0.0, 1.0);
 vec3 glassCol = mix(uGlassColor, uGlassSky, paneGrad * 0.55 + glassFresnel * 0.42);
 glassCol *= (0.93 + 0.14 * rRand2) * lumAO;
 
-vec3 wallCol = uWallColor * baseTint * microWave;
-vec3 bandCol = uBandColor * baseTint * microWave;
+vec3 wallCol = (hasOverride ? baseTint : uWallColor * baseTint) * microWave;
+vec3 bandCol = (hasOverride ? vFacade.rgb : uBandColor * baseTint) * microWave;
 vec3 mullionCol = uMullionColor * lumAO;
 
 vec3 facadeAlbedo = wallCol;
@@ -550,7 +576,7 @@ float facadeMetal = uWallMetal;
 float glassMask = 0.0;
 float soffitBounce = 0.0;
 
-if (uStyleId < 0.5) {
+if (pat < 0.5) {
   // === UTOWN & RC: Sunlit white cantilevered balcony slabs, frosted glass balustrades, shaded loggias ===
   float slabBand = aaBand(yFrac, 0.0, 0.22, fwY);
   float slabHi = aaBand(yFrac, 0.18, 0.225, fwY);
@@ -599,7 +625,7 @@ if (uStyleId < 0.5) {
   glassMask = slidingGlass;
   soffitBounce = slabUnderShadow * bayOpenX * 0.22;
 
-} else if (uStyleId < 1.5) {
+} else if (pat < 1.5) {
   // === GLASS: Sleek modern Singapore unitized blue-silver curtain-wall glazing ===
   float spandrelY = aaBand(yFrac, 0.0, 0.21, fwY);
   float spandrelReveal = (aaLine(yFrac, 0.0, 0.012, fwY) + aaLine(yFrac, 0.21, 0.012, fwY));
@@ -628,7 +654,7 @@ if (uStyleId < 0.5) {
 
   glassMask = paneMask * (1.0 - spandrelY);
 
-} else if (uStyleId < 2.5) {
+} else if (pat < 2.5) {
   // === ACADEMIC & LANDMARK: NUS modernist off-white concrete + brise-soleil ledges + ribbon windows ===
   float winX = aaBand(uFrac, 0.085, 0.915, fwU);
   float winY = aaBand(yFrac, 0.36, 0.78, fwY);
@@ -660,7 +686,7 @@ if (uStyleId < 0.5) {
 
   glassMask = paneMask;
 
-} else if (uStyleId < 3.5) {
+} else if (pat < 3.5) {
   // === HALL: Warm Singapore ivory/cream stucco + horizontal louvered strips + recessed corridors ===
   float floorBand = aaBand(yFrac, 0.0, 0.17, fwY);
   float bandShadow = aaBand(yFrac, 0.17, 0.20, fwY);
@@ -694,7 +720,7 @@ if (uStyleId < 0.5) {
 
   glassMask = paneMask;
 
-} else if (uStyleId < 4.5) {
+} else if (pat < 4.5) {
   // === CANTEEN & TRANSIT: Open airy sunlit glass bays + slim structural steel frames ===
   float slabBand = aaBand(yFrac, 0.0, 0.18, fwY);
   float bayX = aaBand(uFrac, 0.08, 0.92, fwU);
@@ -717,6 +743,71 @@ if (uStyleId < 0.5) {
 
   glassMask = paneMask;
 
+} else if (pat > 5.5 && pat < 6.5) {
+  // === LOUVRES & SUNSHADES: deep horizontal concrete sun-breakers + thin vertical fins (SDE/Eng/Sci style) ===
+  float winX = aaBand(uFrac, 0.06, 0.94, fwU);
+  float winY = aaBand(yFrac, 0.30, 0.80, fwY);
+  float shadeSlab = aaBand(yFrac, 0.80, 0.90, fwY);
+  float shadeShadow = aaBand(yFrac, 0.66, 0.80, fwY) * winX;
+  float fin = aaLine(uFrac, 0.0, 0.045, fwU);
+  float finShadow = aaBand(uFrac, 0.045, 0.09, fwU) * winY;
+  float midLouvre = aaLine(fract(yScaled * 4.0), 0.5, 0.06, fwY * 4.0) * winY * winX;
+  facadeAlbedo = wallCol;
+  float paneMask = clamp(winX * winY - fin, 0.0, 1.0);
+  vec3 g = mix(glassCol, glassCol * 0.6, clamp(shadeShadow + finShadow * 0.6, 0.0, 1.0));
+  facadeAlbedo = mix(facadeAlbedo, g, paneMask);
+  facadeRough = mix(facadeRough, uGlassRough, paneMask);
+  facadeMetal = mix(facadeMetal, uGlassMetal, paneMask);
+  facadeAlbedo = mix(facadeAlbedo, bandCol * 0.92, midLouvre * 0.55);
+  facadeAlbedo = mix(facadeAlbedo, wallCol * 1.08, shadeSlab);
+  facadeAlbedo = mix(facadeAlbedo, bandCol, fin);
+  glassMask = paneMask * (1.0 - midLouvre * 0.5);
+
+} else if (pat > 6.5 && pat < 7.5) {
+  // === BRICK & COLUMNS: red-brown brick infill with running-bond coursing between concrete columns/beams ===
+  float colX = aaBand(uFrac, 0.0, 0.11, fwU);
+  float beamY = aaBand(yFrac, 0.0, 0.14, fwY);
+  float winX = aaBand(uFrac, 0.26, 0.85, fwU);
+  float winY = aaBand(yFrac, 0.38, 0.80, fwY);
+  float course = yCoord / 0.075;
+  float fwC = fwidth(course);
+  float brickRow = floor(course);
+  float bu = uCoord / 0.22 + mod(brickRow, 2.0) * 0.5;
+  float fwB = fwidth(bu);
+  float mortar = max(aaLine(fract(course), 0.0, 0.09, fwC), aaLine(fract(bu), 0.0, 0.035, fwB));
+  float brickVar = 0.9 + 0.2 * facadeHash21(vec2(floor(bu), brickRow));
+  vec3 brick = wallCol * mix(brickVar, 1.0, smoothstep(0.3, 0.7, fwC));
+  facadeAlbedo = mix(brick, vec3(0.78, 0.75, 0.70) * lumAO, mortar * 0.55);
+  facadeRough = 0.9;
+  facadeAlbedo = mix(facadeAlbedo, bandCol, clamp(colX + beamY, 0.0, 1.0));
+  float sill = aaBand(yFrac, 0.35, 0.38, fwY) * winX;
+  facadeAlbedo = mix(facadeAlbedo, bandCol * 1.05, sill);
+  float mull = aaLine(uFrac, 0.555, 0.012, fwU) * winY;
+  float paneMask = clamp(winX * winY - mull, 0.0, 1.0);
+  facadeAlbedo = mix(facadeAlbedo, glassCol, paneMask);
+  facadeRough = mix(facadeRough, uGlassRough, paneMask);
+  facadeMetal = mix(facadeMetal, uGlassMetal, paneMask);
+  facadeAlbedo = mix(facadeAlbedo, mullionCol, mull);
+  glassMask = paneMask;
+
+} else if (pat > 7.5) {
+  // === PERFORATED MESH SCREEN: metal screen panels over a recessed facade, glimpses of glazing behind ===
+  float panelU = uCoord / 1.2;
+  float panelV = yCoord / 2.4;
+  float seam = max(aaLine(fract(panelU), 0.0, 0.02, fwidth(panelU)), aaLine(fract(panelV), 0.0, 0.015, fwidth(panelV)));
+  float pr = facadeHash21(vec2(floor(panelU), floor(panelV)));
+  float openPanel = step(0.78, pr) * aaBand(yFrac, 0.3, 0.85, fwY);
+  vec2 dotUV = vec2(uCoord, yCoord) / 0.09;
+  float fwD = max(fwidth(dotUV.x), fwidth(dotUV.y));
+  float dotM = 1.0 - smoothstep(0.26 - fwD, 0.26 + fwD, length(fract(dotUV) - 0.5));
+  dotM = mix(dotM, 0.21, smoothstep(0.3, 0.7, fwD));
+  facadeAlbedo = mix(wallCol * (0.94 + 0.1 * pr), glassCol * 0.55, dotM * 0.6);
+  facadeRough = 0.5;
+  facadeMetal = 0.35;
+  facadeAlbedo = mix(facadeAlbedo, glassCol, openPanel);
+  facadeAlbedo = mix(facadeAlbedo, bandCol * 0.8, seam);
+  glassMask = clamp(openPanel + dotM * 0.25, 0.0, 1.0);
+
 } else {
   // === SPORTS & GENERIC: Clean contemporary Singapore concrete + understated recessed glazing ===
   float floorBand = aaBand(yFrac, 0.0, 0.18, fwY);
@@ -737,8 +828,22 @@ if (uStyleId < 0.5) {
   glassMask = paneMask;
 }
 
+// Open void-deck pilotis: recessed shaded ground storey with round columns (very common at NUS)
+if (pilotis) {
+  float hAbove = vWallMeta.x;
+  float fwH = max(fwidth(hAbove), 0.02);
+  float inVoid = (1.0 - smoothstep(uFloorH * 1.05 - fwH, uFloorH * 1.05 + fwH, hAbove)) * smoothstep(-0.3, 0.1, hAbove);
+  float colU = uCoord / (uBayW * 1.6);
+  float column = aaLine(fract(colU), 0.0, 0.07, fwidth(colU));
+  float depthGrad = mix(0.32, 0.55, clamp(hAbove / uFloorH, 0.0, 1.0));
+  vec3 voidCol = mix(vec3(0.16, 0.16, 0.155) * depthGrad * 1.6 * lumAO, wallCol * 0.92, column);
+  facadeAlbedo = mix(facadeAlbedo, voidCol, inVoid);
+  glassMask *= (1.0 - inVoid);
+  facadeRough = mix(facadeRough, 0.9, inVoid);
+}
+
 // Blend roofline parapet fascia & hillside foundation plinth smoothly over facade
-vec3 plinthCol = bandCol * 0.88;
+vec3 plinthCol = hasOverride ? wallCol * vec3(0.74, 0.74, 0.72) : bandCol * 0.88;
 vec3 parapetCol = wallCol * 1.03;
 vec3 trimCol = mix(plinthCol, parapetCol, parapetMask);
 facadeAlbedo = mix(facadeAlbedo, trimCol, trimMask);
@@ -781,8 +886,8 @@ function createFacadeMaterial(
     metalness: spec.wallMetalness,
   });
 
-  // Share a single compiled WebGL program across all building styles
-  mat.customProgramCacheKey = () => 'nus-analytical-facade-v2';
+  // Share a single compiled WebGL program across all building styles (one variant with overrides)
+  mat.customProgramCacheKey = () => (mat.defines?.USE_FACADE_OVERRIDE ? 'nus-facade-v3-ov' : 'nus-facade-v3');
 
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uStyleId = { value: spec.shaderStyle };
@@ -808,7 +913,11 @@ function createFacadeMaterial(
         `#include <common>
 varying vec3 vWorldPos;
 varying vec3 vWorldNormal;
-varying vec2 vWallMeta;`
+varying vec2 vWallMeta;
+varying vec4 vFacade;
+#ifdef USE_FACADE_OVERRIDE
+attribute vec4 aFacade;
+#endif`
       )
       .replace(
         '#include <worldpos_vertex>',
@@ -816,7 +925,12 @@ varying vec2 vWallMeta;`
 vec4 wpFacade = modelMatrix * vec4( transformed, 1.0 );
 vWorldPos = wpFacade.xyz;
 vWorldNormal = normalize( mat3( modelMatrix ) * objectNormal );
-vWallMeta = uv;`
+vWallMeta = uv;
+#ifdef USE_FACADE_OVERRIDE
+vFacade = aFacade;
+#else
+vFacade = vec4(0.0, 0.0, 0.0, -1.0);
+#endif`
       );
 
     shader.fragmentShader = shader.fragmentShader
@@ -1207,6 +1321,92 @@ function appendRoofSolarArrays(
 
       bankIdx++;
     }
+  }
+}
+
+/** Rooftop lift-motor rooms, water-tank housings & AC condenser compounds on flat roofs */
+function appendRooftopPlant(
+  batch: GeoBatch,
+  outer: [number, number][],
+  topY: number,
+  bldgId: string,
+  levels: number
+): void {
+  const area = Math.abs(signedAreaXZ(outer));
+  if (area < 260 || levels < 3) return;
+  // dominant edge direction -> align plant with the building grid
+  let bestLen = 0;
+  let ax = 1;
+  let az = 0;
+  for (let i = 0; i < outer.length; i++) {
+    const a = outer[i];
+    const b = outer[(i + 1) % outer.length];
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (l > bestLen) {
+      bestLen = l;
+      ax = (b[0] - a[0]) / l;
+      az = (b[1] - a[1]) / l;
+    }
+  }
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minZ = Infinity;
+  let maxZ = -Infinity;
+  for (const p of outer) {
+    minX = Math.min(minX, p[0]);
+    maxX = Math.max(maxX, p[0]);
+    minZ = Math.min(minZ, p[1]);
+    maxZ = Math.max(maxZ, p[1]);
+  }
+  let seed = hashStr(bldgId + '_plant') * 1000;
+  const rnd = () => {
+    seed = (seed * 9301 + 49297) % 233280;
+    return seed / 233280;
+  };
+  const count = Math.min(4, 1 + Math.floor(area / 900));
+  let placed = 0;
+  for (let attempt = 0; attempt < 40 && placed < count; attempt++) {
+    const kind = placed === 0 ? 0 : rnd() < 0.55 ? 1 : 0; // 0 = plant room, 1 = AC compound
+    const w = kind === 0 ? 3.5 + rnd() * 4 : 4 + rnd() * 6;
+    const d = kind === 0 ? 3 + rnd() * 3 : 2.5 + rnd() * 3;
+    const h = kind === 0 ? 2.8 + rnd() * 1.4 : 1.3 + rnd() * 0.4;
+    const cx = minX + rnd() * (maxX - minX);
+    const cz = minZ + rnd() * (maxZ - minZ);
+    if (!pointInRingXZ(cx, cz, outer)) continue;
+    const clear = Math.hypot(w, d) * 0.5 + 1.6;
+    if (distSqToRingXZ(cx, cz, outer) < clear * clear) continue;
+    const bx = -az;
+    const bz = ax;
+    const hw = w / 2;
+    const hd = d / 2;
+    const cs: [number, number][] = [
+      [cx - ax * hw - bx * hd, cz - az * hw - bz * hd],
+      [cx + ax * hw - bx * hd, cz + az * hw - bz * hd],
+      [cx + ax * hw + bx * hd, cz + az * hw + bz * hd],
+      [cx - ax * hw + bx * hd, cz - az * hw + bz * hd],
+    ];
+    const y0 = topY;
+    const y1 = topY + h;
+    const shade = 0.92 + rnd() * 0.08;
+    const [r, g, bb] = kind === 0 ? [0.78 * shade, 0.77 * shade, 0.74 * shade] : [0.5 * shade, 0.52 * shade, 0.53 * shade];
+    // walls (both windings so orientation never matters)
+    for (let i = 0; i < 4; i++) {
+      const p = cs[i];
+      const q = cs[(i + 1) % 4];
+      batch.addFlatTri(p[0], y0, p[1], q[0], y0, q[1], q[0], y1, q[1], r, g, bb);
+      batch.addFlatTri(p[0], y0, p[1], q[0], y1, q[1], p[0], y1, p[1], r, g, bb);
+      batch.addFlatTri(q[0], y0, q[1], p[0], y0, p[1], q[0], y1, q[1], r, g, bb);
+      batch.addFlatTri(q[0], y1, q[1], p[0], y0, p[1], p[0], y1, p[1], r, g, bb);
+    }
+    // lid (slightly lighter); AC compounds get a dark grille top
+    const lr = kind === 0 ? r * 1.06 : 0.22;
+    const lg = kind === 0 ? g * 1.06 : 0.23;
+    const lb = kind === 0 ? bb * 1.06 : 0.24;
+    batch.addFlatTri(cs[0][0], y1, cs[0][1], cs[2][0], y1, cs[2][1], cs[1][0], y1, cs[1][1], lr, lg, lb);
+    batch.addFlatTri(cs[0][0], y1, cs[0][1], cs[3][0], y1, cs[3][1], cs[2][0], y1, cs[2][1], lr, lg, lb);
+    batch.addFlatTri(cs[0][0], y1, cs[0][1], cs[1][0], y1, cs[1][1], cs[2][0], y1, cs[2][1], lr, lg, lb);
+    batch.addFlatTri(cs[0][0], y1, cs[0][1], cs[2][0], y1, cs[2][1], cs[3][0], y1, cs[3][1], lr, lg, lb);
+    placed++;
   }
 }
 
@@ -1792,6 +1992,9 @@ function mergePartsToColoredGeometry(
  * Create a smooth organic botanical canopy lobe from IcosahedronGeometry(radius, 2)
  * with continuous analytical smooth normals (zero flat-shading facets!) and subtle natural undulation.
  */
+/** Detail reduction applied while generating mid-LOD tree geometry */
+let TREE_LOD_REDUCTION = 0;
+
 function makeOrganicCanopyLobe(
   radius: number,
   detail: number,
@@ -1804,7 +2007,7 @@ function makeOrganicCanopyLobe(
   seed: number,
   flattenUnder = 0.25
 ): THREE.BufferGeometry {
-  const geo = new THREE.IcosahedronGeometry(1, detail);
+  const geo = new THREE.IcosahedronGeometry(1, Math.max(0, detail - TREE_LOD_REDUCTION));
   const pAttr = geo.getAttribute('position');
   const nAttr = geo.getAttribute('normal');
 
@@ -2178,11 +2381,33 @@ function makeSpeciesGeometries(species: number): {
   }
 }
 
+/** Single cheap blob canopy + stub trunk used for far-distance trees */
+function makeFarTreeGeometry(species: number): THREE.BufferGeometry {
+  const parts: { geo: THREE.BufferGeometry; color: string; topColor?: string }[] = [];
+  const trunk = new THREE.CylinderGeometry(0.09, 0.16, 1.2, 4, 1, true);
+  trunk.translate(0, 0.6, 0);
+  parts.push({ geo: trunk, color: '#3f3024' });
+  const blob = new THREE.IcosahedronGeometry(1, 0);
+  if (species === 0) blob.scale(1.25, 0.5, 1.25), blob.translate(0, 1.6, 0);
+  else if (species === 1) blob.scale(0.8, 0.35, 0.8), blob.translate(0, 2.3, 0);
+  else if (species === 3) blob.scale(0.7, 0.8, 0.7), blob.translate(0, 1.5, 0);
+  else blob.scale(0.95, 0.8, 0.95), blob.translate(0, 1.7, 0);
+  parts.push({ geo: blob, color: '#235a2b', topColor: '#4f8a39' });
+  return mergePartsToColoredGeometry(parts);
+}
+
+interface TreeLodSystem {
+  update(camX: number, camZ: number): void;
+}
+
+const TREE_NEAR_M = 150;
+const TREE_MID_M = 360;
+
 function buildTropicalTrees(
   trees: [number, number, number, number][],
   terrain: TerrainSystem,
   parent: THREE.Group
-): void {
+): TreeLodSystem {
   const buckets: [number, number, number][][] = [[], [], [], [], []];
   for (let i = 0; i < trees.length; i++) {
     const [x, z, r, sp] = trees[i];
@@ -2190,35 +2415,38 @@ function buildTropicalTrees(
     buckets[idx].push([x, z, r]);
   }
 
-  const trunkMat = new THREE.MeshStandardMaterial({
-    vertexColors: true,
-    roughness: 0.92,
-    metalness: 0.0,
-  });
-  const foliageMat = new THREE.MeshStandardMaterial({
-    vertexColors: true,
-    roughness: 0.86,
-    metalness: 0.0,
-  });
+  const trunkMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0.0 });
+  const foliageMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0.0 });
 
   const dummy = new THREE.Object3D();
   const tint = new THREE.Color();
 
+  interface SpeciesLod {
+    n: number;
+    px: Float32Array;
+    pz: Float32Array;
+    mats: Float32Array; // 16 * n
+    fcol: Float32Array; // 3 * n
+    tcol: Float32Array; // 3 * n
+    meshes: { mesh: THREE.InstancedMesh; tier: number; isFoliage: boolean }[];
+  }
+  const species: SpeciesLod[] = [];
+
   for (let sp = 0; sp < 5; sp++) {
     const list = buckets[sp];
     if (list.length === 0) continue;
+    const n = list.length;
+    const data: SpeciesLod = {
+      n,
+      px: new Float32Array(n),
+      pz: new Float32Array(n),
+      mats: new Float32Array(n * 16),
+      fcol: new Float32Array(n * 3),
+      tcol: new Float32Array(n * 3),
+      meshes: [],
+    };
 
-    const { trunk, foliage } = makeSpeciesGeometries(sp);
-    const trunkMesh = new THREE.InstancedMesh(trunk, trunkMat, list.length);
-    const foliageMesh = new THREE.InstancedMesh(foliage, foliageMat, list.length);
-    trunkMesh.name = `nus-trees-trunk-${sp}`;
-    foliageMesh.name = `nus-trees-foliage-${sp}`;
-    trunkMesh.castShadow = true;
-    trunkMesh.receiveShadow = true;
-    foliageMesh.castShadow = true;
-    foliageMesh.receiveShadow = true;
-
-    for (let i = 0; i < list.length; i++) {
+    for (let i = 0; i < n; i++) {
       const [x, z, radius] = list[i];
       const y = terrain.getGroundHeight(x, z) - 0.18;
       const seed = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453;
@@ -2227,43 +2455,280 @@ function buildTropicalTrees(
       const u2 = rnd2 < 0 ? rnd2 + 1 : rnd2;
       const rnd3 = (Math.sin(x * 17.7 - z * 53.1) * 43758.5453) % 1;
       const u3 = rnd3 < 0 ? rnd3 + 1 : rnd3;
-
       const scaleXZ =
-        sp === 3
-          ? clamp(radius * 0.48, 1.1, 2.4)
-          : sp === 1
-            ? clamp(radius * 0.74, 2.4, 4.6)
-            : clamp(radius * 0.96, 2.7, 6.9);
+        sp === 3 ? clamp(radius * 0.48, 1.1, 2.4) : sp === 1 ? clamp(radius * 0.74, 2.4, 4.6) : clamp(radius * 0.96, 2.7, 6.9);
       const scaleY = scaleXZ * (0.88 + u2 * 0.28);
-
       dummy.position.set(x, y, z);
       dummy.rotation.set((u3 - 0.5) * 0.05, rnd * Math.PI * 2, (u2 - 0.5) * 0.06);
       dummy.scale.set(scaleXZ, scaleY, scaleXZ);
       dummy.updateMatrix();
-
-      trunkMesh.setMatrixAt(i, dummy.matrix);
-      foliageMesh.setMatrixAt(i, dummy.matrix);
-
-      // Rich natural rainforest canopy color variation (deep emerald to sunlit olive)
+      dummy.matrix.toArray(data.mats, i * 16);
+      data.px[i] = x;
+      data.pz[i] = z;
       const bright = 0.84 + rnd * 0.26;
       const oliveShift = (u2 - 0.5) * 0.14;
       tint.setRGB(
         clamp(bright * (0.94 + oliveShift * 1.1), 0.72, 1.15),
         clamp(bright * (1.0 + (u3 - 0.45) * 0.08), 0.76, 1.16),
-        clamp(bright * (0.90 - oliveShift * 0.75), 0.68, 1.06)
+        clamp(bright * (0.9 - oliveShift * 0.75), 0.68, 1.06)
       );
-      foliageMesh.setColorAt(i, tint);
-      trunkMesh.setColorAt(i, tint.setScalar(0.9 + rnd * 0.16));
+      tint.toArray(data.fcol, i * 3);
+      tint.setScalar(0.9 + rnd * 0.16).toArray(data.tcol, i * 3);
     }
 
-    trunkMesh.instanceMatrix.needsUpdate = true;
-    foliageMesh.instanceMatrix.needsUpdate = true;
-    if (foliageMesh.instanceColor) foliageMesh.instanceColor.needsUpdate = true;
-    if (trunkMesh.instanceColor) trunkMesh.instanceColor.needsUpdate = true;
-
-    parent.add(trunkMesh);
-    parent.add(foliageMesh);
+    // Tier 0 (near, full detail), tier 1 (mid, reduced lobes), tier 2 (far, single blob)
+    for (let tier = 0; tier < 3; tier++) {
+      let trunkGeo: THREE.BufferGeometry | null = null;
+      let foliageGeo: THREE.BufferGeometry;
+      if (tier < 2) {
+        TREE_LOD_REDUCTION = tier === 0 ? 0 : 1;
+        const g = makeSpeciesGeometries(sp);
+        TREE_LOD_REDUCTION = 0;
+        trunkGeo = g.trunk;
+        foliageGeo = g.foliage;
+      } else {
+        foliageGeo = makeFarTreeGeometry(sp);
+      }
+      const addMesh = (geo: THREE.BufferGeometry, mat: THREE.Material, isFoliage: boolean, label: string) => {
+        const mesh = new THREE.InstancedMesh(geo, mat, n);
+        mesh.name = `nus-trees-${label}-t${tier}-${sp}`;
+        mesh.count = 0;
+        mesh.frustumCulled = false;
+        mesh.castShadow = tier < 2;
+        mesh.receiveShadow = tier === 0;
+        mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        mesh.setColorAt(0, tint.setScalar(1));
+        mesh.instanceColor!.setUsage(THREE.DynamicDrawUsage);
+        data.meshes.push({ mesh, tier, isFoliage });
+        parent.add(mesh);
+      };
+      if (trunkGeo) addMesh(trunkGeo, trunkMat, false, 'trunk');
+      addMesh(foliageGeo, foliageMat, true, 'foliage');
+    }
+    species.push(data);
   }
+
+  const near2 = TREE_NEAR_M * TREE_NEAR_M;
+  const mid2 = TREE_MID_M * TREE_MID_M;
+  let lastX = Infinity;
+  let lastZ = Infinity;
+  const counts = [0, 0, 0];
+
+  return {
+    update(camX: number, camZ: number): void {
+      if ((camX - lastX) ** 2 + (camZ - lastZ) ** 2 < 36) return;
+      lastX = camX;
+      lastZ = camZ;
+      for (const d of species) {
+        counts[0] = counts[1] = counts[2] = 0;
+        const tierMeshes = [0, 1, 2].map((t) => d.meshes.filter((m) => m.tier === t));
+        for (let i = 0; i < d.n; i++) {
+          const dx = d.px[i] - camX;
+          const dz = d.pz[i] - camZ;
+          const dd = dx * dx + dz * dz;
+          const tier = dd < near2 ? 0 : dd < mid2 ? 1 : 2;
+          const slot = counts[tier]++;
+          for (const m of tierMeshes[tier]) {
+            (m.mesh.instanceMatrix.array as Float32Array).set(d.mats.subarray(i * 16, i * 16 + 16), slot * 16);
+            (m.mesh.instanceColor!.array as Float32Array).set(
+              (m.isFoliage ? d.fcol : d.tcol).subarray(i * 3, i * 3 + 3),
+              slot * 3
+            );
+          }
+        }
+        for (const m of d.meshes) {
+          m.mesh.count = counts[m.tier];
+          m.mesh.instanceMatrix.needsUpdate = true;
+          m.mesh.instanceColor!.needsUpdate = true;
+        }
+      }
+    },
+  };
+}
+
+/** Instanced planter shrubs & clipped hedges (world.shrubs: flat [x, z, size, kind]*) */
+function buildShrubs(flat: number[] | undefined, terrain: TerrainSystem, parent: THREE.Group): TreeLodSystem {
+  if (!flat || flat.length < 4) return { update() {} };
+  const n = flat.length / 4;
+  const kinds = 3;
+  // 0 = round mounded shrub, 1 = clipped box hedge, 2 = flowering bougainvillea/ixora
+  const geos: THREE.BufferGeometry[] = [];
+  {
+    const g = new THREE.IcosahedronGeometry(1, 1);
+    g.scale(1.0, 0.72, 1.0);
+    g.translate(0, 0.5, 0);
+    geos.push(g);
+    const h = new THREE.BoxGeometry(1.9, 1.0, 1.25, 2, 1, 1);
+    h.translate(0, 0.5, 0);
+    geos.push(h);
+    const f = new THREE.IcosahedronGeometry(1, 1);
+    f.scale(1.05, 0.62, 1.05);
+    f.translate(0, 0.45, 0);
+    geos.push(f);
+  }
+  const mat = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, flatShading: false });
+  const meshes: THREE.InstancedMesh[] = [];
+  const lists: number[][] = [[], [], []];
+  for (let i = 0; i < n; i++) lists[Math.min(kinds - 1, flat[i * 4 + 3] | 0)].push(i);
+  const mats: Float32Array[] = [];
+  const cols: Float32Array[] = [];
+  const pxs: Float32Array[] = [];
+  const pzs: Float32Array[] = [];
+  const dummy = new THREE.Object3D();
+  const c = new THREE.Color();
+  const leafA = new THREE.Color('#2f5a26');
+  const leafB = new THREE.Color('#4d7a32');
+  const flowers = ['#c2266b', '#e0482b', '#d9396f', '#f08a24'].map((h) => new THREE.Color(h));
+  for (let k = 0; k < kinds; k++) {
+    const L = lists[k];
+    const m = new THREE.InstancedMesh(geos[k], mat, Math.max(1, L.length));
+    m.name = `nus-shrubs-${k}`;
+    m.count = 0;
+    m.frustumCulled = false;
+    m.receiveShadow = true;
+    m.castShadow = false;
+    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    m.setColorAt(0, c);
+    const ma = new Float32Array(L.length * 16);
+    const ca = new Float32Array(L.length * 3);
+    const px = new Float32Array(L.length);
+    const pz = new Float32Array(L.length);
+    for (let j = 0; j < L.length; j++) {
+      const i = L[j];
+      const x = flat[i * 4];
+      const z = flat[i * 4 + 1];
+      const sz = flat[i * 4 + 2];
+      const r = Math.abs(Math.sin(x * 12.99 + z * 78.23) * 43758.55) % 1;
+      dummy.position.set(x, terrain.getGroundHeight(x, z) - 0.05, z);
+      dummy.rotation.set(0, r * Math.PI * 2, 0);
+      dummy.scale.set(sz, sz * (0.9 + r * 0.3), sz);
+      dummy.updateMatrix();
+      dummy.matrix.toArray(ma, j * 16);
+      c.copy(leafA).lerp(leafB, r);
+      if (k === 2 && r > 0.55) c.lerp(flowers[Math.floor(r * 97) % flowers.length], 0.32);
+      c.toArray(ca, j * 3);
+      px[j] = x;
+      pz[j] = z;
+    }
+    mats.push(ma);
+    cols.push(ca);
+    pxs.push(px);
+    pzs.push(pz);
+    meshes.push(m);
+    parent.add(m);
+  }
+  const R2 = 240 * 240;
+  let lx = Infinity;
+  let lz = Infinity;
+  return {
+    update(cx: number, cz: number) {
+      if ((cx - lx) ** 2 + (cz - lz) ** 2 < 25) return;
+      lx = cx;
+      lz = cz;
+      for (let k = 0; k < meshes.length; k++) {
+        const m = meshes[k];
+        const ia = m.instanceMatrix.array as Float32Array;
+        const ic = m.instanceColor!.array as Float32Array;
+        const px = pxs[k];
+        const pz = pzs[k];
+        let cnt = 0;
+        for (let j = 0; j < px.length; j++) {
+          const dx = px[j] - cx;
+          const dz = pz[j] - cz;
+          if (dx * dx + dz * dz > R2) continue;
+          ia.set(mats[k].subarray(j * 16, j * 16 + 16), cnt * 16);
+          ic.set(cols[k].subarray(j * 3, j * 3 + 3), cnt * 3);
+          cnt++;
+        }
+        m.count = cnt;
+        m.instanceMatrix.needsUpdate = true;
+        m.instanceColor!.needsUpdate = true;
+      }
+    },
+  };
+}
+
+/** Singapore open concrete monsoon drains along campus/secondary road verges (one merged mesh) */
+function buildMonsoonDrains(roads: WorldData['roads'], terrain: TerrainSystem, parent: THREE.Group): void {
+  const pos: number[] = [];
+  const col: number[] = [];
+  const idx: number[] = [];
+  // cross-section (offset from drain centreline, colour): lip | wall | wet channel | wall | lip
+  const prof: [number, number, number, number][] = [
+    [-0.55, 0.56, 0.55, 0.52],
+    [-0.36, 0.5, 0.49, 0.46],
+    [-0.2, 0.2, 0.21, 0.2],
+    [0.2, 0.2, 0.21, 0.2],
+    [0.36, 0.5, 0.49, 0.46],
+    [0.55, 0.56, 0.55, 0.52],
+  ];
+  const step = 3.0;
+  for (const r of roads) {
+    if (r.kind !== 'campus' && r.kind !== 'secondary') continue;
+    if (r.tunnel || r.bridge || r.pts.length < 2) continue;
+    const off = r.width * 0.5 + 0.95;
+    // resample polyline at fixed step, skipping 9 m at each end (junctions)
+    const pts = r.pts;
+    let total = 0;
+    const cum: number[] = [0];
+    for (let i = 1; i < pts.length; i++) {
+      total += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+      cum.push(total);
+    }
+    if (total < 30) continue;
+    const sample = (d: number): [number, number, number, number] => {
+      let i = 1;
+      while (i < pts.length - 1 && cum[i] < d) i++;
+      const seg = cum[i] - cum[i - 1] || 1;
+      const t = (d - cum[i - 1]) / seg;
+      const dx = (pts[i][0] - pts[i - 1][0]) / seg;
+      const dz = (pts[i][1] - pts[i - 1][1]) / seg;
+      return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * t, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * t, -dz, dx];
+    };
+    for (const side of [-1, 1]) {
+      let prevRow = -1;
+      for (let d = 9; d <= total - 9; d += step) {
+        const [cx, cz, nx, nz] = sample(d);
+        const row = pos.length / 3;
+        for (const [o, rr, gg, bb] of prof) {
+          const x = cx + nx * (off + o) * side;
+          const z = cz + nz * (off + o) * side;
+          const y = terrain.getGroundHeight(x, z) + (Math.abs(o) < 0.25 ? 0.03 : 0.07);
+          pos.push(x, y, z);
+          col.push(rr, gg, bb);
+        }
+        if (prevRow >= 0) {
+          for (let k = 0; k < prof.length - 1; k++) {
+            const a = prevRow + k;
+            const b = prevRow + k + 1;
+            const c = row + k + 1;
+            const e = row + k;
+            if (side > 0) idx.push(a, b, c, a, c, e);
+            else idx.push(a, c, b, a, e, c);
+          }
+        }
+        prevRow = row;
+      }
+    }
+  }
+  if (idx.length === 0) return;
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  const mat = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.88,
+    polygonOffset: true,
+    polygonOffsetFactor: -3,
+    polygonOffsetUnits: -4,
+    side: THREE.DoubleSide,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.name = 'nus-monsoon-drains';
+  mesh.receiveShadow = true;
+  parent.add(mesh);
 }
 
 /** Place stylized NUS campus streetlamps along major campus & covered roads */
@@ -2373,8 +2838,53 @@ function buildStreetlamps(
 
   parent.add(poleMesh);
   parent.add(globeMesh);
+
+  // Warm sodium/LED light pools on the ground beneath each lamp (fade in at night)
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g2 = c.getContext('2d')!;
+  const grd = g2.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grd.addColorStop(0, 'rgba(255,255,255,1)');
+  grd.addColorStop(0.35, 'rgba(255,255,255,0.55)');
+  grd.addColorStop(1, 'rgba(255,255,255,0)');
+  g2.fillStyle = grd;
+  g2.fillRect(0, 0, 64, 64);
+  const poolTex = new THREE.CanvasTexture(c);
+  lampPoolMat = new THREE.MeshBasicMaterial({
+    map: poolTex,
+    color: new THREE.Color('#ffc98a'),
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -4,
+    polygonOffsetUnits: -6,
+    fog: true,
+  });
+  const poolGeo = new THREE.PlaneGeometry(15, 15);
+  poolGeo.rotateX(-Math.PI / 2);
+  const pools = new THREE.InstancedMesh(poolGeo, lampPoolMat, lamps.length);
+  pools.name = 'nus-streetlamp-pools';
+  pools.renderOrder = 5;
+  for (let i = 0; i < lamps.length; i++) {
+    const l = lamps[i];
+    const px = l.x + Math.sin(l.yaw) * 1.2;
+    const pz = l.z + Math.cos(l.yaw) * 1.2;
+    dummy.position.set(px, terrain.getGroundHeight(px, pz) + 0.16, pz);
+    dummy.rotation.set(0, 0, 0);
+    dummy.updateMatrix();
+    pools.setMatrixAt(i, dummy.matrix);
+  }
+  pools.instanceMatrix.needsUpdate = true;
+  pools.visible = false;
+  parent.add(pools);
+  lampPools = pools;
   return globeMat;
 }
+
+let lampPoolMat: THREE.MeshBasicMaterial | null = null;
+let lampPools: THREE.InstancedMesh | null = null;
 
 export function buildCampus(
   scene: THREE.Scene,
@@ -2404,6 +2914,8 @@ export function buildCampus(
   const slateCol = new THREE.Color('#66717d');
   const hallTerraDefault = new THREE.Color('#b5593f');
   const whiteCol = new THREE.Color('#ffffff');
+  const ovWall = new THREE.Color();
+  const ovAccent = new THREE.Color();
   const tmpWallTint = new THREE.Color();
 
   // 1. Batch all campus buildings cleanly grouped by architectural style
@@ -2482,19 +2994,37 @@ export function buildCampus(
       tintB = clamp(tintB * tmpWallTint.b * lift, 0.55, 1.1);
     }
 
-    appendWallRing(wallBatch, outer, bottomY, maxGroundY, topY, tintR, tintG, tintB);
+    // Ground-truth per-building facade (scripts/data/building_overrides.json via enrich_world.py)
+    const hasWallOv = typeof b.wall === 'string' || typeof b.facade === 'string';
+    if (hasWallOv) {
+      ovWall.set(b.wall ?? spec.wallBase);
+      ovAccent.set(b.accent ?? (b.wall ? b.wall : spec.wallBand));
+      if (!b.accent) ovAccent.multiplyScalar(0.86);
+      const patId = FACADE_PATTERN_IDS[b.facade ?? ''] ?? spec.shaderStyle;
+      const j = 0.97 + hVal * 0.06;
+      tintR = ovWall.r * j;
+      tintG = ovWall.g * j;
+      tintB = ovWall.b * j;
+      wallBatch.curFac = [ovAccent.r, ovAccent.g, ovAccent.b, patId + (b.pilotis ? 10 : 0)];
+    }
+    // Facade grid references the LOWEST ground point so hillside buildings get real downhill
+    // storeys (as at NUS) instead of a blank plinth wall; elevated buildings keep their datum.
+    const facadeRefY = hasMinH ? maxGroundY : minGroundY;
+    appendWallRing(wallBatch, outer, bottomY, facadeRefY, topY, tintR, tintG, tintB);
     for (let h = 0; h < holes.length; h++) {
       appendWallRing(
         wallBatch,
         holes[h],
         bottomY,
-        maxGroundY,
+        facadeRefY,
         topY,
         tintR * 0.92,
         tintG * 0.92,
         tintB * 0.92
       );
     }
+
+    wallBatch.curFac = [0, 0, 0, -1];
 
     // Roof geometry respecting real OSM roofColour + roofMaterial + hall terracotta pitched roofs
     const parsedRoof = parseOsmColor(b.roofColour);
@@ -2546,6 +3076,9 @@ export function buildCampus(
         style,
         explicitSolar
       );
+      if (style !== 'utown' && style !== 'glass' && !b.landmark) {
+        appendRooftopPlant(pitchedBatch, outer, topY, b.id, b.levels || 1);
+      }
     }
 
     // Register building collider (walkable rooftop + climbable walls)
@@ -2572,6 +3105,7 @@ export function buildCampus(
 
     const spec = STYLE_SPECS[style];
     const mat = createFacadeMaterial(style, spec, sharedNightGlow);
+    if (geo.getAttribute('aFacade')) mat.defines = { ...(mat.defines ?? {}), USE_FACADE_OVERRIDE: '' };
 
     const mesh = new THREE.Mesh(geo, mat);
     mesh.name = `nus-buildings-${style}`;
@@ -2611,7 +3145,18 @@ export function buildCampus(
   buildCoveredWalkways(world.roads, terrain, group);
 
   // 4. Instanced Tropical Trees (~2,148 trees across 5 smooth organic tropical species)
-  buildTropicalTrees(world.trees, terrain, group);
+  const treeLod = buildTropicalTrees(world.trees, terrain, group);
+  treeLod.update(0, 0);
+  const shrubLod = buildShrubs(world.shrubs, terrain, group);
+
+  buildMonsoonDrains(world.roads, terrain, group);
+
+  // 4c. NUS wayfinding pylons (navy/orange building signs) — one merged mesh
+  buildCampusSigns(world, terrain, group);
+  for (const sg of world.signs ?? []) {
+    const gy = terrain.getGroundHeight(sg.x, sg.z);
+    colliders.push({ id: `sign-${sg.name}`, minX: sg.x - 0.6, maxX: sg.x + 0.6, minY: gy - 0.2, maxY: gy + 2.8, minZ: sg.z - 0.6, maxZ: sg.z + 0.6 });
+  }
 
   // 5. Campus Streetlamps along campus & covered roads
   const lampGlobeMat = buildStreetlamps(world.roads, terrain, group);
@@ -2625,7 +3170,11 @@ export function buildCampus(
   return {
     group,
     colliders,
-    update(_dt: number, nightFactor: number): void {
+    update(_dt: number, nightFactor: number, camPos?: THREE.Vector3): void {
+      if (camPos) {
+        treeLod.update(camPos.x, camPos.z);
+        shrubLod.update(camPos.x, camPos.z);
+      }
       // Smooth dusk-to-night ramp for warm windows & streetlamps
       const glow = clamp((nightFactor - 0.16) / 0.58, 0, 1);
       const smoothGlow = glow * glow * (3 - 2 * glow);
@@ -2634,6 +3183,10 @@ export function buildCampus(
 
       sharedNightGlow.value = smoothGlow;
       lampGlobeMat.emissiveIntensity = 0.06 + smoothGlow * 2.55;
+      if (lampPoolMat && lampPools) {
+        lampPoolMat.opacity = smoothGlow * 0.9;
+        lampPools.visible = smoothGlow > 0.01;
+      }
     },
   };
 }

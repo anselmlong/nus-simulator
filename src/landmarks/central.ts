@@ -12,8 +12,13 @@ import {
   addFlatPoly,
   addPerimeterInstances,
   addPerimeterTrim,
+  addFacadeWalls,
   addRoofSolarGrid,
   cleanPoly,
+  clipPolyHalfPlane,
+  clipPolyToConvex,
+  createFacadeMaterial,
+  createLetteringTexture,
   computeBuildingOBB,
   computePolyBounds,
   computePolyOBB,
@@ -25,6 +30,7 @@ import {
   mountFacadeSign,
   offsetPoly,
   pointInPoly,
+  rectPoly,
   sampleFootprintElevation,
   type GlowTarget,
   type WaterTarget,
@@ -35,226 +41,69 @@ import {
 // ---------------------------------------------------------------------------
 
 function createMrtSignTexture(): THREE.CanvasTexture {
+  // Kent Ridge Exit A overhead sign (references/kr-mrt/ref_02)
   const w = 1024;
-  const h = 256;
+  const h = 144;
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext('2d')!;
 
-  ctx.fillStyle = '#1b2029';
+  ctx.fillStyle = '#2c3d52';
   ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = '#c8ccd0';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(3, 3, w - 6, h - 6);
 
-  // Circle Line amber stripe
-  ctx.fillStyle = '#FA9E0D';
-  ctx.fillRect(0, h - 20, w, 20);
-
-  // Rounded pill badge for CC24
-  const bx = 46;
-  const by = 44;
-  const bw = 246;
-  const bh = 148;
-  const br = 28;
-  ctx.fillStyle = '#FA9E0D';
-  ctx.beginPath();
-  ctx.moveTo(bx + br, by);
-  ctx.lineTo(bx + bw - br, by);
-  ctx.quadraticCurveTo(bx + bw, by, bx + bw, by + br);
-  ctx.lineTo(bx + bw, by + bh - br);
-  ctx.quadraticCurveTo(bx + bw, by + bh, bx + bw - br, by + bh);
-  ctx.lineTo(bx + br, by + bh);
-  ctx.quadraticCurveTo(bx, by + bh, bx, by + bh - br);
-  ctx.lineTo(bx, by + br);
-  ctx.quadraticCurveTo(bx, by, bx + br, by);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.fillStyle = '#14171c';
-  ctx.font = '900 84px "Inter", "Helvetica Neue", Arial, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('CC24', bx + bw * 0.5, by + bh * 0.52);
-
-  ctx.fillStyle = '#ffffff';
-  ctx.textAlign = 'left';
-  ctx.font = '800 84px "Inter", "Helvetica Neue", Arial, sans-serif';
-  ctx.fillText('Kent Ridge', 330, 102);
-
-  ctx.fillStyle = '#f8c56b';
-  ctx.font = '600 35px "Inter", "Helvetica Neue", Arial, sans-serif';
-  ctx.fillText('MRT STATION · CIRCLE LINE', 332, 168);
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  tex.minFilter = THREE.LinearMipmapLinearFilter;
-  tex.magFilter = THREE.LinearFilter;
-  return tex;
-}
-
-function createUHallEmblemTexture(): THREE.CanvasTexture {
-  const w = 1024;
-  const h = 320;
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d')!;
-
-  ctx.fillStyle = '#003D7C';
-  ctx.fillRect(0, 0, w, h);
-
-  ctx.fillStyle = '#EF7C00';
-  ctx.fillRect(0, 0, 152, h);
-  ctx.fillRect(w - 56, 0, 56, h);
-
-  ctx.fillStyle = '#ffffff';
-  ctx.font = '900 56px "Inter", "Helvetica Neue", Arial, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('NUS', 76, h * 0.5);
-
-  ctx.textAlign = 'left';
-  ctx.fillStyle = '#ffffff';
-  ctx.font = '800 74px "Inter", "Helvetica Neue", Arial, sans-serif';
-  ctx.fillText('UNIVERSITY HALL', 194, h * 0.42);
-
-  ctx.fillStyle = '#ffd699';
-  ctx.font = '600 33px "Inter", "Helvetica Neue", Arial, sans-serif';
-  ctx.fillText('NATIONAL UNIVERSITY OF SINGAPORE', 196, h * 0.72);
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  tex.minFilter = THREE.LinearMipmapLinearFilter;
-  tex.magFilter = THREE.LinearFilter;
-  return tex;
-}
-
-/** Smooth sweeping silver-white curved wave roof shell for UCC. */
-function createWaveRoofGeometry(
-  length: number,
-  width: number,
-  thickness: number,
-  segsX = 36,
-  segsZ = 14
-): THREE.BufferGeometry {
-  const positions: number[] = [];
-  const uvs: number[] = [];
-  const indices: number[] = [];
-
-  const waveY = (u: number, v: number): number => {
-    const primaryWave = Math.sin((u + 0.5) * Math.PI * 1.6) * 4.0;
-    const crownLift = Math.cos(v * Math.PI) * 2.4;
-    const frontLift = v * 2.1;
-    return primaryWave + crownLift + frontLift + 2.0;
+  const pill = (x: number, y: number, pw: number, ph: number, r: number, fill: string): void => {
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + pw - r, y);
+    ctx.quadraticCurveTo(x + pw, y, x + pw, y + r);
+    ctx.lineTo(x + pw, y + ph - r);
+    ctx.quadraticCurveTo(x + pw, y + ph, x + pw - r, y + ph);
+    ctx.lineTo(x + r, y + ph);
+    ctx.quadraticCurveTo(x, y + ph, x, y + ph - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+    ctx.fill();
   };
 
-  const stride = segsX + 1;
-  for (let layer = 0; layer < 2; layer++) {
-    const dy = layer === 0 ? thickness * 0.5 : -thickness * 0.5;
-    for (let iz = 0; iz <= segsZ; iz++) {
-      const v = iz / segsZ - 0.5;
-      for (let ix = 0; ix <= segsX; ix++) {
-        const u = ix / segsX - 0.5;
-        positions.push(u * length, waveY(u, v) + dy, v * width);
-        uvs.push(ix / segsX, iz / segsZ);
-      }
-    }
-  }
+  // MRT logo badge (yellow rounded rectangle with dark mark + "MRT")
+  pill(26, 34, 150, 76, 14, '#f2c230');
+  ctx.fillStyle = '#2c3d52';
+  ctx.font = '900 44px "Inter", "Helvetica Neue", Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('MRT', 101, 73);
 
-  const layerOffset = (segsX + 1) * (segsZ + 1);
-  for (let iz = 0; iz < segsZ; iz++) {
-    for (let ix = 0; ix < segsX; ix++) {
-      const a = iz * stride + ix;
-      const b = a + 1;
-      const c = a + stride;
-      const d = c + 1;
-      indices.push(a, c, b, b, c, d);
-    }
-  }
-  for (let iz = 0; iz < segsZ; iz++) {
-    for (let ix = 0; ix < segsX; ix++) {
-      const a = layerOffset + iz * stride + ix;
-      const b = a + 1;
-      const c = a + stride;
-      const d = c + 1;
-      indices.push(a, b, c, b, d, c);
-    }
-  }
-  for (let ix = 0; ix < segsX; ix++) {
-    const t0 = ix;
-    const t1 = ix + 1;
-    const b0 = layerOffset + t0;
-    const b1 = layerOffset + t1;
-    indices.push(t0, t1, b0, t1, b1, b0);
+  // Circle Line code pill
+  pill(214, 38, 150, 68, 30, '#f5a623');
+  ctx.fillStyle = '#1d232b';
+  ctx.font = '800 46px "Inter", "Helvetica Neue", Arial, sans-serif';
+  ctx.fillText('CC24', 289, 73);
 
-    const ft0 = segsZ * stride + ix;
-    const ft1 = ft0 + 1;
-    const fb0 = layerOffset + ft0;
-    const fb1 = layerOffset + ft1;
-    indices.push(ft0, fb0, ft1, ft1, fb0, fb1);
-  }
-  for (let iz = 0; iz < segsZ; iz++) {
-    const t0 = iz * stride;
-    const t1 = (iz + 1) * stride;
-    const b0 = layerOffset + t0;
-    const b1 = layerOffset + t1;
-    indices.push(t0, b0, t1, t1, b0, b1);
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'left';
+  ctx.font = '700 70px "Inter", "Helvetica Neue", Arial, sans-serif';
+  ctx.fillText('Kent Ridge', 392, 76);
 
-    const rt0 = iz * stride + segsX;
-    const rt1 = (iz + 1) * stride + segsX;
-    const rb0 = layerOffset + rt0;
-    const rb1 = layerOffset + rt1;
-    indices.push(rt0, rt1, rb0, rt1, rb1, rb0);
-  }
+  // Exit letter box
+  ctx.fillStyle = '#f2c230';
+  ctx.fillRect(w - 128, 22, 100, 100);
+  ctx.fillStyle = '#1d232b';
+  ctx.textAlign = 'center';
+  ctx.font = '900 80px "Inter", "Helvetica Neue", Arial, sans-serif';
+  ctx.fillText('A', w - 78, 76);
 
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-  geo.setIndex(indices);
-  geo.computeVertexNormals();
-  return geo;
-}
-
-/** Sculpted free-form white tensile membrane canopy geometry for Yusof Ishak House courtyard. */
-function createTensileCanopyGeometry(
-  length: number,
-  width: number,
-  segsX = 24,
-  segsZ = 16
-): THREE.BufferGeometry {
-  const positions: number[] = [];
-  const indices: number[] = [];
-  const stride = segsX + 1;
-
-  for (let iz = 0; iz <= segsZ; iz++) {
-    const v = iz / segsZ - 0.5; // -0.5..0.5
-    for (let ix = 0; ix <= segsX; ix++) {
-      const u = ix / segsX - 0.5;
-      // Twin-peak hypar tensile membrane sail
-      const peak1 = Math.exp(-((u + 0.24) ** 2 * 12 + v ** 2 * 10)) * 4.4;
-      const peak2 = Math.exp(-((u - 0.24) ** 2 * 12 + v ** 2 * 10)) * 4.2;
-      const edgeScallop = (Math.cos(u * Math.PI * 2) * 0.45 + Math.cos(v * Math.PI * 2) * 0.35);
-      const y = peak1 + peak2 + edgeScallop;
-      positions.push(u * length, y, v * width);
-    }
-  }
-
-  for (let iz = 0; iz < segsZ; iz++) {
-    for (let ix = 0; ix < segsX; ix++) {
-      const a = iz * stride + ix;
-      const b = a + 1;
-      const c = a + stride;
-      const d = c + 1;
-      indices.push(a, c, b, b, c, d);
-    }
-  }
-
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geo.setIndex(indices);
-  geo.computeVertexNormals();
-  return geo;
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  return tex;
 }
 
 // ---------------------------------------------------------------------------
@@ -286,11 +135,6 @@ export function buildCentralLandmarks(
     roughness: 0.85,
     metalness: 0.04,
   });
-  const matBrutalist = new THREE.MeshStandardMaterial({
-    color: 0xc9c4b8,
-    roughness: 0.88,
-    metalness: 0.03,
-  });
   const matWarmConcrete = new THREE.MeshStandardMaterial({
     color: 0xdacdb9,
     roughness: 0.84,
@@ -306,10 +150,11 @@ export function buildCentralLandmarks(
     roughness: 0.4,
     metalness: 0.72,
   });
+  // Note: no environment map in the scene, so high metalness renders near-black — keep it low
   const matSilverMetal = new THREE.MeshStandardMaterial({
-    color: 0xd2dbe3,
-    roughness: 0.28,
-    metalness: 0.76,
+    color: 0xcdd3d8,
+    roughness: 0.4,
+    metalness: 0.32,
   });
   const matTimber = new THREE.MeshStandardMaterial({
     color: 0xb07846,
@@ -340,19 +185,6 @@ export function buildCentralLandmarks(
     color: 0xef7c00,
     roughness: 0.42,
     metalness: 0.12,
-  });
-  const matMrtOrange = new THREE.MeshStandardMaterial({
-    color: 0xfa9e0d,
-    roughness: 0.34,
-    metalness: 0.18,
-  });
-  const matTensileWhite = new THREE.MeshStandardMaterial({
-    color: 0xfbfbfa,
-    roughness: 0.42,
-    metalness: 0.06,
-    transparent: true,
-    opacity: 0.92,
-    side: THREE.DoubleSide,
   });
   const matCanopyGlass = new THREE.MeshStandardMaterial({
     color: 0xdaf0ff,
@@ -638,6 +470,11 @@ export function buildCentralLandmarks(
     }
 
     // --- COM1 (w54619721) ---
+    // NUS SoC moved into COM1 in 2007; described by students as a "white, old-looking
+    // building". The only on-site SoC photo of that era (references/soc-com/ref_01, COM2)
+    // shows the house style: pale cream walls, recessed strip windows under horizontal
+    // aluminium louvre sunshades, square columns and a pale box-frame entrance portal with
+    // "COMPUTING COMx" lettering. (ref_02–04 show the old S15–S17 Science/SoC blocks, not COM1.)
     const com1 = findById('w54619721') ?? findByLandmark('com1')[0];
     if (com1) {
       replacedIds.add(com1.id);
@@ -647,59 +484,73 @@ export function buildCentralLandmarks(
       const foundBottom = elev.minY - 6.0;
       const levels = 4;
       const floorH = 3.95;
-      const roofY = datumY + levels * floorH; // ~15.8m
+      const roofY = datumY + levels * floorH;
 
-      addExtrudedPoly(root, poly, com1.holes, foundBottom, datumY, matPlinth, true, true);
-      addExtrudedPoly(root, poly, com1.holes, datumY, roofY, matWarmWindow, true, false);
+      const matCom1 = createFacadeMaterial({
+        bayW: 7.2,
+        floorH,
+        wall: '#ece6d9',
+        glass: '#3f4c55',
+        frame: '#2c3238',
+        mullions: 3,
+        winX0: 0.08,
+        winX1: 0.92,
+        winY0: 0.3,
+        winY1: 0.74,
+        louvres: 3,
+        louvreColor: '#dfe2e3',
+        band: '#e1dacb',
+        bandFrac: 0.12,
+      });
+      glowTargets.push({ material: matCom1, dayEmissive: 0.0, nightEmissive: 0.8 });
+      const matCom1Solid = new THREE.MeshStandardMaterial({ color: 0xe8e2d5, roughness: 0.82 });
 
-      // White modernist spandrel bands & deep horizontal sun-shading ledges on every level
-      for (let f = 0; f <= levels; f++) {
-        const fy = datumY + f * floorH;
-        addPerimeterTrim(root, poly, fy - 0.15, fy + 0.65, 0.78, 0.25, matWhiteWall, true, true);
-      }
+      addExtrudedPoly(root, poly, com1.holes, foundBottom, Math.min(datumY, elev.minY - 0.3), matPlinth, true, true);
+      addFacadeWalls(root, poly, Math.min(datumY, elev.minY - 0.3), roofY, matCom1, 7.2);
+      addExtrudedPoly(root, offsetPoly(poly, -0.3), com1.holes, datumY, roofY, matCom1Solid, false, false);
+      // Square columns between bays + slab-edge ledges
       addPerimeterInstances(
         root,
         poly,
-        3.4,
-        new THREE.BoxGeometry(0.18, roofY - datumY - 0.4, 0.32),
+        7.2,
+        new THREE.BoxGeometry(0.7, roofY - datumY, 0.5),
         datumY + (roofY - datumY) * 0.5,
-        0.16,
-        matSilverMetal,
-        { minEdgeLen: 2.2 }
+        0.2,
+        matCom1Solid,
+        { minEdgeLen: 5.0 }
       );
+      for (let f = 1; f <= levels; f++) {
+        const fy = datumY + f * floorH;
+        addPerimeterTrim(root, poly, fy - 0.35, fy + 0.1, 0.55, 0.2, matCom1Solid, true, true);
+      }
       addExtrudedPoly(root, poly, com1.holes, roofY - 0.08, roofY + 0.22, matConcrete, false, true);
+      addPerimeterTrim(root, poly, roofY, roofY + 0.9, 0.6, 0.3, matCom1Solid, true, true);
 
-      // Sleek glazed foyer canopy mounted cleanly on the COM1 plaza-facing entrance facade
+      // Pale box-frame entrance portal with a curved canopy + "COMPUTING COM1" (COM2 style)
       const com1Mount = findEdgeFacingPoint(poly, -240, 210, 10);
       const canG = new THREE.Group();
       canG.position.set(com1Mount.x, datumY, com1Mount.z);
       canG.rotation.y = com1Mount.rotY;
       root.add(canG);
-      const canW = Math.min(18, com1Mount.edgeLen * 0.72);
-      addBox(canG, canW, 0.24, 5.2, 0, 4.6, 2.7, matCanopyGlass, false, false);
-      addBox(canG, canW + 0.4, 0.34, 0.36, 0, 4.6, 5.3, matSilverMetal, true, false);
-      addBox(canG, canW - 2.0, 0.12, 0.34, 0, 4.4, 2.7, matWarmStrip, false, false);
-      for (const sx of [-canW * 0.42, canW * 0.42]) {
-        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 4.6, 8), matSilverMetal);
-        col.position.set(sx, 2.3, 4.7);
-        canG.add(col);
-      }
-
-      const com1Tex = createSignTexture('COM1 · School of Computing', 'NUS COMPUTING', {
-        bg: '#003d7c',
+      const portW = 11;
+      const portD = 4.5;
+      const portH = 7.4;
+      addBox(canG, 1.1, portH, portD, -portW / 2, portH / 2, portD / 2, matWhiteWall, true, true);
+      addBox(canG, 1.1, portH, portD, portW / 2, portH / 2, portD / 2, matWhiteWall, true, true);
+      addBox(canG, portW + 1.1, 2.2, portD, 0, portH - 1.1, portD / 2, matWhiteWall, true, true);
+      const com1Tex = createSignTexture('COMPUTING', 'COM1', {
+        bg: '#c4d2dc',
         fg: '#ffffff',
-        accent: '#ef7c00',
-        accentSide: 'bottom',
+        titleSize: 92,
       });
-      const com1SignMat = new THREE.MeshStandardMaterial({
-        map: com1Tex,
-        roughness: 0.32,
-        emissive: new THREE.Color(0xffffff),
-        emissiveMap: com1Tex,
-        emissiveIntensity: 0.14,
-      });
-      glowTargets.push({ material: com1SignMat, dayEmissive: 0.1, nightEmissive: 0.88 });
-      addBox(canG, Math.min(13.5, canW * 0.82), 1.9, 0.28, 0, 5.65, 5.3, com1SignMat, false, false);
+      const com1SignMat = new THREE.MeshStandardMaterial({ map: com1Tex, roughness: 0.4 });
+      addBox(canG, portW - 0.2, 2.0, 0.1, 0, portH - 1.1, portD + 0.02, com1SignMat, false, false);
+      const canopyGeo = new THREE.CylinderGeometry(0.5, 0.5, portW - 1.2, 12, 1, false, 0, Math.PI);
+      canopyGeo.rotateZ(Math.PI / 2);
+      const canopy = new THREE.Mesh(canopyGeo, matWhiteWall);
+      canopy.position.set(0, 3.6, portD + 0.4);
+      canG.add(canopy);
+      addBox(canG, portW - 1.2, 0.15, 2.2, 0, 3.6, portD - 0.7, matWhiteWall, false, true);
 
       colliders.push(
         makePolygonCollider('com1-main', poly, foundBottom, roofY + 0.3, {
@@ -712,134 +563,77 @@ export function buildCentralLandmarks(
 
   // =========================================================================
   // 3. CENTRAL LIBRARY (CLB) & ANNEXE — clb (w54583490 & w140087398) + FORUM
-  //    Exact 52-pt & 7-pt OSM polygons, 6 levels, neutral brutalist-modernist
-  //    fluted precast concrete vertical fins, recessed shaded ground plaza
-  //    colonnade, warm glowing timber BookBridge glow at night, + clean Forum!
+  //    Per references/clb-forum/ref_01: white-painted 1980s concrete — big square
+  //    multi-storey columns standing proud of the facade, deep floor-slab edges with steel
+  //    railings along open corridors, recessed dark-framed strip glazing, and a heavy flat
+  //    roof slab cantilevering well past the columns. (The previous dense precast "fins"
+  //    and blue sign board were not supported by the photo.) ref_02–04 are interiors.
   // =========================================================================
   {
     const mainClb = findById('w54583490') ?? findByLandmark('clb')[0];
     const annexeClb = findById('w140087398') ?? findByLandmark('clb').find((b) => b.id !== mainClb?.id);
 
-    if (mainClb) {
-      replacedIds.add(mainClb.id);
-      const poly = cleanPoly(mainClb.poly);
-      const obb = computeBuildingOBB(mainClb, terrain, -332, 26);
-      const datumY = obb.midY + 0.2;
-      const foundBottom = obb.minY - 6.0;
-      const colH = 7.2; // Recessed shaded ground plaza colonnade (L1-L2)
-      const upperH = 16.8; // Upper library levels (L3-L6, total 24m)
-      const upperBaseY = datumY + colH;
-      const roofY = upperBaseY + upperH;
+    const clbFloorH = 4.0;
+    const matClbFacade = createFacadeMaterial({
+      bayW: 3.6,
+      floorH: clbFloorH,
+      wall: '#efeee9',
+      glass: '#56666e',
+      frame: '#30363c',
+      mullions: 2,
+      winX0: 0.0,
+      winX1: 1.0,
+      winY0: 0.28,
+      winY1: 0.9,
+    });
+    glowTargets.push({ material: matClbFacade, dayEmissive: 0.0, nightEmissive: 0.8 });
+    const matClbWhite = new THREE.MeshStandardMaterial({ color: 0xf0efea, roughness: 0.78 });
+    const matRail = new THREE.MeshStandardMaterial({ color: 0x8d949a, roughness: 0.5, metalness: 0.3 });
 
-      // Deep brutalist foundation plinth on exact 52-pt OSM polygon
-      addExtrudedPoly(root, poly, mainClb.holes, foundBottom, datumY, matPlinth, true, true);
-
-      // Recessed warm glowing BookBridge ground colonnade level (exact polygon, zero self-intersection!)
-      addExtrudedPoly(root, poly, mainClb.holes, datumY, upperBaseY, matFoyerGlass, true, false);
-      // Warm BookBridge timber soffit glow underneath the cantilevered upper transfer slab!
-      addPerimeterTrim(root, poly, upperBaseY - 0.28, upperBaseY, 1.05, 0.3, matTimber, false, true);
-      addPerimeterTrim(root, poly, upperBaseY - 0.36, upperBaseY - 0.26, 0.72, 0.0, matWarmStrip, false, false);
-
-      // Brutalist perimeter concrete colonnade piers supporting the overhanging upper library
-      addPerimeterInstances(
-        root,
-        poly,
-        6.0,
-        new THREE.BoxGeometry(0.95, colH, 0.95),
-        datumY + colH * 0.5,
-        0.52,
-        matBrutalist,
-        { minEdgeLen: 4.5, castShadow: true }
-      );
-
-      // Cantilevered upper library (L3–L6) extruded strictly from exact 52-pt OSM polygon
-      addExtrudedPoly(root, poly, mainClb.holes, upperBaseY, roofY, matWarmWindow, true, false);
-
-      // Deep precast brutalist concrete cantilevered transfer & horizontal floor bands
-      addPerimeterTrim(root, poly, upperBaseY, upperBaseY + 1.05, 1.12, 0.4, matBrutalist, true, true);
-      for (let f = 1; f <= 4; f++) {
-        const fy = upperBaseY + f * 4.2;
-        addPerimeterTrim(root, poly, fy - 0.42, fy + 0.36, 0.95, 0.35, matBrutalist, true, true);
-      }
-
-      // Authentic fluted precast concrete vertical sun-shading fins densely wrapping exact CLB perimeter!
-      addPerimeterInstances(
-        root,
-        poly,
-        1.85,
-        new THREE.BoxGeometry(0.32, upperH - 0.4, 1.05),
-        upperBaseY + upperH * 0.5,
-        0.92,
-        matConcrete,
-        { minEdgeLen: 2.2, castShadow: true }
-      );
-
-      // Clean rooftop slab, white cornice & recessed mechanical crown
-      addExtrudedPoly(root, poly, mainClb.holes, roofY - 0.08, roofY + 0.28, matConcrete, false, true);
-      addPerimeterTrim(root, poly, roofY, roofY + 1.05, 1.18, 0.6, matWhiteWall, true, true);
-
-      // "NUS CENTRAL LIBRARY" architectural signage flush facing Central Forum
-      const clbTex = createSignTexture('NUS CENTRAL LIBRARY', 'LEVELS 1 – 6 · BOOKBRIDGE', {
-        bg: '#003d7c',
-        fg: '#ffffff',
-        accent: '#ef7c00',
-        accentSide: 'left',
-      });
-      const clbSignMat = new THREE.MeshStandardMaterial({
-        map: clbTex,
-        roughness: 0.3,
-        emissive: new THREE.Color(0xffffff),
-        emissiveMap: clbTex,
-        emissiveIntensity: 0.14,
-      });
-      glowTargets.push({ material: clbSignMat, dayEmissive: 0.1, nightEmissive: 0.9 });
-      const clbMount = findEdgeFacingPoint(poly, -332, 26, 10);
-      mountFacadeSign(root, clbMount, upperBaseY + 1.4, 18, 2.4, 1.15, clbSignMat);
-
-      colliders.push(
-        makePolygonCollider('clb-main', poly, foundBottom, roofY + 0.35, {
-          isRoof: true,
-          isClimbable: true,
-        })
-      );
-    }
-
-    // --- Central Library Annexe (w140087398) ---
-    if (annexeClb) {
-      replacedIds.add(annexeClb.id);
-      const poly = cleanPoly(annexeClb.poly);
-      const elev = sampleFootprintElevation(poly, annexeClb.cx, annexeClb.cz, terrain);
+    const buildClbBlock = (b: BuildingDef, levels: number, id: string): void => {
+      replacedIds.add(b.id);
+      const poly = cleanPoly(b.poly);
+      const elev = sampleFootprintElevation(poly, b.cx, b.cz, terrain);
       const datumY = elev.midY + 0.2;
       const foundBottom = elev.minY - 6.0;
-      const aH = 19.5;
-      const roofY = datumY + aH;
+      const roofY = datumY + levels * clbFloorH;
+      const recessed = offsetPoly(poly, -1.6);
 
-      addExtrudedPoly(root, poly, annexeClb.holes, foundBottom, datumY, matPlinth, true, true);
-      addExtrudedPoly(root, poly, annexeClb.holes, datumY, roofY, matWarmWindow, true, false);
-      for (let f = 0; f <= 5; f++) {
-        const fy = datumY + f * 3.9;
-        addPerimeterTrim(root, poly, fy - 0.18, fy + 0.45, 0.42, 0.28, matBrutalist, true, true);
+      addExtrudedPoly(root, poly, b.holes, foundBottom, Math.min(datumY, elev.minY - 0.3), matPlinth, true, true);
+      // Recessed glazed walls behind the corridor/slab-edge line
+      addFacadeWalls(root, recessed, Math.min(datumY, elev.minY - 0.3), roofY, matClbFacade, 3.6);
+      addExtrudedPoly(root, offsetPoly(recessed, -0.3), undefined, datumY, roofY, matClbWhite, false, false);
+      // Deep white slab edges + steel corridor railings at every upper floor
+      for (let f = 1; f < levels; f++) {
+        const fy = datumY + f * clbFloorH;
+        addPerimeterTrim(root, poly, fy - 0.55, fy + 0.15, 0.0, 1.7, matClbWhite, true, true);
+        addPerimeterTrim(root, poly, fy + 0.95, fy + 1.05, 0.0, 0.06, matRail, false, false);
       }
+      // Big square columns standing proud of the facade, full height
       addPerimeterInstances(
         root,
         poly,
-        2.1,
-        new THREE.BoxGeometry(0.28, aH - 0.5, 0.85),
-        datumY + aH * 0.5,
-        0.38,
-        matConcrete,
-        { minEdgeLen: 2.5 }
+        7.2,
+        new THREE.BoxGeometry(1.05, roofY - datumY, 1.05),
+        datumY + (roofY - datumY) * 0.5,
+        0.2,
+        matClbWhite,
+        { minEdgeLen: 6.0, castShadow: true }
       );
-      addExtrudedPoly(root, poly, annexeClb.holes, roofY - 0.08, roofY + 0.22, matConcrete, false, true);
-      addPerimeterTrim(root, poly, roofY, roofY + 0.85, 0.58, 0.5, matWhiteWall, true, true);
-
+      // Heavy flat roof slab cantilevering ~2.6 m past the columns
+      const roofPoly = offsetPoly(poly, 2.6);
+      addExtrudedPoly(root, roofPoly, undefined, roofY - 0.2, roofY + 0.95, matClbWhite, true, true);
+      addPerimeterTrim(root, roofPoly, roofY + 0.95, roofY + 2.0, 0.0, 0.08, matRail, false, false);
       colliders.push(
-        makePolygonCollider('clb-annexe', poly, foundBottom, roofY + 0.3, {
+        makePolygonCollider(id, poly, foundBottom, roofY + 0.95, {
           isRoof: true,
           isClimbable: true,
         })
       );
-    }
+    };
+
+    if (mainClb) buildClbBlock(mainClb, 6, 'clb-main');
+    if (annexeClb) buildClbBlock(annexeClb, 5, 'clb-annexe');
 
     // --- Clean Central Forum Stepped Plaza & White Canopy (-332, 26 — verified clear!) ---
     {
@@ -916,10 +710,14 @@ export function buildCentralLandmarks(
   }
 
   // =========================================================================
-  // 4. YUSOF ISHAK HOUSE (YIH) — yih (w54583491)
-  //    Exact 39-pt OSM polygon nestled into the Kent Ridge slope, raw brutalist
-  //    concrete + signature 6 structural vaulted arches + dramatic white
-  //    translucent free-form tensile membrane roof canopy over courtyard plaza!
+  // 4. YUSOF ISHAK HOUSE (YIH) — yih (w54583491), as reopened in 2025 (adaptive reuse)
+  //    NUS CDE design notes: original 1970s concrete frame kept; terraced form on the Kent
+  //    Ridge slope; new cream fluted precast panels + perforated vertical fins that
+  //    reinterpret the original horizontal striations; the six original vaulted arches kept;
+  //    a screened clerestory over the naturally ventilated central atrium; rooftop PV.
+  //    OSA: four levels incl. a roof terrace. (references/yih/ref_04: stepped/terraced
+  //    massing over a row of arches in the reopening graphic.) The old tensile sail canopy
+  //    was not supported by any source and has been removed.
   // =========================================================================
   {
     const yih = findById('w54583491') ?? findByLandmark('yih')[0];
@@ -929,30 +727,87 @@ export function buildCentralLandmarks(
       const obb = computeBuildingOBB(yih, terrain, -239.8, -267.1);
       const foundBottom = obb.minY - 6.0;
       const datumY = obb.midY;
-      const levels = 3;
-      const flH = 4.2;
-      const roofY = datumY + levels * flH; // ~12.6m
+      const flH = 4.4;
+      const matYihPrecast = createFacadeMaterial({
+        bayW: 4.8,
+        floorH: flH,
+        wall: '#e2d8c5',
+        glass: '#6e7f84',
+        frame: '#d8ccb6',
+        mullions: 7,
+        winX0: 0.0,
+        winX1: 1.0,
+        winY0: 0.3,
+        winY1: 0.84,
+        flutes: 16,
+        band: '#cfc3ad',
+        bandFrac: 0.07,
+      });
+      glowTargets.push({ material: matYihPrecast, dayEmissive: 0.0, nightEmissive: 0.8 });
+      const matYihSlab = new THREE.MeshStandardMaterial({ color: 0xe0d6c3, roughness: 0.85 });
 
-      // Deep hillside retaining foundation + raw brutalist concrete body on exact 39-pt OSM polygon
-      addExtrudedPoly(root, poly, yih.holes, foundBottom, datumY, matPlinth, true, true);
-      addExtrudedPoly(root, poly, yih.holes, datumY, roofY, matWarmWindow, true, false);
-      for (let f = 0; f <= levels; f++) {
-        const fy = datumY + f * flH;
-        addPerimeterTrim(root, poly, fy - 0.18, fy + 0.65, 0.58, 0.35, matBrutalist, true, true);
+      // Terraced massing: L1–L2 on the full footprint, L3 and roof-terrace pavilion stepped back
+      const tiers: { inset: number; y0: number; y1: number }[] = [
+        { inset: 0, y0: datumY, y1: datumY + flH * 2 },
+        { inset: 2.6, y0: datumY + flH * 2, y1: datumY + flH * 3 },
+      ];
+      addExtrudedPoly(root, poly, yih.holes, foundBottom, Math.min(datumY, obb.minY - 0.3), matPlinth, true, true);
+      for (const t of tiers) {
+        const tp = t.inset > 0 ? offsetPoly(poly, -t.inset) : poly;
+        // On the downhill side the lowest tier continues down the slope as extra storeys
+        const wallBase = t.inset > 0 ? t.y0 : obb.minY - 0.3;
+        addFacadeWalls(root, tp, wallBase, t.y1, matYihPrecast, 4.8);
+        addExtrudedPoly(root, offsetPoly(tp, -0.3), undefined, t.y0, t.y1, matYihSlab, false, false);
+        // Deep horizontal slab edge at each terrace (the "striations")
+        addPerimeterTrim(root, tp, t.y1 - 0.15, t.y1 + 0.45, 0.6, 0.3, matYihSlab, true, true);
+        addPerimeterTrim(root, tp, t.y0 + flH - 0.1, t.y0 + flH + 0.35, 0.45, 0.2, matYihSlab, false, true);
       }
-      addPerimeterInstances(
-        root,
-        poly,
-        4.2,
-        new THREE.BoxGeometry(0.45, roofY - datumY, 0.55),
-        datumY + (roofY - datumY) * 0.5,
-        0.26,
-        matBrutalist,
-        { minEdgeLen: 3.0 }
-      );
-      addExtrudedPoly(root, poly, yih.holes, roofY - 0.08, roofY + 0.22, matConcrete, false, true);
+      const roofY = datumY + flH * 3;
+      const terracePoly = offsetPoly(poly, -2.6);
+      addExtrudedPoly(root, terracePoly, undefined, roofY - 0.1, roofY + 0.3, matYihSlab, false, true);
+      // Roof-terrace railing
+      addPerimeterTrim(root, terracePoly, roofY + 0.3, roofY + 1.35, 0.02, 0.06, matCanopyGlass, false, false);
 
-      // SIGNATURE 6 STRUCTURAL VAULTED ARCHES lining the main Kent Ridge Crescent frontage!
+      // Screened clerestory over the central atrium (the "thermodynamic lung") + rooftop PV
+      const lungG = new THREE.Group();
+      lungG.position.set(obb.cx, roofY + 0.3, obb.cz);
+      lungG.rotation.y = obb.rotY;
+      root.add(lungG);
+      const lungL = Math.min(20, obb.length * 0.18);
+      const lungW = Math.min(12, obb.width * 0.2);
+      addBox(lungG, lungL, 3.6, lungW, 0, 1.8, 0, matCoolWindow, false, true);
+      addBox(lungG, lungL + 1.4, 0.4, lungW + 1.4, 0, 3.8, 0, matYihSlab, true, true);
+      const screenFins = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, 3.4, 0.5), matYihSlab, 2 * Math.floor(lungL / 0.8) + 2 * Math.floor(lungW / 0.8));
+      {
+        const dm = new THREE.Object3D();
+        let k = 0;
+        for (const side of [-1, 1]) {
+          for (let i = 0; i < Math.floor(lungL / 0.8); i++) {
+            dm.position.set(-lungL / 2 + 0.4 + i * 0.8, 1.8, side * (lungW / 2 + 0.35));
+            dm.rotation.set(0, Math.PI / 2, 0);
+            dm.updateMatrix();
+            screenFins.setMatrixAt(k++, dm.matrix);
+          }
+          for (let i = 0; i < Math.floor(lungW / 0.8); i++) {
+            dm.position.set(side * (lungL / 2 + 0.35), 1.8, -lungW / 2 + 0.4 + i * 0.8);
+            dm.rotation.set(0, 0, 0);
+            dm.updateMatrix();
+            screenFins.setMatrixAt(k++, dm.matrix);
+          }
+        }
+      }
+      lungG.add(screenFins);
+      const pvObb = computePolyOBB(terracePoly, terrain);
+      addRoofSolarGrid(root, terracePoly, undefined, pvObb, roofY + 0.3, matSolarPanel, {
+        panelW: 4.2,
+        panelD: 2.1,
+        gapX: 0.6,
+        gapZ: 1.4,
+        margin: 3.5,
+        localFilter: (lx, lz) => Math.abs(lx) > lungL * 0.5 + 4 || Math.abs(lz) > lungW * 0.5 + 4,
+      });
+
+      // The six original vaulted arches (retained) along the main frontage
       const archMount = findEdgeFacingPoint(poly, -239.8, -267.1, 14);
       const archG = new THREE.Group();
       archG.position.set(archMount.x + archMount.nx * 0.6, datumY, archMount.z + archMount.nz * 0.6);
@@ -965,62 +820,36 @@ export function buildCentralLandmarks(
       const archSpringY = 3.2;
       for (let a = 0; a < 6; a++) {
         const ax = -archSpan * 0.5 + (a + 0.5) * bayW;
-        // Vaulted semicircular brutalist arch rib
         const archGeo = new THREE.TorusGeometry(archR, 0.42, 8, 18, Math.PI);
-        const archMesh = new THREE.Mesh(archGeo, matBrutalist);
+        archGeo.scale(1, 1, 2.2);
+        const archMesh = new THREE.Mesh(archGeo, matYihSlab);
         archMesh.position.set(ax, archSpringY, 0.45);
         archMesh.castShadow = true;
         archMesh.receiveShadow = true;
         archG.add(archMesh);
-        // Supporting piers between arches
         if (a === 0) {
-          addBox(archG, 0.72, archSpringY + 0.4, 0.9, ax - bayW * 0.5, archSpringY * 0.5, 0.45, matBrutalist, true, true);
+          addBox(archG, 0.72, archSpringY + 0.4, 1.8, ax - bayW * 0.5, archSpringY * 0.5, 0.45, matYihSlab, true, true);
         }
-        addBox(archG, 0.72, archSpringY + 0.4, 0.9, ax + bayW * 0.5, archSpringY * 0.5, 0.45, matBrutalist, true, true);
+        addBox(archG, 0.72, archSpringY + 0.4, 1.8, ax + bayW * 0.5, archSpringY * 0.5, 0.45, matYihSlab, true, true);
       }
-      addBox(archG, archSpan + 0.8, 0.14, 0.35, 0, archSpringY + archR + 0.35, 0.5, matWarmStrip, false, false);
+      addBox(archG, archSpan + 0.8, 0.5, 1.9, 0, archSpringY + archR + 0.45, 0.45, matYihSlab, true, true);
 
-      // DRAMATIC WHITE TRANSLUCENT FREE-FORM TENSILE MEMBRANE ROOF CANOPY over YIH courtyard plaza!
-      const sailG = new THREE.Group();
-      sailG.position.set(obb.cx, roofY + 1.8, obb.cz);
-      sailG.rotation.y = obb.rotY;
-      root.add(sailG);
-
-      const sailL = Math.min(obb.length * 0.58, 46);
-      const sailW = Math.min(obb.width * 0.56, 26);
-      const sailGeo = createTensileCanopyGeometry(sailL, sailW, 24, 16);
-      const sailMesh = new THREE.Mesh(sailGeo, matTensileWhite);
-      sailMesh.castShadow = true;
-      sailMesh.receiveShadow = true;
-      sailG.add(sailMesh);
-
-      // Twin slender white steel tensile masts supporting the twin peaks
-      for (const mx of [-sailL * 0.24, sailL * 0.24]) {
-        const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 7.2, 8), matWhiteWall);
-        mast.position.set(mx, 2.6, 0);
-        mast.castShadow = true;
-        sailG.add(mast);
-      }
-
-      // Crisp YIH Signage flush on frontage
-      const yihTex = createSignTexture('YUSOF ISHAK HOUSE', 'STUDENT HUB · DINING · COMMONS', {
-        bg: '#2b241d',
-        fg: '#ffffff',
-        accent: '#ef7c00',
-        accentSide: 'left',
-      });
-      const yihSignMat = new THREE.MeshStandardMaterial({
-        map: yihTex,
-        roughness: 0.32,
-        emissive: new THREE.Color(0xffffff),
-        emissiveMap: yihTex,
-        emissiveIntensity: 0.14,
-      });
-      glowTargets.push({ material: yihSignMat, dayEmissive: 0.1, nightEmissive: 0.88 });
-      mountFacadeSign(root, archMount, roofY - 1.2, 16, 2.2, 1.0, yihSignMat);
+      // Pin-mounted name lettering on the frontage parapet
+      const yihTex = createLetteringTexture('YUSOF ISHAK HOUSE', '#4a3f33', { weight: 600, spacing: 0.3 });
+      const yihSignMat = new THREE.MeshStandardMaterial({ map: yihTex, transparent: true, alphaTest: 0.4, roughness: 0.6 });
+      const yihSign = new THREE.Mesh(new THREE.PlaneGeometry(16, 2.0), yihSignMat);
+      yihSign.position.set(archMount.x + archMount.nx * 0.75, datumY + flH * 2 - 1.3, archMount.z + archMount.nz * 0.75);
+      yihSign.rotation.y = archMount.rotY;
+      root.add(yihSign);
 
       colliders.push(
-        makePolygonCollider('yih-main', poly, foundBottom, roofY + 0.35, {
+        makePolygonCollider('yih-main', poly, foundBottom, datumY + flH * 2 + 0.45, {
+          isRoof: true,
+          isClimbable: true,
+        })
+      );
+      colliders.push(
+        makePolygonCollider('yih-upper', terracePoly, datumY + flH * 2, roofY + 0.3, {
           isRoof: true,
           isClimbable: true,
         })
@@ -1030,8 +859,11 @@ export function buildCentralLandmarks(
 
   // =========================================================================
   // 5. UNIVERSITY CULTURAL CENTRE (UCC) — ucc (w54583930)
-  //    Exact 35-pt OSM polygon, sweeping silver-white curved wave roof +
-  //    grand glazed foyer facing Kent Ridge Crescent!
+  //    Per references/ucc-museum/ref_01–04: NOT a wave roof. A ~3-storey curved glass
+  //    foyer curtain wall with horizontal silver rails on the north frontage, pinkish
+  //    travertine-clad blocks, taller flat-roofed off-white concrete auditorium volumes
+  //    with sparse small square windows behind, and a porte-cochère with a glass barrel
+  //    canopy on cream columns at the drop-off.
   // =========================================================================
   {
     const ucc = findById('w54583930') ?? findByLandmark('ucc')[0];
@@ -1041,61 +873,104 @@ export function buildCentralLandmarks(
       const obb = computeBuildingOBB(ucc, terrain, -410, -490);
       const datumY = obb.midY + 0.2;
       const foundBottom = obb.minY - 6.0;
-      const hallH = 13.2;
-      const roofY = datumY + hallH;
+      const baseH = 14.2;
+      const roofY = datumY + baseH;
 
-      // Exact OSM polygon foundation + acoustic hall & grand glazed foyer body
-      addExtrudedPoly(root, poly, ucc.holes, foundBottom, datumY, matPlinth, true, true);
-      addExtrudedPoly(root, poly, ucc.holes, datumY, roofY, matFoyerGlass, true, false);
-      // Lower acoustic concrete plinth wall band + upper white cornice
-      addPerimeterTrim(root, poly, datumY, datumY + 2.4, 0.35, 0.2, matWhiteWall, true, true);
-      addPerimeterTrim(root, poly, roofY - 0.7, roofY + 0.25, 0.75, 0.3, matSilverMetal, true, true);
-      // Crisp silver vertical curtain-wall mullions around the grand glazed foyer
-      addPerimeterInstances(
-        root,
-        poly,
-        3.6,
-        new THREE.BoxGeometry(0.24, hallH - 0.5, 0.44),
-        datumY + hallH * 0.5,
-        0.22,
-        matSilverMetal,
-        { minEdgeLen: 2.5 }
-      );
-      addExtrudedPoly(root, poly, ucc.holes, roofY - 0.1, roofY + 0.15, matConcrete, false, true);
+      const matStone = createFacadeMaterial({
+        bayW: 3.2,
+        floorH: 2.4,
+        wall: '#d2bcab',
+        glass: '#000',
+        winX0: 0,
+        winX1: 0,
+        winY0: 0,
+        winY1: 0,
+        speckle: 0.12,
+        joints: 'rgba(150,120,105,0.55)',
+      });
+      const matFoyerWall = createFacadeMaterial({
+        bayW: 3.0,
+        floorH: 4.7,
+        wall: '#d7dcdf',
+        glass: '#93abb2',
+        winX0: 0.02,
+        winX1: 0.98,
+        winY0: 0.07,
+        winY1: 0.97,
+        frame: '#c9d0d4',
+        band: '#eef0f1',
+        bandFrac: 0.07,
+        glow: '#ffe2b0',
+      });
+      glowTargets.push({ material: matFoyerWall, dayEmissive: 0.0, nightEmissive: 0.85 });
+      const matHallWall = createFacadeMaterial({
+        bayW: 7.5,
+        floorH: 5.0,
+        wall: '#e6e3dc',
+        glass: '#55666e',
+        winX0: 0.45,
+        winX1: 0.53,
+        winY0: 0.42,
+        winY1: 0.56,
+        speckle: 0.08,
+        joints: 'rgba(160,156,148,0.45)',
+      });
+      const matRoofDeck = new THREE.MeshStandardMaterial({ color: 0xd8d5ce, roughness: 0.9 });
 
-      // Unmistakable sweeping silver-white CURVED WAVE ROOF fitted tightly to exact UCC footprint!
-      const waveG = new THREE.Group();
-      waveG.position.set(obb.cx, roofY - 1.2, obb.cz);
-      waveG.rotation.y = obb.rotY;
-      root.add(waveG);
-      const waveL = Math.min(obb.length * 0.94, 178);
-      const waveW = Math.min(obb.width * 0.84, 68);
-      const waveGeo = createWaveRoofGeometry(waveL, waveW, 0.95, 38, 14);
-      const waveRoof = new THREE.Mesh(waveGeo, matSilverMetal);
-      waveRoof.castShadow = true;
-      waveRoof.receiveShadow = true;
-      waveG.add(waveRoof);
+      // North-facing frontage (the curved foyer on Kent Ridge Crescent) is glass; the rest stone
+      const isFoyer = (nx: number, nz: number): boolean => nz < -0.5 && Math.abs(nx) < 0.87;
+      addExtrudedPoly(root, poly, ucc.holes, foundBottom, Math.min(datumY, obb.minY - 0.3), matPlinth, true, true);
+      addFacadeWalls(root, poly, Math.min(datumY, obb.minY - 0.3), roofY, matFoyerWall, 3.0, true, true, (nx, nz) => isFoyer(nx, nz));
+      addFacadeWalls(root, poly, Math.min(datumY, obb.minY - 0.3), roofY, matStone, 3.2, true, true, (nx, nz) => !isFoyer(nx, nz));
+      addExtrudedPoly(root, offsetPoly(poly, -0.3), ucc.holes, datumY, roofY, matRoofDeck, false, true);
+      addPerimeterTrim(root, poly, roofY - 0.2, roofY + 0.7, 0.3, 0.3, matWhiteWall, true, true);
 
-      // Warm soffit light grazing the front Kent Ridge Crescent foyer
+      // Taller flat-roofed auditorium volumes (concert hall + theatre) behind the foyer
+      const volumes: [number, number, number, number, number][] = [
+        // lx, lz, sizeX, sizeZ, height above datum
+        [-obb.length * 0.12, -obb.width * 0.02, obb.length * 0.3, obb.width * 0.5, 25.5],
+        [obb.length * 0.2, -obb.width * 0.05, obb.length * 0.2, obb.width * 0.4, 21.5],
+      ];
+      for (const [lx, lz, sx, sz, h] of volumes) {
+        const vp = clipPolyToConvex(poly, rectPoly(obb.cx, obb.cz, obb.rotY, lx, lz, sx, sz));
+        if (vp.length < 3) continue;
+        addFacadeWalls(root, vp, roofY, datumY + h, matHallWall, 7.5);
+        addExtrudedPoly(root, offsetPoly(vp, -0.25), undefined, roofY, datumY + h, matRoofDeck, false, false);
+        addExtrudedPoly(root, vp, undefined, datumY + h - 0.1, datumY + h + 0.6, matWhiteWall, true, true);
+        colliders.push(makePolygonCollider(`ucc-volume-${lx.toFixed(0)}`, vp, roofY, datumY + h + 0.6, { isRoof: true }));
+      }
+
+      // Porte-cochère: cream columns + glass barrel-vault canopy at the drop-off (ref_01)
       const uccMount = findEdgeFacingPoint(poly, -410, -490, 14);
-      const uccTex = createSignTexture('UNIVERSITY CULTURAL CENTRE', 'NUS CENTRE FOR THE ARTS · MUSEUM', {
-        bg: '#16202e',
-        fg: '#ffffff',
-        accent: '#d4dce4',
-        accentSide: 'bottom',
-      });
-      const uccSignMat = new THREE.MeshStandardMaterial({
-        map: uccTex,
-        roughness: 0.3,
-        emissive: new THREE.Color(0xffffff),
-        emissiveMap: uccTex,
-        emissiveIntensity: 0.16,
-      });
-      glowTargets.push({ material: uccSignMat, dayEmissive: 0.12, nightEmissive: 0.95 });
-      mountFacadeSign(root, uccMount, roofY - 1.0, 22, 2.6, 0.95, uccSignMat);
+      const pc = new THREE.Group();
+      pc.position.set(uccMount.x, datumY, uccMount.z);
+      pc.rotation.y = uccMount.rotY;
+      root.add(pc);
+      const matCream = new THREE.MeshStandardMaterial({ color: 0xe8dcc6, roughness: 0.75 });
+      const pcW = 16;
+      const pcD = 9;
+      addBox(pc, pcW, 0.9, pcD, 0, 5.2, pcD * 0.5 + 0.5, matCream, true, true);
+      for (const sx of [-pcW * 0.42, -pcW * 0.14, pcW * 0.14, pcW * 0.42]) {
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 4.8, 12), matCream);
+        col.position.set(sx, 2.4, pcD - 0.4);
+        col.castShadow = true;
+        pc.add(col);
+      }
+      const vaultGeo = new THREE.CylinderGeometry(pcD * 0.55, pcD * 0.55, pcW - 0.6, 20, 1, true, -Math.PI * 0.35, Math.PI * 0.7);
+      vaultGeo.rotateZ(Math.PI / 2);
+      vaultGeo.scale(1, 0.28, 1);
+      const vault = new THREE.Mesh(vaultGeo, matCanopyGlass);
+      vault.position.set(0, 5.65 - pcD * 0.55 * 0.28 * Math.cos(Math.PI * 0.35), pcD * 0.5 + 0.5);
+      pc.add(vault);
 
       colliders.push(
-        makePolygonCollider('ucc-main', poly, foundBottom, roofY + 3.2, {
+        makeRotatedBoxCollider('ucc-porte-cochere', uccMount.x, uccMount.z, uccMount.rotY, 0, pcD * 0.5 + 0.5, pcW, pcD, datumY + 4.75, datumY + 5.7, {
+          isRoof: true,
+        })
+      );
+
+      colliders.push(
+        makePolygonCollider('ucc-main', poly, foundBottom, roofY + 0.7, {
           isRoof: true,
           isClimbable: true,
         })
@@ -1104,10 +979,12 @@ export function buildCentralLandmarks(
   }
 
   // =========================================================================
-  // 6. UNIVERSITY HALL — uhall (w140087580 & w140087584)
-  //    Exact OSM polygons perched on Kent Ridge crest, crisp white modernist
-  //    concrete slabs on clean pilotis columns, continuous horizontal ribbon
-  //    windows, glazed connecting skybridge, and bold NUS Blue & Orange crest!
+  // 6. UNIVERSITY HALL — uhall (w140087580 Lee Kong Chian Wing & w140087584 Tan Chin Tuan Wing)
+  //    Per references/uhall/ref_01–04: 6-storey light-grey speckled granite-clad block with
+  //    recessed grouped strip windows; a 4-storey-high through-portal between the two wings
+  //    (dark gridded soffit, glass lobby inside) facing Science Drive 4, crowned by dark
+  //    pin-mounted "UNIVERSITY HALL" letters; a rooftop silver drum with a curved louvre
+  //    sunshade, and a steel rooftop pergola frame above the portal.
   // =========================================================================
   {
     const uhallWings = [findById('w140087580'), findById('w140087584')].filter(
@@ -1117,91 +994,264 @@ export function buildCentralLandmarks(
       uhallWings.push(...findByLandmark('uhall'));
     }
 
-    const emblemTex = createUHallEmblemTexture();
-    const emblemMat = new THREE.MeshStandardMaterial({
-      map: emblemTex,
-      roughness: 0.28,
-      emissive: new THREE.Color(0xffffff),
-      emissiveMap: emblemTex,
-      emissiveIntensity: 0.15,
+    const floorH = 4.2;
+    const levels = 6;
+    const portalLevels = 4;
+    const portalHalfW = 12.5;
+    const matGranite = createFacadeMaterial({
+      bayW: 6.6,
+      floorH,
+      wall: '#ebe8e1',
+      glass: '#93aab0',
+      frame: '#9aa3a8',
+      mullions: 3,
+      winX0: 0.06,
+      winX1: 0.94,
+      winY0: 0.34,
+      winY1: 0.8,
+      speckle: 0.22,
+      joints: 'rgba(120,120,116,0.35)',
     });
-    glowTargets.push({ material: emblemMat, dayEmissive: 0.12, nightEmissive: 0.95 });
+    glowTargets.push({ material: matGranite, dayEmissive: 0.0, nightEmissive: 0.55 });
+    const matStorefront = createFacadeMaterial({
+      bayW: 4.4,
+      floorH,
+      wall: '#ebe8e1',
+      glass: '#6d8790',
+      frame: '#b7bdc0',
+      mullions: 1,
+      winX0: 0.08,
+      winX1: 0.92,
+      winY0: 0.02,
+      winY1: 0.86,
+      speckle: 0.2,
+    });
+    glowTargets.push({ material: matStorefront, dayEmissive: 0.0, nightEmissive: 0.9 });
+    const matSoffit = new THREE.MeshStandardMaterial({ color: 0x3b4045, roughness: 0.8, metalness: 0.2 });
+    const matGraniteRoof = new THREE.MeshStandardMaterial({ color: 0xdcdad4, roughness: 0.9 });
+
+    // Shared edge between the two wings (the portal axis) — derived from coincident vertices
+    let shared: [[number, number], [number, number]] | null = null;
+    if (uhallWings.length >= 2) {
+      const a = cleanPoly(uhallWings[0].poly);
+      const b = cleanPoly(uhallWings[1].poly);
+      const common = a.filter(([x, z]) => b.some(([x2, z2]) => Math.hypot(x - x2, z - z2) < 0.6));
+      let best = 0;
+      for (const p of common) {
+        for (const q of common) {
+          const d = Math.hypot(p[0] - q[0], p[1] - q[1]);
+          if (d > best) {
+            best = d;
+            shared = [p, q];
+          }
+        }
+      }
+    }
+    // Front end of the portal = the shared-edge endpoint nearest Science Drive 4 frontage
+    const frontRef: [number, number] = [110, -10];
+    let front: [number, number] | null = null;
+    let back: [number, number] | null = null;
+    if (shared) {
+      const d0 = Math.hypot(shared[0][0] - frontRef[0], shared[0][1] - frontRef[1]);
+      const d1 = Math.hypot(shared[1][0] - frontRef[0], shared[1][1] - frontRef[1]);
+      [front, back] = d0 < d1 ? [shared[0], shared[1]] : [shared[1], shared[0]];
+    }
+    const axLen = front && back ? Math.hypot(back[0] - front[0], back[1] - front[1]) : 1;
+    const ax = front && back ? (back[0] - front[0]) / axLen : 0;
+    const az = front && back ? (back[1] - front[1]) / axLen : 1;
+
+    let groundY = 0;
+    for (const w of uhallWings) {
+      groundY = Math.max(groundY, sampleFootprintElevation(cleanPoly(w.poly), w.cx, w.cz, terrain).midY);
+    }
+    const datumY = groundY + 0.2;
+    const portalTopY = datumY + portalLevels * floorH;
+    const roofY = datumY + levels * floorH;
 
     uhallWings.forEach((wing, wIdx) => {
       replacedIds.add(wing.id);
       const poly = cleanPoly(wing.poly);
       const elev = sampleFootprintElevation(poly, wing.cx, wing.cz, terrain);
-      const datumY = elev.midY + 0.2;
       const foundBottom = elev.minY - 6.0;
-      const pilotisH = 4.8;
-      const slabLevels = 4;
-      const flH = 3.4;
-      const slabBaseY = datumY + pilotisH;
-      const slabTopY = slabBaseY + slabLevels * flH; // ~18.4m
 
-      // Hillside retaining plinth
-      addExtrudedPoly(root, poly, wing.holes, foundBottom, datumY, matPlinth, true, true);
-
-      // Ground modernist PILOTIS: recessed glazed lobby core + clean white perimeter pilotis columns!
-      addExtrudedPoly(root, offsetPoly(poly, -2.2), undefined, datumY, slabBaseY, matFoyerGlass, true, false);
-      addPerimeterInstances(
-        root,
-        poly,
-        5.8,
-        new THREE.CylinderGeometry(0.38, 0.42, pilotisH + 0.2, 10),
-        datumY + pilotisH * 0.5,
-        -0.4,
-        matWhiteWall,
-        { minEdgeLen: 4.0, castShadow: true }
-      );
-      addPerimeterTrim(root, poly, slabBaseY - 0.14, slabBaseY, 0.25, 0.4, matWarmStrip, false, false);
-
-      // Crisp white modernist 4-storey administration slab on exact OSM polygon
-      addExtrudedPoly(root, poly, wing.holes, slabBaseY, slabTopY, matWarmWindow, true, false);
-      for (let f = 0; f <= slabLevels; f++) {
-        const fy = slabBaseY + f * flH;
-        // Continuous horizontal white concrete spandrel & sun-hood bands
-        addPerimeterTrim(root, poly, fy - 0.22, fy + 0.95, 0.72, 0.35, matWhiteWall, true, true);
+      // Lower storeys clipped back from the portal axis to open the 25 m through-portal
+      let lower = poly;
+      if (front) {
+        // Normal of the axis pointing into this wing
+        let nx = -az;
+        let nz = ax;
+        if ((wing.cx - front[0]) * nx + (wing.cz - front[1]) * nz < 0) {
+          nx = -nx;
+          nz = -nz;
+        }
+        lower = clipPolyHalfPlane(poly, front[0] + nx * portalHalfW, front[1] + nz * portalHalfW, nx, nz);
       }
-      addExtrudedPoly(root, poly, wing.holes, slabTopY - 0.08, slabTopY + 0.28, matWhiteWall, false, true);
 
-      // Bold NUS Blue & Orange architectural heraldic accent blade & University Hall crest banner!
-      const uhMount = findEdgeFacingPoint(poly, 54.7, 17.1, 10);
-      const crestG = new THREE.Group();
-      crestG.position.set(uhMount.x + uhMount.nx * 0.9, slabBaseY + 6.8, uhMount.z + uhMount.nz * 0.9);
-      crestG.rotation.y = uhMount.rotY;
-      root.add(crestG);
-      addBox(crestG, 2.2, slabLevels * flH + 0.6, 0.85, -9.8, 0, -0.1, matNusBlue, true, true);
-      addBox(crestG, 0.95, slabLevels * flH + 0.9, 0.95, -8.1, 0, -0.05, matNusOrange, true, true);
-      addBox(crestG, 15.5, 3.6, 0.32, 0.8, 0.2, 0.1, emblemMat, false, false);
+      addExtrudedPoly(root, lower, undefined, foundBottom, Math.min(datumY, elev.minY - 0.3), matPlinth, true, true);
+      addFacadeWalls(root, lower, Math.min(datumY, elev.minY - 0.3), datumY + floorH, matStorefront, 4.4);
+      addFacadeWalls(root, lower, datumY + floorH, portalTopY, matGranite, 6.6);
+      addExtrudedPoly(root, offsetPoly(lower, -0.4), undefined, datumY, portalTopY, matGraniteRoof, false, false);
+      // Upper storeys span the full footprint (bridging over the portal)
+      addFacadeWalls(root, poly, portalTopY, roofY, matGranite, 6.6);
+      addExtrudedPoly(root, offsetPoly(poly, -0.45), undefined, portalTopY - 0.6, portalTopY, matSoffit, false, true);
+      addExtrudedPoly(root, offsetPoly(poly, -0.3), undefined, portalTopY, roofY, matGraniteRoof, false, false);
+      // Flat roof with a slim granite parapet
+      addExtrudedPoly(root, poly, undefined, roofY - 0.1, roofY + 0.2, matGraniteRoof, false, true);
+      addPerimeterTrim(root, poly, roofY, roofY + 1.0, 0.05, 0.35, matGraniteRoof, true, true);
 
       colliders.push(
-        makePolygonCollider(`uhall-wing-${wIdx}`, poly, foundBottom, slabTopY + 0.35, {
+        makePolygonCollider(`uhall-wing-${wIdx}-base`, lower, foundBottom, portalTopY, {
+          isClimbable: true,
+        })
+      );
+      colliders.push(
+        makePolygonCollider(`uhall-wing-${wIdx}`, poly, portalTopY - 0.6, roofY + 0.3, {
           isRoof: true,
           isClimbable: true,
         })
       );
     });
 
-    // Glazed connecting skybridge spanning cleanly between Lee Kong Chian & Tan Chin Tuan wings
-    if (uhallWings.length >= 2) {
-      const w0 = uhallWings[0];
-      const w1 = uhallWings[1];
-      const mx = (w0.cx + w1.cx) * 0.5;
-      const mz = (w0.cz + w1.cz) * 0.5;
-      const span = Math.hypot(w1.cx - w0.cx, w1.cz - w0.cz);
-      const yaw = -Math.atan2(w1.cz - w0.cz, w1.cx - w0.cx);
-      const midGround = terrain.getGroundHeight(mx, mz);
-      const bridgeY = midGround + 10.5;
+    if (front && back) {
+      // Portal frame: local +Z = into the portal (towards the courtyard), +X across it
+      const rotY = Math.atan2(ax, az);
+      const pg = new THREE.Group();
+      pg.position.set(front[0], 0, front[1]);
+      pg.rotation.y = rotY;
+      root.add(pg);
+      // Glass lobby + atrium box deep inside the portal (ref_03)
+      const lobbyZ = axLen * 0.62;
+      addBox(pg, portalHalfW * 2 - 0.6, floorH * 2.2, axLen * 0.36, 0, datumY + floorH * 1.1, lobbyZ, matFoyerGlass, false, true);
+      addBox(pg, 9, floorH * portalLevels - 0.6, 7, -3, datumY + (floorH * portalLevels - 0.6) * 0.5, lobbyZ - axLen * 0.12, matCoolWindow, false, true);
+      // Dark beam grid under the soffit
+      for (let k = 1; k < 8; k++) {
+        addBox(pg, portalHalfW * 2, 0.5, 0.35, 0, portalTopY - 0.85, (axLen * k) / 8, matSoffit, false, false);
+      }
 
-      const bg = new THREE.Group();
-      bg.position.set(mx, 0, mz);
-      bg.rotation.y = yaw;
-      root.add(bg);
-      addBox(bg, span * 0.62, 3.8, 6.4, 0, bridgeY, 0, matFoyerGlass, true, false);
-      addBox(bg, span * 0.64, 0.58, 7.2, 0, bridgeY - 2.0, 0, matWhiteWall, true, true);
-      addBox(bg, span * 0.64, 0.58, 7.2, 0, bridgeY + 2.0, 0, matWhiteWall, true, true);
-      addBox(bg, span * 0.58, 0.28, 7.3, 0, bridgeY - 2.35, 0, matNusOrange, false, false);
+      // "UNIVERSITY HALL" dark pin-mounted letters above the portal (front face)
+      const fnx = -ax;
+      const fnz = -az;
+      const letterTex = createLetteringTexture('UNIVERSITY HALL', '#30353b', { weight: 600, spacing: 0.5 });
+      const letterMat = new THREE.MeshStandardMaterial({
+        map: letterTex,
+        transparent: true,
+        alphaTest: 0.4,
+        roughness: 0.5,
+        metalness: 0.4,
+      });
+      // The two wings' front edges meet at the portal axis at a slight angle: mount the
+      // letters on the chord between points 11 m along each front edge.
+      const chordPts: [number, number][] = [];
+      for (const w of uhallWings) {
+        const wp = cleanPoly(w.poly);
+        const vi = wp.findIndex(([x, z]) => Math.hypot(x - front[0], z - front[1]) < 0.6);
+        if (vi < 0) continue;
+        for (const step of [1, -1]) {
+          // Walk along the outline until we are >3 m from the portal corner
+          let nb = wp[vi];
+          for (let k = 1; k < wp.length; k++) {
+            nb = wp[(vi + step * k + wp.length * k) % wp.length];
+            if (Math.hypot(nb[0] - front[0], nb[1] - front[1]) > 3) break;
+          }
+          const dd = Math.hypot(nb[0] - front[0], nb[1] - front[1]);
+          const along = (nb[0] - front[0]) * ax + (nb[1] - front[1]) * az;
+          if (dd < 3 || along > dd * 0.7) continue; // skip the shared/axis edge
+          chordPts.push([front[0] + ((nb[0] - front[0]) / dd) * 11, front[1] + ((nb[1] - front[1]) / dd) * 11]);
+          break;
+        }
+      }
+      let lx = front[0];
+      let lz = front[1];
+      let lnx = fnx;
+      let lnz = fnz;
+      if (chordPts.length === 2) {
+        const [pa, pb] = chordPts;
+        lx = (pa[0] + pb[0]) * 0.5;
+        lz = (pa[1] + pb[1]) * 0.5;
+        const cl = Math.hypot(pb[0] - pa[0], pb[1] - pa[1]);
+        lnx = -(pb[1] - pa[1]) / cl;
+        lnz = (pb[0] - pa[0]) / cl;
+        if (lnx * fnx + lnz * fnz < 0) {
+          lnx = -lnx;
+          lnz = -lnz;
+        }
+        const stick = Math.max(0, (front[0] - lx) * lnx + (front[1] - lz) * lnz);
+        lx += lnx * stick;
+        lz += lnz * stick;
+      }
+      const letters = new THREE.Mesh(new THREE.PlaneGeometry(22, 2.75), letterMat);
+      letters.position.set(lx + lnx * 0.3, portalTopY + 1.9, lz + lnz * 0.3);
+      letters.rotation.y = Math.atan2(lnx, lnz);
+      root.add(letters);
+
+      // Rooftop steel pergola frame set back above the portal (ref_04)
+      const perG = new THREE.Group();
+      perG.position.set(front[0] + ax * 5, roofY + 0.2, front[1] + az * 5);
+      perG.rotation.y = rotY;
+      root.add(perG);
+      const perL = 24;
+      const perD = 6;
+      const perH = 3.6;
+      for (const sx of [-perL / 2, perL / 2]) {
+        for (const sz of [-perD / 2, perD / 2]) {
+          addBox(perG, 0.18, perH, 0.18, sx, perH / 2, sz, matSilverMetal, true, false);
+        }
+      }
+      addBox(perG, perL, 0.16, 0.16, 0, perH, -perD / 2, matSilverMetal, false, false);
+      addBox(perG, perL, 0.16, 0.16, 0, perH, perD / 2, matSilverMetal, false, false);
+      const slatGeo = new THREE.BoxGeometry(0.08, 0.08, perD + 0.6);
+      const slats = new THREE.InstancedMesh(slatGeo, matSilverMetal, 22);
+      const dm = new THREE.Object3D();
+      for (let k = 0; k < 22; k++) {
+        dm.position.set(-perL / 2 + (perL * (k + 0.5)) / 22, perH + 0.05, 0);
+        dm.rotation.set(0.25, 0, 0);
+        dm.updateMatrix();
+        slats.setMatrixAt(k, dm.matrix);
+      }
+      perG.add(slats);
+
+      // Rooftop silver drum with glazed band + curved louvre sunshade on the LKC wing (ref_02–04)
+      const lkc = uhallWings.find((w) => w.id === 'w140087580') ?? uhallWings[0];
+      let sx = -az;
+      let sz = ax;
+      if ((lkc.cx - front[0]) * sx + (lkc.cz - front[1]) * sz < 0) {
+        sx = -sx;
+        sz = -sz;
+      }
+      const drumX = front[0] + sx * 26 + ax * 16;
+      const drumZ = front[1] + sz * 26 + az * 16;
+      const drumG = new THREE.Group();
+      drumG.position.set(drumX, roofY, drumZ);
+      drumG.rotation.y = rotY;
+      root.add(drumG);
+      const drumR = 8.5;
+      const glassBand = new THREE.Mesh(new THREE.CylinderGeometry(drumR - 0.4, drumR - 0.4, 3.4, 40), matCoolWindow);
+      glassBand.position.y = 1.7;
+      drumG.add(glassBand);
+      const matDrum = new THREE.MeshStandardMaterial({ color: 0xd0d4d7, roughness: 0.5, metalness: 0.1 });
+      const drumTop = new THREE.Mesh(new THREE.CylinderGeometry(drumR, drumR, 3.6, 40), matDrum);
+      drumTop.position.y = 3.4 + 1.8;
+      drumTop.castShadow = true;
+      drumG.add(drumTop);
+      const fins = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, 3.2, 1.1), matSilverMetal, 26);
+      for (let k = 0; k < 26; k++) {
+        const t = Math.PI * (0.15 + (1.25 * k) / 25);
+        dm.position.set(Math.sin(t) * (drumR + 1.4), 1.9, -Math.cos(t) * (drumR + 1.4));
+        dm.rotation.set(0, -t, 0);
+        dm.updateMatrix();
+        fins.setMatrixAt(k, dm.matrix);
+      }
+      drumG.add(fins);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(drumR + 1.4, 0.1, 4, 40, Math.PI * 1.25), matSilverMetal);
+      ring.rotation.x = Math.PI / 2;
+      ring.rotation.z = -Math.PI * 0.5 - Math.PI * 0.15;
+      ring.position.y = 3.5;
+      drumG.add(ring);
+      colliders.push(
+        makeRotatedBoxCollider('uhall-drum', drumX, drumZ, rotY, 0, 0, drumR * 2, drumR * 2, roofY, roofY + 7.2, {
+          isRoof: true,
+        })
+      );
     }
   }
 
@@ -1214,6 +1264,11 @@ export function buildCentralLandmarks(
   // =========================================================================
   {
     // --- University Sports Centre (w730956214) ---
+    // The 2017 USC (Forum Architects; NUS News: three storeys, triple-volume atrium, sports
+    // hall on level 3 with a mezzanine). It is NOT the red-brick-and-cream-band block in
+    // references/usc-src/ref_01 — that photo is the older Multi-Purpose Sports Hall (MPSH
+    // 1–6), which campus.ts already renders with the brick_columns facade. Kept the USC as a
+    // light, glazed modern hall, but raised it from 11 m to three storeys with a tall L3 hall.
     const usc = findById('w730956214') ?? findByLandmark('usc')[0];
     if (usc) {
       replacedIds.add(usc.id);
@@ -1221,24 +1276,69 @@ export function buildCentralLandmarks(
       const obb = computeBuildingOBB(usc, terrain, -51.0, -359.3);
       const datumY = obb.midY + 0.2;
       const foundBottom = obb.minY - 6.0;
-      const hallH = 11.4;
+      const l1H = 5.0;
+      const l2H = 4.6;
+      const hallH = l1H + l2H + 8.4; // L3 sports hall volume
       const roofY = datumY + hallH;
+      const matUscGlass = createFacadeMaterial({
+        bayW: 3.6,
+        floorH: l1H,
+        wall: '#e9ebec',
+        glass: '#6f8a96',
+        frame: '#b9c1c6',
+        mullions: 1,
+        winX0: 0.04,
+        winX1: 0.96,
+        winY0: 0.02,
+        winY1: 0.9,
+      });
+      glowTargets.push({ material: matUscGlass, dayEmissive: 0.0, nightEmissive: 0.9 });
+      const matUscWall = createFacadeMaterial({
+        bayW: 6.0,
+        floorH: l2H,
+        wall: '#eef0f0',
+        glass: '#5d7480',
+        frame: '#aab3b8',
+        mullions: 3,
+        winX0: 0.05,
+        winX1: 0.95,
+        winY0: 0.35,
+        winY1: 0.78,
+      });
+      glowTargets.push({ material: matUscWall, dayEmissive: 0.0, nightEmissive: 0.75 });
+      const matUscHall = createFacadeMaterial({
+        bayW: 3.0,
+        floorH: 8.4,
+        wall: '#e4e7e8',
+        glass: '#6a8591',
+        frame: '#c3cacd',
+        mullions: 0,
+        winX0: 0.12,
+        winX1: 0.88,
+        winY0: 0.62,
+        winY1: 0.9,
+        joints: 'rgba(150,158,163,0.35)',
+      });
+      glowTargets.push({ material: matUscHall, dayEmissive: 0.0, nightEmissive: 0.7 });
+      const matUscSolid = new THREE.MeshStandardMaterial({ color: 0xe6e8e8, roughness: 0.8 });
 
-      addExtrudedPoly(root, poly, usc.holes, foundBottom, datumY, matPlinth, true, true);
-      // Lower crisp white sports hall wall + upper glazed clerestory band
-      addExtrudedPoly(root, poly, usc.holes, datumY, datumY + 6.2, matWhiteWall, true, true);
-      addExtrudedPoly(root, poly, usc.holes, datumY + 6.2, roofY, matFoyerGlass, true, false);
+      addExtrudedPoly(root, poly, usc.holes, foundBottom, Math.min(datumY, obb.minY - 0.3), matPlinth, true, true);
+      addFacadeWalls(root, offsetPoly(poly, -1.2), Math.min(datumY, obb.minY - 0.3), datumY + l1H, matUscGlass, 3.6);
+      addFacadeWalls(root, poly, datumY + l1H, datumY + l1H + l2H, matUscWall, 6.0);
+      addFacadeWalls(root, poly, datumY + l1H + l2H, roofY, matUscHall, 3.0);
+      addExtrudedPoly(root, offsetPoly(poly, -1.5), usc.holes, datumY, roofY, matUscSolid, false, false);
+      addPerimeterTrim(root, poly, datumY + l1H - 0.5, datumY + l1H + 0.2, 0.3, 1.25, matUscSolid, true, true);
       addPerimeterInstances(
         root,
         poly,
-        3.6,
-        new THREE.BoxGeometry(0.22, 5.2, 0.38),
-        datumY + 8.8,
-        0.18,
-        matSilverMetal,
-        { minEdgeLen: 2.5 }
+        7.2,
+        new THREE.CylinderGeometry(0.35, 0.35, l1H, 10),
+        datumY + l1H * 0.5,
+        -0.6,
+        matUscSolid,
+        { minEdgeLen: 6.0 }
       );
-      // Clean white roof slab + overhanging fascia + dark photovoltaic solar panel rows (matches sat_soc_z18.jpg!)
+      addPerimeterTrim(root, poly, datumY + l1H + l2H - 0.25, datumY + l1H + l2H + 0.35, 0.5, 0.2, matUscSolid, true, true);
       addExtrudedPoly(root, poly, usc.holes, roofY - 0.1, roofY + 0.24, matWhiteWall, false, true);
       addPerimeterTrim(root, poly, roofY - 0.2, roofY + 0.72, 1.0, 0.55, matWhiteWall, true, true);
       addRoofSolarGrid(root, poly, usc.holes, obb, roofY + 0.26, matSolarPanel, {
@@ -1496,12 +1596,50 @@ export function buildCentralLandmarks(
 
   // =========================================================================
   // 8. KENT RIDGE MRT STATION (CC24) — kr-mrt (w1131873883)
-  //    Exact 16-pt OSM polygon, sleek silver-and-glass MRT curved entrance
-  //    canopy with authentic Circle Line amber CC24 Kent Ridge signage!
+  //    Per references/kr-mrt/ref_02 (Exit A; ref_01/03/04 are underground interiors):
+  //    a thin flat grey-soffit canopy on slim inclined white struts sheltering a short
+  //    flight of granite steps up to the concourse passage, grey granite-clad parapet walls,
+  //    red cladding panels on the entrance enclosure, and a dark slate-blue overhead sign
+  //    "MRT | CC24 | Kent Ridge | A". (Replaces the earlier curved glass barrel canopy and
+  //    big amber fascia, which the photo does not show.)
   // =========================================================================
   {
     const mrtB = findById('w1131873883');
     if (mrtB) replacedIds.add(mrtB.id);
+
+    // The OSM outline of NUH "Main Building" (r21426199_0) has an eastern lobe that swallows
+    // the exit A footprint entirely, burying the entrance inside a 16 m block. Rebuild NUH
+    // here with that lobe (x > 872) trimmed off, in the white square-panel cladding seen
+    // behind the exit in ref_02.
+    const nuh = findById('r21426199_0');
+    if (nuh) {
+      replacedIds.add(nuh.id);
+      const nuhPoly = clipPolyHalfPlane(cleanPoly(nuh.poly), 872, 0, -1, 0);
+      const nElev = sampleFootprintElevation(nuhPoly, nuh.cx, nuh.cz, terrain);
+      const nBase = nElev.minY - 0.3;
+      const nDatum = nElev.midY + 0.2;
+      const nTop = nDatum + Math.max(16, nuh.height);
+      const matNuh = createFacadeMaterial({
+        bayW: 4.0,
+        floorH: 4.0,
+        wall: '#eef0f0',
+        glass: '#6b8792',
+        frame: '#c8ced1',
+        mullions: 1,
+        winX0: 0.1,
+        winX1: 0.9,
+        winY0: 0.32,
+        winY1: 0.82,
+        joints: 'rgba(150,158,162,0.55)',
+      });
+      glowTargets.push({ material: matNuh, dayEmissive: 0.0, nightEmissive: 0.7 });
+      addExtrudedPoly(root, nuhPoly, nuh.holes, nElev.minY - 5, nBase, matPlinth, false, true);
+      addFacadeWalls(root, nuhPoly, nBase, nTop, matNuh, 4.0);
+      // Solid core (also gives the courtyard holes plain white walls with correct normals)
+      addExtrudedPoly(root, offsetPoly(nuhPoly, -0.3), nuh.holes, nBase, nTop, matWhiteWall, false, true);
+      addExtrudedPoly(root, nuhPoly, nuh.holes, nTop - 0.3, nTop + 0.5, matWhiteWall, true, true);
+      colliders.push(makePolygonCollider('nuh-main', nuhPoly, nElev.minY - 5, nTop + 0.5, { isRoof: true, isClimbable: true }));
+    }
 
     const poly: [number, number][] = mrtB
       ? cleanPoly(mrtB.poly)
@@ -1512,97 +1650,90 @@ export function buildCentralLandmarks(
           [874.2, 255.1],
           [899.0, 244.3],
         ];
-    const obb = computePolyOBB(poly, terrain, 890.3, 193.7);
+    // Entrance opens toward the approach from the NUS side (manifest camera direction)
+    const obb = computePolyOBB(poly, terrain, 845, 295);
     const datumY = obb.midY + 0.15;
     const foundBottom = obb.minY - 5.5;
+    const matGraniteGrey = new THREE.MeshStandardMaterial({ color: 0xa9aaa6, roughness: 0.7 });
+    const matPaving = new THREE.MeshStandardMaterial({ color: 0xbdbcb6, roughness: 0.85 });
+    const matMrtRed = new THREE.MeshStandardMaterial({ color: 0xc8202e, roughness: 0.45, metalness: 0.1 });
+    const matCanopySoffit = new THREE.MeshStandardMaterial({ color: 0x5b6168, roughness: 0.6, metalness: 0.2 });
+    const matCanopyEdge = new THREE.MeshStandardMaterial({ color: 0xd9dcdf, roughness: 0.5 });
+    const matVoid = new THREE.MeshStandardMaterial({ color: 0x15181c, roughness: 0.9 });
 
-    // Granite station entrance deck extruded strictly from exact OSM polygon
-    addExtrudedPoly(root, poly, undefined, foundBottom, datumY + 0.22, matPlinth, true, true);
-    addFlatPoly(root, poly, undefined, datumY + 0.24, matConcrete, 0.1, true);
+    addExtrudedPoly(root, poly, undefined, foundBottom, datumY + 0.12, matPlinth, true, true);
+    addFlatPoly(root, poly, undefined, datumY + 0.14, matPaving, 0.1, true);
 
     const g = new THREE.Group();
-    g.position.set(obb.cx, datumY + 0.24, obb.cz);
+    g.position.set(obb.cx, datumY + 0.14, obb.cz);
     g.rotation.y = obb.rotY;
     root.add(g);
+    // Local frame: +Z = toward the approach (front), X across
+    const L = Math.min(obb.length * 0.85, 24); // across
+    const W = Math.min(obb.width * 0.85, 18); // depth
 
-    const L = Math.min(obb.length * 0.92, 26);
-    const W = Math.min(obb.width * 0.88, 17);
-
-    // Recessed glowing escalator concourse stairwell + stainless steel rails
-    addBox(g, L * 0.52, 3.6, W * 0.54, 0, 1.8, -W * 0.12, matDarkSteel, true, true);
-    addBox(g, L * 0.38, 3.0, 0.32, 0, 1.65, W * 0.16, matFoyerGlass, false, false);
-    for (const rx of [-2.4, 0, 2.4]) {
-      addBox(g, 0.24, 1.05, 4.4, rx, 0.65, W * 0.24, matSilverMetal, false, false);
+    // Raised landing + six granite steps up from the forecourt
+    const stairW = 7.5;
+    const landD = W * 0.55;
+    const landH = 1.05;
+    addBox(g, stairW + 1.0, landH, landD, 0, landH / 2, -W / 2 + landD / 2, matPaving, true, true);
+    for (let s = 0; s < 6; s++) {
+      const h = (landH * (6 - s)) / 6;
+      addBox(g, stairW, h, 0.34, 0, h / 2, -W / 2 + landD + 0.17 + s * 0.34, matGraniteGrey, false, true);
     }
+    // Granite parapet walls flanking the stair (sloping on one side as in the photo)
+    addBox(g, 0.5, 1.2, W * 0.9, -stairW / 2 - 0.9, 0.6 + landH, -W * 0.05, matGraniteGrey, true, true);
+    addBox(g, 0.5, 1.6, W * 0.5, stairW / 2 + 0.9, 0.8, W * 0.1, matGraniteGrey, true, true);
+    // Concourse passage mouth (dark) at the back of the landing
+    addBox(g, stairW, 3.4, 0.3, 0, landH + 1.7, -W / 2 + 0.3, matVoid, false, false);
+    // Entrance enclosure walls: dark grey with red cladding panels
+    addBox(g, 0.6, 4.6, landD, -stairW / 2 - 3.2, 2.3, -W / 2 + landD / 2, matCanopySoffit, true, true);
+    addBox(g, 0.12, 3.2, landD * 0.8, -stairW / 2 - 2.86, 1.9, -W / 2 + landD / 2, matMrtRed, false, false);
+    addBox(g, 3.2, 4.6, 0.6, stairW / 2 + 2.6, 2.3, -W / 2 + 1.2, matMrtRed, true, true);
 
-    // Sleek silver-and-glass curved MRT wing canopy fitted strictly within footprint
-    const canopyR = W * 0.72;
-    const canopyGeo = new THREE.CylinderGeometry(
-      canopyR,
-      canopyR,
-      L + 1.0,
-      22,
-      1,
-      true,
-      -Math.PI * 0.28,
-      Math.PI * 0.56
-    );
-    canopyGeo.rotateZ(Math.PI / 2);
-    canopyGeo.scale(1, 0.34, 1);
-    const canopyMesh = new THREE.Mesh(canopyGeo, matCanopyGlass);
-    canopyMesh.position.set(0, 3.1, 0);
-    canopyMesh.castShadow = true;
-    g.add(canopyMesh);
-
-    for (let i = -3; i <= 3; i++) {
-      const rx = (i / 3) * (L * 0.45);
-      const ribGeo = new THREE.TorusGeometry(canopyR - 0.08, 0.18, 6, 18, Math.PI * 0.56);
-      ribGeo.rotateZ(Math.PI * 0.22);
-      ribGeo.rotateY(Math.PI / 2);
-      ribGeo.scale(1, 0.34, 1);
-      const rib = new THREE.Mesh(ribGeo, matSilverMetal);
-      rib.position.set(rx, 3.1, 0);
-      g.add(rib);
-
-      if (Math.abs(i) === 3 || i === 0) {
-        for (const sz of [-W * 0.38, W * 0.38]) {
-          const col = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 5.2, 8), matDarkSteel);
-          col.position.set(rx, 2.6, sz);
-          col.castShadow = true;
-          g.add(col);
-        }
+    // Thin flat cantilevered canopy, slightly tilted, on slim inclined white struts
+    const canopyY = 5.6;
+    const canopy = new THREE.Group();
+    canopy.position.set(0, canopyY, 0);
+    canopy.rotation.x = -0.03;
+    g.add(canopy);
+    addBox(canopy, L, 0.32, W, 0, 0, 0, matCanopySoffit, true, true);
+    addBox(canopy, L + 0.2, 0.18, W + 0.2, 0, 0.22, 0, matCanopyEdge, false, true);
+    for (const sx of [stairW / 2 + 4.5, -stairW / 2 - 4.5]) {
+      for (const lean of [-0.22, 0.22]) {
+        const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, canopyY / Math.cos(lean), 8), matCanopyEdge);
+        strut.position.set(sx + Math.tan(lean) * canopyY * 0.5, canopyY / 2, W * 0.18);
+        strut.rotation.z = lean;
+        strut.castShadow = true;
+        g.add(strut);
       }
     }
-    addBox(g, L - 2.0, 0.12, 0.36, 0, 6.2, 0, matWarmStrip, false, false);
 
-    // Authentic Circle Line Amber "CC24 Kent Ridge" MRT Fascia Signage!
+    // Dark slate-blue overhead sign "MRT | CC24 | Kent Ridge | A" hung under the canopy edge
     const mrtTex = createMrtSignTexture();
     const mrtSignMat = new THREE.MeshStandardMaterial({
       map: mrtTex,
-      roughness: 0.24,
+      roughness: 0.35,
       emissive: new THREE.Color(0xffffff),
       emissiveMap: mrtTex,
-      emissiveIntensity: 0.22,
+      emissiveIntensity: 0.1,
     });
-    glowTargets.push({ material: mrtSignMat, dayEmissive: 0.16, nightEmissive: 1.2 });
-
-    addBox(g, Math.min(15.5, L * 0.7), 3.1, 0.52, 0, 5.3, W * 0.44, mrtSignMat, true, false);
-    addBox(g, Math.min(16.0, L * 0.72), 0.34, 0.62, 0, 3.65, W * 0.44, matMrtOrange, false, false);
-
-    // Clean freestanding MRT totem placed OFF the service road (verified clear at 884, 244!)
-    const pylonX = 884.0;
-    const pylonZ = 244.0;
-    const pylonY = terrain.getGroundHeight(pylonX, pylonZ);
-    const pylonG = new THREE.Group();
-    pylonG.position.set(pylonX, 0, pylonZ);
-    pylonG.rotation.y = obb.rotY;
-    root.add(pylonG);
-    addBox(pylonG, 1.8, 6.4, 0.55, 0, pylonY + 2.7, 0, matDarkSteel, true, true);
-    addBox(pylonG, 1.9, 0.65, 0.6, 0, pylonY + 5.7, 0, matMrtOrange, false, false);
-    addBox(pylonG, 5.6, 1.5, 0.34, 0, pylonY + 4.4, 0, mrtSignMat, false, false);
+    glowTargets.push({ material: mrtSignMat, dayEmissive: 0.08, nightEmissive: 0.9 });
+    addBox(g, 7.2, 1.0, 0.2, 0, canopyY - 1.0, W * 0.2, mrtSignMat, false, false);
+    for (const sx of [-2.4, 2.4]) addBox(g, 0.06, 0.8, 0.06, sx, canopyY - 0.3, W * 0.2, matDarkSteel, false, false);
 
     colliders.push(
-      makePolygonCollider('kr-mrt-station', poly, foundBottom, datumY + 6.6, {
+      makePolygonCollider('kr-mrt-station', poly, foundBottom, datumY + 0.14, {
+        isRoof: true,
+      })
+    );
+    colliders.push(
+      makeRotatedBoxCollider('kr-mrt-landing', obb.cx, obb.cz, obb.rotY, 0, -W / 2 + landD / 2, stairW + 1.0, landD, datumY, datumY + 0.14 + landH, {
+        isRoof: true,
+      })
+    );
+    colliders.push(
+      makeRotatedBoxCollider('kr-mrt-canopy', obb.cx, obb.cz, obb.rotY, 0, 0, L, W, datumY + canopyY - 0.2, datumY + canopyY + 0.6, {
         isRoof: true,
       })
     );

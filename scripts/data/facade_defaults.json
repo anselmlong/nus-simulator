@@ -1,0 +1,147 @@
+{
+ "_comment": "Hand-authored baseline facade defaults (low confidence, from reference photos + general knowledge). Researched values in building_overrides.json take priority.",
+ "buildings": {
+  "COM1": {
+   "wall": "#EFEADF",
+   "accent": "#B8B0A2",
+   "facade": "punched_windows",
+   "pilotis": false
+  },
+  "COM2": {
+   "wall": "#F2F2EE",
+   "accent": "#C9CDD2",
+   "facade": "punched_windows"
+  },
+  "COM3": {
+   "wall": "#E6E8EA",
+   "accent": "#7C8C99",
+   "facade": "curtain_glass"
+  },
+  "University Cultural Centre": {
+   "wall": "#C7B3A3",
+   "accent": "#A48F80",
+   "facade": "curtain_glass"
+  },
+  "SDE4": {
+   "wall": "#E9E5DB",
+   "accent": "#7B6A57",
+   "facade": "louvres_sunshades",
+   "pilotis": true
+  },
+  "SDE1": {
+   "wall": "#E4DFD4",
+   "accent": "#9A948A",
+   "facade": "louvres_sunshades",
+   "pilotis": true
+  },
+  "SDE2": {
+   "wall": "#E4DFD4",
+   "accent": "#9A948A",
+   "facade": "louvres_sunshades"
+  },
+  "SDE3": {
+   "wall": "#E8E6E0",
+   "accent": "#8E969C",
+   "facade": "curtain_glass"
+  },
+  "University Hall (Lee Kong Chian Wing)": {
+   "wall": "#EBEDEE",
+   "accent": "#A9B2B8",
+   "facade": "punched_windows"
+  },
+  "University Hall (Tan Chin Tuan Wing)": {
+   "wall": "#EBEDEE",
+   "accent": "#A9B2B8",
+   "facade": "punched_windows"
+  },
+  "Yusof Ishak House": {
+   "wall": "#F1EFE9",
+   "accent": "#C4B9A6",
+   "facade": "ribbon_windows",
+   "pilotis": true
+  },
+  "Central Library": {
+   "wall": "#ECE9E1",
+   "accent": "#A8A296",
+   "facade": "ribbon_windows",
+   "pilotis": true
+  },
+  "MPSH 1 - 4": {
+   "wall": "#9C4B37",
+   "accent": "#E2D7C2",
+   "facade": "brick_columns",
+   "note": "references/usc-src/ref_01.jpg shows MPSH: red brick, cream bands, white glazed bays"
+  },
+  "MPSH 5": {
+   "wall": "#9C4B37",
+   "accent": "#E2D7C2",
+   "facade": "brick_columns",
+   "note": "references/usc-src/ref_01.jpg shows MPSH: red brick, cream bands, white glazed bays"
+  },
+  "MPSH 6": {
+   "wall": "#9C4B37",
+   "accent": "#E2D7C2",
+   "facade": "brick_columns",
+   "note": "references/usc-src/ref_01.jpg shows MPSH: red brick, cream bands, white glazed bays"
+  }
+ },
+ "patterns": [
+  {
+   "namePrefix": "AS",
+   "wall": "#ECE6DA",
+   "accent": "#9C7F66",
+   "facade": "ribbon_windows",
+   "pilotis": true
+  },
+  {
+   "namePrefix": "E",
+   "wall": "#E2E0DA",
+   "accent": "#8F9396",
+   "facade": "louvres_sunshades",
+   "pilotis": true
+  },
+  {
+   "namePrefix": "EA",
+   "wall": "#E2E0DA",
+   "accent": "#8F9396",
+   "facade": "louvres_sunshades"
+  },
+  {
+   "namePrefix": "S",
+   "wall": "#EEEDE8",
+   "accent": "#8C98A3",
+   "facade": "ribbon_windows",
+   "pilotis": true
+  },
+  {
+   "namePrefix": "MD",
+   "wall": "#EFEFEC",
+   "accent": "#97A3AC",
+   "facade": "ribbon_windows"
+  },
+  {
+   "namePrefix": "BIZ",
+   "wall": "#E9E6E0",
+   "accent": "#7E868D",
+   "facade": "curtain_glass"
+  },
+  {
+   "namePrefix": "LT",
+   "wall": "#E8E3D8",
+   "accent": "#A39886",
+   "facade": "punched_windows"
+  },
+  {
+   "namePrefix": "T",
+   "wall": "#E1DFD8",
+   "accent": "#8E9193",
+   "facade": "ribbon_windows"
+  },
+  {
+   "namePrefix": "W",
+   "wall": "#E1DFD8",
+   "accent": "#8E9193",
+   "facade": "ribbon_windows"
+  }
+ ]
+}

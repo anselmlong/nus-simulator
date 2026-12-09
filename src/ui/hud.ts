@@ -27,6 +27,8 @@ export interface GameHudCallbacks {
   onSubmitLeaderboard: (name: string, ms: number, funMode: boolean) => Promise<void>;
   onMobileInput: (mx: number, mz: number, sprint: boolean) => void;
   onMobileAction: (action: MobileAction) => void;
+  /** Toggle the quest log (J) */
+  onToggleQuests?: () => void;
 }
 
 const CHARGE_CIRCUMFERENCE = 2 * Math.PI * 28;
@@ -37,6 +39,7 @@ function svgIcon(paths: string, size = 16): string {
 
 const ICONS = {
   flag: svgIcon('<path d="M5 3v18M5 4h13l-3 5 3 5H5"/>', 16),
+  quests: svgIcon('<path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h3"/>', 16),
   map: svgIcon('<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3V6zM9 3v15M15 6v15"/>', 16),
   avatar: svgIcon('<circle cx="12" cy="8" r="4"/><path d="M4 20v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/>', 16),
   soundOn: svgIcon('<path d="M11 5L6 9H3v6h3l5 4V5zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>', 16),
@@ -246,6 +249,7 @@ export class GameHud {
           <span class="hud-online-count">1 ONLINE</span>
         </div>
         <div class="hud-icon-bar" role="toolbar" aria-label="Campus controls">
+          <button type="button" class="hud-icon-btn" data-action="quests" title="Quest Log (J)" aria-label="Quest Log">${ICONS.quests}</button>
           <button type="button" class="hud-icon-btn" data-action="open-canteen" title="Canteen Hop & Leaderboard (H)" aria-label="Canteen Hop">${ICONS.flag}</button>
           <button type="button" class="hud-icon-btn" data-action="toggle-map" title="Campus Map (M)" aria-label="Campus Map">${ICONS.map}</button>
           <button type="button" class="hud-icon-btn" data-action="customize" title="Customize Avatar" aria-label="Customize Avatar">${ICONS.avatar}</button>
@@ -285,7 +289,8 @@ export class GameHud {
         <span><b>X</b> Fly</span>
         <span><b>B</b> Bike</span>
         <span><b>R</b> Swing</span>
-        <span><b>E</b> Act</span>
+        <span><b>E</b> Talk/Act</span>
+        <span><b>J</b> Quests</span>
         <span><b>M</b> Map</span>
         <span><b>H</b> Hop</span>
         <span><b>/</b> Chat</span>
@@ -328,6 +333,9 @@ export class GameHud {
     this.weatherPillBtn.addEventListener('click', () => this.openSettings('weather'));
     this.hudLayerEl.querySelector('[data-action="open-canteen"]')?.addEventListener('click', () => {
       this.openSettings('canteen');
+    });
+    this.hudLayerEl.querySelector('[data-action="quests"]')?.addEventListener('click', () => {
+      this.callbacks.onToggleQuests?.();
     });
     this.hudLayerEl.querySelector('[data-action="toggle-map"]')?.addEventListener('click', () => {
       this.callbacks.onToggleMap();
@@ -991,6 +999,7 @@ export class GameHud {
 
   public setOnlineCount(n: number): void {
     this.onlineCountEl.textContent = `${Math.max(1, Math.floor(n))} ONLINE`;
+    this.onlineCountEl.parentElement?.setAttribute('title', `${Math.max(1, Math.floor(n))} students online`);
   }
 
   public setChargeProgress(p: number): void {

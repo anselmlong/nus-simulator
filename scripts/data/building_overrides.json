@@ -1,0 +1,351 @@
+{
+ "buildings": {
+  "COM2": {
+   "levels": 4,
+   "wall": "#DCCFC2",
+   "accent": "#5E9C98",
+   "facade": "louvres_sunshades",
+   "roofColour": "#B9BDBF",
+   "pilotis": true,
+   "confidence": "medium",
+   "source": "https://upload.wikimedia.org/wikipedia/commons/e/e0/COM_2_Building%2C_NUS_School_of_Computing%2C_National_University_of_Singapore_-_20100813.jpg",
+   "notes": "Pinkish-beige render, horizontal white aluminium louvre bands over ribbon windows, teal sunshade fins; white portal entrance with drive-through void; light metal roof edge visible"
+  },
+  "S17": {
+   "levels": 8,
+   "wall": "#E6E6E1",
+   "accent": "#8F8A86",
+   "facade": "ribbon_windows",
+   "roof": "flat",
+   "pilotis": false,
+   "confidence": "medium",
+   "source": "https://upload.wikimedia.org/wikipedia/commons/0/08/NUS%2C_School_of_Computing%2C_Nov_06.JPG",
+   "notes": "Former SoC1 building (signage 'Computing SoC1 Lecture Theatre 33 & 34'); white render, strip windows with grey spandrel bands, porthole windows near top, rooftop satellite dish; stepped lower LT wing"
+  },
+  "LT 33": {
+   "wall": "#E6E6E1",
+   "accent": "#8F8A86",
+   "facade": "punched_windows",
+   "roof": "flat",
+   "confidence": "medium",
+   "source": "https://upload.wikimedia.org/wikipedia/commons/0/08/NUS%2C_School_of_Computing%2C_Nov_06.JPG",
+   "notes": "Stepped windowless white LT block attached to S17 (signage LT33 & 34), grey horizontal reveal lines"
+  },
+  "LT 34": {
+   "wall": "#E6E6E1",
+   "accent": "#8F8A86",
+   "facade": "punched_windows",
+   "roof": "flat",
+   "confidence": "medium",
+   "source": "https://upload.wikimedia.org/wikipedia/commons/0/08/NUS%2C_School_of_Computing%2C_Nov_06.JPG",
+   "notes": "Same LT block as LT33, part of S17"
+  },
+  "S16": {
+   "levels": 9,
+   "wall": "#E8EBEE",
+   "accent": "#5A7396",
+   "facade": "ribbon_windows",
+   "roof": "flat",
+   "pilotis": false,
+   "confidence": "low",
+   "source": "https://upload.wikimedia.org/wikipedia/commons/b/b3/NUS%2C_School_of_Computing_3%2C_Nov_06.JPG",
+   "notes": "White aluminium panel cladding with thin blue-grey horizontal bands, continuous dark/blue-tinted glass strips; curved dark-glass corner bay over LT31 entrance; storey count from photo"
+  },
+  "Science Auditorium (LT 31)": {
+   "wall": "#E8EBEE",
+   "accent": "#5A7396",
+   "facade": "curtain_glass",
+   "roof": "flat",
+   "confidence": "medium",
+   "source": "https://upload.wikimedia.org/wikipedia/commons/b/b3/NUS%2C_School_of_Computing_3%2C_Nov_06.JPG",
+   "notes": "Signage 'Science Auditorium (LT 31)' at base of S16; white panels + curved dark tinted glass bay"
+  },
+  "Central Library": {
+   "levels": 6,
+   "wall": "#E4E2DC",
+   "accent": "#3B3F44",
+   "facade": "ribbon_windows",
+   "roof": "flat",
+   "pilotis": true,
+   "confidence": "medium",
+   "source": "https://upload.wikimedia.org/wikipedia/commons/1/18/NUS%2C_Central_Library%2C_Nov_06.JPG",
+   "notes": "1970s white-painted board concrete, deep cantilevered floor slabs and corridors, chunky square columns with open ground-level arcade, dark-framed strip windows, steel balustrades"
+  },
+  "University Cultural Centre": {
+   "levels": 3,
+   "wall": "#C9B49C",
+   "accent": "#A9C9BF",
+   "facade": "curtain_glass",
+   "roof": "curved",
+   "pilotis": false,
+   "confidence": "medium",
+   "source": "https://theridge.sg/2018/03/31/nus-cultural-icon-refreshed-for-a-new-generation/",
+   "notes": "Opened Sept 2000; long curved glazed foyer curtain wall (pale green tint, white mullions & horizontal transoms) flanked by beige/pink stone-clad masses; courtyard side has blank light concrete walls with small square punched windows; green roof added in 2018 refurb"
+  },
+  "University Hall (Lee Kong Chian Wing)": {
+   "levels": 6,
+   "wall": "#CDCCC8",
+   "accent": "#AFC6BD",
+   "facade": "ribbon_windows",
+   "roof": "flat",
+   "pilotis": true,
+   "confidence": "medium",
+   "source": "https://upload.wikimedia.org/wikipedia/commons/4/4c/NUS%2C_University_Hall%2C_Nov_06.JPG",
+   "notes": "Light grey granite-clad box with ribbon windows (pale green glass) set in frames; huge multi-storey portal/void through block at drop-off; cylindrical rooftop drum with metal screen"
+  },
+  "University Hall (Tan Chin Tuan Wing)": {
+   "levels": 6,
+   "wall": "#CDCCC8",
+   "accent": "#AFC6BD",
+   "facade": "ribbon_windows",
+   "roof": "flat",
+   "confidence": "low",
+   "source": "https://upload.wikimedia.org/wikipedia/commons/6/65/NUS_University_Hall%2C_Singapore.jpg",
+   "notes": "Assumed same granite cladding/ribbon windows as the LKC wing (photos show only the LKC wing)"
+  },
+  "MPSH 1 - 4": {
+   "levels": 3,
+   "wall": "#8E4B3C",
+   "accent": "#D9CDB2",
+   "facade": "brick_columns",
+   "roof": "flat",
+   "pilotis": false,
+   "confidence": "medium",
+   "source": "https://upload.wikimedia.org/wikipedia/commons/a/ae/National_University_of_Singapore_-_Sports_and_Recreation_Centre.jpg",
+   "notes": "Red-brown face brick with beige horizontal bands, cream render bays with windows, arched glazed stair tower; columned porte-cochere signed 'Multi-Purpose Sports Hall'"
+  },
+  "Create Tower": {
+   "levels": 16,
+   "wall": "#5D7672",
+   "accent": "#E3E3DF",
+   "facade": "curtain_glass",
+   "roof": "flat",
+   "pilotis": false,
+   "confidence": "high",
+   "source": "https://www.dpa.com.sg/?p=959",
+   "notes": "DP Architects (with Perkins+Will): 16-storey tower + three mid-rise blocks; green-grey glass curtain wall with white frame, 3-storey vertical sky terraces at one end with planters, red CREATE sign"
+  },
+  "Create": {
+   "levels": 6,
+   "wall": "#B9BBB8",
+   "accent": "#5D7672",
+   "facade": "ribbon_windows",
+   "roof": "flat",
+   "confidence": "low",
+   "source": "https://www.dpa.com.sg/?p=959",
+   "notes": "CREATE mid-rise blocks (Enterprise/Innovation/Research): grey panel parapets with large lettering, horizontal glazing bands, roof covered in PV panels and exhaust stacks; covered town plaza links blocks"
+  },
+  "Education Resource Centre": {
+   "levels": 3,
+   "wall": "#F1F1EE",
+   "accent": "#1E2326",
+   "facade": "curtain_glass",
+   "roof": "flat",
+   "pilotis": true,
+   "confidence": "medium",
+   "source": "https://upload.wikimedia.org/wikipedia/commons/c/cc/CREATE_Tower%2C_University_Town%2C_National_University_of_Singapore_-_20140920.jpg",
+   "notes": "White rounded horizontal slabs/streamlined bands with black glazing, external curved white ramp/stair, colonnade at Town Green level, green roof; lower ground + 3 levels per NUS UCI"
+  },
+  "UTown Residence North Tower": {
+   "levels": 25,
+   "roof": "flat",
+   "confidence": "medium",
+   "source": "https://www.skyscrapercenter.com/building/nus-university-town-graduate-residences-north-tower/24011",
+   "notes": "25 floors, ~86 m (estimated), completed 2011, AWP architects"
+  },
+  "UTown Residence South Tower": {
+   "roof": "flat",
+   "confidence": "low",
+   "source": "https://www.skyscrapercenter.com/building/nus-university-town-graduate-residences-north-tower/24011",
+   "notes": "Twin of North Tower (AWP, 2011); storey count not confirmed separately"
+  },
+  "Medical Centre": {
+   "levels": 20,
+   "confidence": "medium",
+   "source": "https://www.skyscrapercenter.com/building/nuh-medical-centre/23996",
+   "notes": "NUH Medical Centre: 20 floors, completed 2013, CIAP Architects + Kahler Slater, all-concrete; white panel cladding seen in Kent Ridge MRT exit photo",
+   "wall": "#E9EAE8",
+   "facade": "curtain_glass"
+  },
+  "E7": {
+   "levels": 8,
+   "confidence": "medium",
+   "source": "https://alumni.nus.edu.sg/thealumnus/2021/02/09/e7-engineerings-new-home-of-tech-driven-healthcare/",
+   "notes": "8 storeys, >16,000 sqm, opened early 2021 (engineering-medicine hub). Facade not documented"
+  },
+  "AS8": {
+   "levels": 7,
+   "facade": "curtain_glass",
+   "pilotis": false,
+   "confidence": "medium",
+   "source": "https://a61.com.sg/projects/nus-as8",
+   "notes": "architect61, completed c.2017: double-volume foyer + mezzanine at L1 and six floors above; curtain wall with vertical fins, courtyards/landscaped pockets open to sky"
+  },
+  "Yong Siew Toh Conservatory of Music": {
+   "levels": 4,
+   "facade": "curtain_glass",
+   "confidence": "medium",
+   "source": "https://archify.com/project/yong-siew-toh-conservatory-of-music",
+   "notes": "4 storeys; glazed curtain-wall reception supported by paired bow trusses ('strings'); teaching/practice wings around courtyards; shares large canopy and plaza with UCC"
+  },
+  "SDE3": {
+   "levels": 3,
+   "facade": "louvres_sunshades",
+   "confidence": "medium",
+   "source": "https://cde.nus.edu.sg/arch/cdig/cdig-sde-3/",
+   "notes": "1973 building, renovated (Erik L'Heureux, CPG; 2015-2023) with a 'deep veil' screen envelope; three levels of studios on a central promenade"
+  },
+  "SDE1": {
+   "facade": "louvres_sunshades",
+   "roof": "flat",
+   "confidence": "medium",
+   "source": "https://cde.nus.edu.sg/arch/cdig/cdig-sde-1/",
+   "notes": "1970s van Embden-masterplan building adaptively reused (L'Heureux, 2015-2023): two interconnected blocks wrapped in a 'deep veil' envelope with light shelves and screens; central courtyard jungle garden under brise-soleil; PV solar roof. Two OSM polygons share this name"
+  },
+  "SDE4": {
+   "levels": 6,
+   "wall": "#D9D2C6",
+   "accent": "#F2F2F0",
+   "facade": "louvres_sunshades",
+   "roof": "flat",
+   "roofColour": "#3A4048",
+   "pilotis": true,
+   "confidence": "medium",
+   "source": "https://upload.wikimedia.org/wikipedia/commons/1/18/NUS_SDE4%2C_February_2020.jpg",
+   "notes": "Serie+Multiply (2019) net-zero building: huge overhanging flat canopy roof carrying PV, held by slender white steel columns; stacked boxes with glazing and light timber/beige screens; open, porous lower levels"
+  },
+  "Yusof Ishak House": {
+   "wall": "#E8E1D3",
+   "accent": "#D8CDB8",
+   "facade": "louvres_sunshades",
+   "roof": "flat",
+   "confidence": "medium",
+   "source": "https://cde.nus.edu.sg/arch/cdig/cdig-yusof-ishak-house",
+   "notes": "1970s building, adaptive reuse 2020-2025 (Erik L'Heureux / AWP), reopened Oct 2025: preserved concrete frame clad in fluted precast panels with perforated vertical fins; warm beige interior photos. Pre-renovation (2006 photo): white render, strip windows, stair tower"
+  },
+  "Lee Kong Chian Natural History Museum": {
+   "facade": "green_terraces",
+   "confidence": "medium",
+   "source": "https://lkcnhm.nus.edu.sg/?p=23035",
+   "notes": "W Architects (Mok Wei Wei), opened 2015: boulder/rock-like massing split by crevices with vertical greenery and planted top"
+  },
+  "Ventus": {
+   "facade": "green_terraces",
+   "roof": "flat",
+   "confidence": "medium",
+   "source": "https://www.nus.edu.sg/alumnet/thealumnus/issue-117/perspectives/focus/built-to-last",
+   "notes": "Launched 2014; green roof and green walls, built around existing Tembusu and rain trees"
+  },
+  "Stephen Riady Centre": {
+   "confidence": "low",
+   "source": "https://archello.com/en/project/stephen-riady-centre",
+   "notes": "DP Architects: streamlined metallic disc canopy high over vehicular drop-off; two-level stacked pedestrian walkways; rooftop pool (per manifest)"
+  },
+  "COM3": {
+   "confidence": "low",
+   "source": "https://singaporearchitect.sg/awards/projects/nus-school-of-computing-com3",
+   "notes": "LAUD Architects (SIA Merit Award): sweeping curved form, bioswale in valley below, raised greened pedestrian node"
+  },
+  "Kuok Foundation House (Block 7 & 8)": {
+   "confidence": "low",
+   "source": "https://raffles.nus.edu.sg/facilities/room-types/",
+   "notes": "Raffles Hall annex (~200 single rooms) since AY16/17"
+  },
+  "DSO @ Kent Ridge": {
+   "wall": "#D6DADE",
+   "accent": "#6F8A9A",
+   "facade": "curtain_glass",
+   "roof": "flat",
+   "confidence": "low",
+   "source": "https://upload.wikimedia.org/wikipedia/commons/3/38/Entrance_E_of_the_National_University_of_Singapore_20210426_165548.jpg",
+   "notes": "Not NUS-owned. Silver/white aluminium panels; rounded tower end with blue-green glazed strip and balcony bands; flat facade with grid of small round porthole windows; rooftop plant screen"
+  },
+  "Blk G": {
+   "levels": 25,
+   "confidence": "low",
+   "source": "https://www.skyscrapercenter.com/building/kent-vale-block-1/15545",
+   "notes": "Probably Kent Vale staff housing (101 Clementi Rd): Kent Vale blocks are 25 floors, 90.6 m, MKPL Architects, 2012. Block-name mapping to OSM not verified"
+  },
+  "Blk H": {
+   "levels": 25,
+   "confidence": "low",
+   "source": "https://www.skyscrapercenter.com/building/kent-vale-block-1/15545",
+   "notes": "Probably Kent Vale staff housing (101 Clementi Rd): Kent Vale blocks are 25 floors, 90.6 m, MKPL Architects, 2012. Block-name mapping to OSM not verified"
+  },
+  "Blk I": {
+   "levels": 25,
+   "confidence": "low",
+   "source": "https://www.skyscrapercenter.com/building/kent-vale-block-1/15545",
+   "notes": "Probably Kent Vale staff housing (101 Clementi Rd): Kent Vale blocks are 25 floors, 90.6 m, MKPL Architects, 2012. Block-name mapping to OSM not verified"
+  }
+ },
+ "patterns": [
+  {
+   "namePrefix": "S1",
+   "wall": "#E8EBEE",
+   "accent": "#5A7396",
+   "facade": "ribbon_windows",
+   "roof": "flat",
+   "confidence": "low",
+   "notes": "Science S16/S17 (1980s-90s) seen in photos: white panel/render with blue-grey or grey horizontal bands and continuous tinted-glass strips. Only S16/S17 verified"
+  },
+  {
+   "namePrefix": "LT 3",
+   "wall": "#E6E6E1",
+   "accent": "#8F8A86",
+   "facade": "punched_windows",
+   "roof": "flat",
+   "confidence": "low",
+   "notes": "Science-side lecture theatres (LT31/33/34) are windowless white stepped blocks attached to S16/S17"
+  },
+  {
+   "namePrefix": "SDE",
+   "facade": "louvres_sunshades",
+   "roof": "flat",
+   "confidence": "medium",
+   "notes": "SDE1/SDE3 (1970s) re-clad 2015-2023 with 'deep veil' screen envelopes; SDE4 (2019) net-zero with oversized PV canopy roof on slender columns"
+  },
+  {
+   "namePrefix": "MPSH",
+   "wall": "#8E4B3C",
+   "accent": "#D9CDB2",
+   "facade": "brick_columns",
+   "roof": "flat",
+   "confidence": "medium",
+   "notes": "Sports halls: red-brown face brick with beige bands (photo of MPSH)"
+  },
+  {
+   "namePrefix": "Create",
+   "wall": "#5D7672",
+   "accent": "#E3E3DF",
+   "facade": "curtain_glass",
+   "roof": "flat",
+   "confidence": "medium",
+   "notes": "CREATE complex (DP Architects/Perkins+Will): green-grey glass, white frames, PV roofs"
+  },
+  {
+   "namePrefix": "UTown Residence",
+   "roof": "flat",
+   "confidence": "low",
+   "notes": "AWP, 2011, 25 floors (North Tower verified)"
+  },
+  {
+   "namePrefix": "University Hall",
+   "wall": "#CDCCC8",
+   "accent": "#AFC6BD",
+   "facade": "ribbon_windows",
+   "roof": "flat",
+   "confidence": "medium",
+   "notes": "Granite-clad admin building with ribbon windows and large portal"
+  },
+  {
+   "namePrefix": "__campus_1970s",
+   "wall": "#E4E2DC",
+   "accent": "#3B3F44",
+   "facade": "ribbon_windows",
+   "roof": "flat",
+   "confidence": "low",
+   "notes": "Kent Ridge campus core follows the 1970s van Embden masterplan (cited on CDE SDE1 page). Central Library/YIH (pre-2020) photos show white painted concrete, deep cantilevered slabs, dark-framed strip windows, open columned ground floors and covered linkways. Use as default for unlisted 1970s academic blocks (E, AS, early S). Prefix is a placeholder, not an OSM name"
+  }
+ ]
+}
