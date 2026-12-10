@@ -418,7 +418,10 @@ def apply_building_overrides(world: dict) -> None:
         by_id = ids.get(b["id"])
         if not name and not by_id:
             continue
-        ov = by_id or per.get(name or "")
+        ov = None
+        if by_id or (name and name in per):
+            # id entry layers over the name entry (field-level), never replaces it wholesale
+            ov = {**per.get(name or "", {}), **(by_id or {})}
         src = None
         if ov:
             src = ov

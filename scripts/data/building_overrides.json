@@ -162,10 +162,11 @@
   "Medical Centre": {
    "levels": 20,
    "confidence": "medium",
-   "source": "https://www.skyscrapercenter.com/building/nuh-medical-centre/23996",
-   "notes": "NUH Medical Centre: 20 floors, completed 2013, CIAP Architects + Kahler Slater, all-concrete; white panel cladding seen in Kent Ridge MRT exit photo",
+   "source": "references/nuh/ref_02.jpg",
+   "notes": "NUH Medical Centre: 20 floors (CTBUH), completed 2013; blue-grey glass curtain wall framed by white panel bands, white solid core with NUH logo (photo 2025)",
    "wall": "#E9EAE8",
-   "facade": "curtain_glass"
+   "facade": "curtain_glass",
+   "accent": "#5F7F99"
   },
   "E7": {
    "levels": 8,
@@ -184,9 +185,11 @@
   "Yong Siew Toh Conservatory of Music": {
    "levels": 4,
    "facade": "curtain_glass",
-   "confidence": "medium",
-   "source": "https://archify.com/project/yong-siew-toh-conservatory-of-music",
-   "notes": "4 storeys; glazed curtain-wall reception supported by paired bow trusses ('strings'); teaching/practice wings around courtyards; shares large canopy and plaza with UCC"
+   "confidence": "high",
+   "source": "references/yst/ref_01.jpg, references/yst/ref_02.jpg",
+   "notes": "Glazed curtain-wall foyer (blue-green tint) with white diagonal bow struts/columns; white solid wings",
+   "wall": "#EDEDEA",
+   "accent": "#9FB8BE"
   },
   "SDE3": {
    "levels": 3,
@@ -225,9 +228,11 @@
   },
   "Lee Kong Chian Natural History Museum": {
    "facade": "green_terraces",
-   "confidence": "medium",
-   "source": "https://lkcnhm.nus.edu.sg/?p=23035",
-   "notes": "W Architects (Mok Wei Wei), opened 2015: boulder/rock-like massing split by crevices with vertical greenery and planted top"
+   "confidence": "high",
+   "source": "references/lkcnhm/ref_01.jpg, references/lkcnhm/ref_02.jpg",
+   "notes": "Charcoal board-marked (timber-grain) concrete faceted rock mass split by planted crevices; green planted top (W Architects 2015)",
+   "wall": "#4C4E50",
+   "accent": "#6E8F5A"
   },
   "Ventus": {
    "facade": "green_terraces",
@@ -277,6 +282,176 @@
    "confidence": "low",
    "source": "https://www.skyscrapercenter.com/building/kent-vale-block-1/15545",
    "notes": "Probably Kent Vale staff housing (101 Clementi Rd): Kent Vale blocks are 25 floors, 90.6 m, MKPL Architects, 2012. Block-name mapping to OSM not verified"
+  },
+  "EA": {
+   "wall": "#ECEEEE",
+   "accent": "#6F7A7E",
+   "facade": "ribbon_windows",
+   "roof": "flat",
+   "pilotis": false,
+   "confidence": "high",
+   "source": "references/eng-ea/ref_01.jpg, references/eng-ea/ref_02.jpg, references/eng-ea/ref_03.jpg",
+   "notes": "White aluminium-panel box, continuous green-tinted ribbon glazing, upper floors step out over entrance; mid-grey (#8E9294) rendered podium/stair towers; yellow space-frame entrance canopy (2006) replaced by grey-green canopy by 2024; signage Design and Engineering"
+  },
+  "Engineering Auditorium": {
+   "wall": "#8E9294",
+   "accent": "#ECEEEE",
+   "facade": "punched_windows",
+   "roof": "flat",
+   "confidence": "medium",
+   "source": "references/eng-ea/ref_03.jpg",
+   "notes": "'EA Auditorium' lettering on the windowless mid-grey rendered podium in front of EA"
+  },
+  "AS7 - Shaw Foundation Building": {
+   "wall": "#E9E9E5",
+   "accent": "#3D5F8F",
+   "facade": "punched_windows",
+   "roof": "flat",
+   "pilotis": true,
+   "confidence": "medium",
+   "source": "references/as7-shaw/ref_01.jpg, references/as7-shaw/ref_02.jpg",
+   "notes": "White square-gridded tile/panel cladding with small blue-glass punched windows; whole block lifted on tall white cylindrical columns with blue glazing recessed at base; porte-cochere frame"
+  },
+  "AS6": {
+   "wall": "#ECECE8",
+   "accent": "#4A5560",
+   "facade": "ribbon_windows",
+   "roof": "curved",
+   "confidence": "medium",
+   "source": "references/fass-as/ref_03.jpg",
+   "notes": "White render with tall white sign tower; shallow curved blue-grey metal roof visible behind sign (now partly SoC)"
+  },
+  "LT 13 - NUS Theatrette": {
+   "wall": "#E6E6E2",
+   "accent": "#9AA0A4",
+   "facade": "punched_windows",
+   "roof": "gable",
+   "confidence": "medium",
+   "source": "https://commons.wikimedia.org/wiki/File:NUS,_Arts_%26_Social_Sciences_4,_Nov_06.JPG",
+   "notes": "Signed 'NUS Theatrette (LT13)': white square-tile cladding, low pitched metal roof"
+  },
+  "S15": {
+   "wall": "#EEEEEC",
+   "accent": "#7A5A3C",
+   "facade": "louvres_sunshades",
+   "roof": "flat",
+   "confidence": "medium",
+   "source": "references/science-s-blocks/ref_03.jpg",
+   "notes": "Signed 'Computing S15': white frame, deep bronze/brown horizontal sunshade louvres on every floor, white stair tower, link bridge"
+  },
+  "S14": {
+   "wall": "#EEEEEC",
+   "accent": "#5F6569",
+   "facade": "ribbon_windows",
+   "roof": "flat",
+   "confidence": "medium",
+   "source": "references/s14/ref_01.jpg",
+   "notes": "White render, dark strip windows with grey sunshade hoods, ~6-7 floors on slope"
+  },
+  "S12": {
+   "wall": "#E9E9E6",
+   "accent": "#6F757A",
+   "facade": "ribbon_windows",
+   "roof": "flat",
+   "pilotis": true,
+   "confidence": "medium",
+   "source": "references/science-s-blocks/ref_02.jpg",
+   "notes": "Signed 'Science S12': off-white blocks with horizontal grey corridor/sunshade bands, white stair tower"
+  },
+  "S5": {
+   "wall": "#F0F0EC",
+   "accent": "#7A8288",
+   "facade": "ribbon_windows",
+   "roof": "flat",
+   "pilotis": true,
+   "confidence": "medium",
+   "source": "references/science-s-blocks/ref_01.jpg",
+   "notes": "Science S5 / Science Library S6 (signage): white render, ribbon windows with grey sunshade fins, rounded corner bay, red balustrades at ground level"
+  },
+  "S6": {
+   "wall": "#F0F0EC",
+   "accent": "#7A8288",
+   "facade": "ribbon_windows",
+   "roof": "flat",
+   "pilotis": true,
+   "confidence": "medium",
+   "source": "references/science-s-blocks/ref_01.jpg",
+   "notes": "Science S5 / Science Library S6 (signage): white render, ribbon windows with grey sunshade fins, rounded corner bay, red balustrades at ground level"
+  },
+  "MD1 - Tahir Foundation Building": {
+   "wall": "#2E4A66",
+   "accent": "#F2F2F0",
+   "facade": "curtain_glass",
+   "roof": "flat",
+   "pilotis": false,
+   "confidence": "medium",
+   "source": "references/md1-tahir/ref_01.jpg",
+   "notes": "Photo (Commons file titled 'Faculty of Science ... February 2020 (2)' - mislabelled) shows 'Tahir Foundation Building' sign: dark blue reflective glass curtain wall wrapped by thick white frame bands that step in/out. levels=17 is the OSM building:levels value, set explicitly so height is recomputed (world.json had 110 m, apparently a clamp)",
+   "levels": 17
+  },
+  "MD6": {
+   "levels": 14,
+   "wall": "#9DB3C2",
+   "accent": "#E8EAEA",
+   "facade": "curtain_glass",
+   "roof": "flat",
+   "confidence": "low",
+   "source": "references/md6-nuh/ref_01.jpg",
+   "notes": "Centre for Translational Medicine: glass tower (blue-green glazing, white frame). world.json had 29 lv/110 m which looks clamped; 14 storeys from memory + photo, verify"
+  },
+  "BIZ1 - Mochtar Riady Building": {
+   "wall": "#A9C3C6",
+   "accent": "#F0F0EE",
+   "facade": "curtain_glass",
+   "roof": "flat",
+   "confidence": "medium",
+   "source": "references/biz1-mrb/ref_01.jpg",
+   "notes": "Curved/faceted pale green-blue glass curtain wall with white diagonal (V) structural members; opened 2010"
+  },
+  "BIZ2": {
+   "wall": "#D8CCB6",
+   "accent": "#4F8A8B",
+   "facade": "louvres_sunshades",
+   "roof": "flat",
+   "confidence": "low",
+   "source": "references/biz-old/ref_03.jpg",
+   "notes": "Business School older blocks (2006): beige/sand render frames, horizontal grey louvres, teal metal window awnings, glass atrium. Which block is BIZ2 not verified"
+  },
+  "Ridge View Tower": {
+   "wall": "#B8705A",
+   "accent": "#EDE6DA",
+   "facade": "punched_windows",
+   "roof": "flat",
+   "confidence": "low",
+   "source": "references/rvrc/ref_01.jpg",
+   "notes": "Tower at right edge of RVRC photo: salmon/red brick-tone cladding with white frames (partial view)"
+  },
+  "Main Building": {
+   "wall": "#ECECE8",
+   "accent": "#4A4E52",
+   "facade": "louvres_sunshades",
+   "roof": "flat",
+   "confidence": "low",
+   "source": "references/nuh/ref_01.jpg",
+   "notes": "Assumed = NUH main building (OSM name only \"Main Building\" at NUH site): white concrete with deep vertical fins and horizontal sunshade ledges, dark recessed windows"
+  },
+  "Lim Seng Tjoe Lecture Theatre (LT 27)": {
+   "wall": "#B9B9B4",
+   "accent": "#7E8284",
+   "facade": "punched_windows",
+   "roof": "curved",
+   "confidence": "medium",
+   "source": "references/lt27/ref_01.jpg, references/lt27/ref_02.jpg",
+   "notes": "Grey textured render box with low curved metal roof and external stair; NUS Co-op bookshop at ground floor"
+  },
+  "i3 building, NUSX": {
+   "wall": "#5E6E78",
+   "accent": "#F0F0EE",
+   "facade": "curtain_glass",
+   "roof": "flat",
+   "confidence": "medium",
+   "source": "references/i3-icube/ref_01.jpg",
+   "notes": "I-Cube (i3): dark grey-blue glass curtain wall with white solid end walls"
   }
  },
  "patterns": [
@@ -346,6 +521,816 @@
    "roof": "flat",
    "confidence": "low",
    "notes": "Kent Ridge campus core follows the 1970s van Embden masterplan (cited on CDE SDE1 page). Central Library/YIH (pre-2020) photos show white painted concrete, deep cantilevered slabs, dark-framed strip windows, open columned ground floors and covered linkways. Use as default for unlisted 1970s academic blocks (E, AS, early S). Prefix is a placeholder, not an OSM name"
+  },
+  {
+   "namePrefix": "E",
+   "wall": "#E8E8E4",
+   "accent": "#8A8F94",
+   "facade": "louvres_sunshades",
+   "roof": "flat",
+   "pilotis": true,
+   "confidence": "medium",
+   "notes": "E-blocks photos (references/eng-e-blocks): white render frames, grey horizontal aluminium louvre sunshades, open pilotis ground floor; courtyard blocks with green-tinted ribbon glass. Older blocks mid-grey (#9A9C9C)"
+  },
+  {
+   "namePrefix": "AS",
+   "wall": "#ECECE8",
+   "accent": "#3E4347",
+   "facade": "ribbon_windows",
+   "roof": "flat",
+   "pilotis": true,
+   "confidence": "medium",
+   "notes": "AS1-AS5 photos (references/fass-as, 2006): white render, dark grey/black horizontal sunshade + ribbon window bands, covered linkways, built into slope"
+  },
+  {
+   "namePrefix": "S",
+   "wall": "#EEEEEB",
+   "accent": "#6F757A",
+   "facade": "ribbon_windows",
+   "roof": "flat",
+   "pilotis": true,
+   "confidence": "medium",
+   "notes": "Science S-blocks photos (references/science-s-blocks): white/off-white render, ribbon windows, grey horizontal sunshade bands"
+  },
+  {
+   "namePrefix": "MD",
+   "wall": "#EEEEEA",
+   "accent": "#6F7F8C",
+   "facade": "ribbon_windows",
+   "roof": "flat",
+   "confidence": "low",
+   "notes": "2006 Medicine photos (references/medicine-md): white tile cladding with grey ribbon windows; newer MD1/MD6/MD11 glass"
+  },
+  {
+   "namePrefix": "BIZ",
+   "wall": "#D8CCB6",
+   "accent": "#6E7579",
+   "facade": "louvres_sunshades",
+   "roof": "flat",
+   "confidence": "low",
+   "notes": "Older Business School blocks: beige render with horizontal grey louvres (references/biz-old)"
   }
- ]
+ ],
+ "ids": {
+  "w241265455": {
+   "wall": "#A0473A",
+   "accent": "#EDE6D3",
+   "facade": "brick_columns",
+   "roof": "gable",
+   "roofColour": "#E78C65",
+   "confidence": "medium",
+   "source": "references/raffles-hall/ref_01.jpg, references/raffles-hall/ref_02.jpg; roof colour from OSM roof:colour tag",
+   "notes": "Inside OSM Raffles Hall dormitory area (19 Kent Ridge Crescent). Red face-brick walls with cream/white corridor slabs and balustrades, gabled tiled roofs",
+   "hall": "Raffles Hall",
+   "osmName": "Block 2"
+  },
+  "w241265453": {
+   "wall": "#A0473A",
+   "accent": "#EDE6D3",
+   "facade": "brick_columns",
+   "roof": "gable",
+   "roofColour": "#E78C65",
+   "confidence": "medium",
+   "source": "references/raffles-hall/ref_01.jpg, references/raffles-hall/ref_02.jpg; roof colour from OSM roof:colour tag",
+   "notes": "Inside OSM Raffles Hall dormitory area (19 Kent Ridge Crescent). Red face-brick walls with cream/white corridor slabs and balustrades, gabled tiled roofs",
+   "hall": "Raffles Hall",
+   "osmName": "Block 3"
+  },
+  "w241265454": {
+   "wall": "#A0473A",
+   "accent": "#EDE6D3",
+   "facade": "brick_columns",
+   "roof": "gable",
+   "roofColour": "#E78C65",
+   "confidence": "medium",
+   "source": "references/raffles-hall/ref_01.jpg, references/raffles-hall/ref_02.jpg; roof colour from OSM roof:colour tag",
+   "notes": "Inside OSM Raffles Hall dormitory area (19 Kent Ridge Crescent). Red face-brick walls with cream/white corridor slabs and balustrades, gabled tiled roofs",
+   "hall": "Raffles Hall",
+   "osmName": "Block 4"
+  },
+  "w1309257814": {
+   "wall": "#A0473A",
+   "accent": "#EDE6D3",
+   "facade": "brick_columns",
+   "roof": "gable",
+   "roofColour": "#E78C65",
+   "confidence": "medium",
+   "source": "references/raffles-hall/ref_01.jpg, references/raffles-hall/ref_02.jpg; roof colour from OSM roof:colour tag",
+   "notes": "Inside OSM Raffles Hall dormitory area (19 Kent Ridge Crescent). Red face-brick walls with cream/white corridor slabs and balustrades, gabled tiled roofs",
+   "hall": "Raffles Hall",
+   "osmName": "Block 5"
+  },
+  "w241265456": {
+   "wall": "#A0473A",
+   "accent": "#EDE6D3",
+   "facade": "brick_columns",
+   "roof": "gable",
+   "roofColour": "#E78C65",
+   "confidence": "medium",
+   "source": "references/raffles-hall/ref_01.jpg, references/raffles-hall/ref_02.jpg; roof colour from OSM roof:colour tag",
+   "notes": "Inside OSM Raffles Hall dormitory area (19 Kent Ridge Crescent). Red face-brick walls with cream/white corridor slabs and balustrades, gabled tiled roofs",
+   "hall": "Raffles Hall",
+   "osmName": "Block 6"
+  },
+  "w241265458": {
+   "wall": "#A0473A",
+   "accent": "#EDE6D3",
+   "facade": "brick_columns",
+   "roof": "gable",
+   "roofColour": "#E78C65",
+   "confidence": "medium",
+   "source": "references/raffles-hall/ref_01.jpg, references/raffles-hall/ref_02.jpg; roof colour from OSM roof:colour tag",
+   "notes": "Inside OSM Raffles Hall dormitory area (19 Kent Ridge Crescent). Red face-brick walls with cream/white corridor slabs and balustrades, gabled tiled roofs",
+   "hall": "Raffles Hall",
+   "osmName": "Communal Hall/Block 1"
+  },
+  "w241265457": {
+   "wall": "#D99A8E",
+   "accent": "#F0E9E0",
+   "facade": "punched_windows",
+   "roof": "flat",
+   "confidence": "medium",
+   "source": "references/raffles-hall/ref_03.jpg",
+   "notes": "Kuok Foundation House, 21 Kent Ridge Crescent: salmon-pink render, white frames, curved entrance canopy",
+   "hall": "Raffles Hall",
+   "osmName": "Kuok Foundation House (Block 7 & 8)"
+  },
+  "w238932786": {
+   "wall": "#E6D6B4",
+   "accent": "#F4F1EA",
+   "facade": "punched_windows",
+   "roof": "flat",
+   "confidence": "medium",
+   "source": "references/pgpr/ref_01.jpg, references/pgpr/ref_02.jpg",
+   "notes": "Inside OSM Prince George's Park Residences area. Cream/beige render residential slabs with white balcony frames and stair cores; curved metal pergola trellis at roof edge",
+   "hall": "Prince George's Park Residences",
+   "osmName": "Block 1"
+  },
+  "w238932783": {
+   "wall": "#E6D6B4",
+   "accent": "#F4F1EA",
+   "facade": "punched_windows",
+   "roof": "flat",
+   "confidence": "medium",
+   "source": "references/pgpr/ref_01.jpg, references/pgpr/ref_02.jpg",
+   "notes": "Inside OSM Prince George's Park Residences area. Cream/beige render residential slabs with white balcony frames and stair cores; curved metal pergola trellis at roof edge",
+   "hall": "Prince George's Park Residences",
+   "osmName": "Block 2"
+  },
+  "w238932785": {
+   "wall": "#E6D6B4",
+   "accent": "#F4F1EA",
+   "facade": "punched_windows",
+   "roof": "flat",
+   "confidence": "medium",
+   "source": "references/pgpr/ref_01.jpg, references/pgpr/ref_02.jpg",
+   "notes": "Inside OSM Prince George's Park Residences area. Cream/beige render residential slabs with white balcony frames and stair cores; curved metal pergola trellis at roof edge",
+   "hall": "Prince George's Park Residences",
+   "osmName": "Block 3"
+  },
+  "w238932792": {
+   "wall": "#E6D6B4",
+   "accent": "#F4F1EA",
+   "facade": "punched_windows",
+   "roof": "flat",
+   "confidence": "medium",
+   "source": "references/pgpr/ref_01.jpg, references/pgpr/ref_02.jpg",
+   "notes": "Inside OSM Prince George's Park Residences area. Cream/beige render residential slabs with white balcony frames and stair cores; curved metal pergola trellis at roof edge",
+   "hall": "Prince George's Park Residences",
+   "osmName": "Block 4"
+  },
+  "w238932778": {
+   "wall": "#E6D6B4",
+   "accent": "#F4F1EA",
+   "facade": "punched_windows",
+   "roof": "flat",
+   "confidence": "medium",
+   "source": "references/pgpr/ref_01.jpg, references/pgpr/ref_02.jpg",
+   "notes": "Inside OSM Prince George's Park Residences area. Cream/beige render residential slabs with white balcony frames and stair cores; curved metal pergola trellis at roof edge",
+   "hall": "Prince George's Park Residences",
+   "osmName": "Block 5"
+  },
+  "w238932780": {
+   "wall": "#E6D6B4",
+   "accent": "#F4F1EA",
+   "facade": "punched_windows",
+   "roof": "flat",
+   "confidence": "medium",
+   "source": "references/pgpr/ref_01.jpg, references/pgpr/ref_02.jpg",
+   "notes": "Inside OSM Prince George's Park Residences area. Cream/beige render residential slabs with white balcony frames and stair cores; curved metal pergola trellis at roof edge",
+   "hall": "Prince George's Park Residences",
+   "osmName": "Block 6"
+  },
+  "w238932775": {
+   "wall": "#E6D6B4",
+   "accent": "#F4F1EA",
+   "facade": "punched_windows",
+   "roof": "flat",
+   "confidence": "medium",
+   "source": "references/pgpr/ref_01.jpg, references/pgpr/ref_02.jpg",
+   "notes": "Inside OSM Prince George's Park Residences area. Cream/beige render residential slabs with white balcony frames and stair cores; curved metal pergola trellis at roof edge",
+   "hall": "Prince George's Park Residences",
+   "osmName": "Block 7"
+  },
+  "w1084099106": {
+   "wall": "#E6D6B4",
+   "accent": "#F4F1EA",
+   "facade": "punched_windows",
+   "roof": "flat",
+   "confidence": "medium",
+   "source": "references/pgpr/ref_01.jpg, references/pgpr/ref_02.jpg",
+   "notes": "Inside OSM Prince George's Park Residences area. Cream/beige render residential slabs with white balcony frames and stair cores; curved metal pergola trellis at roof edge",
+   "hall": "Prince George's Park Residences",
+   "osmName": "Block 8"
+  },
+  "w238932782": {
+   "wall": "#E6D6B4",
+   "accent": "#F4F1EA",
+   "facade": "punched_windows",
+   "roof": "flat",
+   "confidence": "medium",
+   "source": "references/pgpr/ref_01.jpg, references/pgpr/ref_02.jpg",
+   "notes": "Inside OSM Prince George's Park Residences area. Cream/beige render residential slabs with white balcony frames and stair cores; curved metal pergola trellis at roof edge",
+   "hall": "Prince George's Park Residences",
+   "osmName": "Block 9"
+  },
+  "w238932777": {
+   "wall": "#E6D6B4",
+   "accent": "#F4F1EA",
+   "facade": "punched_windows",
+   "roof": "flat",
+   "confidence": "medium",
+   "source": "references/pgpr/ref_01.jpg, references/pgpr/ref_02.jpg",
+   "notes": "Inside OSM Prince George's Park Residences area. Cream/beige render residential slabs with white balcony frames and stair cores; curved metal pergola trellis at roof edge",
+   "hall": "Prince George's Park Residences",
+   "osmName": "Block 10"
+  },
+  "w238932781": {
+   "wall": "#E6D6B4",
+   "accent": "#F4F1EA",
+   "facade": "punched_windows",
+   "roof": "flat",
+   "confidence": "medium",
+   "source": "references/pgpr/ref_01.jpg, references/pgpr/ref_02.jpg",
+   "notes": "Inside OSM Prince George's Park Residences area. Cream/beige render residential slabs with white balcony frames and stair cores; curved metal pergola trellis at roof edge",
+   "hall": "Prince George's Park Residences",
+   "osmName": "Block 11"
+  },
+  "w238932776": {
+   "wall": "#E6D6B4",
+   "accent": "#F4F1EA",
+   "facade": "punched_windows",
+   "roof": "flat",
+   "confidence": "medium",
+   "source": "references/pgpr/ref_01.jpg, references/pgpr/ref_02.jpg",
+   "notes": "Inside OSM Prince George's Park Residences area. Cream/beige render residential slabs with white balcony frames and stair cores; curved metal pergola trellis at roof edge",
+   "hall": "Prince George's Park Residences",
+   "osmName": "Block 12"
+  },
+  "w238932768": {
+   "wall": "#E6D6B4",
+   "accent": "#F4F1EA",
+   "facade": "punched_windows",
+   "roof": "flat",
+   "confidence": "medium",
+   "source": "references/pgpr/ref_01.jpg, references/pgpr/ref_02.jpg",
+   "notes": "Inside OSM Prince George's Park Residences area. Cream/beige render residential slabs with white balcony frames and stair cores; curved metal pergola trellis at roof edge",
+   "hall": "Prince George's Park Residences",
+   "osmName": "Block 13"
+  },
+  "w238932769": {
+   "wall": "#E6D6B4",
+   "accent": "#F4F1EA",
+   "facade": "punched_windows",
+   "roof": "flat",
+   "confidence": "medium",
+   "source": "references/pgpr/ref_01.jpg, references/pgpr/ref_02.jpg",
+   "notes": "Inside OSM Prince George's Park Residences area. Cream/beige render residential slabs with white balcony frames and stair cores; curved metal pergola trellis at roof edge",
+   "hall": "Prince George's Park Residences",
+   "osmName": "Block 14"
+  },
+  "w238932790": {
+   "wall": "#E6D6B4",
+   "accent": "#F4F1EA",
+   "facade": "punched_windows",
+   "roof": "flat",
+   "confidence": "medium",
+   "source": "references/pgpr/ref_01.jpg, references/pgpr/ref_02.jpg",
+   "notes": "Inside OSM Prince George's Park Residences area. Cream/beige render residential slabs with white balcony frames and stair cores; curved metal pergola trellis at roof edge",
+   "hall": "Prince George's Park Residences",
+   "osmName": "Blk 26"
+  },
+  "w142221852": {
+   "wall": "#EDE6D6",
+   "accent": "#8E8E88",
+   "facade": "punched_windows",
+   "roof": "gable",
+   "confidence": "low",
+   "source": "references/temasek-hall/ref_01.jpg",
+   "notes": "Inside OSM Temasek Hall area (12 Kent Ridge Drive). Only the entrance block is photographed: cream walls, steep A-frame gable, dark-framed windows",
+   "hall": "Temasek Hall",
+   "osmName": "Block A"
+  },
+  "w142221865": {
+   "wall": "#EDE6D6",
+   "accent": "#8E8E88",
+   "facade": "punched_windows",
+   "roof": "gable",
+   "confidence": "low",
+   "source": "references/temasek-hall/ref_01.jpg",
+   "notes": "Inside OSM Temasek Hall area (12 Kent Ridge Drive). Only the entrance block is photographed: cream walls, steep A-frame gable, dark-framed windows",
+   "hall": "Temasek Hall",
+   "osmName": "Block B"
+  },
+  "w142221858": {
+   "wall": "#EDE6D6",
+   "accent": "#8E8E88",
+   "facade": "punched_windows",
+   "roof": "gable",
+   "confidence": "low",
+   "source": "references/temasek-hall/ref_01.jpg",
+   "notes": "Inside OSM Temasek Hall area (12 Kent Ridge Drive). Only the entrance block is photographed: cream walls, steep A-frame gable, dark-framed windows",
+   "hall": "Temasek Hall",
+   "osmName": "Block C"
+  },
+  "w142221853": {
+   "wall": "#EDE6D6",
+   "accent": "#8E8E88",
+   "facade": "punched_windows",
+   "roof": "gable",
+   "confidence": "low",
+   "source": "references/temasek-hall/ref_01.jpg",
+   "notes": "Inside OSM Temasek Hall area (12 Kent Ridge Drive). Only the entrance block is photographed: cream walls, steep A-frame gable, dark-framed windows",
+   "hall": "Temasek Hall",
+   "osmName": "Block D"
+  },
+  "w142221863": {
+   "wall": "#EDE6D6",
+   "accent": "#8E8E88",
+   "facade": "punched_windows",
+   "roof": "gable",
+   "confidence": "low",
+   "source": "references/temasek-hall/ref_01.jpg",
+   "notes": "Inside OSM Temasek Hall area (12 Kent Ridge Drive). Only the entrance block is photographed: cream walls, steep A-frame gable, dark-framed windows",
+   "hall": "Temasek Hall",
+   "osmName": "Block E"
+  },
+  "w142219217": {
+   "roof": "gable",
+   "confidence": "medium",
+   "source": "references/eusoff-hall/ref_01.jpg, ref_02.jpg, ref_03.jpg",
+   "notes": "Inside OSM Eusoff Hall area (10 Kent Ridge Drive). Red-brown face brick with white floor-slab bands and balconies, red pitched tiled roofs, green ramp railings; blocks step down the slope",
+   "hall": "Eusoff Hall",
+   "osmName": "Block A",
+   "wall": "#A24E3A",
+   "accent": "#F2EEE6",
+   "facade": "brick_columns",
+   "roofColour": "#B5473A"
+  },
+  "w142219214": {
+   "roof": "gable",
+   "confidence": "medium",
+   "source": "references/eusoff-hall/ref_01.jpg, ref_02.jpg, ref_03.jpg",
+   "notes": "Inside OSM Eusoff Hall area (10 Kent Ridge Drive). Red-brown face brick with white floor-slab bands and balconies, red pitched tiled roofs, green ramp railings; blocks step down the slope",
+   "hall": "Eusoff Hall",
+   "osmName": "Block B and C",
+   "wall": "#A24E3A",
+   "accent": "#F2EEE6",
+   "facade": "brick_columns",
+   "roofColour": "#B5473A"
+  },
+  "w142219212": {
+   "roof": "gable",
+   "confidence": "medium",
+   "source": "references/eusoff-hall/ref_01.jpg, ref_02.jpg, ref_03.jpg",
+   "notes": "Inside OSM Eusoff Hall area (10 Kent Ridge Drive). Red-brown face brick with white floor-slab bands and balconies, red pitched tiled roofs, green ramp railings; blocks step down the slope",
+   "hall": "Eusoff Hall",
+   "osmName": "Block D",
+   "wall": "#A24E3A",
+   "accent": "#F2EEE6",
+   "facade": "brick_columns",
+   "roofColour": "#B5473A"
+  },
+  "w142219213": {
+   "roof": "gable",
+   "confidence": "medium",
+   "source": "references/eusoff-hall/ref_01.jpg, ref_02.jpg, ref_03.jpg",
+   "notes": "Inside OSM Eusoff Hall area (10 Kent Ridge Drive). Red-brown face brick with white floor-slab bands and balconies, red pitched tiled roofs, green ramp railings; blocks step down the slope",
+   "hall": "Eusoff Hall",
+   "osmName": "Block E",
+   "wall": "#A24E3A",
+   "accent": "#F2EEE6",
+   "facade": "brick_columns",
+   "roofColour": "#B5473A"
+  },
+  "w455250293": {
+   "confidence": "low",
+   "source": "OSM Kent Ridge Hall dormitory area",
+   "notes": "Hall membership from OSM area; facade not yet verified by photo",
+   "hall": "Kent Ridge Hall",
+   "osmName": "Blk A"
+  },
+  "w455250298": {
+   "confidence": "low",
+   "source": "OSM Kent Ridge Hall dormitory area",
+   "notes": "Hall membership from OSM area; facade not yet verified by photo",
+   "hall": "Kent Ridge Hall",
+   "osmName": "Blk B"
+  },
+  "w455250297": {
+   "confidence": "low",
+   "source": "OSM Kent Ridge Hall dormitory area",
+   "notes": "Hall membership from OSM area; facade not yet verified by photo",
+   "hall": "Kent Ridge Hall",
+   "osmName": "Blk C"
+  },
+  "w455250296": {
+   "confidence": "low",
+   "source": "OSM Kent Ridge Hall dormitory area",
+   "notes": "Hall membership from OSM area; facade not yet verified by photo",
+   "hall": "Kent Ridge Hall",
+   "osmName": "Blk D"
+  },
+  "w455250295": {
+   "confidence": "low",
+   "source": "OSM Kent Ridge Hall dormitory area",
+   "notes": "Hall membership from OSM area; facade not yet verified by photo",
+   "hall": "Kent Ridge Hall",
+   "osmName": "Blk E"
+  },
+  "w238933469": {
+   "roof": "gable",
+   "confidence": "low",
+   "source": "OSM King Edward VII Hall dormitory area; OSM roof:shape=gabled, roof:material=roof_tiles",
+   "notes": "2-storey hall blocks with gabled tiled roofs per OSM; facade not photographed",
+   "hall": "King Edward VII Hall",
+   "osmName": "Block A"
+  },
+  "r15521866_0": {
+   "roof": "gable",
+   "confidence": "low",
+   "source": "OSM King Edward VII Hall dormitory area; OSM roof:shape=gabled, roof:material=roof_tiles",
+   "notes": "2-storey hall blocks with gabled tiled roofs per OSM; facade not photographed",
+   "hall": "King Edward VII Hall",
+   "osmName": "Block B"
+  },
+  "r15521866_1": {
+   "roof": "gable",
+   "confidence": "low",
+   "source": "OSM King Edward VII Hall dormitory area; OSM roof:shape=gabled, roof:material=roof_tiles",
+   "notes": "2-storey hall blocks with gabled tiled roofs per OSM; facade not photographed",
+   "hall": "King Edward VII Hall",
+   "osmName": "Block B"
+  },
+  "r15521865_0": {
+   "roof": "gable",
+   "confidence": "low",
+   "source": "OSM King Edward VII Hall dormitory area; OSM roof:shape=gabled, roof:material=roof_tiles",
+   "notes": "2-storey hall blocks with gabled tiled roofs per OSM; facade not photographed",
+   "hall": "King Edward VII Hall",
+   "osmName": "Block C"
+  },
+  "r15521865_1": {
+   "roof": "gable",
+   "confidence": "low",
+   "source": "OSM King Edward VII Hall dormitory area; OSM roof:shape=gabled, roof:material=roof_tiles",
+   "notes": "2-storey hall blocks with gabled tiled roofs per OSM; facade not photographed",
+   "hall": "King Edward VII Hall",
+   "osmName": "Block C"
+  },
+  "w238933484": {
+   "roof": "gable",
+   "confidence": "low",
+   "source": "OSM King Edward VII Hall dormitory area; OSM roof:shape=gabled, roof:material=roof_tiles",
+   "notes": "2-storey hall blocks with gabled tiled roofs per OSM; facade not photographed",
+   "hall": "King Edward VII Hall",
+   "osmName": "Block D"
+  },
+  "w238933477": {
+   "roof": "gable",
+   "confidence": "low",
+   "source": "OSM King Edward VII Hall dormitory area; OSM roof:shape=gabled, roof:material=roof_tiles",
+   "notes": "2-storey hall blocks with gabled tiled roofs per OSM; facade not photographed",
+   "hall": "King Edward VII Hall",
+   "osmName": "Block E"
+  },
+  "w238933479": {
+   "roof": "gable",
+   "confidence": "low",
+   "source": "OSM King Edward VII Hall dormitory area; OSM roof:shape=gabled, roof:material=roof_tiles",
+   "notes": "2-storey hall blocks with gabled tiled roofs per OSM; facade not photographed",
+   "hall": "King Edward VII Hall",
+   "osmName": "Block E"
+  },
+  "w238933473": {
+   "roof": "gable",
+   "confidence": "low",
+   "source": "OSM King Edward VII Hall dormitory area; OSM roof:shape=gabled, roof:material=roof_tiles",
+   "notes": "2-storey hall blocks with gabled tiled roofs per OSM; facade not photographed",
+   "hall": "King Edward VII Hall",
+   "osmName": "Block F"
+  },
+  "w238933482": {
+   "roof": "gable",
+   "confidence": "low",
+   "source": "OSM King Edward VII Hall dormitory area; OSM roof:shape=gabled, roof:material=roof_tiles",
+   "notes": "2-storey hall blocks with gabled tiled roofs per OSM; facade not photographed",
+   "hall": "King Edward VII Hall",
+   "osmName": "Block F"
+  },
+  "r15521864_0": {
+   "roof": "gable",
+   "confidence": "low",
+   "source": "OSM King Edward VII Hall dormitory area; OSM roof:shape=gabled, roof:material=roof_tiles",
+   "notes": "2-storey hall blocks with gabled tiled roofs per OSM; facade not photographed",
+   "hall": "King Edward VII Hall",
+   "osmName": "Block G"
+  },
+  "r15521864_1": {
+   "roof": "gable",
+   "confidence": "low",
+   "source": "OSM King Edward VII Hall dormitory area; OSM roof:shape=gabled, roof:material=roof_tiles",
+   "notes": "2-storey hall blocks with gabled tiled roofs per OSM; facade not photographed",
+   "hall": "King Edward VII Hall",
+   "osmName": "Block G"
+  },
+  "w238933488": {
+   "roof": "gable",
+   "confidence": "low",
+   "source": "OSM King Edward VII Hall dormitory area; OSM roof:shape=gabled, roof:material=roof_tiles",
+   "notes": "2-storey hall blocks with gabled tiled roofs per OSM; facade not photographed",
+   "hall": "King Edward VII Hall",
+   "osmName": "Block H"
+  },
+  "w238933471": {
+   "roof": "gable",
+   "confidence": "low",
+   "source": "OSM King Edward VII Hall dormitory area; OSM roof:shape=gabled, roof:material=roof_tiles",
+   "notes": "2-storey hall blocks with gabled tiled roofs per OSM; facade not photographed",
+   "hall": "King Edward VII Hall",
+   "osmName": "Communal Hall"
+  },
+  "w427077073": {
+   "roof": "gable",
+   "roofColour": "#853D37",
+   "confidence": "medium",
+   "source": "references/rvrc/ref_01.jpg; roof colour from OSM roof:colour",
+   "notes": "Red face-brick blocks with wide overhanging low-pitch roofs (dark), grey/timber eaves and horizontal corridor bands",
+   "hall": "Ridge View Residential College",
+   "osmName": "Block A",
+   "wall": "#A85A44",
+   "accent": "#3E4448",
+   "facade": "brick_columns"
+  },
+  "w427077081": {
+   "roof": "gable",
+   "roofColour": "#853D37",
+   "confidence": "medium",
+   "source": "references/rvrc/ref_01.jpg; roof colour from OSM roof:colour",
+   "notes": "Red face-brick blocks with wide overhanging low-pitch roofs (dark), grey/timber eaves and horizontal corridor bands",
+   "hall": "Ridge View Residential College",
+   "osmName": "Block B",
+   "wall": "#A85A44",
+   "accent": "#3E4448",
+   "facade": "brick_columns"
+  },
+  "w427077076": {
+   "roof": "gable",
+   "roofColour": "#853D37",
+   "confidence": "medium",
+   "source": "references/rvrc/ref_01.jpg; roof colour from OSM roof:colour",
+   "notes": "Red face-brick blocks with wide overhanging low-pitch roofs (dark), grey/timber eaves and horizontal corridor bands",
+   "hall": "Ridge View Residential College",
+   "osmName": "Block C",
+   "wall": "#A85A44",
+   "accent": "#3E4448",
+   "facade": "brick_columns"
+  },
+  "w427077083": {
+   "roof": "gable",
+   "roofColour": "#853D37",
+   "confidence": "medium",
+   "source": "references/rvrc/ref_01.jpg; roof colour from OSM roof:colour",
+   "notes": "Red face-brick blocks with wide overhanging low-pitch roofs (dark), grey/timber eaves and horizontal corridor bands",
+   "hall": "Ridge View Residential College",
+   "osmName": "Block D",
+   "wall": "#A85A44",
+   "accent": "#3E4448",
+   "facade": "brick_columns"
+  },
+  "w427077084": {
+   "roof": "gable",
+   "roofColour": "#853D37",
+   "confidence": "medium",
+   "source": "references/rvrc/ref_01.jpg; roof colour from OSM roof:colour",
+   "notes": "Red face-brick blocks with wide overhanging low-pitch roofs (dark), grey/timber eaves and horizontal corridor bands",
+   "hall": "Ridge View Residential College",
+   "osmName": "Block E",
+   "wall": "#A85A44",
+   "accent": "#3E4448",
+   "facade": "brick_columns"
+  },
+  "w124836367": {
+   "osmName": "E",
+   "levels": 1,
+   "wall": "#D9D6CF",
+   "accent": "#9A9A94",
+   "facade": "punched_windows",
+   "roof": "flat",
+   "pilotis": false,
+   "confidence": "medium",
+   "source": "OSM tags power=substation, designation=E",
+   "notes": "Named 'E' is an electrical substation near UTown, not an Engineering block; without this the 'E' pattern turns it into an E-block"
+  },
+  "w732229035": {
+   "hall": "Yale-NUS / NUS College campus",
+   "wall": "#E6E3DC",
+   "accent": "#8A5A3A",
+   "facade": "punched_windows",
+   "roof": "flat",
+   "confidence": "medium",
+   "source": "references/yale-nus/ref_01.jpg, ref_02.jpg, ref_03.jpg",
+   "notes": "Inside OSM NUS College (ex Yale-NUS, Pelli Clarke Pelli + Forum, 2015) area: off-white precast facades with deep dark-framed window grids, timber-brown eave soffits on low-rise; slender off-white residential towers (Saga/Elm/Cendana). Wikipedia (Yale-NUS College): towers hold student suites + faculty apartments, sky garden on every alternate floor; Green Mark Platinum"
+  },
+  "w732229037": {
+   "hall": "Yale-NUS / NUS College campus",
+   "wall": "#E6E3DC",
+   "accent": "#8A5A3A",
+   "facade": "punched_windows",
+   "roof": "flat",
+   "confidence": "medium",
+   "source": "references/yale-nus/ref_01.jpg, ref_02.jpg, ref_03.jpg",
+   "notes": "Inside OSM NUS College (ex Yale-NUS, Pelli Clarke Pelli + Forum, 2015) area: off-white precast facades with deep dark-framed window grids, timber-brown eave soffits on low-rise; slender off-white residential towers (Saga/Elm/Cendana). Wikipedia (Yale-NUS College): towers hold student suites + faculty apartments, sky garden on every alternate floor; Green Mark Platinum"
+  },
+  "w732229038": {
+   "hall": "Yale-NUS / NUS College campus",
+   "wall": "#E6E3DC",
+   "accent": "#8A5A3A",
+   "facade": "punched_windows",
+   "roof": "flat",
+   "confidence": "medium",
+   "source": "references/yale-nus/ref_01.jpg, ref_02.jpg, ref_03.jpg",
+   "notes": "Inside OSM NUS College (ex Yale-NUS, Pelli Clarke Pelli + Forum, 2015) area: off-white precast facades with deep dark-framed window grids, timber-brown eave soffits on low-rise; slender off-white residential towers (Saga/Elm/Cendana). Wikipedia (Yale-NUS College): towers hold student suites + faculty apartments, sky garden on every alternate floor; Green Mark Platinum"
+  },
+  "w732229039": {
+   "hall": "Yale-NUS / NUS College campus",
+   "wall": "#E6E3DC",
+   "accent": "#8A5A3A",
+   "facade": "punched_windows",
+   "roof": "flat",
+   "confidence": "medium",
+   "source": "references/yale-nus/ref_01.jpg, ref_02.jpg, ref_03.jpg",
+   "notes": "Inside OSM NUS College (ex Yale-NUS, Pelli Clarke Pelli + Forum, 2015) area: off-white precast facades with deep dark-framed window grids, timber-brown eave soffits on low-rise; slender off-white residential towers (Saga/Elm/Cendana). Wikipedia (Yale-NUS College): towers hold student suites + faculty apartments, sky garden on every alternate floor; Green Mark Platinum"
+  },
+  "w732229040": {
+   "hall": "Yale-NUS / NUS College campus",
+   "wall": "#E6E3DC",
+   "accent": "#8A5A3A",
+   "facade": "punched_windows",
+   "roof": "flat",
+   "confidence": "medium",
+   "source": "references/yale-nus/ref_01.jpg, ref_02.jpg, ref_03.jpg",
+   "notes": "Inside OSM NUS College (ex Yale-NUS, Pelli Clarke Pelli + Forum, 2015) area: off-white precast facades with deep dark-framed window grids, timber-brown eave soffits on low-rise; slender off-white residential towers (Saga/Elm/Cendana). Wikipedia (Yale-NUS College): towers hold student suites + faculty apartments, sky garden on every alternate floor; Green Mark Platinum"
+  },
+  "w732229041": {
+   "hall": "Yale-NUS / NUS College campus",
+   "wall": "#E6E3DC",
+   "accent": "#8A5A3A",
+   "facade": "punched_windows",
+   "roof": "flat",
+   "confidence": "medium",
+   "source": "references/yale-nus/ref_01.jpg, ref_02.jpg, ref_03.jpg",
+   "notes": "Inside OSM NUS College (ex Yale-NUS, Pelli Clarke Pelli + Forum, 2015) area: off-white precast facades with deep dark-framed window grids, timber-brown eave soffits on low-rise; slender off-white residential towers (Saga/Elm/Cendana). Wikipedia (Yale-NUS College): towers hold student suites + faculty apartments, sky garden on every alternate floor; Green Mark Platinum"
+  },
+  "w732229042": {
+   "hall": "Yale-NUS / NUS College campus",
+   "wall": "#E6E3DC",
+   "accent": "#8A5A3A",
+   "facade": "punched_windows",
+   "roof": "flat",
+   "confidence": "medium",
+   "source": "references/yale-nus/ref_01.jpg, ref_02.jpg, ref_03.jpg",
+   "notes": "Inside OSM NUS College (ex Yale-NUS, Pelli Clarke Pelli + Forum, 2015) area: off-white precast facades with deep dark-framed window grids, timber-brown eave soffits on low-rise; slender off-white residential towers (Saga/Elm/Cendana). Wikipedia (Yale-NUS College): towers hold student suites + faculty apartments, sky garden on every alternate floor; Green Mark Platinum"
+  },
+  "w732229043": {
+   "hall": "Yale-NUS / NUS College campus",
+   "wall": "#E6E3DC",
+   "accent": "#8A5A3A",
+   "facade": "punched_windows",
+   "roof": "flat",
+   "confidence": "medium",
+   "source": "references/yale-nus/ref_01.jpg, ref_02.jpg, ref_03.jpg",
+   "notes": "Inside OSM NUS College (ex Yale-NUS, Pelli Clarke Pelli + Forum, 2015) area: off-white precast facades with deep dark-framed window grids, timber-brown eave soffits on low-rise; slender off-white residential towers (Saga/Elm/Cendana). Wikipedia (Yale-NUS College): towers hold student suites + faculty apartments, sky garden on every alternate floor; Green Mark Platinum"
+  },
+  "w732229044": {
+   "hall": "Yale-NUS / NUS College campus",
+   "wall": "#E6E3DC",
+   "accent": "#8A5A3A",
+   "facade": "punched_windows",
+   "roof": "flat",
+   "confidence": "medium",
+   "source": "references/yale-nus/ref_01.jpg, ref_02.jpg, ref_03.jpg",
+   "notes": "Inside OSM NUS College (ex Yale-NUS, Pelli Clarke Pelli + Forum, 2015) area: off-white precast facades with deep dark-framed window grids, timber-brown eave soffits on low-rise; slender off-white residential towers (Saga/Elm/Cendana). Wikipedia (Yale-NUS College): towers hold student suites + faculty apartments, sky garden on every alternate floor; Green Mark Platinum"
+  },
+  "w732229045": {
+   "hall": "Yale-NUS / NUS College campus",
+   "wall": "#E6E3DC",
+   "accent": "#8A5A3A",
+   "facade": "punched_windows",
+   "roof": "flat",
+   "confidence": "medium",
+   "source": "references/yale-nus/ref_01.jpg, ref_02.jpg, ref_03.jpg",
+   "notes": "Inside OSM NUS College (ex Yale-NUS, Pelli Clarke Pelli + Forum, 2015) area: off-white precast facades with deep dark-framed window grids, timber-brown eave soffits on low-rise; slender off-white residential towers (Saga/Elm/Cendana). Wikipedia (Yale-NUS College): towers hold student suites + faculty apartments, sky garden on every alternate floor; Green Mark Platinum"
+  },
+  "w732229046": {
+   "hall": "Yale-NUS / NUS College campus",
+   "wall": "#E6E3DC",
+   "accent": "#8A5A3A",
+   "facade": "punched_windows",
+   "roof": "flat",
+   "confidence": "medium",
+   "source": "references/yale-nus/ref_01.jpg, ref_02.jpg, ref_03.jpg",
+   "notes": "Inside OSM NUS College (ex Yale-NUS, Pelli Clarke Pelli + Forum, 2015) area: off-white precast facades with deep dark-framed window grids, timber-brown eave soffits on low-rise; slender off-white residential towers (Saga/Elm/Cendana). Wikipedia (Yale-NUS College): towers hold student suites + faculty apartments, sky garden on every alternate floor; Green Mark Platinum"
+  },
+  "w732229047": {
+   "hall": "Yale-NUS / NUS College campus",
+   "wall": "#E6E3DC",
+   "accent": "#8A5A3A",
+   "facade": "punched_windows",
+   "roof": "flat",
+   "confidence": "medium",
+   "source": "references/yale-nus/ref_01.jpg, ref_02.jpg, ref_03.jpg",
+   "notes": "Inside OSM NUS College (ex Yale-NUS, Pelli Clarke Pelli + Forum, 2015) area: off-white precast facades with deep dark-framed window grids, timber-brown eave soffits on low-rise; slender off-white residential towers (Saga/Elm/Cendana). Wikipedia (Yale-NUS College): towers hold student suites + faculty apartments, sky garden on every alternate floor; Green Mark Platinum"
+  },
+  "w732229048": {
+   "hall": "Yale-NUS / NUS College campus",
+   "wall": "#E6E3DC",
+   "accent": "#8A5A3A",
+   "facade": "punched_windows",
+   "roof": "flat",
+   "confidence": "medium",
+   "source": "references/yale-nus/ref_01.jpg, ref_02.jpg, ref_03.jpg",
+   "notes": "Inside OSM NUS College (ex Yale-NUS, Pelli Clarke Pelli + Forum, 2015) area: off-white precast facades with deep dark-framed window grids, timber-brown eave soffits on low-rise; slender off-white residential towers (Saga/Elm/Cendana). Wikipedia (Yale-NUS College): towers hold student suites + faculty apartments, sky garden on every alternate floor; Green Mark Platinum"
+  },
+  "w732229049": {
+   "hall": "Yale-NUS / NUS College campus",
+   "wall": "#E6E3DC",
+   "accent": "#8A5A3A",
+   "facade": "punched_windows",
+   "roof": "flat",
+   "confidence": "medium",
+   "source": "references/yale-nus/ref_01.jpg, ref_02.jpg, ref_03.jpg",
+   "notes": "Inside OSM NUS College (ex Yale-NUS, Pelli Clarke Pelli + Forum, 2015) area: off-white precast facades with deep dark-framed window grids, timber-brown eave soffits on low-rise; slender off-white residential towers (Saga/Elm/Cendana). Wikipedia (Yale-NUS College): towers hold student suites + faculty apartments, sky garden on every alternate floor; Green Mark Platinum"
+  },
+  "w732229050": {
+   "hall": "Yale-NUS / NUS College campus",
+   "wall": "#E6E3DC",
+   "accent": "#8A5A3A",
+   "facade": "punched_windows",
+   "roof": "flat",
+   "confidence": "medium",
+   "source": "references/yale-nus/ref_01.jpg, ref_02.jpg, ref_03.jpg",
+   "notes": "Inside OSM NUS College (ex Yale-NUS, Pelli Clarke Pelli + Forum, 2015) area: off-white precast facades with deep dark-framed window grids, timber-brown eave soffits on low-rise; slender off-white residential towers (Saga/Elm/Cendana). Wikipedia (Yale-NUS College): towers hold student suites + faculty apartments, sky garden on every alternate floor; Green Mark Platinum"
+  },
+  "w732229051": {
+   "hall": "Yale-NUS / NUS College campus",
+   "wall": "#E6E3DC",
+   "accent": "#8A5A3A",
+   "facade": "punched_windows",
+   "roof": "flat",
+   "confidence": "medium",
+   "source": "references/yale-nus/ref_01.jpg, ref_02.jpg, ref_03.jpg",
+   "notes": "Inside OSM NUS College (ex Yale-NUS, Pelli Clarke Pelli + Forum, 2015) area: off-white precast facades with deep dark-framed window grids, timber-brown eave soffits on low-rise; slender off-white residential towers (Saga/Elm/Cendana). Wikipedia (Yale-NUS College): towers hold student suites + faculty apartments, sky garden on every alternate floor; Green Mark Platinum"
+  },
+  "w732229052": {
+   "hall": "Yale-NUS / NUS College campus",
+   "wall": "#E6E3DC",
+   "accent": "#8A5A3A",
+   "facade": "punched_windows",
+   "roof": "flat",
+   "confidence": "medium",
+   "source": "references/yale-nus/ref_01.jpg, ref_02.jpg, ref_03.jpg",
+   "notes": "Inside OSM NUS College (ex Yale-NUS, Pelli Clarke Pelli + Forum, 2015) area: off-white precast facades with deep dark-framed window grids, timber-brown eave soffits on low-rise; slender off-white residential towers (Saga/Elm/Cendana). Wikipedia (Yale-NUS College): towers hold student suites + faculty apartments, sky garden on every alternate floor; Green Mark Platinum"
+  },
+  "w732229053": {
+   "hall": "Yale-NUS / NUS College campus",
+   "wall": "#E6E3DC",
+   "accent": "#8A5A3A",
+   "facade": "punched_windows",
+   "roof": "flat",
+   "confidence": "medium",
+   "source": "references/yale-nus/ref_01.jpg, ref_02.jpg, ref_03.jpg",
+   "notes": "Inside OSM NUS College (ex Yale-NUS, Pelli Clarke Pelli + Forum, 2015) area: off-white precast facades with deep dark-framed window grids, timber-brown eave soffits on low-rise; slender off-white residential towers (Saga/Elm/Cendana). Wikipedia (Yale-NUS College): towers hold student suites + faculty apartments, sky garden on every alternate floor; Green Mark Platinum"
+  },
+  "w732229054": {
+   "hall": "Yale-NUS / NUS College campus",
+   "wall": "#E6E3DC",
+   "accent": "#8A5A3A",
+   "facade": "punched_windows",
+   "roof": "flat",
+   "confidence": "medium",
+   "source": "references/yale-nus/ref_01.jpg, ref_02.jpg, ref_03.jpg",
+   "notes": "Inside OSM NUS College (ex Yale-NUS, Pelli Clarke Pelli + Forum, 2015) area: off-white precast facades with deep dark-framed window grids, timber-brown eave soffits on low-rise; slender off-white residential towers (Saga/Elm/Cendana). Wikipedia (Yale-NUS College): towers hold student suites + faculty apartments, sky garden on every alternate floor; Green Mark Platinum"
+  }
+ }
 }

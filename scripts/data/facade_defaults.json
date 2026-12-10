@@ -130,18 +130,6 @@
    "wall": "#E8E3D8",
    "accent": "#A39886",
    "facade": "punched_windows"
-  },
-  {
-   "namePrefix": "T",
-   "wall": "#E1DFD8",
-   "accent": "#8E9193",
-   "facade": "ribbon_windows"
-  },
-  {
-   "namePrefix": "W",
-   "wall": "#E1DFD8",
-   "accent": "#8E9193",
-   "facade": "ribbon_windows"
   }
  ]
 }

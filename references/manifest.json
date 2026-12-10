@@ -403,5 +403,542 @@
         "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/4/43/Faculty_of_Arts_and_Social_Sciences_%28Entrance_B%29%2C_NUS%2C_February_2020.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
       }
     ]
+  },
+  "eng-ea": {
+    "title": "Engineering Block EA / Design & Engineering entrance (EA, EA Auditorium)",
+    "targetFile": "scripts/data/building_overrides.json",
+    "notes": "EA: white aluminium-panel box with green-tinted ribbon glazing, stepped overhangs, mid-grey rendered base & stair towers; yellow space-frame canopy (2006) replaced by grey-green canopy (2024)",
+    "photos": [
+      {
+        "file": "references/eng-ea/ref_01.jpg",
+        "title": "File:NUS Engineering, Singapore.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/41/NUS_Engineering%2C_Singapore.jpg/1280px-NUS_Engineering%2C_Singapore.jpg",
+        "filePage": "https://commons.wikimedia.org/wiki/File:NUS_Engineering,_Singapore.jpg",
+        "licence": "CC BY-SA 4.0",
+        "author": "Ralff Nestor Nacor"
+      },
+      {
+        "file": "references/eng-ea/ref_02.jpg",
+        "title": "File:NUS, Engineering 10, Nov 06.JPG",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b0/NUS%2C_Engineering_10%2C_Nov_06.JPG/1280px-NUS%2C_Engineering_10%2C_Nov_06.JPG",
+        "filePage": "https://commons.wikimedia.org/wiki/File:NUS,_Engineering_10,_Nov_06.JPG",
+        "licence": "Copyrighted free use",
+        "author": "User:Sengkang"
+      },
+      {
+        "file": "references/eng-ea/ref_03.jpg",
+        "title": "File:NUS College of Design and Engineering 20240314 093024.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ef/NUS_College_of_Design_and_Engineering_20240314_093024.jpg/1280px-NUS_College_of_Design_and_Engineering_20240314_093024.jpg",
+        "filePage": "https://commons.wikimedia.org/wiki/File:NUS_College_of_Design_and_Engineering_20240314_093024.jpg",
+        "licence": "CC BY-SA 4.0",
+        "author": "ZKang123"
+      }
+    ]
+  },
+  "eng-e-blocks": {
+    "title": "Engineering E-blocks (E1-E4 cluster, Kent Ridge)",
+    "targetFile": "scripts/data/building_overrides.json",
+    "notes": "White render frames with grey horizontal aluminium louvre sunshades, open pilotis ground floor; courtyard blocks with green-tinted ribbon windows and grey spandrels; older blocks mid-grey",
+    "photos": [
+      {
+        "file": "references/eng-e-blocks/ref_01.jpg",
+        "title": "File:NUS, Engineering 2, Nov 06.JPG",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/NUS%2C_Engineering_2%2C_Nov_06.JPG/1280px-NUS%2C_Engineering_2%2C_Nov_06.JPG",
+        "filePage": "https://commons.wikimedia.org/wiki/File:NUS,_Engineering_2,_Nov_06.JPG",
+        "licence": "Copyrighted free use",
+        "author": "User:Sengkang"
+      },
+      {
+        "file": "references/eng-e-blocks/ref_02.jpg",
+        "title": "File:NUS, Engineering 5, Nov 06.JPG",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9a/NUS%2C_Engineering_5%2C_Nov_06.JPG/1280px-NUS%2C_Engineering_5%2C_Nov_06.JPG",
+        "filePage": "https://commons.wikimedia.org/wiki/File:NUS,_Engineering_5,_Nov_06.JPG",
+        "licence": "Copyrighted free use",
+        "author": "User:Sengkang"
+      },
+      {
+        "file": "references/eng-e-blocks/ref_03.jpg",
+        "title": "File:NUS, Engineering 3, Nov 06.JPG",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b5/NUS%2C_Engineering_3%2C_Nov_06.JPG/1280px-NUS%2C_Engineering_3%2C_Nov_06.JPG",
+        "filePage": "https://commons.wikimedia.org/wiki/File:NUS,_Engineering_3,_Nov_06.JPG",
+        "licence": "Copyrighted free use",
+        "author": "User:Sengkang"
+      }
+    ]
+  },
+  "fass-as": {
+    "title": "Arts & Social Sciences AS1-AS6",
+    "targetFile": "scripts/data/building_overrides.json",
+    "notes": "White render, dark grey sunshade/ribbon-window bands, covered linkways, AS6 curved blue-grey roof",
+    "photos": [
+      {
+        "file": "references/fass-as/ref_01.jpg",
+        "title": "File:NUS, Arts & Social Sciences 3, Nov 06.JPG",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ae/NUS%2C_Arts_%26_Social_Sciences_3%2C_Nov_06.JPG/1280px-NUS%2C_Arts_%26_Social_Sciences_3%2C_Nov_06.JPG",
+        "filePage": "https://commons.wikimedia.org/wiki/File:NUS,_Arts_%26_Social_Sciences_3,_Nov_06.JPG",
+        "licence": "Copyrighted free use",
+        "author": "User:Sengkang"
+      },
+      {
+        "file": "references/fass-as/ref_02.jpg",
+        "title": "File:NUS, Arts & Social Sciences 6, Nov 06.JPG",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3f/NUS%2C_Arts_%26_Social_Sciences_6%2C_Nov_06.JPG/1280px-NUS%2C_Arts_%26_Social_Sciences_6%2C_Nov_06.JPG",
+        "filePage": "https://commons.wikimedia.org/wiki/File:NUS,_Arts_%26_Social_Sciences_6,_Nov_06.JPG",
+        "licence": "Copyrighted free use",
+        "author": "User:Sengkang"
+      },
+      {
+        "file": "references/fass-as/ref_03.jpg",
+        "title": "File:NUS SoC AS6.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/83/NUS_SoC_AS6.jpg/1280px-NUS_SoC_AS6.jpg",
+        "filePage": "https://commons.wikimedia.org/wiki/File:NUS_SoC_AS6.jpg",
+        "licence": "CC BY-SA 3.0",
+        "author": "Jiangxiang (talk)"
+      }
+    ]
+  },
+  "as7-shaw": {
+    "title": "AS7 Shaw Foundation Building",
+    "targetFile": "scripts/data/building_overrides.json",
+    "notes": "White square-gridded tile panels with small blue punched windows, lifted on tall white cylindrical pilotis",
+    "photos": [
+      {
+        "file": "references/as7-shaw/ref_01.jpg",
+        "title": "File:NUS, Arts & Social Sciences, The Shaw Foundation Building, Nov 06.JPG",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/28/NUS%2C_Arts_%26_Social_Sciences%2C_The_Shaw_Foundation_Building%2C_Nov_06.JPG/1280px-NUS%2C_Arts_%26_Social_Sciences%2C_The_Shaw_Foundation_Building%2C_Nov_06.JPG",
+        "filePage": "https://commons.wikimedia.org/wiki/File:NUS,_Arts_%26_Social_Sciences,_The_Shaw_Foundation_Building,_Nov_06.JPG",
+        "licence": "Copyrighted free use",
+        "author": "User:Sengkang"
+      },
+      {
+        "file": "references/as7-shaw/ref_02.jpg",
+        "title": "File:NUS, Arts & Social Sciences, The Shaw Foundation Building 2, Nov 06.JPG",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/NUS%2C_Arts_%26_Social_Sciences%2C_The_Shaw_Foundation_Building_2%2C_Nov_06.JPG/1280px-NUS%2C_Arts_%26_Social_Sciences%2C_The_Shaw_Foundation_Building_2%2C_Nov_06.JPG",
+        "filePage": "https://commons.wikimedia.org/wiki/File:NUS,_Arts_%26_Social_Sciences,_The_Shaw_Foundation_Building_2,_Nov_06.JPG",
+        "licence": "Copyrighted free use",
+        "author": "User:Sengkang"
+      }
+    ]
+  },
+  "science-s-blocks": {
+    "title": "Science S-blocks (S5/S6 Science Library, S12, S15)",
+    "targetFile": "scripts/data/building_overrides.json",
+    "notes": "White render, ribbon windows, grey/bronze horizontal sunshades, red railings at S5",
+    "photos": [
+      {
+        "file": "references/science-s-blocks/ref_01.jpg",
+        "title": "File:NUS, Science, Nov 06.JPG",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5f/NUS%2C_Science%2C_Nov_06.JPG/1280px-NUS%2C_Science%2C_Nov_06.JPG",
+        "filePage": "https://commons.wikimedia.org/wiki/File:NUS,_Science,_Nov_06.JPG",
+        "licence": "Copyrighted free use",
+        "author": "User:Sengkang"
+      },
+      {
+        "file": "references/science-s-blocks/ref_02.jpg",
+        "title": "File:NUS, Science 3, Nov 06.JPG",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a1/NUS%2C_Science_3%2C_Nov_06.JPG/1280px-NUS%2C_Science_3%2C_Nov_06.JPG",
+        "filePage": "https://commons.wikimedia.org/wiki/File:NUS,_Science_3,_Nov_06.JPG",
+        "licence": "Copyrighted free use",
+        "author": "User:Sengkang"
+      },
+      {
+        "file": "references/science-s-blocks/ref_03.jpg",
+        "title": "File:NUS SoC S15.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/99/NUS_SoC_S15.jpg/1280px-NUS_SoC_S15.jpg",
+        "filePage": "https://commons.wikimedia.org/wiki/File:NUS_SoC_S15.jpg",
+        "licence": "CC BY-SA 3.0",
+        "author": "Jiangxiang (talk)"
+      }
+    ]
+  },
+  "s14": {
+    "title": "Science S14",
+    "targetFile": "scripts/data/building_overrides.json",
+    "notes": "White, grey strip windows with sunshades, 6-7 storeys",
+    "photos": [
+      {
+        "file": "references/s14/ref_01.jpg",
+        "title": "File:NUS SoC S14.JPG",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/NUS_SoC_S14.JPG/1280px-NUS_SoC_S14.JPG",
+        "filePage": "https://commons.wikimedia.org/wiki/File:NUS_SoC_S14.JPG",
+        "licence": "CC BY-SA 3.0",
+        "author": "Jiangxiang (talk)"
+      }
+    ]
+  },
+  "md1-tahir": {
+    "title": "MD1 Tahir Foundation Building",
+    "targetFile": "scripts/data/building_overrides.json",
+    "notes": "File titled Faculty of Science but shows MD1 (sign at base): dark blue glass curtain wall with white frame bands; white vertical-fin tower at left",
+    "photos": [
+      {
+        "file": "references/md1-tahir/ref_01.jpg",
+        "title": "File:Faculty of Science, National University of Singapore, February 2020 (2).jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/82/Faculty_of_Science%2C_National_University_of_Singapore%2C_February_2020_%282%29.jpg/1280px-Faculty_of_Science%2C_National_University_of_Singapore%2C_February_2020_%282%29.jpg",
+        "filePage": "https://commons.wikimedia.org/wiki/File:Faculty_of_Science,_National_University_of_Singapore,_February_2020_(2).jpg",
+        "licence": "CC BY-SA 4.0",
+        "author": "Joshua Rommel Hayag Vargas"
+      }
+    ]
+  },
+  "md6-nuh": {
+    "title": "MD6 Centre for Translational Medicine & NUH",
+    "targetFile": "scripts/data/building_overrides.json",
+    "notes": "Glass MD6 tower behind NUH ambulance bay",
+    "photos": [
+      {
+        "file": "references/md6-nuh/ref_01.jpg",
+        "title": "File:MD6 and National University Hospital, National University of Singapore, February 2020.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/85/MD6_and_National_University_Hospital%2C_National_University_of_Singapore%2C_February_2020.jpg/1280px-MD6_and_National_University_Hospital%2C_National_University_of_Singapore%2C_February_2020.jpg",
+        "filePage": "https://commons.wikimedia.org/wiki/File:MD6_and_National_University_Hospital,_National_University_of_Singapore,_February_2020.jpg",
+        "licence": "CC BY-SA 4.0",
+        "author": "Joshua Rommel Hayag Vargas"
+      }
+    ]
+  },
+  "medicine-md": {
+    "title": "Medicine MD-blocks (2006)",
+    "targetFile": "scripts/data/building_overrides.json",
+    "notes": "White tile cladding, ribbon/porthole windows, metal-clad cylinder; Medical Library with grey louvres and brick base",
+    "photos": [
+      {
+        "file": "references/medicine-md/ref_01.jpg",
+        "title": "File:NUS, Medicine, Nov 06.JPG",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/03/NUS%2C_Medicine%2C_Nov_06.JPG/1280px-NUS%2C_Medicine%2C_Nov_06.JPG",
+        "filePage": "https://commons.wikimedia.org/wiki/File:NUS,_Medicine,_Nov_06.JPG",
+        "licence": "Copyrighted free use",
+        "author": "User:Sengkang"
+      },
+      {
+        "file": "references/medicine-md/ref_02.jpg",
+        "title": "File:NUS, Medicine 3, Nov 06.JPG",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b7/NUS%2C_Medicine_3%2C_Nov_06.JPG/1280px-NUS%2C_Medicine_3%2C_Nov_06.JPG",
+        "filePage": "https://commons.wikimedia.org/wiki/File:NUS,_Medicine_3,_Nov_06.JPG",
+        "licence": "Copyrighted free use",
+        "author": "User:Sengkang"
+      }
+    ]
+  },
+  "biz1-mrb": {
+    "title": "BIZ1 Mochtar Riady Building",
+    "targetFile": "scripts/data/building_overrides.json",
+    "notes": "Curved glass curtain wall with white diagonal structure",
+    "photos": [
+      {
+        "file": "references/biz1-mrb/ref_01.jpg",
+        "title": "File:Mochtar Riady Building, NUS Business School, National University of Singapore - 20111104.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0f/Mochtar_Riady_Building%2C_NUS_Business_School%2C_National_University_of_Singapore_-_20111104.jpg/1280px-Mochtar_Riady_Building%2C_NUS_Business_School%2C_National_University_of_Singapore_-_20111104.jpg",
+        "filePage": "https://commons.wikimedia.org/wiki/File:Mochtar_Riady_Building,_NUS_Business_School,_National_University_of_Singapore_-_20111104.jpg",
+        "licence": "CC BY-SA 3.0",
+        "author": "Rammstein737."
+      }
+    ]
+  },
+  "biz-old": {
+    "title": "NUS Business School older blocks (BIZ1 old wing / BIZ2)",
+    "targetFile": "scripts/data/building_overrides.json",
+    "notes": "Beige render frame, horizontal grey louvres; glass atrium + teal awnings",
+    "photos": [
+      {
+        "file": "references/biz-old/ref_01.jpg",
+        "title": "File:NUS, Business School, Nov 06.JPG",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/ba/NUS%2C_Business_School%2C_Nov_06.JPG/1280px-NUS%2C_Business_School%2C_Nov_06.JPG",
+        "filePage": "https://commons.wikimedia.org/wiki/File:NUS,_Business_School,_Nov_06.JPG",
+        "licence": "Copyrighted free use",
+        "author": "User:Sengkang"
+      },
+      {
+        "file": "references/biz-old/ref_02.jpg",
+        "title": "File:NUS, Business School 3, Nov 06.JPG",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/11/NUS%2C_Business_School_3%2C_Nov_06.JPG/1280px-NUS%2C_Business_School_3%2C_Nov_06.JPG",
+        "filePage": "https://commons.wikimedia.org/wiki/File:NUS,_Business_School_3,_Nov_06.JPG",
+        "licence": "Copyrighted free use",
+        "author": "User:Sengkang"
+      },
+      {
+        "file": "references/biz-old/ref_03.jpg",
+        "title": "File:NUS, Business School 2, Nov 06.JPG",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2d/NUS%2C_Business_School_2%2C_Nov_06.JPG/1280px-NUS%2C_Business_School_2%2C_Nov_06.JPG",
+        "filePage": "https://commons.wikimedia.org/wiki/File:NUS,_Business_School_2,_Nov_06.JPG",
+        "licence": "Copyrighted free use",
+        "author": "User:Sengkang"
+      }
+    ]
+  },
+  "raffles-hall": {
+    "title": "Raffles Hall & Kuok Foundation House",
+    "targetFile": "scripts/data/building_overrides.json",
+    "notes": "Red face-brick walls with cream corridor slabs, gabled roofs; Kuok Foundation House salmon-pink render",
+    "photos": [
+      {
+        "file": "references/raffles-hall/ref_01.jpg",
+        "title": "File:\u65b0\u52a0\u5761\u56fd\u7acb\u5927\u5b66Raffles Hall\u4e00\u89d2 - panoramio.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f3/%E6%96%B0%E5%8A%A0%E5%9D%A1%E5%9B%BD%E7%AB%8B%E5%A4%A7%E5%AD%A6Raffles_Hall%E4%B8%80%E8%A7%92_-_panoramio.jpg/1280px-%E6%96%B0%E5%8A%A0%E5%9D%A1%E5%9B%BD%E7%AB%8B%E5%A4%A7%E5%AD%A6Raffles_Hall%E4%B8%80%E8%A7%92_-_panoramio.jpg",
+        "filePage": "https://commons.wikimedia.org/wiki/File:%E6%96%B0%E5%8A%A0%E5%9D%A1%E5%9B%BD%E7%AB%8B%E5%A4%A7%E5%AD%A6Raffles_Hall%E4%B8%80%E8%A7%92_-_panoramio.jpg",
+        "licence": "CC BY 3.0",
+        "author": "\u7a7a\u4e4b\u5883\u754c"
+      },
+      {
+        "file": "references/raffles-hall/ref_02.jpg",
+        "title": "File:Block 3 of Raffles Hall, National University of Singapore, at night - 20070116.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/76/Block_3_of_Raffles_Hall%2C_National_University_of_Singapore%2C_at_night_-_20070116.jpg/1280px-Block_3_of_Raffles_Hall%2C_National_University_of_Singapore%2C_at_night_-_20070116.jpg",
+        "filePage": "https://commons.wikimedia.org/wiki/File:Block_3_of_Raffles_Hall,_National_University_of_Singapore,_at_night_-_20070116.jpg",
+        "licence": "CC BY 2.0",
+        "author": "alex.ch"
+      },
+      {
+        "file": "references/raffles-hall/ref_03.jpg",
+        "title": "File:NUS Kuok Foundation House.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/NUS_Kuok_Foundation_House.jpg/1280px-NUS_Kuok_Foundation_House.jpg",
+        "filePage": "https://commons.wikimedia.org/wiki/File:NUS_Kuok_Foundation_House.jpg",
+        "licence": "CC BY-SA 4.0",
+        "author": "Ralff Nestor Nacor"
+      }
+    ]
+  },
+  "temasek-hall": {
+    "title": "Temasek Hall",
+    "targetFile": "scripts/data/building_overrides.json",
+    "notes": "Cream walls, steep A-frame gable entrance block, pitched roofs",
+    "photos": [
+      {
+        "file": "references/temasek-hall/ref_01.jpg",
+        "title": "File:Main entrance to Temasek Hall, NUS.JPG",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fd/Main_entrance_to_Temasek_Hall%2C_NUS.JPG/1280px-Main_entrance_to_Temasek_Hall%2C_NUS.JPG",
+        "filePage": "https://commons.wikimedia.org/wiki/File:Main_entrance_to_Temasek_Hall,_NUS.JPG",
+        "licence": "CC BY-SA 4.0",
+        "author": "Prateek Karandikar"
+      }
+    ]
+  },
+  "pgpr": {
+    "title": "Prince George's Park Residences",
+    "targetFile": "scripts/data/building_overrides.json",
+    "notes": "Cream/beige 9-12 storey blocks, white balconies, curved metal pergola roof trellis",
+    "photos": [
+      {
+        "file": "references/pgpr/ref_01.jpg",
+        "title": "File:PrinceGeorge'sParkResidences-NationalUniversityofSingapore-20080107-01.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9a/PrinceGeorge%27sParkResidences-NationalUniversityofSingapore-20080107-01.jpg/1280px-PrinceGeorge%27sParkResidences-NationalUniversityofSingapore-20080107-01.jpg",
+        "filePage": "https://commons.wikimedia.org/wiki/File:PrinceGeorge%27sParkResidences-NationalUniversityofSingapore-20080107-01.jpg",
+        "licence": "CC BY-SA 2.0",
+        "author": "Marijn de Vries Hoogerwerff from Amsterdam, the Netherlands."
+      },
+      {
+        "file": "references/pgpr/ref_02.jpg",
+        "title": "File:PrinceGeorge'sParkResidences-entrance-NationalUniversityofSingapore-20080107.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/PrinceGeorge%27sParkResidences-entrance-NationalUniversityofSingapore-20080107.jpg/1280px-PrinceGeorge%27sParkResidences-entrance-NationalUniversityofSingapore-20080107.jpg",
+        "filePage": "https://commons.wikimedia.org/wiki/File:PrinceGeorge%27sParkResidences-entrance-NationalUniversityofSingapore-20080107.jpg",
+        "licence": "CC BY-SA 2.0",
+        "author": "Marijn de Vries Hoogerwerff from Amsterdam, the Netherlands."
+      }
+    ]
+  },
+  "yale-nus": {
+    "title": "Yale-NUS College (Cendana / Saga / facade / Elm)",
+    "targetFile": "scripts/data/building_overrides.json",
+    "notes": "Off-white precast, dark-framed windows, timber-brown eave soffits, slender white residential towers",
+    "photos": [
+      {
+        "file": "references/yale-nus/ref_01.jpg",
+        "title": "File:Cendana College, Yale-NUS College, February 2020.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2d/Cendana_College%2C_Yale-NUS_College%2C_February_2020.jpg/1280px-Cendana_College%2C_Yale-NUS_College%2C_February_2020.jpg",
+        "filePage": "https://commons.wikimedia.org/wiki/File:Cendana_College,_Yale-NUS_College,_February_2020.jpg",
+        "licence": "CC BY-SA 4.0",
+        "author": "Joshua Rommel Hayag Vargas"
+      },
+      {
+        "file": "references/yale-nus/ref_02.jpg",
+        "title": "File:Saga College, Yale-NUS College, February 2020.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/62/Saga_College%2C_Yale-NUS_College%2C_February_2020.jpg/1280px-Saga_College%2C_Yale-NUS_College%2C_February_2020.jpg",
+        "filePage": "https://commons.wikimedia.org/wiki/File:Saga_College,_Yale-NUS_College,_February_2020.jpg",
+        "licence": "CC BY-SA 4.0",
+        "author": "Joshua Rommel Hayag Vargas"
+      },
+      {
+        "file": "references/yale-nus/ref_03.jpg",
+        "title": "File:Elm College, Yale-NUS College, February 2020.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8c/Elm_College%2C_Yale-NUS_College%2C_February_2020.jpg/1280px-Elm_College%2C_Yale-NUS_College%2C_February_2020.jpg",
+        "filePage": "https://commons.wikimedia.org/wiki/File:Elm_College,_Yale-NUS_College,_February_2020.jpg",
+        "licence": "CC BY-SA 4.0",
+        "author": "Joshua Rommel Hayag Vargas"
+      }
+    ]
+  },
+  "yst": {
+    "title": "Yong Siew Toh Conservatory of Music",
+    "targetFile": "scripts/data/building_overrides.json",
+    "notes": "Glass curtain wall with white diagonal bow struts, white masses",
+    "photos": [
+      {
+        "file": "references/yst/ref_01.jpg",
+        "title": "File:Yong Siew Toh Conservatory of Music, National University of Singapore - 20070108.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fc/Yong_Siew_Toh_Conservatory_of_Music%2C_National_University_of_Singapore_-_20070108.jpg/1280px-Yong_Siew_Toh_Conservatory_of_Music%2C_National_University_of_Singapore_-_20070108.jpg",
+        "filePage": "https://commons.wikimedia.org/wiki/File:Yong_Siew_Toh_Conservatory_of_Music,_National_University_of_Singapore_-_20070108.jpg",
+        "licence": "CC BY 2.0",
+        "author": "alex.ch"
+      },
+      {
+        "file": "references/yst/ref_02.jpg",
+        "title": "File:YST Conservatory, National University of Singapore, February 2020.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d9/YST_Conservatory%2C_National_University_of_Singapore%2C_February_2020.jpg/1280px-YST_Conservatory%2C_National_University_of_Singapore%2C_February_2020.jpg",
+        "filePage": "https://commons.wikimedia.org/wiki/File:YST_Conservatory,_National_University_of_Singapore,_February_2020.jpg",
+        "licence": "CC BY-SA 4.0",
+        "author": "Joshua Rommel Hayag Vargas"
+      }
+    ]
+  },
+  "lkcnhm": {
+    "title": "Lee Kong Chian Natural History Museum",
+    "targetFile": "scripts/data/building_overrides.json",
+    "notes": "Charcoal board-marked concrete rock-like mass, planted top",
+    "photos": [
+      {
+        "file": "references/lkcnhm/ref_01.jpg",
+        "title": "File:Lee Kong Chian Natural History Museum Jul2026 01.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d9/Lee_Kong_Chian_Natural_History_Museum_Jul2026_01.jpg/1280px-Lee_Kong_Chian_Natural_History_Museum_Jul2026_01.jpg",
+        "filePage": "https://commons.wikimedia.org/wiki/File:Lee_Kong_Chian_Natural_History_Museum_Jul2026_01.jpg",
+        "licence": "CC BY 4.0",
+        "author": "RFNirmala"
+      },
+      {
+        "file": "references/lkcnhm/ref_02.jpg",
+        "title": "File:Lee Kong Chian Natural History Museum, National University of Singapore - 20150808-01.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f0/Lee_Kong_Chian_Natural_History_Museum%2C_National_University_of_Singapore_-_20150808-01.jpg/1280px-Lee_Kong_Chian_Natural_History_Museum%2C_National_University_of_Singapore_-_20150808-01.jpg",
+        "filePage": "https://commons.wikimedia.org/wiki/File:Lee_Kong_Chian_Natural_History_Museum,_National_University_of_Singapore_-_20150808-01.jpg",
+        "licence": "CC BY-SA 4.0",
+        "author": "Jacklee"
+      }
+    ]
+  },
+  "utown-colleges": {
+    "title": "UTown residential colleges & ERC",
+    "targetFile": "scripts/data/building_overrides.json",
+    "notes": "ERC white rounded bands; Tembusu/CAPT towers; CREATE in skyline",
+    "photos": [
+      {
+        "file": "references/utown-colleges/ref_01.jpg",
+        "title": "File:University Town, National University of Singapore, February 2020 (2).jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/48/University_Town%2C_National_University_of_Singapore%2C_February_2020_%282%29.jpg/1280px-University_Town%2C_National_University_of_Singapore%2C_February_2020_%282%29.jpg",
+        "filePage": "https://commons.wikimedia.org/wiki/File:University_Town,_National_University_of_Singapore,_February_2020_(2).jpg",
+        "licence": "CC BY-SA 4.0",
+        "author": "Joshua Rommel Hayag Vargas"
+      },
+      {
+        "file": "references/utown-colleges/ref_02.jpg",
+        "title": "File:University Town Skyline from Northwest Kent Ridge Campus, National University of Singapore, February 2020.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7b/University_Town_Skyline_from_Northwest_Kent_Ridge_Campus%2C_National_University_of_Singapore%2C_February_2020.jpg/1280px-University_Town_Skyline_from_Northwest_Kent_Ridge_Campus%2C_National_University_of_Singapore%2C_February_2020.jpg",
+        "filePage": "https://commons.wikimedia.org/wiki/File:University_Town_Skyline_from_Northwest_Kent_Ridge_Campus,_National_University_of_Singapore,_February_2020.jpg",
+        "licence": "CC BY-SA 4.0",
+        "author": "Joshua Rommel Hayag Vargas"
+      }
+    ]
+  },
+  "eusoff-hall": {
+    "title": "Eusoff Hall",
+    "targetFile": "scripts/data/building_overrides.json",
+    "notes": "Red-brown face brick with white floor bands, red pitched tiled roofs, green railings and ramps",
+    "photos": [
+      {
+        "file": "references/eusoff-hall/ref_01.jpg",
+        "title": "File:NUS, Eusoff Hall, Nov 06.JPG",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3f/NUS%2C_Eusoff_Hall%2C_Nov_06.JPG/1280px-NUS%2C_Eusoff_Hall%2C_Nov_06.JPG",
+        "filePage": "https://commons.wikimedia.org/wiki/File:NUS,_Eusoff_Hall,_Nov_06.JPG",
+        "licence": "Copyrighted free use",
+        "author": "User:Sengkang"
+      },
+      {
+        "file": "references/eusoff-hall/ref_02.jpg",
+        "title": "File:Eusoff Hall - panoramio.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bb/Eusoff_Hall_-_panoramio.jpg/1280px-Eusoff_Hall_-_panoramio.jpg",
+        "filePage": "https://commons.wikimedia.org/wiki/File:Eusoff_Hall_-_panoramio.jpg",
+        "licence": "CC BY 3.0",
+        "author": "wellenstan"
+      },
+      {
+        "file": "references/eusoff-hall/ref_03.jpg",
+        "title": "File:Eusoff Hall - panoramio - wellenstan.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2c/Eusoff_Hall_-_panoramio_-_wellenstan.jpg/1280px-Eusoff_Hall_-_panoramio_-_wellenstan.jpg",
+        "filePage": "https://commons.wikimedia.org/wiki/File:Eusoff_Hall_-_panoramio_-_wellenstan.jpg",
+        "licence": "CC BY 3.0",
+        "author": "wellenstan"
+      }
+    ]
+  },
+  "rvrc": {
+    "title": "Ridge View Residential College",
+    "targetFile": "scripts/data/building_overrides.json",
+    "notes": "Red face-brick blocks with wide low-pitch dark roofs and timber/grey eaves",
+    "photos": [
+      {
+        "file": "references/rvrc/ref_01.jpg",
+        "title": "File:Ridge View Residential College, National University of Singapore, February 2020.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4a/Ridge_View_Residential_College%2C_National_University_of_Singapore%2C_February_2020.jpg/1280px-Ridge_View_Residential_College%2C_National_University_of_Singapore%2C_February_2020.jpg",
+        "filePage": "https://commons.wikimedia.org/wiki/File:Ridge_View_Residential_College,_National_University_of_Singapore,_February_2020.jpg",
+        "licence": "CC BY-SA 4.0",
+        "author": "Joshua Rommel Hayag Vargas"
+      }
+    ]
+  },
+  "nuh": {
+    "title": "National University Hospital (main building & Medical Centre)",
+    "targetFile": "scripts/data/building_overrides.json",
+    "notes": "Old NUH: white concrete with deep vertical fins/sunshades; Medical Centre: blue-grey glass with white panel frame",
+    "photos": [
+      {
+        "file": "references/nuh/ref_01.jpg",
+        "title": "File:National University Hospital, Nov 06.JPG",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/99/National_University_Hospital%2C_Nov_06.JPG/1280px-National_University_Hospital%2C_Nov_06.JPG",
+        "filePage": "https://commons.wikimedia.org/wiki/File:National_University_Hospital,_Nov_06.JPG",
+        "licence": "Copyrighted free use",
+        "author": "User:Sengkang"
+      },
+      {
+        "file": "references/nuh/ref_02.jpg",
+        "title": "File:NUH Medical Centre (2025) - img 05.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8a/NUH_Medical_Centre_%282025%29_-_img_05.jpg/1280px-NUH_Medical_Centre_%282025%29_-_img_05.jpg",
+        "filePage": "https://commons.wikimedia.org/wiki/File:NUH_Medical_Centre_(2025)_-_img_05.jpg",
+        "licence": "CC BY 4.0",
+        "author": "Chainwit."
+      }
+    ]
+  },
+  "lt27": {
+    "title": "Lim Seng Tjoe Lecture Theatre (LT27)",
+    "targetFile": "scripts/data/building_overrides.json",
+    "notes": "Grey textured render, low curved metal roof",
+    "photos": [
+      {
+        "file": "references/lt27/ref_01.jpg",
+        "title": "File:NUS SoC LT27.JPG",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4e/NUS_SoC_LT27.JPG/1280px-NUS_SoC_LT27.JPG",
+        "filePage": "https://commons.wikimedia.org/wiki/File:NUS_SoC_LT27.JPG",
+        "licence": "CC BY-SA 3.0",
+        "author": "Jiangxiang (talk)"
+      },
+      {
+        "file": "references/lt27/ref_02.jpg",
+        "title": "File:NUS, Science, Lim Seng Tjoe Lecture Theatre, Nov 06.JPG",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/40/NUS%2C_Science%2C_Lim_Seng_Tjoe_Lecture_Theatre%2C_Nov_06.JPG/1280px-NUS%2C_Science%2C_Lim_Seng_Tjoe_Lecture_Theatre%2C_Nov_06.JPG",
+        "filePage": "https://commons.wikimedia.org/wiki/File:NUS,_Science,_Lim_Seng_Tjoe_Lecture_Theatre,_Nov_06.JPG",
+        "licence": "Copyrighted free use",
+        "author": "User:Sengkang"
+      }
+    ]
+  },
+  "i3-icube": {
+    "title": "i3 / I-Cube building",
+    "targetFile": "scripts/data/building_overrides.json",
+    "notes": "Dark glass curtain wall with white solid end",
+    "photos": [
+      {
+        "file": "references/i3-icube/ref_01.jpg",
+        "title": "File:NUS School of Computing I-Cube.jpg",
+        "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/af/NUS_School_of_Computing_I-Cube.jpg/1280px-NUS_School_of_Computing_I-Cube.jpg",
+        "filePage": "https://commons.wikimedia.org/wiki/File:NUS_School_of_Computing_I-Cube.jpg",
+        "licence": "CC BY-SA 3.0",
+        "author": "SoC ExtRel"
+      }
+    ]
   }
 }
