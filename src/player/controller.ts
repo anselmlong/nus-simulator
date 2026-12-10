@@ -66,6 +66,8 @@ export class PlayerController {
   public pitch = -0.22;
   public mode: MoveMode = 'walk';
   public cameraMode: CameraMode = 'third';
+  /** Optional extra camera obstacles (e.g. moving buses) — returns true if the point is inside one */
+  public cameraBlocker: ((x: number, y: number, z: number) => boolean) | null = null;
   public funMode: FunModeConfig = {
     enabled: true,
     creativeFly: true,
@@ -1585,7 +1587,8 @@ export class PlayerController {
       return;
     }
     this.rig.root.visible = true;
-    const isFirst = this.cameraMode === 'first';
+    // Camera squeezed against the avatar (tight spaces): hide the body instead of clipping through the head
+    const isFirst = this.cameraMode === 'first' || (this.cameraMode === 'third' && this.currentCamDist < 1.05);
     this.rig.head.visible = !isFirst;
     this.rig.body.visible = !isFirst;
     this.rig.leftLeg.visible = !isFirst;
@@ -1641,7 +1644,7 @@ export class PlayerController {
       const sz = pivot.z - lookDirZ * d;
 
       const hit = this.terrain.resolveHorizontal(sx, sy - 0.18, sz, 0.28, 0.36);
-      if (hit.hitWall && sy < hit.wallTopY + 0.12) {
+      if ((hit.hitWall && sy < hit.wallTopY + 0.12) || (!isBus && this.cameraBlocker?.(sx, sy, sz))) {
         safeDist = Math.max(0.75, (targetDist * (i - 0.6)) / steps);
         break;
       }

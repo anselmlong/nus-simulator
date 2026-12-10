@@ -281,7 +281,7 @@ export class GameHud {
           <span class="bus-status-label">Next Stop</span>
           <span class="bus-stop-name">Central Library</span>
         </div>
-        <span class="bus-alight-hint"><span class="kbd">E</span> Alight</span>
+        <span class="bus-alight-hint"><span class="kbd bus-alight-key">E</span> Alight</span>
       </div>
 
       <div class="keybind-strip">
@@ -395,6 +395,8 @@ export class GameHud {
       'touchstart',
       () => {
         this.mobileRootEl.classList.add('enabled');
+        // Touch players alight with the on-screen Use button, not the E key
+        this.container.querySelectorAll('.bus-alight-key').forEach((el) => (el.textContent = 'Use'));
       },
       { passive: true, once: true }
     );

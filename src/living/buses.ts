@@ -1221,6 +1221,22 @@ export class IsbBusSystem {
     }
   }
 
+  /** True if a world point lies inside any bus body (allocation-free; used for camera collision) */
+  public isPointInsideBus(x: number, y: number, z: number): boolean {
+    for (let i = 0; i < this.buses.length; i++) {
+      const b = this.buses[i];
+      const dx = x - b.x;
+      const dz = z - b.z;
+      if (dx > 7 || dx < -7 || dz > 7 || dz < -7) continue;
+      const c = Math.cos(b.yaw);
+      const sn = Math.sin(b.yaw);
+      const along = dx * sn + dz * c; // body length (10.2 m) runs along the bus yaw
+      const across = dx * c - dz * sn; // width 2.52 m
+      if (Math.abs(along) < 5.4 && Math.abs(across) < 1.55 && y > b.y - 0.2 && y < b.y + 3.6) return true;
+    }
+    return false;
+  }
+
   public getSnapshots(): BusSnapshot[] {
     return this.buses.map((b) => ({ ...b.snapshot }));
   }

@@ -172,6 +172,8 @@ async function boot() {
   player.teleport(spawnX, spawnZ, Math.PI * 0.88);
 
   const buses = new IsbBusSystem(scene, world, terrain);
+  // Buses block the third-person camera (prevents the camera sitting inside a bus after alighting)
+  player.cameraBlocker = (x, y, z) => buses.isPointInsideBus(x, y, z);
   const living = new NpcAndWildlifeSystem(scene, world, terrain);
 
   canteenHop = new CanteenHopSystem(scene, world, terrain, {
