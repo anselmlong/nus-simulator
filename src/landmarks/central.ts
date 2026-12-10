@@ -1834,6 +1834,103 @@ export function buildCentralLandmarks(
   }
 
   // -------------------------------------------------------------------------
+  // VENTUS (w503403831) — MKPL Architects, University Campus Infrastructure office.
+  // Sources: NUS alumnus issue 117 ("built around existing Tembusu and rain trees,
+  // and has a green roof and walls"); NParks Skyrise Greenery Excellence Award 2017
+  // for its "prominent green wall". 3 storeys (OSM). Wall/window detail is generic.
+  // -------------------------------------------------------------------------
+  {
+    const ventus = findById('w503403831');
+    if (ventus) {
+      replacedIds.add(ventus.id);
+      const poly = cleanPoly(ventus.poly);
+      const elev = sampleFootprintElevation(poly, ventus.cx, ventus.cz, terrain);
+      const datumY = elev.minY;
+      const roofY = elev.maxY + 11.6;
+      const officeMat = createFacadeMaterial({
+        bayW: 3.0, floorH: 3.8, wall: '#e9e6df', glass: '#3e5562',
+        winX0: 0.08, winX1: 0.92, winY0: 0.22, winY1: 0.86,
+        frame: '#7c8388', mullions: 2, band: '#cfcac0', bandFrac: 0.1, louvres: 3, louvreColor: '#d9d5cc',
+        glow: '#ffe0a8',
+      });
+      glowTargets.push({ material: officeMat, dayEmissive: 0.0, nightEmissive: 0.85 });
+      // Dense planted green wall: leafy speckle tile, no openings
+      const greenWallMat = createFacadeMaterial({
+        bayW: 1.5, floorH: 1.5, wall: '#3f6d33', glass: '#3f6d33',
+        winX0: 0.0, winX1: 0.0, winY0: 0.0, winY1: 0.0, speckle: 0.9, joints: '#2f5527',
+      });
+      // Prominent green wall on the two longest facades; glazed office elsewhere
+      const lens = poly.map((p, i) => Math.hypot(poly[(i + 1) % poly.length][0] - p[0], poly[(i + 1) % poly.length][1] - p[1]));
+      const sorted = [...lens].sort((a, b) => b - a);
+      const greenMin = sorted[Math.min(1, sorted.length - 1)] - 0.01;
+      const isGreen = (_nx: number, _nz: number, _mx: number, _mz: number, len: number) => len >= greenMin;
+      addFacadeWalls(root, poly, datumY - 4, roofY, greenWallMat, 1.5, true, true, isGreen);
+      addFacadeWalls(root, poly, datumY - 4, roofY, officeMat, 3.0, true, true, (a, b, c, d, len) => !isGreen(a, b, c, d, len));
+      // Green roof with a white parapet rim
+      addExtrudedPoly(root, poly, ventus.holes, roofY - 0.1, roofY + 0.2, matConcrete, false, true);
+      const matVentusRoof = new THREE.MeshStandardMaterial({ color: 0x4f7d3a, roughness: 0.95 });
+      addFlatPoly(root, offsetPoly(poly, -0.6), undefined, roofY + 0.24, matVentusRoof);
+      addPerimeterTrim(root, poly, roofY, roofY + 0.9, 0.25, 0.0, matConcrete, true, true);
+      colliders.push(makePolygonCollider('ventus', poly, datumY - 4, roofY + 0.3, { isRoof: true, isClimbable: true }));
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // LIM SENG TJOE LECTURE THEATRE (LT27, w141907258) — 630 seats, one of the largest
+  // on campus (chs.nus.edu.sg). Big raked auditorium: mostly blank off-white walls with
+  // panel joints, the roof stepping up toward the back of the rake, and a low glazed
+  // foyer band facing Science Drive 2. Exact facade detail unverified.
+  // -------------------------------------------------------------------------
+  {
+    const lt = findById('w141907258');
+    if (lt) {
+      replacedIds.add(lt.id);
+      const poly = cleanPoly(lt.poly);
+      const elev = sampleFootprintElevation(poly, lt.cx, lt.cz, terrain);
+      const datumY = elev.minY;
+      const lowRoof = elev.maxY + 8.5;
+      const highRoof = elev.maxY + 12.5;
+      const blankMat = createFacadeMaterial({
+        bayW: 3.6, floorH: 3.0, wall: '#ecebe5', glass: '#ecebe5',
+        winX0: 0, winX1: 0, winY0: 0, winY1: 0, joints: '#c9c7bf', speckle: 0.08,
+      });
+      const foyerMat = createFacadeMaterial({
+        bayW: 2.4, floorH: 3.6, wall: '#dedbd3', glass: '#30454f',
+        winX0: 0.04, winX1: 0.96, winY0: 0.08, winY1: 0.92, frame: '#5d646a', mullions: 1, glow: '#ffe2b0',
+      });
+      glowTargets.push({ material: foyerMat, dayEmissive: 0.0, nightEmissive: 0.9 });
+      // Rake direction: from the face nearest the road (front, low) to the back (high)
+      // Front = direction from the footprint centre to the nearest campus/secondary road
+      let bestD = Infinity;
+      let fx = 0;
+      let fz = 1;
+      for (const r of world.roads) {
+        if (r.kind !== 'campus' && r.kind !== 'secondary') continue;
+        for (const p of r.pts) {
+          const d = Math.hypot(p[0] - lt.cx, p[1] - lt.cz);
+          if (d < bestD) {
+            bestD = d;
+            fx = (p[0] - lt.cx) / Math.max(d, 1e-3);
+            fz = (p[1] - lt.cz) / Math.max(d, 1e-3);
+          }
+        }
+      }
+      // back half (away from the front) is the taller stepped volume
+      const back = clipPolyHalfPlane(poly, lt.cx, lt.cz, -fx, -fz);
+      addFacadeWalls(root, poly, datumY - 3, datumY + 3.6, foyerMat, 2.4);
+      addFacadeWalls(root, poly, datumY + 3.6, lowRoof, blankMat, 3.6);
+      addExtrudedPoly(root, poly, lt.holes, lowRoof - 0.1, lowRoof + 0.25, matConcrete, false, true);
+      if (back.length >= 3) {
+        addFacadeWalls(root, back, lowRoof, highRoof, blankMat, 3.6);
+        addExtrudedPoly(root, back, undefined, highRoof - 0.1, highRoof + 0.25, matConcrete, false, true);
+      }
+      addPerimeterTrim(root, poly, datumY + 3.6, datumY + 3.95, 1.4, 0.4, matConcrete, true, true);
+      colliders.push(makePolygonCollider('lt27', poly, datumY - 3, lowRoof + 0.3, { isRoof: true, isClimbable: true }));
+      if (back.length >= 3) colliders.push(makePolygonCollider('lt27-rake', back, lowRoof, highRoof + 0.3, { isRoof: true, isClimbable: true }));
+    }
+  }
+
+  // -------------------------------------------------------------------------
   // Per-frame dusk/night lighting & aquatic shimmer update
   // -------------------------------------------------------------------------
   let elapsed = 0;

@@ -186,10 +186,10 @@ export function buildUtownLandmarks(
 
   // =========================================================================
   // 1. EDUCATION RESOURCE CENTRE (ERC) — utown-erc (w124549217 + w124550688)
-  //    W Architects: Exact curved boomerang OSM polygon, 3 storeys (~13.5m),
-  //    floor-to-ceiling tinted glass, aluminum mullions, white slab bands,
-  //    timber soffits, cantilevered white fascia, iconic lush green roof,
-  //    and curved ERC steps hugging ONLY the real SE concave curve!
+  //    W Architects: 4 storeys of curved, facetted double-glazed FRITTED glass with
+  //    horizontal sunshades (archify.com/sg/project/education-resource-centre-nus),
+  //    white slab bands, green roof, ERC steps on the SE concave curve; the lecture
+  //    theatre wing shows a 10.5 m red-ochre concrete wall behind slender mullions.
   // =========================================================================
   {
     const erc = findById('w124549217') ?? findByLandmark('utown-erc')[0];
@@ -201,15 +201,17 @@ export function buildUtownLandmarks(
       const elev = sampleFootprintElevation(poly, erc.cx, erc.cz, terrain);
       const datumY = elev.midY + 0.2;
       const foundBottom = elev.minY - 6.0;
-      const levels = 3;
-      const floorH = 4.35;
-      const roofY = datumY + levels * floorH; // ~13.05m + 0.5m fascia = 13.55m
+      const levels = 4;
+      const floorH = 3.9;
+      const roofY = datumY + levels * floorH; // ~15.6m (OSM: 4 levels / 16 m)
+      // Pale fritted (dot-printed) double glazing reads lighter & more opaque than clear glass
+      const matFritGlass = makeGlowGlass(0x8fa6b2, 0xffd9a0, 0.9, 0.22);
 
       // Below-datum storey on the downhill side reads as more glazing, not a grey plinth
-      addExtrudedPoly(root, poly, erc.holes, foundBottom, datumY, matWarmGlass, true, true);
+      addExtrudedPoly(root, poly, erc.holes, foundBottom, datumY, matFritGlass, true, true);
 
-      // 3-storey floor-to-ceiling tinted glass curtain wall extruded directly from b.poly
-      addExtrudedPoly(root, poly, erc.holes, datumY, roofY, matWarmGlass, true, false);
+      // 4-storey facetted fritted-glass facade extruded directly from b.poly
+      addExtrudedPoly(root, poly, erc.holes, datumY, roofY, matFritGlass, true, false);
 
       // Crisp neutral aluminum curtain-wall vertical mullions hugging the curved perimeter
       addPerimeterInstances(
@@ -232,6 +234,8 @@ export function buildUtownLandmarks(
           // Warm timber soffit & light shelf tucked underneath each cantilevered floor slab
           addPerimeterTrim(root, poly, slabY - 0.22, slabY, 0.52, 0.15, matTimber, false, true);
         }
+        // Horizontal aluminium sunshade blade at ~2/3 height of every floor (Green Mark Platinum shading)
+        addPerimeterTrim(root, poly, slabY + 2.78, slabY + 2.88, 0.95, 0.9, matNeutralAlum, true, true);
       }
 
       // Cantilevered crisp white roof fascia rim framing the iconic green roof
@@ -355,8 +359,10 @@ export function buildUtownLandmarks(
         const audPoly = cleanPoly(nakAud.poly);
         const audObb = computeBuildingOBB(nakAud, terrain, townGreenX, townGreenZ);
         const audRoofY = datumY + 11.8;
-        addExtrudedPoly(root, audPoly, nakAud.holes, foundBottom, datumY, matPlinth, true, true);
-        addExtrudedPoly(root, audPoly, nakAud.holes, datumY, audRoofY, matWarmGlass, true, false);
+        // Red-ochre board-formed concrete lecture-theatre wall seen through a 10.5 m glass frame
+        const matOchre = new THREE.MeshStandardMaterial({ color: 0xa4512f, roughness: 0.86, metalness: 0.0 });
+        addExtrudedPoly(root, audPoly, nakAud.holes, foundBottom, datumY, matOchre, true, true);
+        addExtrudedPoly(root, audPoly, nakAud.holes, datumY, audRoofY, matOchre, true, false);
         addPerimeterInstances(
           root,
           audPoly,
@@ -366,10 +372,8 @@ export function buildUtownLandmarks(
           0.16,
           matNeutralAlum
         );
-        for (let f = 0; f < 3; f++) {
-          const sy = datumY + f * 3.85;
-          addPerimeterTrim(root, audPoly, sy, sy + 0.42, 0.55, 0.2, matWhiteFascia, true, true);
-        }
+        // Single base sill only: the glazed frame is one uninterrupted 10.5 m height
+        addPerimeterTrim(root, audPoly, datumY, datumY + 0.42, 0.55, 0.2, matWhiteFascia, true, true);
         // Crisp white cantilevered fascia + dark PV solar panels (clearly visible in sat_utown_z18.jpg!)
         addExtrudedPoly(root, audPoly, nakAud.holes, audRoofY - 0.1, audRoofY + 0.15, matConcrete, false, true);
         addPerimeterTrim(root, audPoly, audRoofY - 0.2, audRoofY + 0.65, 1.1, 0.8, matWhiteFascia, true, true);
