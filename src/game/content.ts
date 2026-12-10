@@ -272,7 +272,7 @@ export const QUESTS: QuestDef[] = [
     remind: 'lim.remind',
     objectives: [
       { kind: 'ride', label: 'Board a D2 and ride it', routes: ['D2'], meters: 300 },
-      { kind: 'goto', label: 'Alight at University Town', place: 'UTown bus stop', x: -206, z: -783, radius: 45 },
+      { kind: 'goto', label: 'Alight at University Town', place: 'UTown bus stop', x: -206, z: -783, radius: 45, onFoot: true },
     ],
   },
   {
@@ -329,7 +329,7 @@ export const QUESTS: QuestDef[] = [
     offer: 'mei.offer',
     remind: 'mei.remind',
     objectives: [
-      { kind: 'canteens', label: 'Eat at different canteens', count: 3 },
+      { kind: 'canteens', label: 'Eat at three other canteens', count: 3, exclude: ['techno-edge'] },
       { kind: 'talk', label: 'Report back to Auntie Mei at Techno Edge', npc: 'mei', node: 'mei.tour_done' },
     ],
   },

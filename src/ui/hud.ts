@@ -958,6 +958,8 @@ export class GameHud {
       this.promptEl.classList.remove('visible');
       return;
     }
+    // Touch players have a "Use" button, not an E key
+    if (this.mobileRootEl.classList.contains('enabled')) text = text.replace(/^Press \[E\]/, 'Tap [Use]');
     // Render bracketed keys like [E] or [Space] as styled kbd badges
     const formatted = escapeHtml(text).replace(/\[([^\]]+)\]/g, '<span class="kbd">$1</span>');
     if (this.promptEl.innerHTML !== formatted) {

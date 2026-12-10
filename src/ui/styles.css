@@ -3124,6 +3124,17 @@ body.dialogue-open .wp {
   }
 }
 
+/* Phones: the touch action pad (3 rows, ~180px tall) sits under the centred
+   prompt / bus bar; lift both clear of it and stack the prompt above the bar. */
+@media (pointer: coarse) and (max-width: 900px) {
+  .bus-bar {
+    bottom: calc(190px + var(--safe-bottom));
+  }
+  .hud-prompt {
+    bottom: calc(244px + var(--safe-bottom));
+  }
+}
+
 /* Narrow phones: the top-right control row would overrun the top-left clock plate.
    Collapse the online plate to its live dot (count stays in the title tooltip). */
 @media (max-width: 600px) {

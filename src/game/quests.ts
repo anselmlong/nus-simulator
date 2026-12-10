@@ -4,10 +4,19 @@
  */
 
 export type ObjectiveDef =
-  | { kind: 'goto'; label: string; place: string; x: number; z: number; radius: number }
+  | {
+      kind: 'goto';
+      label: string;
+      place: string;
+      x: number;
+      z: number;
+      radius: number;
+      /** Only counts once the player is off the bus (e.g. "Alight at ...") */
+      onFoot?: boolean;
+    }
   | { kind: 'talk'; label: string; npc: string; node: string }
   | { kind: 'ride'; label: string; routes: string[]; meters: number }
-  | { kind: 'canteens'; label: string; count: number }
+  | { kind: 'canteens'; label: string; count: number; /** canteen ids that don't count (e.g. the giver's own) */ exclude?: string[] }
   | { kind: 'escort'; label: string; npc: string; place: string; x: number; z: number; radius: number };
 
 export interface QuestDef {
@@ -339,6 +348,8 @@ export class QuestSystem {
       const o = d.objectives[p.step];
       if (!o) continue;
       if (o.kind === 'goto' || o.kind === 'escort') {
+        // Escorts (follower is hidden on the bus) and "alight" goals need the player on foot
+        if (ctx.ridingRoute && (o.kind === 'escort' || o.onFoot)) continue;
         const dx = ctx.x - o.x;
         const dz = ctx.z - o.z;
         if (dx * dx + dz * dz <= o.radius * o.radius) toAdvance = id;
@@ -346,15 +357,19 @@ export class QuestSystem {
         if (ctx.ridingRoute && o.routes.includes(ctx.ridingRoute)) {
           const before = Math.floor(p.meters / 25);
           p.meters += ctx.movedMeters;
-          if (Math.floor(p.meters / 25) !== before) this.lastDistText = '';
           if (p.meters >= o.meters) toAdvance = id;
+          else if (Math.floor(p.meters / 25) !== before) {
+            // Live counter on the tracker plate + persist progress mid-ride
+            this.save();
+            if (this.tracked === id) this.renderTracker();
+          }
         }
       } else if (o.kind === 'canteens') {
         for (let i = 0; i < this.canteens.length; i++) {
           const c = this.canteens[i];
           const dx = ctx.x - c.x;
           const dz = ctx.z - c.z;
-          if (dx * dx + dz * dz <= c.radius * c.radius && !p.canteens.includes(c.id)) {
+          if (dx * dx + dz * dz <= c.radius * c.radius && !p.canteens.includes(c.id) && !o.exclude?.includes(c.id)) {
             p.canteens.push(c.id);
             this.save();
             this.ev.onObjectiveDone(d, { kind: 'goto', label: `Ate at ${c.name}`, place: c.name, x: c.x, z: c.z, radius: c.radius }, o);
@@ -413,7 +428,7 @@ export class QuestSystem {
         let best: WorldCanteen | null = null;
         let bestD = Infinity;
         for (const c of this.canteens) {
-          if (p.canteens.includes(c.id)) continue;
+          if (p.canteens.includes(c.id) || o.exclude?.includes(c.id)) continue;
           const dd = (c.x - px) * (c.x - px) + (c.z - pz) * (c.z - pz);
           if (dd < bestD) {
             bestD = dd;

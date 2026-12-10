@@ -319,6 +319,15 @@ export class CampusGame {
       const npcId = q.finale!.npc;
       const def = this.npcs.getDef(npcId);
       this.npcs.setFollower(null);
+      // A lagging follower (e.g. the player sprinted/teleported the last stretch)
+      // would otherwise deliver the finale from 30 m away: bring them alongside.
+      const np = this.npcs.getPos(npcId);
+      if (np && Math.hypot(np.x - p.x, np.z - p.z) > 6) {
+        // In front of the player (forward = sin/cos yaw), facing them
+        const sx = p.x + Math.sin(p.yaw) * 2.6;
+        const sz = p.z + Math.cos(p.yaw) * 2.6;
+        this.npcs.relocate(npcId, sx, sz, Math.atan2(p.x - sx, p.z - sz));
+      }
       this.npcs.settleHere(npcId);
       if (def) {
         this.captureLock();
