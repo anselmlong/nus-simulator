@@ -405,14 +405,20 @@ def apply_building_overrides(world: dict) -> None:
     for src in (defaults.get("buildings", {}), research.get("buildings", {})):
         for k, v in src.items():
             per.setdefault(k, {}).update({kk: vv for kk, vv in v.items() if vv is not None})
+    # Building-id keyed overrides disambiguate generic OSM names ("Block A" exists in several halls)
+    ids: dict = {}
+    for src_ in (defaults.get("ids", {}), research.get("ids", {})):
+        for k, v in src_.items():
+            ids.setdefault(k, {}).update({kk: vv for kk, vv in v.items() if vv is not None})
     patterns = sorted(research.get("patterns", []), key=lambda p: -len(p.get("namePrefix", ""))) + sorted(
         defaults.get("patterns", []), key=lambda p: -len(p.get("namePrefix", "")))
     hit = pat_hit = 0
     for b in world["buildings"]:
         name = b.get("name")
-        if not name:
+        by_id = ids.get(b["id"])
+        if not name and not by_id:
             continue
-        ov = per.get(name)
+        ov = by_id or per.get(name or "")
         src = None
         if ov:
             src = ov
@@ -420,7 +426,7 @@ def apply_building_overrides(world: dict) -> None:
         else:
             for p in patterns:
                 pre = p.get("namePrefix", "")
-                if pre and re.match(re.escape(pre) + r"(\d|\b|$)", name):
+                if pre and name and re.match(re.escape(pre) + r"(\d|\b|$)", name):
                     src = p
                     pat_hit += 1
                     break
