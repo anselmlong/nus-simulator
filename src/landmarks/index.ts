@@ -2,6 +2,7 @@ import type * as THREE from 'three';
 import type { ColliderBox, LandmarkBuildResult, TerrainQuery, WorldData } from '../types';
 import { buildCentralLandmarks } from './central';
 import { buildUtownLandmarks } from './utown';
+import { buildCanteenLandmarks } from './canteens';
 
 /**
  * Builds all iconic hand-crafted 3D architectural landmarks across UTown and Kent Ridge
@@ -16,16 +17,19 @@ export function buildNusLandmarks(
 ): LandmarkBuildResult {
   const utown = buildUtownLandmarks(scene, world, terrain);
   const central = buildCentralLandmarks(scene, world, terrain);
+  const canteens = buildCanteenLandmarks(scene, world, terrain);
 
   const replacedIds = new Set<string>();
   for (const id of utown.replacedIds) replacedIds.add(id);
   for (const id of central.replacedIds) replacedIds.add(id);
+  for (const id of canteens.replacedIds) replacedIds.add(id);
 
-  const colliders: ColliderBox[] = [...utown.colliders, ...central.colliders];
+  const colliders: ColliderBox[] = [...utown.colliders, ...central.colliders, ...canteens.colliders];
 
   function update(dt: number, nightFactor: number): void {
     utown.update(dt, nightFactor);
     central.update(dt, nightFactor);
+    canteens.update(dt, nightFactor);
   }
 
   return {

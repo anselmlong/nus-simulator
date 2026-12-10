@@ -1746,8 +1746,8 @@ export function buildCentralLandmarks(
   // =========================================================================
   {
     const verifiedSpots: Record<string, [number, number, number]> = {
-      'the-deck': [-408.9, 216.0, 0.4],
-      'techno-edge': [-520.2, -158.6, 1.1],
+      'the-deck': [-445.6, 247.9, 0.4], // outside the walk-in hall, beside the road (old spot was inside it)
+      'techno-edge': [-497.0, -153.8, 1.1], // just outside the open east side of the hall
       frontier: [459.4, 40.8, -0.8],
       'fine-food': [-309.9, -856.4, -0.6],
       flavours: [-414.5, -932.3, 0.75],

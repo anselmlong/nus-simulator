@@ -488,8 +488,9 @@ def main():
     world["v"] = 2
     js = json.dumps(world, separators=(",", ":"))
     (OUT_DIR / "world.json").write_text(js)
-    with gzip.open(OUT_DIR / "world.json.gz", "wt", compresslevel=9) as f:
-        f.write(js)
+    # mtime=0 -> byte-identical output for identical input (no spurious git churn)
+    with open(OUT_DIR / "world.json.gz", "wb") as raw, gzip.GzipFile(fileobj=raw, mode="wb", compresslevel=9, mtime=0) as f:
+        f.write(js.encode())
     print(f"[out] world.json {len(js)/1e6:.2f} MB")
 
 
