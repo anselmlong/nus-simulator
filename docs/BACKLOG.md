@@ -35,7 +35,7 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [x] Covered linkways: NUS-style metal roofs, gutters, round columns (done 2026-12-12)
 - [x] ISB routes: current network (A1, A2, D1, D2, K, R1/R2) with real stop sequences (done
       2026-12-12; E withdrawn 5 Jan 2026, BTC + L merged into P which runs off-map to Bukit Timah)
-- [ ] Bus stop shelters: check they match NUS style (sign panel with route numbers). (in progress 2026-12-12, scheduled run)
+- [x] Bus stop shelters: check they match NUS style (sign panel with route numbers). (done 2026-12-12)
 - [ ] Hillside terraces: canteen/plaza floors terraced instead of continuous slopes.
 - [ ] Interiors: Central Library ground floor (enterable), COM1 lobby.
 - [ ] Night: vary lit windows per building/floor (currently uniform glow).
@@ -72,8 +72,15 @@ discover at the end of the relevant section. Keep items small enough for one run
       2026, image only); re-check D2 when a text source appears. Route colours are a game palette.
 - [ ] ISB: routes are A*-routed on an undirected road graph; respect OSM oneway and check each
       loop's direction (A1 anti-clockwise, A2 clockwise) and the KR Bus Terminal / COM3 turnarounds.
-- [ ] ISB: bus-stop totem fits only 2 badges per row; stops with 5 services (Museum, PGP Ter) need a
-      3-per-row layout. Also no LTA-style stop code shown for stops that have one.
+- [x] ISB: bus-stop totem fits only 2 badges per row; stops with 5 services (Museum, PGP Ter) need a
+      3-per-row layout. Also no LTA-style stop code shown for stops that have one. (done 2026-12-12
+      with the shelter rework: one auto-fitted service row, LTA code under the pole pictogram)
+- [ ] Bus stops: several shelters sit inside/against building footprints (Kent Ridge Bus Terminal,
+      LT 27, Kent Ridge MRT); offset the shelter away from the road until its pad clears OSM footprints,
+      or use OSM shelter=yes / amenity=shelter ways near each stop if they exist.
+- [ ] Bus stops on public roads with LTA codes (LT 27, YIH, CLB, Museum, KR MRT…) also serve public
+      buses (e.g. SBS 95 at LT 27, ref photo references/isb-stops/ref_02.jpg) and use LTA shelters; add
+      the public services' plates (LTA DataMall / sgbusdata services per stop) and an LTA shelter style.
 - [ ] Map: the campus-wide "NUS Kent Ridge Campus" label (area at 0,0) overlaps "Central Library &
       Forum"; hide radius>=1000 areas from map labels or offset them.
 
@@ -91,6 +98,12 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [ ] South-facing walls read bluish under the hemisphere light.
 
 ## Done log
+- 2026-12-12: Bus stops restyled from Commons photos of AS 5 (2024) and LT 27 (2007), now in
+  references/isb-stops: stainless pole with LTA oval bus pictogram (+5-digit LTA code where the stop
+  has one, new busStops[].ltaCode), red-orange-banded white flag plate "NUS INTERNAL SHUTTLE BUS" +
+  services in one auto-fitted row, grey info panel; flat dark metal canopy with downlights replaces
+  the invented curved white roof / blue totem. One design everywhere (low confidence off AS 5).
+  Left: shelters clipping buildings, LTA-road stops' public bus plates (new items).
 - 2026-12-12: ISB network rebuilt from sources (scripts/data/isb_network.json + apply_isb_network in
   enrich_world.py): 30 stops placed from LTA codes (sgbusdata) / OSM nodes, 6 world routes A1, A2, D1,
   D2, K and R1+R2 (one closed route, bus shows "R", HUD shows R1/R2 per leg) with LTG stop sequences;

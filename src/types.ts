@@ -82,6 +82,8 @@ export interface BusStopDef {
   id: string;
   name: string;
   code?: string;
+  /** 5-digit LTA bus stop code, only for stops on public roads that have one */
+  ltaCode?: string;
   x: number;
   z: number;
   routes: string[];

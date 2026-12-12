@@ -298,98 +298,49 @@ export class IsbBusSystem {
     return Math.atan2(fx, fz);
   }
 
-  private createTotemSignTexture(stop: BusStopDef): THREE.CanvasTexture {
+  /** Fit text into maxW by shrinking the font from `size` down. */
+  private fitFont(ctx: CanvasRenderingContext2D, text: string, weight: string, size: number, maxW: number): void {
+    let s = size;
+    ctx.font = `${weight} ${s}px Archivo, system-ui, sans-serif`;
+    while (s > 10 && ctx.measureText(text).width > maxW) {
+      s -= 2;
+      ctx.font = `${weight} ${s}px Archivo, system-ui, sans-serif`;
+    }
+  }
+
+  /**
+   * NUS ISB flag plate, from photos of the AS 5 stop (ZKang123, 2024, CC BY-SA 4.0) and the
+   * LT 27 stop (alex.ch, 2007, CC BY 2.0) in references/isb-stops: white plate with a red-orange
+   * top band carrying the stop name, "NUS INTERNAL SHUTTLE BUS" and the services in one row.
+   */
+  private createIsbPlateTexture(stop: BusStopDef): THREE.CanvasTexture {
+    const W = 512;
+    const H = 288;
     const canvas = document.createElement('canvas');
-    canvas.width = 256;
-    canvas.height = 512;
+    canvas.width = W;
+    canvas.height = H;
     const ctx = canvas.getContext('2d')!;
-
-    // Background white/off-white signboard
-    ctx.fillStyle = '#f8fafc';
-    ctx.fillRect(0, 0, 256, 512);
-
-    // NUS Blue header block
-    ctx.fillStyle = '#003D7C';
-    ctx.fillRect(0, 0, 256, 108);
-
-    // NUS Orange stripe under header
-    ctx.fillStyle = '#EF7C00';
-    ctx.fillRect(0, 108, 256, 16);
-
-    // Bus icon + NUS ISB text
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 34px system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('NUS ISB', 128, 46);
 
-    ctx.fillStyle = '#cbd5e1';
-    ctx.font = '600 18px system-ui, -apple-system, sans-serif';
-    ctx.fillText('INTERNAL SHUTTLE BUS', 128, 82);
+    // Plate body + thin red-orange edge
+    ctx.fillStyle = '#D9532F';
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#F7F7F4';
+    ctx.fillRect(6, 64, W - 12, H - 70);
 
-    // Stop name (wrapped up to 3 lines)
-    ctx.fillStyle = '#0f172a';
-    ctx.font = 'bold 28px system-ui, -apple-system, sans-serif';
-    const words = stop.name.split(/\s+/);
-    const lines: string[] = [];
-    let current = '';
-    for (const w of words) {
-      const test = current ? `${current} ${w}` : w;
-      if (ctx.measureText(test).width > 224 && current) {
-        lines.push(current);
-        current = w;
-      } else {
-        current = test;
-      }
-    }
-    if (current) lines.push(current);
+    // Top band: stop name
+    ctx.fillStyle = '#3A1A10';
+    this.fitFont(ctx, stop.name.toUpperCase(), '600', 30, W - 40);
+    ctx.fillText(stop.name.toUpperCase(), W / 2, 34);
 
-    let nameY = lines.length === 1 ? 186 : lines.length === 2 ? 172 : 162;
-    for (const line of lines.slice(0, 3)) {
-      ctx.fillText(line, 128, nameY);
-      nameY += 34;
-    }
+    ctx.fillStyle = '#1E3A7B';
+    this.fitFont(ctx, 'NUS INTERNAL SHUTTLE BUS', '700', 32, W - 48);
+    ctx.fillText('NUS INTERNAL SHUTTLE BUS', W / 2, 104);
 
-    // Divider
-    ctx.fillStyle = '#e2e8f0';
-    ctx.fillRect(24, 266, 208, 3);
-
-    // "ROUTES" subtitle
-    ctx.fillStyle = '#64748b';
-    ctx.font = '700 16px system-ui, -apple-system, sans-serif';
-    ctx.fillText('BUS SERVICES', 128, 294);
-
-    // Route badges grid (up to 2 per row)
-    const routes = stop.routes.length > 0 ? stop.routes : ['ISB'];
-    const badgeW = 94;
-    const badgeH = 48;
-    const gapX = 16;
-    const gapY = 16;
-
-    routes.forEach((routeCode, idx) => {
-      const row = Math.floor(idx / 2);
-      const col = idx % 2;
-      const itemsInRow = Math.min(2, routes.length - row * 2);
-      const totalRowW = itemsInRow * badgeW + (itemsInRow - 1) * gapX;
-      const bx = 128 - totalRowW / 2 + col * (badgeW + gapX);
-      const by = 318 + row * (badgeH + gapY);
-
-      const badgeColor =
-        ROUTE_COLORS[routeCode as IsbRouteId] || '#003D7C';
-      ctx.fillStyle = badgeColor;
-      roundRectPath(ctx, bx, by, badgeW, badgeH, 12);
-      ctx.fill();
-
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 28px system-ui, -apple-system, sans-serif';
-      ctx.fillText(routeCode, bx + badgeW / 2, by + badgeH / 2 + 1);
-    });
-
-    // Bottom NUS accent band
-    ctx.fillStyle = '#003D7C';
-    ctx.fillRect(0, 476, 256, 36);
-    ctx.fillStyle = '#EF7C00';
-    ctx.fillRect(0, 470, 256, 6);
+    const routes = (stop.routes.length > 0 ? stop.routes : ['ISB']).join('  ');
+    this.fitFont(ctx, routes, '800', 92, W - 48);
+    ctx.fillText(routes, W / 2, 196);
 
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -398,78 +349,77 @@ export class IsbBusSystem {
     return tex;
   }
 
-  private createCurvedRoofGeometry(): THREE.ExtrudeGeometry {
-    // Arched shelter roof profile in YZ, extruded along X (width 7.2m)
-    const shape = new THREE.Shape();
-    // Curve sweeps from rear (-1.35m) up over center to front (+1.55m)
-    shape.moveTo(-1.35, -0.08);
-    shape.quadraticCurveTo(0.05, 0.56, 1.55, 0.08);
-    shape.lineTo(1.55, -0.02);
-    shape.quadraticCurveTo(0.05, 0.44, -1.35, -0.18);
-    shape.closePath();
-
-    const geom = new THREE.ExtrudeGeometry(shape, {
-      depth: 7.4,
-      bevelEnabled: false,
-      curveSegments: 14,
-    });
-    // Center along extrusion Z then rotate so extrusion is along X, arch spans Z
-    geom.translate(0, 0, -3.7);
-    geom.rotateY(Math.PI / 2);
-    geom.computeVertexNormals();
-    return geom;
+  /** LTA-style oval bus pictogram plate topping the pole; carries the 5-digit stop code if any. */
+  private createBusPictogramTexture(ltaCode?: string): THREE.CanvasTexture {
+    const W = 256;
+    const H = 192;
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = '#F4F4F2';
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = '#1A1A1A';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.ellipse(W / 2, 80, 110, 64, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    // Side-view bus silhouette
+    ctx.fillStyle = '#1A1A1A';
+    roundRectPath(ctx, 52, 52, 152, 50, 8);
+    ctx.fill();
+    ctx.fillStyle = '#F4F4F2';
+    for (let i = 0; i < 6; i++) ctx.fillRect(60 + i * 23, 59, 17, 17);
+    ctx.fillStyle = '#1A1A1A';
+    ctx.beginPath();
+    ctx.arc(84, 104, 10, 0, Math.PI * 2);
+    ctx.arc(172, 104, 10, 0, Math.PI * 2);
+    ctx.fill();
+    if (ltaCode) {
+      ctx.font = '700 30px "JetBrains Mono", monospace';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(ltaCode, W - 14, H - 22);
+    }
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    this.ownedTextures.push(tex);
+    return tex;
   }
 
   private buildShelters(): void {
-    const concreteMat = new THREE.MeshStandardMaterial({
-      color: '#cbd5e1',
-      roughness: 0.92,
-      metalness: 0.02,
+    // Shelter body: flat, thin dark metal canopy with downlights over the waiting area (AS 5
+    // photo). Shelter designs vary across campus and LTA stops on public roads use LTA shelters;
+    // this one generic design is low confidence everywhere except AS 5 (medium).
+    const concreteMat = new THREE.MeshStandardMaterial({ color: '#b9bcbd', roughness: 0.92, metalness: 0.02 });
+    const canopyMat = new THREE.MeshStandardMaterial({ color: '#5a5550', roughness: 0.55, metalness: 0.45 });
+    const postMat = new THREE.MeshStandardMaterial({ color: '#4a4744', roughness: 0.5, metalness: 0.55 });
+    const steelMat = new THREE.MeshStandardMaterial({ color: '#c8ccd0', roughness: 0.28, metalness: 0.85 });
+    const panelMat = new THREE.MeshStandardMaterial({ color: '#8d9298', roughness: 0.5, metalness: 0.5 });
+    const plateEdgeMat = new THREE.MeshStandardMaterial({ color: '#D9532F', roughness: 0.5, metalness: 0.1 });
+    const woodMat = new THREE.MeshStandardMaterial({ color: '#a46c3e', roughness: 0.78, metalness: 0.05 });
+    const lightMat = new THREE.MeshStandardMaterial({
+      color: '#fff6dc',
+      emissive: '#ffe2a8',
+      emissiveIntensity: 0.15,
+      roughness: 0.3,
     });
-    const metalMat = new THREE.MeshStandardMaterial({
-      color: '#475569',
-      roughness: 0.42,
-      metalness: 0.65,
-    });
-    const roofMat = new THREE.MeshStandardMaterial({
-      color: '#e2e8f0',
-      roughness: 0.45,
-      metalness: 0.35,
-    });
-    const nusBlueMat = new THREE.MeshStandardMaterial({
-      color: '#003D7C',
-      roughness: 0.38,
-      metalness: 0.2,
-    });
-    const nusOrangeMat = new THREE.MeshStandardMaterial({
-      color: '#EF7C00',
-      roughness: 0.4,
-      metalness: 0.15,
-    });
-    const woodMat = new THREE.MeshStandardMaterial({
-      color: '#a46c3e',
-      roughness: 0.78,
-      metalness: 0.05,
-    });
-    const glassMat = new THREE.MeshStandardMaterial({
-      color: '#93c5fd',
-      roughness: 0.15,
-      metalness: 0.15,
-      transparent: true,
-      opacity: 0.36,
-    });
+    this.shelterLightMats.push(lightMat);
 
-    const curvedRoofGeo = this.createCurvedRoofGeometry();
     const padGeo = new THREE.BoxGeometry(8.2, 0.22, 3.1);
-    const pillarGeo = new THREE.CylinderGeometry(0.075, 0.085, 2.72, 8);
-    const glassGeo = new THREE.BoxGeometry(2.8, 1.55, 0.06);
-    const fasciaGeo = new THREE.BoxGeometry(7.44, 0.14, 0.08);
-    const lightStripGeo = new THREE.BoxGeometry(6.6, 0.06, 0.16);
+    const canopyGeo = new THREE.BoxGeometry(7.4, 0.1, 3.0);
+    const fasciaGeo = new THREE.BoxGeometry(7.4, 0.22, 0.05);
+    const postGeo = new THREE.BoxGeometry(0.12, 2.9, 0.12);
+    const downlightGeo = new THREE.CylinderGeometry(0.09, 0.09, 0.03, 10);
     const benchSeatGeo = new THREE.BoxGeometry(2.15, 0.08, 0.5);
     const benchBackGeo = new THREE.BoxGeometry(2.15, 0.34, 0.06);
     const benchLegGeo = new THREE.BoxGeometry(0.08, 0.44, 0.42);
-    const poleGeo = new THREE.BoxGeometry(0.22, 3.25, 0.18);
-    const signBoxGeo = new THREE.BoxGeometry(0.86, 1.62, 0.14);
+    const poleGeo = new THREE.CylinderGeometry(0.045, 0.045, 3.5, 10);
+    const pictoGeo = new THREE.BoxGeometry(0.02, 0.36, 0.48);
+    const plateGeo = new THREE.BoxGeometry(0.025, 0.42, 0.75);
+    const panelGeo = new THREE.BoxGeometry(0.62, 0.95, 0.1);
+    const canopyTilt = 0.07; // drains to the rear
 
     for (const stop of this.world.busStops) {
       const group = new THREE.Group();
@@ -477,138 +427,103 @@ export class IsbBusSystem {
 
       const groundY = this.terrain.getGroundHeight(stop.x, stop.z);
       const yaw = this.findShelterFacingYaw(stop);
-
       group.position.set(stop.x, groundY, stop.z);
       group.rotation.y = yaw;
 
-      // Ground pad (sunk slightly so sloped ground never floats edges)
       const pad = new THREE.Mesh(padGeo, concreteMat);
       pad.position.set(0, -0.02, 0);
       pad.receiveShadow = true;
       group.add(pad);
 
-      // Curved shelter roof
-      const roof = new THREE.Mesh(curvedRoofGeo, roofMat);
-      roof.position.set(-0.3, 2.86, 0);
-      roof.castShadow = true;
-      roof.receiveShadow = true;
-      group.add(roof);
+      // Canopy (front edge ~3.0 m, tilted back) + front fascia
+      const canopy = new THREE.Mesh(canopyGeo, canopyMat);
+      canopy.position.set(-0.3, 2.92, 0.15);
+      canopy.rotation.x = canopyTilt;
+      canopy.castShadow = true;
+      canopy.receiveShadow = true;
+      group.add(canopy);
+      const fascia = new THREE.Mesh(fasciaGeo, canopyMat);
+      fascia.position.set(-0.3, 2.95, 1.66);
+      group.add(fascia);
 
-      // NUS Blue & Orange front roof fascia trim
-      const blueFascia = new THREE.Mesh(fasciaGeo, nusBlueMat);
-      blueFascia.position.set(-0.3, 2.94, 1.56);
-      group.add(blueFascia);
-
-      const orangeTrim = new THREE.Mesh(
-        new THREE.BoxGeometry(7.44, 0.05, 0.09),
-        nusOrangeMat
-      );
-      orangeTrim.position.set(-0.3, 2.84, 1.56);
-      group.add(orangeTrim);
-
-      // Under-roof night illumination strip
-      const lightMat = new THREE.MeshStandardMaterial({
-        color: '#fef3c7',
-        emissive: '#fbbf24',
-        emissiveIntensity: 0.15,
-        roughness: 0.3,
-      });
-      this.shelterLightMats.push(lightMat);
-      const lightStrip = new THREE.Mesh(lightStripGeo, lightMat);
-      lightStrip.position.set(-0.3, 3.16, 0.05);
-      group.add(lightStrip);
-
-      // Rear structural pillars (3 pillars along the back)
-      for (const px of [-3.4, -0.3, 2.8]) {
-        const pillar = new THREE.Mesh(pillarGeo, metalMat);
-        pillar.position.set(px, 1.44, -1.05);
-        pillar.castShadow = true;
-        group.add(pillar);
-
-        // Angled cantilever roof brace
-        const brace = new THREE.Mesh(
-          new THREE.BoxGeometry(0.08, 0.09, 2.2),
-          metalMat
-        );
-        brace.position.set(px, 2.88, -0.02);
-        brace.rotation.x = -0.08;
-        group.add(brace);
+      // Downlights under the canopy
+      for (const dx of [-2.8, -0.3, 2.2]) {
+        const dl = new THREE.Mesh(downlightGeo, lightMat);
+        dl.position.set(dx, 2.86, 0.5);
+        group.add(dl);
       }
 
-      // Rear tinted glass windbreak panels
-      for (const gx of [-1.85, 1.25]) {
-        const glass = new THREE.Mesh(glassGeo, glassMat);
-        glass.position.set(gx, 1.38, -1.05);
-        group.add(glass);
+      // Rear posts
+      for (const px of [-3.6, -0.3, 3.0]) {
+        const post = new THREE.Mesh(postGeo, postMat);
+        post.position.set(px, 1.36, -1.15);
+        post.castShadow = true;
+        group.add(post);
       }
 
-      // Two slatted benches inside the shelter
-      for (const bx of [-1.85, 1.25]) {
+      // Two slatted benches
+      for (const bx of [-1.95, 1.35]) {
         const bench = new THREE.Group();
-        bench.position.set(bx, 0.08, -0.52);
-
+        bench.position.set(bx, 0.08, -0.62);
         const seat = new THREE.Mesh(benchSeatGeo, woodMat);
         seat.position.set(0, 0.44, 0);
         seat.castShadow = true;
         seat.receiveShadow = true;
         bench.add(seat);
-
         const back = new THREE.Mesh(benchBackGeo, woodMat);
         back.position.set(0, 0.76, -0.22);
         back.rotation.x = -0.14;
         bench.add(back);
-
         for (const lx of [-0.82, 0.82]) {
-          const leg = new THREE.Mesh(benchLegGeo, metalMat);
+          const leg = new THREE.Mesh(benchLegGeo, postMat);
           leg.position.set(lx, 0.22, 0);
           bench.add(leg);
         }
-
         group.add(bench);
       }
 
-      // Iconic NUS Blue & Orange Bus Stop Totem Pole on the right side
-      const totem = new THREE.Group();
-      totem.position.set(3.65, 0.08, 0.58);
-
-      const pole = new THREE.Mesh(poleGeo, nusBlueMat);
-      pole.position.set(0, 1.62, 0);
+      // Bus stop pole at the kerb beyond the shelter's right end. Plates are flags: their faces
+      // point along the road (local ±X) so approaching drivers can read them.
+      const sign = new THREE.Group();
+      sign.position.set(4.6, 0.09, 1.25);
+      const pole = new THREE.Mesh(poleGeo, steelMat);
+      pole.position.set(0, 1.75, 0);
       pole.castShadow = true;
-      totem.add(pole);
+      sign.add(pole);
 
-      // Orange accent collar near top of pole
-      const collar = new THREE.Mesh(
-        new THREE.BoxGeometry(0.28, 0.24, 0.24),
-        nusOrangeMat
-      );
-      collar.position.set(0, 3.18, 0);
-      totem.add(collar);
+      const pictoTex = this.createBusPictogramTexture(stop.ltaCode);
+      const pictoMat = new THREE.MeshStandardMaterial({ map: pictoTex, roughness: 0.5 });
+      const picto = new THREE.Mesh(pictoGeo, [pictoMat, pictoMat, steelMat, steelMat, steelMat, steelMat]);
+      picto.position.set(0, 3.32, 0);
+      sign.add(picto);
 
-      // Double-sided canvas signboard showing stop name & route badges
-      const signTex = this.createTotemSignTexture(stop);
-      const signFaceMat = new THREE.MeshStandardMaterial({
-        map: signTex,
-        emissiveMap: signTex,
+      const plateTex = this.createIsbPlateTexture(stop);
+      const plateMat = new THREE.MeshStandardMaterial({
+        map: plateTex,
+        emissiveMap: plateTex,
         emissive: new THREE.Color('#ffffff'),
-        emissiveIntensity: 0.12,
-        roughness: 0.35,
+        emissiveIntensity: 0.06,
+        roughness: 0.45,
       });
-      this.shelterLightMats.push(signFaceMat);
+      const plate = new THREE.Mesh(plateGeo, [
+        plateMat,
+        plateMat,
+        plateEdgeMat,
+        plateEdgeMat,
+        plateEdgeMat,
+        plateEdgeMat,
+      ]);
+      // Hangs off the pole on the pavement side
+      plate.position.set(0, 2.82, -0.42);
+      plate.castShadow = true;
+      sign.add(plate);
 
-      const signMaterials = [
-        nusBlueMat,
-        nusBlueMat,
-        nusOrangeMat,
-        nusBlueMat,
-        signFaceMat,
-        signFaceMat,
-      ];
-      const signBox = new THREE.Mesh(signBoxGeo, signMaterials);
-      signBox.position.set(0, 2.15, 0);
-      signBox.castShadow = true;
-      totem.add(signBox);
+      // Information / route-map panel lower on the pole
+      const panel = new THREE.Mesh(panelGeo, panelMat);
+      panel.position.set(0, 1.35, -0.08);
+      sign.add(panel);
 
-      group.add(totem);
+      group.add(sign);
       this.sheltersGroup.add(group);
     }
   }

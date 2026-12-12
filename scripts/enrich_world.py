@@ -531,6 +531,8 @@ def apply_isb_network(world: dict) -> None:
         stop = {"id": sid, "name": s["name"], "x": x, "z": z, "routes": serving[sid]}
         if s.get("code"):
             stop["code"] = s["code"]
+        if s.get("ltaCode"):
+            stop["ltaCode"] = s["ltaCode"]
         bus_stops.append(stop)
 
     def route_legs(seq: list[str], svc: str, pts: list, markers: list) -> None:

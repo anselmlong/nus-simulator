@@ -682,11 +682,11 @@
     "photos": [
       {
         "file": "references/raffles-hall/ref_01.jpg",
-        "title": "File:\u65b0\u52a0\u5761\u56fd\u7acb\u5927\u5b66Raffles Hall\u4e00\u89d2 - panoramio.jpg",
+        "title": "File:新加坡国立大学Raffles Hall一角 - panoramio.jpg",
         "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f3/%E6%96%B0%E5%8A%A0%E5%9D%A1%E5%9B%BD%E7%AB%8B%E5%A4%A7%E5%AD%A6Raffles_Hall%E4%B8%80%E8%A7%92_-_panoramio.jpg/1280px-%E6%96%B0%E5%8A%A0%E5%9D%A1%E5%9B%BD%E7%AB%8B%E5%A4%A7%E5%AD%A6Raffles_Hall%E4%B8%80%E8%A7%92_-_panoramio.jpg",
         "filePage": "https://commons.wikimedia.org/wiki/File:%E6%96%B0%E5%8A%A0%E5%9D%A1%E5%9B%BD%E7%AB%8B%E5%A4%A7%E5%AD%A6Raffles_Hall%E4%B8%80%E8%A7%92_-_panoramio.jpg",
         "licence": "CC BY 3.0",
-        "author": "\u7a7a\u4e4b\u5883\u754c"
+        "author": "空之境界"
       },
       {
         "file": "references/raffles-hall/ref_02.jpg",
@@ -976,6 +976,29 @@
         "licenceUrl": null,
         "author": "User:Sengkang",
         "date": "2006-11"
+      }
+    ]
+  },
+  "isb-stops": {
+    "title": "NUS Internal Shuttle Bus stops (pole plates + shelter)",
+    "targetFile": "src/living/buses.ts",
+    "notes": "AS 5 (2024): stainless pole, LTA oval bus pictogram plate on top, flag plate = red-orange top band with stop name + white body 'NUS INTERNAL SHUTTLE BUS' + services in one row ('A1 BTC D1'); grey info panel lower on the pole; flat thin dark metal canopy with downlights. LT 27 (2007): same plate layout (orange band 'LT29', navy text), LTA code 18301 under the pictogram, SBS Transit plates on the same pole.",
+    "photos": [
+      {
+        "file": "references/isb-stops/ref_01.jpg",
+        "title": "File:NUS Internal Shuttle Bus March 2024.jpg",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/NUS_Internal_Shuttle_Bus_March_2024.jpg?width=1280",
+        "filePage": "https://commons.wikimedia.org/wiki/File:NUS_Internal_Shuttle_Bus_March_2024.jpg",
+        "licence": "CC BY-SA 4.0",
+        "author": "ZKang123"
+      },
+      {
+        "file": "references/isb-stops/ref_02.jpg",
+        "title": "File:Bus stop in front of Lim Seng Tjoe Lecture Theatre, National University of Singapore - 20070125.jpg",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Bus_stop_in_front_of_Lim_Seng_Tjoe_Lecture_Theatre,_National_University_of_Singapore_-_20070125.jpg?width=1280",
+        "filePage": "https://commons.wikimedia.org/wiki/File:Bus_stop_in_front_of_Lim_Seng_Tjoe_Lecture_Theatre,_National_University_of_Singapore_-_20070125.jpg",
+        "licence": "CC BY 2.0",
+        "author": "alex.ch"
       }
     ]
   }
