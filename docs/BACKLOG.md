@@ -33,7 +33,7 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [x] "Raffles, Eusoff & Temasek Halls" area label looks misplaced in world.areas — fix
       positions/labels from OSM hall boundaries. (done 2026-12-12)
 - [x] Covered linkways: NUS-style metal roofs, gutters, round columns (done 2026-12-12)
-- [ ] ISB routes: add current routes (A1, A2, D1, D2, K, E, BTC, L) with real stop
+- [ ] (in progress 2026-12-12, scheduled run) ISB routes: add current routes (A1, A2, D1, D2, K, E, BTC, L) with real stop
       sequences from an NUS/NUSNextBus source; only add what can be sourced.
 - [ ] Bus stop shelters: check they match NUS style (sign panel with route numbers).
 - [ ] Hillside terraces: canteen/plaza floors terraced instead of continuous slopes.
