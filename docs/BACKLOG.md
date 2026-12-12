@@ -32,7 +32,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       2012; BIZ2 = OSM way w54619697, confirmed)
 - [x] "Raffles, Eusoff & Temasek Halls" area label looks misplaced in world.areas — fix
       positions/labels from OSM hall boundaries. (done 2026-12-12)
-- [ ] Covered linkways: NUS-style metal roofs, gutters, round columns (currently flat
+- [ ] Covered linkways (in progress 2026-12-12, scheduled run): NUS-style metal roofs, gutters, round columns (currently flat
       white slabs on thin posts).
 - [ ] ISB routes: add current routes (A1, A2, D1, D2, K, E, BTC, L) with real stop
       sequences from an NUS/NUSNextBus source; only add what can be sourced.
