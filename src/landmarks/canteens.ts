@@ -1,12 +1,17 @@
 import * as THREE from 'three';
 import type { ColliderBox, LandmarkBuildResult, TerrainQuery, WorldData } from '../types';
 import {
+  addExtrudedPoly,
+  addFacadeWalls,
+  addFlatPoly,
+  clipPolyHalfPlane,
   clipPolyToConvex,
   createFacadeMaterial,
   distToPolyEdges,
   localToWorldXZ,
   makeRotatedBoxCollider,
   makePolygonCollider,
+  offsetPoly,
   pointInPoly,
   rectPoly,
   signedAreaXZ,
@@ -44,9 +49,13 @@ interface CanteenSpec {
   id: string;
   title: string;
   replaceIds: string[];
-  footprint: P2[];
-  row: StallRowSpec;
-  /** Clear height from floor to ceiling. */
+  /** Open halls: the hall polygon. Indoor halls take theirs from the host carve. */
+  footprint?: P2[];
+  /** Stall row anchored on a named NPC; indoor halls derive one along their partition wall. */
+  row?: StallRowSpec;
+  /** Fill names for a derived row. */
+  fill?: string[];
+  /** Clear height from floor to ceiling (open halls). */
   ceilH: number;
   floorTint: number;
   stoolColor: number;
@@ -56,6 +65,196 @@ interface CanteenSpec {
   upper?: { poly: P2[]; height: number };
   /** Optional open canopies on posts (replacing a generic OSM shelter that overlapped the hall). */
   canopies?: { polys: P2[][]; height: number };
+  /**
+   * Hillside terraces: the footprint is split by lines perpendicular to the uphill direction
+   * (ux, uz) at projections `cuts` (ascending). Band 0 keeps a terrain-following floor (so
+   * NPCs standing on the terrain stay on it); higher bands are flat podium decks with stairs.
+   */
+  terraces?: { ux: number; uz: number; cuts: number[]; stairsAt: number[]; deckCeilH: number };
+  /** Enclosed, air-conditioned hall carved out of a host building (see planCanteenCarve). */
+  indoor?: { carveKey: string };
+}
+
+// ---------------------------------------------------------------------------
+// Host carving: canteens inside other landmarks' ground floors
+// ---------------------------------------------------------------------------
+
+export interface HalfPlane {
+  px: number;
+  pz: number;
+  nx: number;
+  nz: number;
+}
+
+export interface CanteenCarve {
+  key: string;
+  cuts: HalfPlane[];
+  /** The hall polygon (host L1 polygon clipped by every cut). */
+  hall: P2[];
+  floorY: number;
+  ceilY: number;
+  /** Underside of the host structure above the hall. */
+  slabTop: number;
+  /** How far the host's L1 wall line is recessed from its outer polygon (colonnades). */
+  hostInset: number;
+  /** The host's outer footprint. */
+  hostPoly: P2[];
+  inside(poly: P2[]): P2[];
+  outside(poly: P2[]): P2[][];
+}
+
+/**
+ * Cut lines per canteen. Chosen (scripts/notes in the agent report) where the DTM under the
+ * host is flat enough for one level floor near the canteen marker with level-ish entries.
+ */
+const CARVE_DEFS: Record<string, { cuts: HalfPlane[]; minClear?: number; fallbackClear?: number }> = {
+  // Town Plaza (r15314907_0), the north-west arm by the canteen marker. (The plaza's spine
+  // further east is boxed in by the overlapping CREATE wing footprint, so no doors there.)
+  'fine-food': { cuts: [{ px: -298, pz: 0, nx: -1, nz: 0 }] },
+  // Stephen Riady Centre (w125774787), the wing south-west of the forum disc; its outer
+  // wall faces the slope down to the road, where the DTM is within ~1 m of the hall floor
+  flavours: {
+    cuts: [
+      { px: -421.59, pz: -940.09, nx: 0.383, nz: 0.924 },
+      { px: -430.86, pz: -934.74, nx: -0.924, nz: -0.383 },
+    ],
+  },
+  // COM3 (r15780831_0), the south wing toward COM2
+  'the-terrace': { cuts: [{ px: 0, pz: 245, nx: 0, nz: 1 }] },
+  // Techno Edge enclosed block (w730959512, rebuilt here): 10 m strip along the open hall
+  'techno-edge-aircon': { cuts: [{ px: -542.95, pz: -167.75, nx: 0.908, nz: -0.418 }], fallbackClear: 4.3 },
+};
+
+const carveRegistry = new Map<string, CanteenCarve>();
+
+function clipAll(poly: P2[], cuts: HalfPlane[]): P2[] {
+  let r = poly;
+  for (const c of cuts) {
+    if (r.length < 3) break;
+    r = clipPolyHalfPlane(r, c.px, c.pz, c.nx, c.nz);
+  }
+  return r;
+}
+
+function polyArea(poly: P2[]): number {
+  return Math.abs(signedAreaXZ(poly));
+}
+
+/**
+ * Plans a canteen hall inside a host building. Hosts call this while building, then use
+ * extrudeAroundCarve / collidersAroundCarve so their mass and colliders skip the hall volume.
+ * floorY = max(host datum, highest terrain in the hall + 5 cm) so the DTM never pokes
+ * through; the ceiling is the first host slab at least `minClear` above the floor.
+ */
+export function planCanteenCarve(
+  key: string,
+  hostPoly: P2[],
+  terrain: TerrainQuery,
+  slabs: number[],
+  opts: { minFloor: number; hostInset?: number }
+): CanteenCarve | null {
+  const def = CARVE_DEFS[key];
+  if (!def) return null;
+  const cuts = def.cuts;
+  const inset = opts.hostInset ?? 0;
+  const l1 = inset > 0 ? offsetPoly(hostPoly, -inset) : hostPoly;
+  const hall = clipAll(l1, cuts);
+  if (hall.length < 3 || polyArea(hall) < 60) return null;
+  let maxT = -Infinity;
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minZ = Infinity;
+  let maxZ = -Infinity;
+  for (const [x, z] of hall) {
+    minX = Math.min(minX, x);
+    maxX = Math.max(maxX, x);
+    minZ = Math.min(minZ, z);
+    maxZ = Math.max(maxZ, z);
+    maxT = Math.max(maxT, terrain.getGroundHeight(x, z));
+  }
+  for (let x = minX; x <= maxX; x += 1.5) {
+    for (let z = minZ; z <= maxZ; z += 1.5) {
+      if (pointInPoly(x, z, hall)) maxT = Math.max(maxT, terrain.getGroundHeight(x, z));
+    }
+  }
+  const floorY = Math.max(opts.minFloor, maxT + 0.05);
+  const minClear = def.minClear ?? 3.4;
+  let slabTop = NaN;
+  for (const sl of [...slabs].sort((a, b) => a - b)) {
+    if (sl >= floorY + minClear) {
+      slabTop = sl;
+      break;
+    }
+  }
+  if (!Number.isFinite(slabTop)) {
+    if (!def.fallbackClear) return null;
+    slabTop = floorY + def.fallbackClear + 0.12;
+  }
+  const carve: CanteenCarve = {
+    key,
+    cuts,
+    hall,
+    floorY,
+    ceilY: slabTop - 0.12,
+    slabTop,
+    hostInset: inset,
+    hostPoly,
+    inside: (poly) => clipAll(poly, cuts),
+    outside: (poly) => {
+      const out: P2[][] = [];
+      for (let i = 0; i < cuts.length; i++) {
+        let r = clipAll(poly, cuts.slice(0, i));
+        const c = cuts[i];
+        if (r.length >= 3) r = clipPolyHalfPlane(r, c.px, c.pz, -c.nx, -c.nz);
+        if (r.length >= 3 && polyArea(r) > 0.5) out.push(r);
+      }
+      return out;
+    },
+  };
+  carveRegistry.set(key, carve);
+  return carve;
+}
+
+/** addExtrudedPoly that leaves the carve's hall volume empty. */
+export function extrudeAroundCarve(
+  parent: THREE.Object3D,
+  poly: P2[],
+  holes: P2[][] | undefined,
+  y0: number,
+  y1: number,
+  mat: THREE.Material,
+  carve: CanteenCarve | null,
+  castShadow = true,
+  receiveShadow = true
+): void {
+  if (!carve || y1 <= carve.floorY || y0 >= carve.slabTop) {
+    addExtrudedPoly(parent, poly, holes, y0, y1, mat, castShadow, receiveShadow);
+    return;
+  }
+  if (y0 < carve.floorY) addExtrudedPoly(parent, poly, holes, y0, carve.floorY, mat, castShadow, receiveShadow);
+  for (const piece of carve.outside(poly)) {
+    addExtrudedPoly(parent, piece, undefined, Math.max(y0, carve.floorY), Math.min(y1, carve.slabTop), mat, castShadow, receiveShadow);
+  }
+  if (y1 > carve.slabTop) addExtrudedPoly(parent, poly, holes, carve.slabTop, y1, mat, castShadow, receiveShadow);
+}
+
+/** makePolygonCollider split so the hall volume is open (below part is walkable floor). */
+export function collidersAroundCarve(
+  id: string,
+  poly: P2[],
+  y0: number,
+  y1: number,
+  carve: CanteenCarve | null,
+  opts?: { isRoof?: boolean; isClimbable?: boolean }
+): ColliderBox[] {
+  if (!carve || y1 <= carve.floorY || y0 >= carve.slabTop) return [makePolygonCollider(id, poly, y0, y1, opts)];
+  const out: ColliderBox[] = [];
+  if (y0 < carve.floorY) out.push(makePolygonCollider(`${id}-below`, poly, y0, carve.floorY, { isRoof: true }));
+  carve.outside(poly).forEach((piece, i) => {
+    out.push(makePolygonCollider(`${id}-side${i}`, piece, Math.max(y0, carve.floorY), Math.min(y1, carve.slabTop), opts));
+  });
+  if (y1 > carve.slabTop) out.push(makePolygonCollider(`${id}-above`, poly, carve.slabTop, y1, opts));
+  return out;
 }
 
 const STALL_W = 3.2;
@@ -107,7 +306,10 @@ const SPECS: CanteenSpec[] = [
       named: { 0: 'Drinks', 1: 'Yong Tau Foo', [-1]: 'Western', 2: 'Mala Xiang Guo' },
       fill: ['Chicken Rice', 'Malay', 'Japanese', 'Korean', 'Indian', 'Mixed Veg Rice', 'Vegetarian'],
     },
-    ceilH: 4.8,
+    ceilH: 5.2,
+    // Uphill is ~north (least-squares fit of the DTM over the footprint). Band 0 (p < -300)
+    // holds Auntie Rosie's stall; the two upper decks step up the slope towards AS1/AS3.
+    terraces: { ux: 0.236, uz: -0.972, cuts: [-300, -291], stairsAt: [0.28, 0.7], deckCeilH: 4.4 },
     floorTint: 0xcfc6b6,
     stoolColor: 0xd9682b,
     signToward: [-440, 270],
@@ -151,6 +353,50 @@ const SPECS: CanteenSpec[] = [
       ],
       height: 3.5,
     },
+  },
+  {
+    id: 'techno-edge-aircon',
+    title: 'TECHNO EDGE',
+    replaceIds: ['w730959512'],
+    indoor: { carveKey: 'techno-edge-aircon' },
+    fill: ['Western', 'Korean', 'Japanese', 'Vegetarian', 'Malay'],
+    ceilH: 4.2,
+    floorTint: 0xe2ddd3,
+    stoolColor: 0xc23b30,
+    signToward: [-480, -150],
+  },
+  {
+    id: 'fine-food',
+    title: 'FINE FOOD',
+    replaceIds: [],
+    indoor: { carveKey: 'fine-food' },
+    fill: ['Chicken Rice', 'Mala Xiang Guo', 'Korean', 'Japanese', 'Western', 'Indian', 'Malay', 'Mixed Veg Rice', 'Yong Tau Foo', 'Ban Mian', 'Drinks', 'Vegetarian'],
+    ceilH: 4.2,
+    floorTint: 0xd9d6d0,
+    stoolColor: 0x3a3f47,
+    signToward: [-330, -860],
+  },
+  {
+    id: 'flavours',
+    title: 'FLAVOURS @ UTOWN',
+    replaceIds: [],
+    indoor: { carveKey: 'flavours' },
+    fill: ['Mala Xiang Guo', 'Korean', 'Chicken Rice', 'Western', 'Japanese', 'Indian', 'Malay', 'Mixed Veg Rice', 'Yong Tau Foo', 'Drinks', 'Vegetarian'],
+    ceilH: 4.2,
+    floorTint: 0xd2cdc4,
+    stoolColor: 0x1f8a8a,
+    signToward: [-480, -860],
+  },
+  {
+    id: 'the-terrace',
+    title: 'THE TERRACE',
+    replaceIds: [],
+    indoor: { carveKey: 'the-terrace' },
+    fill: ['Western', 'Malay', 'Indian', 'Korean', 'Chicken Rice', 'Mixed Veg Rice', 'Drinks', 'Yong Tau Foo'],
+    ceilH: 4.2,
+    floorTint: 0xd7d2c8,
+    stoolColor: 0xe0a21f,
+    signToward: [-260, 280],
   },
 ];
 
@@ -326,7 +572,26 @@ function tessellatePoly(poly: P2[], maxEdge: number): P2[][] {
   const contour = poly.map(([x, z]) => new THREE.Vector2(x, z));
   const tris = THREE.ShapeUtils.triangulateShape(contour, []);
   const out: P2[][] = [];
-  const stack: P2[][] = tris.map((t) => [poly[t[0]], poly[t[1]], poly[t[2]]]);
+  let stack: P2[][] = tris.map((t) => [poly[t[0]], poly[t[1]], poly[t[2]]]);
+  // Half-plane clips of concave footprints can leave zero-width bridges along the cut that
+  // earcut drops whole lobes over; fall back to a 1 m grid fill when area goes missing.
+  let triArea = 0;
+  for (const t of stack) triArea += Math.abs((t[1][0] - t[0][0]) * (t[2][1] - t[0][1]) - (t[2][0] - t[0][0]) * (t[1][1] - t[0][1])) / 2;
+  if (triArea < Math.abs(signedAreaXZ(poly)) * 0.97) {
+    stack = [];
+    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (const [x, z] of poly) {
+      minX = Math.min(minX, x); maxX = Math.max(maxX, x); minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z);
+    }
+    const C = 1.0;
+    for (let x = minX; x < maxX; x += C) {
+      for (let z = minZ; z < maxZ; z += C) {
+        const cell = clipPolyToConvex(poly, [[x, z], [x + C, z], [x + C, z + C], [x, z + C]]);
+        if (cell.length < 3) continue;
+        for (let i = 1; i + 1 < cell.length; i++) stack.push([cell[0], cell[i], cell[i + 1]]);
+      }
+    }
+  }
   const d = (a: P2, b: P2): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
   while (stack.length) {
     const t = stack.pop()!;
@@ -454,6 +719,7 @@ class SignAtlas {
     }
     if (this.y + h > this.H) {
       // Atlas full: reuse the first rect rather than overflow
+      console.warn(`[canteens] sign atlas full at ${key}`);
       return this.cache.values().next().value ?? { u0: 0, v0: 0, u1: 1, v1: 1 };
     }
     const c = this.ctx;
@@ -676,6 +942,15 @@ function makeFanGeo(): THREE.BufferGeometry {
 // Builder
 // ---------------------------------------------------------------------------
 
+interface Zone {
+  poly: P2[];
+  floor: (x: number, z: number) => number;
+  ceil: (x: number, z: number) => number;
+  kind: 'terrain' | 'deck' | 'indoor';
+}
+
+interface RowFrame extends StallRowSpec {}
+
 export function buildCanteenLandmarks(scene: THREE.Scene, world: WorldData, terrain: TerrainQuery): LandmarkBuildResult {
   const root = new THREE.Group();
   root.name = 'nus-canteens';
@@ -687,8 +962,6 @@ export function buildCanteenLandmarks(scene: THREE.Scene, world: WorldData, terr
   const fans: { mesh: THREE.InstancedMesh; data: { x: number; y: number; z: number; a: number; s: number }[] }[] = [];
 
   const known = new Set(world.buildings.map((b) => b.id));
-  clearVegetation(world, SPECS.map((sp) => sp.footprint));
-  const atlas = new SignAtlas(2048, 2048);
   const gh = (x: number, z: number): number => terrain.getGroundHeight(x, z);
 
   // Shared materials
@@ -716,6 +989,7 @@ export function buildCanteenLandmarks(scene: THREE.Scene, world: WorldData, terr
   glowTargets.push({ material: matCeiling, dayEmissive: 0.3, nightEmissive: 0.5 });
   const matShell = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0.05 });
   const matFixtures = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.15 });
+  const atlas = new SignAtlas(2048, 2048);
   const atlasTex = new THREE.CanvasTexture(atlas.canvas);
   atlasTex.colorSpace = THREE.SRGBColorSpace;
   atlasTex.anisotropy = 8;
@@ -738,63 +1012,409 @@ export function buildCanteenLandmarks(scene: THREE.Scene, world: WorldData, terr
     roughness: 0.3,
   });
   glowTargets.push({ material: matTube, dayEmissive: 0.4, nightEmissive: 1.6 });
+  const matGlass = new THREE.MeshStandardMaterial({
+    color: 0xa9cbd8,
+    roughness: 0.08,
+    metalness: 0.1,
+    transparent: true,
+    opacity: 0.26,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  const facadeSpec = {
+    bayW: 3.6,
+    floorH: 3.6,
+    wall: '#e6e1d6',
+    glass: '#506e80',
+    winX0: 0.06,
+    winX1: 0.94,
+    winY0: 0.32,
+    winY1: 0.86,
+    frame: '#c5c4bf',
+    mullions: 2,
+    band: '#cfc8ba',
+    bandFrac: 0.1,
+    louvres: 3,
+    louvreColor: '#d9d4c8',
+    glow: '#ffe1a6',
+  };
+  let upperMat: THREE.MeshStandardMaterial | null = null;
+  const getUpperMat = (): THREE.MeshStandardMaterial => (upperMat ??= createFacadeMaterial(facadeSpec));
 
   const fanGeo = makeFanGeo();
   const pillarGeo = new THREE.BoxGeometry(0.5, 1, 0.5);
   pillarGeo.translate(0, 0.5, 0);
   const tubeGeo = new THREE.BoxGeometry(1.25, 0.06, 0.1);
 
-  let upperMat: THREE.MeshStandardMaterial | null = null;
+  // ---- Techno Edge enclosed block: rebuilt here so its east strip can be the air-con hall ----
+  const teBlock = world.buildings.find((b) => b.id === 'w730959512');
+  if (teBlock) {
+    const poly = teBlock.poly as P2[];
+    let minT = Infinity;
+    for (const [x, z] of poly) minT = Math.min(minT, gh(x, z));
+    const base = minT - 1.0;
+    const top = minT + teBlock.height;
+    const carve = planCanteenCarve('techno-edge-aircon', poly, terrain, [], { minFloor: -Infinity });
+    const g = new THREE.Group();
+    g.name = 'techno-edge-block';
+    root.add(g);
+    const mat = getUpperMat();
+    const walls = (pl: P2[], y0: number, y1: number): void => {
+      const m = addFacadeWalls(g, pl, y0, y1, mat, 3.6);
+      if (m) {
+        // keep storey lines level across the split pieces
+        const uv = m.geometry.getAttribute('uv');
+        const pos = m.geometry.getAttribute('position');
+        for (let i = 0; i < uv.count; i++) uv.setY(i, pos.getY(i) - base);
+        uv.needsUpdate = true;
+      }
+    };
+    if (carve) {
+      walls(poly, base, carve.floorY);
+      for (const piece of carve.outside(poly)) walls(piece, carve.floorY, carve.slabTop);
+      walls(poly, carve.slabTop, top);
+    } else {
+      walls(poly, base, top);
+    }
+    const matRoof = new THREE.MeshStandardMaterial({ color: 0x8a8f95, roughness: 0.85 });
+    addFlatPoly(g, poly, undefined, top, matRoof);
+    addExtrudedPoly(g, offsetPoly(poly, -0.25), undefined, base, top - 0.05, matShell, false, false);
+    if (carve) {
+      // the extruded core above is solid: hide it inside the hall by re-adding only the pieces
+      g.remove(g.children[g.children.length - 1]);
+      extrudeAroundCarve(g, offsetPoly(poly, -0.25), undefined, base, top - 0.05, matShell, carve, false, false);
+    }
+    colliders.push(...collidersAroundCarve('canteen-te-block', poly, base, top, carve, { isRoof: true, isClimbable: true }));
+  }
 
+  // Resolve each spec into zones
+  interface Hall {
+    spec: CanteenSpec;
+    footprint: P2[];
+    zones: Zone[];
+    carve: CanteenCarve | null;
+  }
+  const halls: Hall[] = [];
   for (const spec of SPECS) {
+    if (spec.indoor) {
+      const carve = carveRegistry.get(spec.indoor.carveKey) ?? null;
+      if (!carve) continue;
+      const fy = carve.floorY;
+      const cy = carve.ceilY;
+      halls.push({
+        spec,
+        footprint: carve.hall,
+        carve,
+        zones: [{ poly: carve.hall, floor: () => fy, ceil: () => cy, kind: 'indoor' }],
+      });
+      continue;
+    }
+    const fp = spec.footprint!;
+    const zones: Zone[] = [];
+    if (spec.terraces) {
+      const T = spec.terraces;
+      const bounds = [-Infinity, ...T.cuts, Infinity];
+      for (let i = 0; i + 1 < bounds.length; i++) {
+        let poly = fp;
+        // keep lo <= p < hi, p = x*ux + z*uz
+        if (Number.isFinite(bounds[i])) poly = clipPolyHalfPlane(poly, T.ux * bounds[i], T.uz * bounds[i], T.ux, T.uz);
+        if (Number.isFinite(bounds[i + 1]) && poly.length >= 3)
+          poly = clipPolyHalfPlane(poly, T.ux * bounds[i + 1], T.uz * bounds[i + 1], -T.ux, -T.uz);
+        if (poly.length < 3 || polyArea(poly) < 20) continue;
+        if (i === 0) {
+          zones.push({ poly, floor: gh, ceil: (x, z) => gh(x, z) + spec.ceilH, kind: 'terrain' });
+        } else {
+          let maxT = -Infinity;
+          const b = computeBounds(poly);
+          for (let x = b.minX; x <= b.maxX; x += 1.5)
+            for (let z = b.minZ; z <= b.maxZ; z += 1.5) if (pointInPoly(x, z, poly)) maxT = Math.max(maxT, gh(x, z));
+          for (const [x, z] of poly) maxT = Math.max(maxT, gh(x, z));
+          const fy = maxT + 0.05;
+          const cy = fy + T.deckCeilH;
+          zones.push({ poly, floor: () => fy, ceil: () => cy, kind: 'deck' });
+        }
+      }
+      // Lift the ground hall's roof towards each deck's roof so the step reads as one canopy
+      // instead of a fascia band at eye level across the upper decks.
+      const decks = zones.filter((zn) => zn.kind === 'deck');
+      if (zones[0]?.kind === 'terrain' && decks.length) {
+        const ch = spec.ceilH;
+        zones[0].ceil = (x, z) => {
+          let c = gh(x, z) + ch;
+          for (const d of decks) c = Math.max(c, d.ceil(x, z) - 0.35 * distToPolyEdges(x, z, d.poly));
+          return c;
+        };
+      }
+    } else {
+      zones.push({ poly: fp, floor: gh, ceil: (x, z) => gh(x, z) + spec.ceilH, kind: 'terrain' });
+    }
+    halls.push({ spec, footprint: fp, zones, carve: null });
+  }
+  clearVegetation(world, halls.map((h) => (h.carve ? offsetPoly(h.footprint, h.carve.hostInset + 0.5) : h.footprint)));
+
+  for (const hall of halls) {
+    const { spec, zones, carve } = hall;
+    const fp = hall.footprint;
+    const indoor = !!carve;
     for (const id of spec.replaceIds) if (known.has(id)) replacedIds.add(id);
 
     const group = new THREE.Group();
     group.name = `canteen-${spec.id}`;
     root.add(group);
 
-    const fp = spec.footprint;
-    const ceil = (x: number, z: number): number => gh(x, z) + spec.ceilH;
-    const R = spec.row;
-    const rowL = (lx: number, lz: number): P2 => localToWorldXZ(R.ox, R.oz, R.rotY, lx, lz);
-    // world -> row-local
+    const zoneAt = (x: number, z: number): Zone | null => {
+      for (const zn of zones) if (pointInPoly(x, z, zn.poly)) return zn;
+      return null;
+    };
+    const floorAt = (x: number, z: number): number => (zoneAt(x, z) ?? zones[0]).floor(x, z);
+    const ceilAt = (x: number, z: number): number => (zoneAt(x, z) ?? zones[0]).ceil(x, z);
+
+    // ---------------- Indoor door plan (doors steer where the stall row goes) ----------------
+    interface Cand { e: number; t: number; x: number; z: number; nx: number; nz: number; drop: number }
+    let doorPlan: { edges: { a: P2; b: P2; len: number; nx: number; nz: number; ext: boolean }[]; chosen: Cand[] } | null = null;
+    if (carve) {
+      const fy = carve.floorY;
+      const sign = signedAreaXZ(fp) >= 0 ? 1 : -1;
+      const n = fp.length;
+      const cands: Cand[] = [];
+      const hb = computeBounds(fp);
+      const hcx = (hb.minX + hb.maxX) / 2;
+      const hcz = (hb.minZ + hb.maxZ) / 2;
+      const blockers = world.buildings
+        .filter((b) => {
+          if (b.height < 5) return false; // covered linkways / shelters are fine to open onto
+          const bb = computeBounds(b.poly as P2[]);
+          return bb.maxX > hb.minX - 15 && bb.minX < hb.maxX + 15 && bb.maxZ > hb.minZ - 15 && bb.minZ < hb.maxZ + 15;
+        })
+        .map((b) => b.poly as P2[])
+        .filter((bp) => {
+          const bb = computeBounds(bp);
+          const hb2 = computeBounds(carve.hostPoly);
+          const isHost =
+            Math.abs(bb.minX - hb2.minX) < 0.6 && Math.abs(bb.maxX - hb2.maxX) < 0.6 && Math.abs(bb.minZ - hb2.minZ) < 0.6 && Math.abs(bb.maxZ - hb2.maxZ) < 0.6;
+          return !isHost && !pointInPoly(hcx, hcz, bp);
+        });
+      const edges: { a: P2; b: P2; len: number; nx: number; nz: number; ext: boolean }[] = [];
+      for (let i = 0; i < n; i++) {
+        const a = fp[i];
+        const b = fp[(i + 1) % n];
+        const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        const nx = len > 1e-6 ? (sign * (b[1] - a[1])) / len : 0;
+        const nz = len > 1e-6 ? (-sign * (b[0] - a[0])) / len : 0;
+        const ext = len > 0.3 && !carve.cuts.some((c) => onCut(a, c) && onCut(b, c));
+        edges.push({ a, b, len, nx, nz, ext });
+        if (!ext || len < 4.2) continue;
+        const cnt = Math.max(1, Math.floor(len / 7));
+        for (let s = 0; s < cnt; s++) {
+          const t = (s + 0.5) / cnt;
+          const x = a[0] + (b[0] - a[0]) * t;
+          const z = a[1] + (b[1] - a[1]) * t;
+          const out = carve.hostInset + 1.6;
+          const ox = x + nx * out;
+          const oz = z + nz * out;
+          const drop = fy - gh(ox, oz);
+          if (drop < -0.35 || drop > 4.6) continue;
+          // never open a door into a neighbouring building
+          if (pointInPoly(ox, oz, carve.hostPoly)) continue;
+          if (blockers.some((bp) => pointInPoly(ox, oz, bp) || pointInPoly(x + nx * (out + 2), z + nz * (out + 2), bp))) continue;
+          cands.push({ e: i, t, x, z, nx, nz, drop });
+        }
+      }
+      cands.sort((p, q) => Math.max(0, p.drop) - Math.max(0, q.drop));
+      const chosen: Cand[] = [];
+      for (const c of cands) {
+        if (chosen.length >= 4) break;
+        if (chosen.some((o) => Math.hypot(o.x - c.x, o.z - c.z) < 9)) continue;
+        chosen.push(c);
+      }
+      doorPlan = { edges, chosen };
+    }
+
+    // ---------------- Stall row frame ----------------
+    let R: RowFrame | null = spec.row ?? null;
+    if (!R && carve) {
+      // Back the stalls onto the longest partition (cut) edge, facing into the hall
+      let best = -1;
+      for (let i = 0; i < fp.length; i++) {
+        const a = fp[i];
+        const b = fp[(i + 1) % fp.length];
+        const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        const cut = carve.cuts.find((c) => onCut(a, c) && onCut(b, c));
+        if (!cut || len < 20 || len <= best) continue;
+        best = len;
+        const mx = (a[0] + b[0]) / 2;
+        const mz = (a[1] + b[1]) / 2;
+        const off = -STALL_BACK + 0.2;
+        R = { ox: mx + cut.nx * off, oz: mz + cut.nz * off, rotY: Math.atan2(cut.nx, cut.nz), named: {}, fill: spec.fill ?? [] };
+      }
+      if (!R) {
+        // No long partition: run the stalls along the hall's long axis (PCA), backed onto
+        // the side facing away from the doors.
+        let cx = 0;
+        let cz = 0;
+        const pts: P2[] = [];
+        const b = computeBounds(fp);
+        for (let x = b.minX; x <= b.maxX; x += 1) for (let z = b.minZ; z <= b.maxZ; z += 1) if (pointInPoly(x, z, fp)) pts.push([x, z]);
+        for (const [x, z] of pts) {
+          cx += x / pts.length;
+          cz += z / pts.length;
+        }
+        let sxx = 0;
+        let szz = 0;
+        let sxz = 0;
+        for (const [x, z] of pts) {
+          sxx += (x - cx) ** 2;
+          szz += (z - cz) ** 2;
+          sxz += (x - cx) * (z - cz);
+        }
+        const ang = 0.5 * Math.atan2(2 * sxz, sxx - szz);
+        const ax = Math.cos(ang);
+        const az = Math.sin(ang);
+        let nx = -az;
+        let nz = ax;
+        let side = 0;
+        for (const d of doorPlan?.chosen ?? []) side += (d.x - cx) * nx + (d.z - cz) * nz;
+        // stalls face towards the doors
+        if (side < 0) {
+          nx = -nx;
+          nz = -nz;
+        }
+        let far = 0;
+        for (const [x, z] of pts) far = Math.max(far, -((x - cx) * nx + (z - cz) * nz));
+        const off = far - (-STALL_BACK + 0.4);
+        R = { ox: cx - nx * off, oz: cz - nz * off, rotY: Math.atan2(nx, nz), named: {}, fill: spec.fill ?? [] };
+      }
+    }
+    const RF = R!;
+    const rowL = (lx: number, lz: number): P2 => localToWorldXZ(RF.ox, RF.oz, RF.rotY, lx, lz);
     const toRow = (x: number, z: number): P2 => {
-      const c = Math.cos(R.rotY);
-      const s = Math.sin(R.rotY);
-      const dx = x - R.ox;
-      const dz = z - R.oz;
+      const c = Math.cos(RF.rotY);
+      const s = Math.sin(RF.rotY);
+      const dx = x - RF.ox;
+      const dz = z - RF.oz;
       return [dx * c - dz * s, dx * s + dz * c];
     };
 
-    // ---------------- Floor (terrain-following ceramic tiles) ----------------
     const floorB = new Batch();
-    addSurface(floorB, fp, (x, z) => gh(x, z) + 0.06, true, new THREE.Color(spec.floorTint), 1 / 1.2);
-    // Low kerb so the slab edge reads
-    addSkirt(floorB, fp, (x, z) => gh(x, z) - 0.2, (x, z) => gh(x, z) + 0.07, new THREE.Color(0x9d978c));
-    const floor = new THREE.Mesh(floorB.build(), matFloor);
-    floor.receiveShadow = true;
-    group.add(floor);
-
-    // ---------------- Roof shell: ceiling, metal deck, fascia ----------------
-    const roofB = new Batch();
     const ceilB = new Batch();
-    const ROOF_T = 0.45;
-    addSurface(ceilB, fp, ceil, false, new THREE.Color(0xf2f0eb), 0);
-    if (!spec.upper) {
-      addSurface(roofB, fp, (x, z) => ceil(x, z) + ROOF_T, true, new THREE.Color(0x5d646c), 0);
-      addSkirt(roofB, fp, (x, z) => ceil(x, z) - 0.35, (x, z) => ceil(x, z) + ROOF_T + 0.25, new THREE.Color(0xf3f1ec));
-    } else {
-      // Low fascia where the hall pokes out from under the upper storeys
-      addSurface(roofB, fp, (x, z) => ceil(x, z) + ROOF_T, true, new THREE.Color(0x7d8187), 0);
-      addSkirt(roofB, fp, (x, z) => ceil(x, z) - 0.35, (x, z) => ceil(x, z) + ROOF_T + 0.1, new THREE.Color(0xf3f1ec));
-    }
-    addCeilingColliders(`canteen-${spec.id}-roof`, fp, ceil, (x, z) => ceil(x, z) + ROOF_T + 0.25, colliders, gh);
-
-    // ---------------- Stall row ----------------
+    const roofB = new Batch();
     const shellB = new Batch();
     const signB = new Batch();
-    const stallRects: P2[][] = [];
-    const slots: number[] = [];
+    const glassB = new Batch();
+    const ROOF_T = 0.45;
+    /** Axis-aligned-in-row-frame keep-out rectangles (world polys) for tables/fans/pillars. */
+    const keepouts: P2[][] = [];
+    const inKeepout = (x: number, z: number): boolean => keepouts.some((k) => pointInPoly(x, z, k));
+
+    // ---------------- Floors, ceilings, roofs per zone ----------------
+    for (const zn of zones) {
+      if (zn.kind === 'terrain') {
+        addSurface(floorB, zn.poly, (x, z) => gh(x, z) + 0.06, true, new THREE.Color(spec.floorTint), 1 / 1.2);
+        addSkirt(floorB, zn.poly, (x, z) => gh(x, z) - 0.2, (x, z) => gh(x, z) + 0.07, new THREE.Color(0x9d978c));
+      } else if (zn.kind === 'deck') {
+        const fy = zn.floor(0, 0);
+        addSurface(floorB, zn.poly, () => fy + 0.02, true, new THREE.Color(spec.floorTint), 1 / 1.2);
+        // Retaining walls / podium edge down to the terrain
+        addSkirt(shellB, zn.poly, (x, z) => gh(x, z) - 0.4, () => fy + 0.02, new THREE.Color(0xb8b2a6));
+        let lo = Infinity;
+        for (const [x, z] of zn.poly) lo = Math.min(lo, gh(x, z));
+        colliders.push(makePolygonCollider(`canteen-${spec.id}-deck-${zones.indexOf(zn)}`, zn.poly, lo - 1.5, fy, { isRoof: true }));
+      } else {
+        const fy = zn.floor(0, 0);
+        addSurface(floorB, zn.poly, () => fy + 0.015, true, new THREE.Color(spec.floorTint), 1 / 1.2);
+      }
+      addSurface(ceilB, zn.poly, (x, z) => zn.ceil(x, z) - (indoor ? 0.02 : 0), false, new THREE.Color(0xf2f0eb), 0);
+      if (!indoor) {
+        if (!spec.upper) {
+          addSurface(roofB, zn.poly, (x, z) => zn.ceil(x, z) + ROOF_T, true, new THREE.Color(0x5d646c), 0);
+          addSkirt(roofB, zn.poly, (x, z) => zn.ceil(x, z) - 0.35, (x, z) => zn.ceil(x, z) + ROOF_T + 0.25, new THREE.Color(0xf3f1ec));
+        } else {
+          addSurface(roofB, zn.poly, (x, z) => zn.ceil(x, z) + ROOF_T, true, new THREE.Color(0x7d8187), 0);
+          addSkirt(roofB, zn.poly, (x, z) => zn.ceil(x, z) - 0.35, (x, z) => zn.ceil(x, z) + ROOF_T + 0.1, new THREE.Color(0xf3f1ec));
+        }
+        addCeilingColliders(`canteen-${spec.id}-roof-${zones.indexOf(zn)}`, zn.poly, zn.ceil, (x, z) => zn.ceil(x, z) + ROOF_T + 0.25, colliders, gh);
+      }
+    }
+
+    // ---------------- Stairs between terrace decks ----------------
+    if (spec.terraces && zones.length > 1) {
+      const T = spec.terraces;
+      const vx = -T.uz;
+      const vz = T.ux;
+      for (let ci = 0; ci < T.cuts.length; ci++) {
+        const lower = zones[ci];
+        const upper = zones[ci + 1];
+        if (!lower || !upper) continue;
+        const pc = T.cuts[ci];
+        // Extent of the cut line inside the footprint (line through the footprint's centre)
+        const fb = computeBounds(fp);
+        const c0x = (fb.minX + fb.maxX) / 2;
+        const c0z = (fb.minZ + fb.maxZ) / 2;
+        const sh = pc - (c0x * T.ux + c0z * T.uz);
+        const bx0 = c0x + T.ux * sh;
+        const bz0 = c0z + T.uz * sh;
+        let tMin = Infinity;
+        let tMax = -Infinity;
+        for (let t = -120; t <= 120; t += 0.5) {
+          const x = bx0 + vx * t;
+          const z = bz0 + vz * t;
+          if (pointInPoly(x - T.ux * 1.5, z - T.uz * 1.5, fp) && pointInPoly(x + T.ux * 1.5, z + T.uz * 1.5, fp)) {
+            tMin = Math.min(tMin, t);
+            tMax = Math.max(tMax, t);
+          }
+        }
+        if (!Number.isFinite(tMin)) continue;
+        for (const f of T.stairsAt) {
+          const t = tMin + 2.2 + (tMax - tMin - 4.4) * f;
+          const ex = bx0 + vx * t;
+          const ez = bz0 + vz * t;
+          const topY = upper.floor(ex + T.ux, ez + T.uz);
+          // Steps must be deeper than the player radius and two risers under the 0.55 m
+          // step-over limit; measure the foot where the flight actually lands on the slope.
+          const depth = 0.42;
+          let footY = lower.floor(ex - T.ux * 2, ez - T.uz * 2);
+          let n = 1;
+          for (let it = 0; it < 4; it++) {
+            n = Math.max(1, Math.ceil((topY - footY) / 0.24));
+            const d = n * depth + 0.2;
+            footY = lower.floor(ex - T.ux * d, ez - T.uz * d);
+          }
+          const rise = topY - footY;
+          if (rise < 0.25) continue;
+          n = Math.ceil(rise / 0.24);
+          const r = rise / n;
+          const W = 3.0;
+          const rot = Math.atan2(vx, vz); // local z runs along the deck edge, local x up the slope
+          for (let k = 0; k < n; k++) {
+            // step k: k=0 is the top step against the deck edge
+            const d0 = k * depth;
+            const cx = ex - T.ux * (d0 + depth / 2);
+            const cz = ez - T.uz * (d0 + depth / 2);
+            const yTop = topY - k * r;
+            const yBot = lower.floor(cx, cz) - 0.3;
+            shellB.addGeo(UNIT_BOX, boxMatrix(cx, (yTop + yBot) / 2, cz, rot, depth + 0.01, yTop - yBot, W), k % 2 ? 0xc9c4b8 : 0xd3cec3);
+            colliders.push(makeRotatedBoxCollider(`canteen-${spec.id}-stair-${ci}-${f}-${k}`, cx, cz, rot, 0, 0, depth, W, yBot, yTop, { isRoof: true }));
+          }
+          // Handrails along both sides
+          const run = n * depth;
+          for (const side of [-1, 1]) {
+            const hx = ex - T.ux * run * 0.5 + vx * side * (W / 2 + 0.05);
+            const hz = ez - T.uz * run * 0.5 + vz * side * (W / 2 + 0.05);
+            const midY = (topY + footY) / 2 + 0.95;
+            const m = new THREE.Matrix4()
+              .makeTranslation(hx, midY, hz)
+              .multiply(new THREE.Matrix4().makeRotationY(Math.atan2(T.ux, T.uz)))
+              .multiply(new THREE.Matrix4().makeRotationX(-Math.atan2(rise, run)))
+              .multiply(new THREE.Matrix4().makeScale(0.06, 0.06, Math.hypot(rise, run)));
+            shellB.addGeo(UNIT_BOX, m, 0x6e7178);
+          }
+          keepouts.push(rectPolyAlong(ex, ez, T.ux, T.uz, vx, vz, run, W));
+        }
+      }
+    }
+
+    // ---------------- Stall row ----------------
+    const slotZone = new Map<number, Zone>();
     for (let k = -14; k <= 14; k++) {
       const cx = k * STALL_W;
       const corners: P2[] = [
@@ -803,30 +1423,32 @@ export function buildCanteenLandmarks(scene: THREE.Scene, world: WorldData, terr
         rowL(cx + STALL_W / 2, COUNTER_FRONT + 0.1),
         rowL(cx - STALL_W / 2, COUNTER_FRONT + 0.1),
       ];
-      if (corners.every(([x, z]) => pointInPoly(x, z, fp))) slots.push(k);
+      const zs = corners.map(([x, z]) => zoneAt(x, z));
+      if (zs.every((z) => z && z === zs[0]) && !corners.some(([x, z]) => inKeepout(x, z))) slotZone.set(k, zs[0]!);
     }
-    // Keep only the contiguous run that contains slot 0
-    const run: number[] = [];
-    if (slots.includes(0)) {
-      let k = 0;
-      while (slots.includes(k - 1)) k--;
-      while (slots.includes(k)) run.push(k++);
+    let run: number[] = [...slotZone.keys()].sort((a, b) => a - b);
+    if (spec.row) {
+      // NPC-anchored rows: keep the contiguous run through slot 0 (plus other zones' runs)
+      run = run.filter((k) => slotZone.get(k) !== undefined);
+    } else {
+      // Indoor: centre the run on the partition, one slot per named stall + tray return
+      const cap = Math.min(12, (RF.fill?.length ?? 6) + 1);
+      run.sort((a, b) => Math.abs(a) - Math.abs(b));
+      run = run.slice(0, cap).sort((a, b) => a - b);
     }
     const trayK = run.length > 2 ? run[run.length - 1] : null;
-    const fill = [...R.fill];
+    const fill = [...(RF.fill ?? [])];
     let stallNo = 1;
     for (const k of run) {
       const cx = k * STALL_W;
-      const [wx, wz] = rowL(cx, (STALL_BACK + COUNTER_FRONT) * 0.5);
-      const y0 = gh(...rowL(cx, 0.5));
+      const zn = slotZone.get(k)!;
+      const [px0, pz0] = rowL(cx, 0.5);
+      const y0 = zn.kind === 'terrain' ? gh(px0, pz0) : zn.floor(px0, pz0);
       const isTray = k === trayK;
-      const name = isTray ? '' : R.named[k] ?? fill.shift() ?? 'Drinks';
-      // Colliders: kitchen bench + back wall, side partitions and the counter. The strip the
-      // stall holder stands in (row-local z ≈ -2.2 … 0.45) stays clear so the named NPC's
-      // spawn-safety push does not shove them out in front of the counter.
+      const name = isTray ? '' : RF.named[k] ?? fill.shift() ?? 'Drinks';
       const box = (lx: number, lz: number, sx: number, sz: number, h: number, tag: string): void => {
         colliders.push(
-          makeRotatedBoxCollider(`canteen-${spec.id}-stall-${k}-${tag}`, R.ox, R.oz, R.rotY, cx + lx, lz, sx, sz, y0 - 1, y0 + h)
+          makeRotatedBoxCollider(`canteen-${spec.id}-stall-${k}-${tag}`, RF.ox, RF.oz, RF.rotY, cx + lx, lz, sx, sz, y0 - 1, y0 + h)
         );
       };
       if (isTray) {
@@ -837,43 +1459,36 @@ export function buildCanteenLandmarks(scene: THREE.Scene, world: WorldData, terr
       }
       box(-STALL_W / 2 + 0.06, (STALL_BACK + COUNTER_FRONT) * 0.5, 0.16, COUNTER_FRONT - STALL_BACK, STALL_TOP, 'l');
       box(STALL_W / 2 - 0.06, (STALL_BACK + COUNTER_FRONT) * 0.5, 0.16, COUNTER_FRONT - STALL_BACK, STALL_TOP, 'r');
-      stallRects.push(rectPoly(R.ox, R.oz, R.rotY, cx, (STALL_BACK + COUNTER_FRONT) * 0.5, STALL_W, COUNTER_FRONT - STALL_BACK));
+      keepouts.push(rectPoly(RF.ox, RF.oz, RF.rotY, cx, (STALL_BACK + COUNTER_FRONT) * 0.5 + 1.2, STALL_W, COUNTER_FRONT - STALL_BACK + 2.4));
       const L = (lx: number, ly: number, lz: number, sx: number, sy: number, sz: number, color: number): void => {
         const [px, pz] = rowL(cx + lx, lz);
-        shellB.addGeo(UNIT_BOX, boxMatrix(px, y0 + ly, pz, R.rotY, sx, sy, sz), color);
+        shellB.addGeo(UNIT_BOX, boxMatrix(px, y0 + ly, pz, RF.rotY, sx, sy, sz), color);
       };
-      // Back wall (white tiles), side partitions, plinth down into the slope
       L(0, STALL_TOP / 2 - 0.5, STALL_BACK, STALL_W, STALL_TOP + 1, 0.15, 0xf3f2ee);
       L(-STALL_W / 2 + 0.06, STALL_TOP / 2 - 0.5, (STALL_BACK + COUNTER_FRONT) / 2, 0.12, STALL_TOP + 1, COUNTER_FRONT - STALL_BACK, 0xdedbd3);
       L(STALL_W / 2 - 0.06, STALL_TOP / 2 - 0.5, (STALL_BACK + COUNTER_FRONT) / 2, 0.12, STALL_TOP + 1, COUNTER_FRONT - STALL_BACK, 0xdedbd3);
-      // Bulkhead that carries the lightbox
       L(0, STALL_TOP - 0.45, COUNTER_FRONT - 0.15, STALL_W, 0.9, 0.3, 0x2b2f36);
       if (!isTray) {
-        // Counter: tiled base + stainless top + glass sneeze guard
         L(0, 0.47, COUNTER_FRONT - 0.3, STALL_W - 0.3, 0.94, 0.55, 0x8f7f6c);
         L(0, 0.96, COUNTER_FRONT - 0.28, STALL_W - 0.2, 0.05, 0.64, 0xc8cdd2);
         L(0, 1.22, COUNTER_FRONT - 0.48, STALL_W - 0.5, 0.4, 0.02, 0xd4e4e8);
-        // Kitchen line along the back: stainless bench, range hood
         L(0, 0.45, STALL_BACK + 0.4, STALL_W - 0.4, 0.9, 0.65, 0xb9bec4);
         L(0, 2.85, STALL_BACK + 0.4, STALL_W - 0.6, 0.3, 0.7, 0xa8adb3);
-        // A few pots / containers on the bench
         for (let i = 0; i < 3; i++) {
           L(-0.9 + i * 0.9, 1.05, STALL_BACK + 0.4, 0.4, 0.3, 0.4, [0x9aa1a8, 0xc04a2c, 0xe8e2d0][(i + k + 9) % 3]);
         }
       } else {
-        // Tray return: steel rack with shelves of trays + bin
         L(0, 0.95, -1.0, STALL_W - 0.6, 1.9, 0.7, 0x8d939a);
         for (let s = 0; s < 5; s++) L(0, 0.25 + s * 0.36, -0.7, STALL_W - 0.8, 0.03, 0.55, [0x3f7fbf, 0xe05a3a, 0x2f9a6a][s % 3]);
         L(1.0, 0.45, 0.2, 0.5, 0.9, 0.5, 0x2f6b46);
       }
-      // Signboard on the bulkhead front
       const signW = STALL_W - 0.2;
       const signY0 = y0 + STALL_TOP - 0.85;
       const signY1 = y0 + STALL_TOP - 0.05;
       const fz = COUNTER_FRONT + 0.005;
       const rect = isTray
-        ? atlas.get('tray', 512, 128, (c, w, h) => drawTraySign(c, w, h))
-        : atlas.get(`sign:${name}:${stallNo}`, 512, 128, (c, w, h) => drawStallSign(c, w, h, name, String(stallNo).padStart(2, '0')));
+        ? atlas.get('tray', 384, 96, (c, w, h) => (c.scale(w / 512, h / 128), drawTraySign(c, 512, 128)))
+        : atlas.get(`sign:${name}:${stallNo}`, 384, 96, (c, w, h) => (c.scale(w / 512, h / 128), drawStallSign(c, 512, 128, name, String(stallNo).padStart(2, '0'))));
       const q = (lx0: number, lx1: number, yA: number, yB: number, lz: number, r: AtlasRect): void => {
         const [ax, az] = rowL(cx + lx0, lz);
         const [bx, bz] = rowL(cx + lx1, lz);
@@ -887,57 +1502,150 @@ export function buildCanteenLandmarks(scene: THREE.Scene, world: WorldData, terr
       };
       q(-signW / 2, signW / 2, signY0, signY1, fz, rect);
       if (!isTray) {
-        // Menu board on the back wall, above the hood line
-        const mr = atlas.get(`menu:${name}`, 256, 256, (c, w, h) => drawMenu(c, w, h, name));
+        const mr = atlas.get(`menu:${name}`, 192, 192, (c, w, h) => (c.scale(w / 256, h / 256), drawMenu(c, 256, 256, name)));
         q(-0.6, 0.6, y0 + 1.5, y0 + 2.6, STALL_BACK + 0.08, mr);
-        // Small price strip on the counter front
         q(-1.25, -0.25, y0 + 0.6, y0 + 0.88, COUNTER_FRONT + 0.006, rect);
         stallNo++;
       }
     }
 
-    // Canteen name sign on the fascia facing the approach
+    // ---------------- Indoor: glazed walls with doors (+ steps down to the street) ----------------
+    const doors: { x: number; z: number; nx: number; nz: number }[] = [];
+    if (carve && doorPlan) {
+      const fy = carve.floorY;
+      const cy = carve.ceilY;
+      const { edges, chosen } = doorPlan;
+      const DOOR_W = 2.6;
+      edges.forEach((ed, i) => {
+        if (!ed.ext) return;
+        // split the edge at its doors
+        const gaps = chosen
+          .filter((c) => c.e === i)
+          .map((c) => [c.t * ed.len - DOOR_W / 2, c.t * ed.len + DOOR_W / 2])
+          .sort((p, q) => p[0] - q[0]);
+        const spans: [number, number][] = [];
+        let cur = 0;
+        for (const [g0, g1] of gaps) {
+          if (g0 > cur + 0.05) spans.push([cur, g0]);
+          cur = g1;
+        }
+        if (cur < ed.len - 0.05) spans.push([cur, ed.len]);
+        const ux = (ed.b[0] - ed.a[0]) / ed.len;
+        const uz = (ed.b[1] - ed.a[1]) / ed.len;
+        const rot = Math.atan2(ed.nx, ed.nz);
+        for (const [s0, s1] of spans) {
+          const ax = ed.a[0] + ux * s0;
+          const az = ed.a[1] + uz * s0;
+          const bx = ed.a[0] + ux * s1;
+          const bz = ed.a[1] + uz * s1;
+          glassB.addQuad(new THREE.Vector3(ax, fy, az), new THREE.Vector3(bx, fy, bz), new THREE.Vector3(bx, cy, bz), new THREE.Vector3(ax, cy, az), [0, 0, 1, 1]);
+          const mx = (ax + bx) / 2;
+          const mz = (az + bz) / 2;
+          const L2 = s1 - s0;
+          colliders.push(makeRotatedBoxCollider(`canteen-${spec.id}-glass-${i}-${s0.toFixed(1)}`, mx, mz, rot, 0, 0, L2, 0.3, fy, cy));
+          // mullions + sill
+          const nm = Math.max(1, Math.round(L2 / 1.6));
+          for (let k = 0; k <= nm; k++) {
+            const t = s0 + (L2 * k) / nm;
+            shellB.addGeo(UNIT_BOX, boxMatrix(ed.a[0] + ux * t, (fy + cy) / 2, ed.a[1] + uz * t, rot, 0.08, cy - fy, 0.12), 0x5b6168);
+          }
+          shellB.addGeo(UNIT_BOX, boxMatrix(mx, fy + 0.05, mz, rot, 0.12, 0.1, L2).premultiply(new THREE.Matrix4()), 0x5b6168);
+        }
+        // Door frames, lintel glass and outside steps
+        for (const c of chosen.filter((d) => d.e === i)) {
+          const lintel = fy + 2.6;
+          const l0x = c.x - ux * DOOR_W / 2;
+          const l0z = c.z - uz * DOOR_W / 2;
+          const l1x = c.x + ux * DOOR_W / 2;
+          const l1z = c.z + uz * DOOR_W / 2;
+          glassB.addQuad(new THREE.Vector3(l0x, lintel, l0z), new THREE.Vector3(l1x, lintel, l1z), new THREE.Vector3(l1x, cy, l1z), new THREE.Vector3(l0x, cy, l0z), [0, 0, 1, 1]);
+          shellB.addGeo(UNIT_BOX, boxMatrix(c.x, lintel, c.z, rot, DOOR_W + 0.2, 0.18, 0.2), 0x3d434a);
+          for (const sd of [-1, 1]) shellB.addGeo(UNIT_BOX, boxMatrix(c.x + ux * sd * DOOR_W / 2, (fy + lintel) / 2, c.z + uz * sd * DOOR_W / 2, rot, 0.14, lintel - fy, 0.2), 0x3d434a);
+          doors.push({ x: c.x, z: c.z, nx: c.nx, nz: c.nz });
+          // landing across the host's colonnade strip, then steps down the slope
+          if (carve.hostInset > 0) {
+            // host floor slab collider already spans the colonnade strip at floor level
+          }
+          const start = carve.hostInset + 0.05;
+          let drop = c.drop;
+          for (let it = 0; it < 4; it++) {
+            const ns = Math.max(1, Math.ceil(drop / 0.24));
+            const dd = start + ns * 0.42 + 0.2;
+            drop = fy - gh(c.x + c.nx * dd, c.z + c.nz * dd);
+          }
+          if (drop > 0.3) {
+            const nSteps = Math.ceil(drop / 0.24);
+            const r = drop / nSteps;
+            for (let k = 0; k < nSteps - 1; k++) {
+              const d = start + (k + 0.5) * 0.42;
+              const sx = c.x + c.nx * d;
+              const sz = c.z + c.nz * d;
+              const yTop = fy - (k + 1) * r;
+              const yBot = Math.min(gh(sx, sz), yTop) - 0.4;
+              shellB.addGeo(UNIT_BOX, boxMatrix(sx, (yTop + yBot) / 2, sz, rot, DOOR_W + 0.6, yTop - yBot, 0.43), k % 2 ? 0xc9c4b8 : 0xd3cec3);
+              colliders.push(makeRotatedBoxCollider(`canteen-${spec.id}-step-${i}-${c.t.toFixed(2)}-${k}`, sx, sz, rot, 0, 0, DOOR_W + 0.6, 0.42, yBot, yTop, { isRoof: true }));
+            }
+            if (carve.hostInset > 0) {
+              // nothing: the host's L1 slab is the landing
+            }
+          }
+        }
+      });
+    }
+
+    // ---------------- Canteen name sign ----------------
     {
-      const sign = signedAreaXZ(fp) >= 0 ? 1 : -1;
-      let best = -Infinity;
-      let mount: { x: number; z: number; nx: number; nz: number; len: number } | null = null;
-      for (let i = 0; i < fp.length; i++) {
-        const [x1, z1] = fp[i];
-        const [x2, z2] = fp[(i + 1) % fp.length];
-        const len = Math.hypot(x2 - x1, z2 - z1);
-        if (len < 7) continue;
-        const nx = (sign * (z2 - z1)) / len;
-        const nz = (-sign * (x2 - x1)) / len;
-        const mx = (x1 + x2) / 2;
-        const mz = (z1 + z2) / 2;
-        const tx = spec.signToward[0] - mx;
-        const tz = spec.signToward[1] - mz;
-        const tl = Math.hypot(tx, tz) || 1;
-        const score = (nx * tx + nz * tz) / tl + Math.min(len, 20) * 0.01;
-        if (score > best) {
-          best = score;
-          mount = { x: mx, z: mz, nx, nz, len };
+      let mount: { x: number; z: number; nx: number; nz: number; len: number; y: number } | null = null;
+      if (carve && doors.length) {
+        let best = -Infinity;
+        for (const d of doors) {
+          const tx = spec.signToward[0] - d.x;
+          const tz = spec.signToward[1] - d.z;
+          const score = (d.nx * tx + d.nz * tz) / (Math.hypot(tx, tz) || 1);
+          if (score > best) {
+            best = score;
+            mount = { x: d.x, z: d.z, nx: d.nx, nz: d.nz, len: 8, y: carve.floorY + 2.85 };
+          }
+        }
+      } else if (!carve) {
+        const sign = signedAreaXZ(fp) >= 0 ? 1 : -1;
+        let best = -Infinity;
+        for (let i = 0; i < fp.length; i++) {
+          const [x1, z1] = fp[i];
+          const [x2, z2] = fp[(i + 1) % fp.length];
+          const len = Math.hypot(x2 - x1, z2 - z1);
+          if (len < 7) continue;
+          const nx = (sign * (z2 - z1)) / len;
+          const nz = (-sign * (x2 - x1)) / len;
+          const mx = (x1 + x2) / 2;
+          const mz = (z1 + z2) / 2;
+          const tx = spec.signToward[0] - mx;
+          const tz = spec.signToward[1] - mz;
+          const score = (nx * tx + nz * tz) / (Math.hypot(tx, tz) || 1) + Math.min(len, 20) * 0.01;
+          if (score > best) {
+            best = score;
+            mount = { x: mx, z: mz, nx, nz, len, y: ceilAt(mx - nx * 0.5, mz - nz * 0.5) - 0.3 };
+          }
         }
       }
       if (mount) {
-        const r = atlas.get(`name:${spec.title}`, 1024, 160, (c, w, h) => drawNameSign(c, w, h, spec.title));
-        const halfW = Math.min(4.2, mount.len * 0.4);
+        const r = atlas.get(`name:${spec.title}`, 768, 120, (c, w, h) => (c.scale(w / 1024, h / 160), drawNameSign(c, 1024, 160, spec.title)));
+        const halfW = Math.min(carve ? 2.6 : 4.2, mount.len * 0.4);
         const tx = -mount.nz;
         const tz = mount.nx;
-        const off = 0.06;
+        const off = carve ? 0.12 : 0.06;
         const ax = mount.x + tx * halfW + mount.nx * off;
         const az = mount.z + tz * halfW + mount.nz * off;
         const bx = mount.x - tx * halfW + mount.nx * off;
         const bz = mount.z - tz * halfW + mount.nz * off;
-        const yb = ceil(mount.x, mount.z) - 0.3;
+        const yb = mount.y;
         const ht = halfW * 2 * (160 / 1024);
-        // Ensure the quad faces outward
         const a = new THREE.Vector3(ax, yb, az);
         const b = new THREE.Vector3(bx, yb, bz);
         const c = new THREE.Vector3(bx, yb + ht, bz);
         const d = new THREE.Vector3(ax, yb + ht, az);
-        const n = new THREE.Vector3().crossVectors(new THREE.Vector3().subVectors(b, a), new THREE.Vector3().subVectors(d, a));
-        if (n.x * mount.nx + n.z * mount.nz > 0) signB.addQuad(a, b, c, d, [r.u0, r.v0, r.u1, r.v1]);
+        const nrm = new THREE.Vector3().crossVectors(new THREE.Vector3().subVectors(b, a), new THREE.Vector3().subVectors(d, a));
+        if (nrm.x * mount.nx + nrm.z * mount.nz > 0) signB.addQuad(a, b, c, d, [r.u0, r.v0, r.u1, r.v1]);
         else signB.addQuad(b, a, d, c, [r.u0, r.v0, r.u1, r.v1]);
       }
     }
@@ -949,36 +1657,42 @@ export function buildCanteenLandmarks(scene: THREE.Scene, world: WorldData, terr
       const xMax = run[run.length - 1] * STALL_W + STALL_W / 2 + pad;
       return lx > xMin && lx < xMax && lz > STALL_BACK - pad && lz < COUNTER_FRONT + pad;
     };
+    const zoneMargin = (x: number, z: number): number => {
+      const zn = zoneAt(x, z);
+      return zn ? distToPolyEdges(x, z, zn.poly) : -1;
+    };
 
     // ---------------- Pillars ----------------
     const pillars: P2[] = [];
     {
-      const inner = fp;
-      const n = inner.length;
-      const sign = signedAreaXZ(inner) >= 0 ? 1 : -1;
-      for (let i = 0; i < n; i++) {
-        const [x1, z1] = inner[i];
-        const [x2, z2] = inner[(i + 1) % n];
-        const len = Math.hypot(x2 - x1, z2 - z1);
-        if (len < 2.5) continue;
-        const nx = (sign * (z2 - z1)) / len;
-        const nz = (-sign * (x2 - x1)) / len;
-        const cnt = Math.max(1, Math.round(len / 7.5));
-        for (let s = 0; s <= cnt; s++) {
-          const t = s / cnt;
-          const px = x1 + (x2 - x1) * t - nx * 0.45;
-          const pz = z1 + (z2 - z1) * t - nz * 0.45;
-          if (!pointInPoly(px, pz, fp)) continue;
-          if (nearStall(px, pz, 0.6)) continue;
-          if (pillars.some(([qx, qz]) => Math.hypot(qx - px, qz - pz) < 3.0)) continue;
-          pillars.push([px, pz]);
+      if (!indoor) {
+        const n = fp.length;
+        const sign = signedAreaXZ(fp) >= 0 ? 1 : -1;
+        for (let i = 0; i < n; i++) {
+          const [x1, z1] = fp[i];
+          const [x2, z2] = fp[(i + 1) % n];
+          const len = Math.hypot(x2 - x1, z2 - z1);
+          if (len < 2.5) continue;
+          const nx = (sign * (z2 - z1)) / len;
+          const nz = (-sign * (x2 - x1)) / len;
+          const cnt = Math.max(1, Math.round(len / 7.5));
+          for (let s = 0; s <= cnt; s++) {
+            const t = s / cnt;
+            const px = x1 + (x2 - x1) * t - nx * 0.45;
+            const pz = z1 + (z2 - z1) * t - nz * 0.45;
+            const zn = zoneAt(px, pz);
+            if (!zn) continue;
+            if (zones.some((o) => o !== zn && distToPolyEdges(px, pz, o.poly) < 1.0)) continue;
+            if (nearStall(px, pz, 0.6) || inKeepout(px, pz)) continue;
+            if (pillars.some(([qx, qz]) => Math.hypot(qx - px, qz - pz) < 3.0)) continue;
+            pillars.push([px, pz]);
+          }
         }
       }
-      // Interior grid in the row frame
       for (let lx = -60; lx <= 60; lx += 9.6) {
         for (let lz = 6; lz <= 80; lz += 9) {
           const [px, pz] = rowL(lx + 1.6, lz);
-          if (!pointInPoly(px, pz, fp) || distToPolyEdges(px, pz, fp) < 3) continue;
+          if (zoneMargin(px, pz) < (indoor ? 2.5 : 3) || inKeepout(px, pz)) continue;
           if (pillars.some(([qx, qz]) => Math.hypot(qx - px, qz - pz) < 4.0)) continue;
           pillars.push([px, pz]);
         }
@@ -987,10 +1701,11 @@ export function buildCanteenLandmarks(scene: THREE.Scene, world: WorldData, terr
     if (pillars.length) {
       const im = new THREE.InstancedMesh(pillarGeo, matPillar, pillars.length);
       pillars.forEach(([x, z], i) => {
-        const y = gh(x, z) - 0.3;
-        const h = ceil(x, z) - y + 0.05;
-        im.setMatrixAt(i, boxMatrix(x, y, z, R.rotY, 1, h, 1));
-        colliders.push(makeRotatedBoxCollider(`canteen-${spec.id}-col-${i}`, x, z, R.rotY, 0, 0, 0.55, 0.55, y, y + h));
+        const zn = zoneAt(x, z)!;
+        const y = zn.kind === 'terrain' ? gh(x, z) - 0.3 : zn.floor(x, z) - 0.05;
+        const h = zn.ceil(x, z) - y + 0.05;
+        im.setMatrixAt(i, boxMatrix(x, y, z, RF.rotY, 1, h, 1));
+        colliders.push(makeRotatedBoxCollider(`canteen-${spec.id}-col-${i}`, x, z, RF.rotY, 0, 0, 0.55, 0.55, y, y + h));
       });
       im.castShadow = true;
       im.receiveShadow = true;
@@ -999,49 +1714,46 @@ export function buildCanteenLandmarks(scene: THREE.Scene, world: WorldData, terr
     }
 
     // ---------------- Tables (instanced sets) ----------------
-    const tables: { x: number; z: number }[] = [];
+    const tables: { x: number; z: number; y: number }[] = [];
     for (let lz = COUNTER_FRONT + 3.4; lz <= 80; lz += 2.7) {
       for (let lx = -60; lx <= 60; lx += 2.2) {
-        // Leave a 2.4 m aisle every 4 tables
         const col = Math.round(lx / 2.2);
         if (((col % 5) + 5) % 5 === 0) continue;
         const [x, z] = rowL(lx, lz);
-        if (!pointInPoly(x, z, fp) || distToPolyEdges(x, z, fp) < 1.4) continue;
-        if (nearStall(x, z, 2.4)) continue;
+        if (zoneMargin(x, z) < (indoor ? 1.2 : 1.4)) continue;
+        if (nearStall(x, z, 2.4) || inKeepout(x, z)) continue;
         if (pillars.some(([px, pz]) => Math.hypot(px - x, pz - z) < 1.1)) continue;
-        tables.push({ x, z });
+        if (doors.some((d) => Math.hypot(d.x - x, d.z - z) < 3.0)) continue;
+        const zn = zoneAt(x, z)!;
+        tables.push({ x, z, y: zn.kind === 'terrain' ? gh(x, z) + 0.04 : zn.floor(x, z) + 0.02 });
       }
     }
     if (tables.length) {
       const im = new THREE.InstancedMesh(makeTableSetGeo(spec.stoolColor), matTables, tables.length);
-      tables.forEach((t, i) => {
-        im.setMatrixAt(i, boxMatrix(t.x, gh(t.x, t.z) + 0.04, t.z, R.rotY, 1, 1, 1));
-      });
+      tables.forEach((t, i) => im.setMatrixAt(i, boxMatrix(t.x, t.y, t.z, RF.rotY, 1, 1, 1)));
       im.castShadow = true;
       im.receiveShadow = true;
       im.computeBoundingSphere();
       group.add(im);
     }
 
-    // ---------------- Ceiling fans + fluorescent tubes ----------------
+    // ---------------- Ceiling fans (open halls) + fluorescent tubes ----------------
     const fanPts: { x: number; y: number; z: number; a: number; s: number }[] = [];
     const tubes: THREE.Matrix4[] = [];
-    for (let lz = COUNTER_FRONT + 2.6; lz <= 80; lz += 5.4) {
-      for (let lx = -60; lx <= 60; lx += 5.4) {
+    const step = indoor ? 3.6 : 5.4;
+    for (let lz = COUNTER_FRONT + 2.6; lz <= 80; lz += step) {
+      for (let lx = -60; lx <= 60; lx += step) {
         const [x, z] = rowL(lx, lz);
-        if (!pointInPoly(x, z, fp) || distToPolyEdges(x, z, fp) < 1.6) continue;
+        if (zoneMargin(x, z) < 1.6) continue;
         if (pillars.some(([px, pz]) => Math.hypot(px - x, pz - z) < 1.2)) continue;
-        fanPts.push({ x, y: ceil(x, z) - 0.72, z, a: (lx * 1.7 + lz) % 6.28, s: 2.6 + ((Math.abs(lx + lz) * 0.37) % 0.6) });
-        const [tx, tz] = rowL(lx + 2.7, lz);
-        if (pointInPoly(tx, tz, fp) && distToPolyEdges(tx, tz, fp) > 1.2) {
-          tubes.push(boxMatrix(tx, ceil(tx, tz) - 0.05, tz, R.rotY + Math.PI / 2, 1, 1, 1));
-        }
+        if (!indoor) fanPts.push({ x, y: ceilAt(x, z) - 0.72, z, a: (lx * 1.7 + lz) % 6.28, s: 2.6 + ((Math.abs(lx + lz) * 0.37) % 0.6) });
+        const [tx, tz] = indoor ? [x, z] : rowL(lx + 2.7, lz);
+        if (zoneMargin(tx, tz) > 1.2) tubes.push(boxMatrix(tx, ceilAt(tx, tz) - 0.05, tz, RF.rotY + Math.PI / 2, 1, 1, 1));
       }
     }
-    // Tubes over the counters
     for (const k of run) {
       const [x, z] = rowL(k * STALL_W, COUNTER_FRONT + 1.2);
-      tubes.push(boxMatrix(x, ceil(x, z) - 0.05, z, R.rotY, 1, 1, 1));
+      if (zoneAt(x, z)) tubes.push(boxMatrix(x, ceilAt(x, z) - 0.05, z, RF.rotY, 1, 1, 1));
     }
     if (fanPts.length) {
       const im = new THREE.InstancedMesh(fanGeo, matFan, fanPts.length);
@@ -1064,34 +1776,16 @@ export function buildCanteenLandmarks(scene: THREE.Scene, world: WorldData, terr
       let minG = Infinity;
       for (const [x, z] of up.poly) minG = Math.min(minG, gh(x, z));
       const topY = minG + up.height;
-      const soffit = (x: number, z: number): number => ceil(x, z) + ROOF_T + 0.05;
-      upperMat ??= createFacadeMaterial({
-        bayW: 3.6,
-        floorH: 3.6,
-        wall: '#e6e1d6',
-        glass: '#506e80',
-        winX0: 0.06,
-        winX1: 0.94,
-        winY0: 0.32,
-        winY1: 0.86,
-        frame: '#c5c4bf',
-        mullions: 2,
-        band: '#cfc8ba',
-        bandFrac: 0.1,
-        louvres: 3,
-        louvreColor: '#d9d4c8',
-        glow: '#ffe1a6',
-      });
+      const soffit = (x: number, z: number): number => ceilAt(x, z) + ROOF_T + 0.05;
       const fb = new Batch();
       addSkirt(fb, up.poly, soffit, () => topY, new THREE.Color(0xffffff), minG);
-      const facade = new THREE.Mesh(fb.build(), upperMat);
+      const facade = new THREE.Mesh(fb.build(), getUpperMat());
       facade.castShadow = true;
       facade.receiveShadow = true;
       group.add(facade);
       const capB = new Batch();
       addSurface(capB, up.poly, soffit, false, new THREE.Color(0xe4e1da), 0);
       addSurface(capB, up.poly, () => topY, true, new THREE.Color(0x8a8f95), 0);
-      // Slab-edge band right above the hall
       addSkirt(capB, up.poly, (x, z) => soffit(x, z) - 0.05, (x, z) => soffit(x, z) + 0.9, new THREE.Color(0xf4f2ed));
       const caps = new THREE.Mesh(capB.build(), matShell);
       caps.castShadow = true;
@@ -1127,7 +1821,7 @@ export function buildCanteenLandmarks(scene: THREE.Scene, world: WorldData, terr
         for (const [px, pz] of posts) {
           const y = gh(px, pz) - 0.2;
           cb.addGeo(new THREE.CylinderGeometry(0.12, 0.12, 1, 8), boxMatrix(px, y + (spec.canopies.height + 0.2) / 2, pz, 0, 1, spec.canopies.height + 0.2, 1), 0x9aa0a6);
-          colliders.push(makeRotatedBoxCollider(`canteen-${spec.id}-post-${posts.length}-${px.toFixed(1)}`, px, pz, 0, 0, 0, 0.3, 0.3, y, y + spec.canopies.height));
+          colliders.push(makeRotatedBoxCollider(`canteen-${spec.id}-post-${px.toFixed(1)}-${pz.toFixed(1)}`, px, pz, 0, 0, 0, 0.3, 0.3, y, y + spec.canopies.height));
         }
       }
       const canopy = new THREE.Mesh(cb.build(), matShell);
@@ -1136,22 +1830,29 @@ export function buildCanteenLandmarks(scene: THREE.Scene, world: WorldData, terr
       group.add(canopy);
     }
 
+    const floor = new THREE.Mesh(floorB.build(), matFloor);
+    floor.receiveShadow = true;
+    group.add(floor);
     const ceiling = new THREE.Mesh(ceilB.build(), matCeiling);
     ceiling.receiveShadow = true;
     group.add(ceiling);
-    const roof = new THREE.Mesh(roofB.build(), matShell);
-    roof.castShadow = true;
-    roof.receiveShadow = true;
-    group.add(roof);
+    if (!roofB.empty) {
+      const roof = new THREE.Mesh(roofB.build(), matShell);
+      roof.castShadow = true;
+      roof.receiveShadow = true;
+      group.add(roof);
+    }
     if (!shellB.empty) {
       const shell = new THREE.Mesh(shellB.build(), matFixtures);
       shell.castShadow = true;
       shell.receiveShadow = true;
       group.add(shell);
     }
-    if (!signB.empty) {
-      const signs = new THREE.Mesh(signB.build(), matSigns);
-      group.add(signs);
+    if (!signB.empty) group.add(new THREE.Mesh(signB.build(), matSigns));
+    if (!glassB.empty) {
+      const glass = new THREE.Mesh(glassB.build(), matGlass);
+      glass.renderOrder = 2;
+      group.add(glass);
     }
   }
   atlasTex.needsUpdate = true;
@@ -1164,11 +1865,11 @@ export function buildCanteenLandmarks(scene: THREE.Scene, world: WorldData, terr
   function update(dt: number, nightFactor: number): void {
     const nf = Math.max(0, Math.min(1, nightFactor));
     for (const gt of glowTargets) gt.material.emissiveIntensity = gt.dayEmissive + (gt.nightEmissive - gt.dayEmissive) * nf;
-    const step = Math.min(dt, 0.1);
+    const stepT = Math.min(dt, 0.1);
     for (const f of fans) {
       for (let i = 0; i < f.data.length; i++) {
         const d = f.data[i];
-        d.a += d.s * step;
+        d.a += d.s * stepT;
         if (d.a > Math.PI * 2) d.a -= Math.PI * 2;
         _q.setFromAxisAngle(UP, d.a);
         tmpM.compose(_p.set(d.x, d.y, d.z), _q, _s.set(1, 1, 1));
@@ -1179,6 +1880,36 @@ export function buildCanteenLandmarks(scene: THREE.Scene, world: WorldData, terr
   }
 
   return { replacedIds, colliders, update };
+}
+
+function onCut(p: P2, c: HalfPlane): boolean {
+  return Math.abs((p[0] - c.px) * c.nx + (p[1] - c.pz) * c.nz) < 0.05;
+}
+
+function computeBounds(poly: P2[]): { minX: number; maxX: number; minZ: number; maxZ: number } {
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minZ = Infinity;
+  let maxZ = -Infinity;
+  for (const [x, z] of poly) {
+    minX = Math.min(minX, x);
+    maxX = Math.max(maxX, x);
+    minZ = Math.min(minZ, z);
+    maxZ = Math.max(maxZ, z);
+  }
+  return { minX, maxX, minZ, maxZ };
+}
+
+/** Keep-out rectangle in front of a stair: from the deck edge (ex,ez) down-slope by `run`. */
+function rectPolyAlong(ex: number, ez: number, ux: number, uz: number, vx: number, vz: number, run: number, w: number): P2[] {
+  const a = run + 1.6;
+  const hw = w / 2 + 1.0;
+  return [
+    [ex + vx * hw + ux * 0.6, ez + vz * hw + uz * 0.6],
+    [ex - vx * hw + ux * 0.6, ez - vz * hw + uz * 0.6],
+    [ex - vx * hw - ux * a, ez - vz * hw - uz * a],
+    [ex + vx * hw - ux * a, ez + vz * hw - uz * a],
+  ];
 }
 
 /**

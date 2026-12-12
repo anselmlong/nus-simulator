@@ -32,6 +32,7 @@ import {
   type GlowTarget,
   type WaterTarget,
 } from './geom';
+import { collidersAroundCarve, extrudeAroundCarve, planCanteenCarve } from './canteens';
 
 // ---------------------------------------------------------------------------
 // Main UTown 1:1 Architectural Landmarks Builder
@@ -418,8 +419,13 @@ export function buildUtownLandmarks(
       // Deep retaining concrete foundation on exact SRC OSM polygon
       addExtrudedPoly(root, poly, src.holes, foundBottom, datumY, matPlinth, true, true);
 
+      // Flavours @ UTown food court occupies the lobe beside the forum disc (canteens.ts)
+      const flavoursCarve = planCanteenCarve('flavours', poly, terrain, [datumY + floorH, datumY + 2 * floorH, roofY], {
+        minFloor: datumY,
+      });
+
       // 3-storey glazed curtain wall core on exact 71-pt OSM footprint
-      addExtrudedPoly(root, poly, src.holes, datumY, roofY, matWarmGlass, true, false);
+      extrudeAroundCarve(root, poly, src.holes, datumY, roofY, matWarmGlass, flavoursCarve, true, false);
 
       // Neutral aluminum mullions hugging SRC's curved perimeter
       addPerimeterInstances(
@@ -475,7 +481,7 @@ export function buildUtownLandmarks(
       mountFacadeSign(root, srcMount, roofY + 0.28, 17, 2.3, 1.22, srcSignMat);
 
       colliders.push(
-        makePolygonCollider('utown-src-main', poly, foundBottom, roofY + 0.28, {
+        ...collidersAroundCarve('utown-src-main', poly, foundBottom, roofY + 0.28, flavoursCarve, {
           isRoof: true,
           isClimbable: true,
         })
@@ -687,7 +693,12 @@ export function buildUtownLandmarks(
 
       addExtrudedPoly(root, poly, plaza.holes, foundBottom, Math.min(datumY, elev.minY - 0.3), matPlinth, true, true);
       // L1: recessed glazing behind a colonnade of slim round white columns
-      addExtrudedPoly(root, offsetPoly(poly, -1.8), undefined, Math.min(datumY, elev.minY - 0.3), l2Y, matPlazaGlass, true, false);
+      // Fine Food occupies the L1 west of the central spine (canteens.ts carves it out)
+      const fineFoodCarve = planCanteenCarve('fine-food', poly, terrain, [l2Y, darkY, roofY], {
+        minFloor: datumY,
+        hostInset: 1.8,
+      });
+      extrudeAroundCarve(root, offsetPoly(poly, -1.8), undefined, Math.min(datumY, elev.minY - 0.3), l2Y, matPlazaGlass, fineFoodCarve, true, false);
       addPerimeterInstances(
         root,
         poly,
@@ -706,7 +717,7 @@ export function buildUtownLandmarks(
       addPerimeterTrim(root, poly, darkY + 0.3, darkY + 0.85, 0.65, 0.0, matGreenRoof, false, true);
       // Upper near-black glass curtain wall + thin white fascia + green roof
       addFacadeWalls(root, poly, darkY, roofY, matPlazaDark, 1.6);
-      addExtrudedPoly(root, offsetPoly(poly, -0.3), undefined, l2Y, roofY, matConcrete, false, false);
+      extrudeAroundCarve(root, offsetPoly(poly, -0.3), undefined, l2Y, roofY, matConcrete, fineFoodCarve, false, false);
       addPerimeterTrim(root, poly, roofY - 0.2, roofY + 0.9, 0.6, 0.4, matWhiteFascia, true, true);
       addExtrudedPoly(root, poly, plaza.holes, roofY - 0.08, roofY + 0.2, matGreenRoof, false, true);
 
@@ -753,7 +764,7 @@ export function buildUtownLandmarks(
       root.add(ramp);
 
       colliders.push(
-        makePolygonCollider('utown-town-plaza', poly, foundBottom, roofY + 0.35, {
+        ...collidersAroundCarve('utown-town-plaza', poly, foundBottom, roofY + 0.35, fineFoodCarve, {
           isRoof: true,
           isClimbable: true,
         })

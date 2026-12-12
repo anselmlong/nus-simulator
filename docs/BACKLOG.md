@@ -24,9 +24,8 @@ discover at the end of the relevant section. Keep items small enough for one run
 - World coords: x = east, z = south (metres). Area centres are in `world.areas`.
 
 ## World fidelity
-- [ ] Canteens round 3: Fine Food + Flavours @ UTown, The Terrace interiors; multi-level
-      The Deck (FASS: 3 levels); Techno Edge air-con segment (~12 stalls total)
-      (in progress 2026-12-12, lead session — skip unless untouched for 24 h)
+- [x] Canteens round 3: Fine Food + Flavours @ UTown, The Terrace interiors; multi-level
+      The Deck; Techno Edge air-con segment (done 2026-12-12)
 - [ ] Reference photos + facade data for Kent Ridge Hall, Sheares Hall, KE7, Tembusu,
       CAPT, RC4, COM3, ERC, T-Lab, E7, AS8 (Commons HTML category pages; be polite,
       back off on 429). Record licence/author in references/manifest.json.
@@ -41,6 +40,12 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [ ] Hillside terraces: canteen/plaza floors terraced instead of continuous slopes.
 - [ ] Interiors: Central Library ground floor (enterable), COM1 lobby.
 - [ ] Night: vary lit windows per building/floor (currently uniform glow).
+- [ ] Fine Food is small (~300 m², 4 stalls vs 14 real) because the CREATE wing and Town
+      Plaza footprints overlap in OSM; fix the overlap and enlarge the hall.
+- [ ] Move Flavours/Fine Food Canteen Hop markers + totems to the new hall doors (15-25 m off).
+- [ ] Wandering NPCs can't climb The Deck stairs or enter raised indoor halls (terrain-height
+      only); add simple floor-zone awareness so students sit in canteens.
+- [ ] Merge the rebuilt Techno Edge block (~7 meshes) into fewer draw calls.
 
 ## Gameplay
 - [ ] More NPC dialogue variety (time-of-day/weather aware lines, exam-season lines).
@@ -54,6 +59,8 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [ ] South-facing walls read bluish under the hemisphere light.
 
 ## Done log
+- 2026-12-12: canteens round 3 — Fine Food, Flavours @ UTown, The Terrace indoor halls
+  (carved into Town Plaza/SRC/COM3), 3-level The Deck with stairs, Techno Edge air-con hall.
 - 2026-12-09/10: canopy + tree LOD, shrubs, per-building facades, signage, drains,
   night light pools, rooftop plant, 130 researched buildings + 47 photos, landmark
   photo-match pass, ERC/Ventus/LT27, canteens (Techno Edge/Deck/Frontier), 15 NPCs +

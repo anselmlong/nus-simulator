@@ -35,6 +35,7 @@ import {
   type GlowTarget,
   type WaterTarget,
 } from './geom';
+import { collidersAroundCarve, extrudeAroundCarve, planCanteenCarve } from './canteens';
 
 // ---------------------------------------------------------------------------
 // Specialty high-res signage & curved architectural geometries
@@ -401,8 +402,17 @@ export function buildCentralLandmarks(
       // Deep slope-following foundation plinth
       addExtrudedPoly(root, poly, com3.holes, foundBottom, datumY, matPlinth, true, true);
 
+      // The Terrace canteen occupies the south wing toward COM2 (canteens.ts carves it out)
+      const terraceCarve = planCanteenCarve(
+        'the-terrace',
+        poly,
+        terrain,
+        Array.from({ length: levels }, (_, i) => datumY + (i + 1) * floorH),
+        { minFloor: datumY }
+      );
+
       // 6-storey glazed curtain wall extruded strictly from exact COM3 OSM polygon (with holes!)
-      addExtrudedPoly(root, poly, com3.holes, datumY, roofY, matCoolWindow, true, false);
+      extrudeAroundCarve(root, poly, com3.holes, datumY, roofY, matCoolWindow, terraceCarve, true, false);
 
       // Crisp dark anodized vertical mullions around the exact COM3 perimeter
       addPerimeterInstances(
@@ -462,7 +472,7 @@ export function buildCentralLandmarks(
       mountFacadeSign(root, com3Mount, datumY + floorH * 1.65, 16, 2.4, 0.95, com3SignMat);
 
       colliders.push(
-        makePolygonCollider('com3-main', poly, foundBottom, roofY + 0.35, {
+        ...collidersAroundCarve('com3-main', poly, foundBottom, roofY + 0.35, terraceCarve, {
           isRoof: true,
           isClimbable: true,
         })
