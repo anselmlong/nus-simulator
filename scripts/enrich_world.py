@@ -26,6 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 BASE = ROOT / "scripts" / "data" / "world_osm_base.json.gz"
 OVERRIDES = ROOT / "scripts" / "data" / "building_overrides.json"
 DEFAULTS = ROOT / "scripts" / "data" / "facade_defaults.json"
+AREA_OVERRIDES = ROOT / "scripts" / "data" / "area_overrides.json"
 OUT_DIR = ROOT / "public" / "data"
 
 RES = 2.0  # metres per mask pixel
@@ -452,6 +453,43 @@ def apply_building_overrides(world: dict) -> None:
     print(f"[buildings] {hit} exact overrides, {pat_hit} pattern defaults")
 
 
+def apply_area_overrides(world: dict) -> None:
+    """Re-place zone labels from member buildings (OSM hall areas / name prefixes) instead of guessed lat/lon."""
+    if not AREA_OVERRIDES.exists():
+        return
+    spec = json.loads(AREA_OVERRIDES.read_text())
+    ids = json.loads(OVERRIDES.read_text()).get("ids", {}) if OVERRIDES.exists() else {}
+    walk = [r for r in world["roads"] if r["kind"] in ("campus", "service", "footway", "covered", "residential")]
+    areas = world["areas"]
+    for a in spec.get("areas", []):
+        m = a.get("members", {})
+        halls = set(m.get("halls", []))
+        prefixes = tuple(m.get("namePrefixes", []))
+        pts = [(b["cx"], b["cz"]) for b in world["buildings"]
+               if (ids.get(b["id"], {}).get("hall") in halls) or (prefixes and (b.get("name") or "").startswith(prefixes))]
+        if not pts:
+            print(f"[areas] {a['id']}: no member buildings, skipped")
+            continue
+        cx = sum(p[0] for p in pts) / len(pts)
+        cz = sum(p[1] for p in pts) / len(pts)
+        radius = max(90, round(max(math.hypot(x - cx, z - cz) for x, z in pts) + a.get("radiusPad", 40)))
+        # teleport to the nearest walkable path point so players don't land on a roof
+        best = None
+        for r in walk:
+            for x, z in r["pts"]:
+                d = math.hypot(x - cx, z - cz)
+                if best is None or d < best[0]:
+                    best = (d, x, z)
+        tp = [round(best[1], 2), round(best[2], 2)] if best and best[0] < 80 else [round(cx, 2), round(cz, 2)]
+        new = {"id": a["id"], "name": a["name"], "subtitle": a["subtitle"], "x": round(cx, 2), "z": round(cz, 2),
+               "radius": radius, "priority": a.get("priority", 9), "teleport": tp}
+        drop = {a["id"], a.get("replaces")}
+        idx = next((i for i, o in enumerate(areas) if o["id"] in drop), None)
+        areas[:] = [o for o in areas if o["id"] not in drop]
+        areas.insert(idx if idx is not None else len(areas) - 1, new)
+        print(f"[areas] {a['id']}: {len(pts)} buildings -> ({cx:.0f}, {cz:.0f}) r={radius}")
+
+
 HDB_ACCENTS = ["#B7C9A8", "#E3B5A4", "#A9C2D6", "#E6D29A", "#C9B6D8", "#9FC7BF", "#D8A98F", "#BCCBDD"]
 
 
@@ -485,6 +523,7 @@ def main():
     fix_implausible_heights(world)
     apply_building_overrides(world)
     style_offcampus_residential(world, rng)
+    apply_area_overrides(world)
     enrich_trees(world, rng)
     enrich_shrubs(world, rng)
     enrich_signs(world)

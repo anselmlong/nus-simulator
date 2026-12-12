@@ -30,8 +30,8 @@ discover at the end of the relevant section. Keep items small enough for one run
       the original list was split out below: Commons has no usable photos of them)
 - [x] Verify MD6 storeys and which OSM block is BIZ2 (done 2026-12-12: MD6 = 15 storeys per NUS News
       2012; BIZ2 = OSM way w54619697, confirmed)
-- [ ] "Raffles, Eusoff & Temasek Halls" area label looks misplaced in world.areas — fix (in progress 2026-12-12, scheduled run)
-      positions/labels from OSM hall boundaries.
+- [x] "Raffles, Eusoff & Temasek Halls" area label looks misplaced in world.areas — fix
+      positions/labels from OSM hall boundaries. (done 2026-12-12)
 - [ ] Covered linkways: NUS-style metal roofs, gutters, round columns (currently flat
       white slabs on thin posts).
 - [ ] ISB routes: add current routes (A1, A2, D1, D2, K, E, BTC, L) with real stop
@@ -59,6 +59,11 @@ discover at the end of the relevant section. Keep items small enough for one run
       room numbers like "BIZ2 #0x-xx") and set it in building_overrides.json.
 - [ ] MD6 footprint (OSM w141912974) renders as one wide block; the real CTM is a slab tower with a
       lower podium. Check OSM building:part / photos and split heights if sourced.
+- [ ] Audit the remaining hand-placed areas in build_world.py (engineering, fass, science, kr-mrt,
+      pgpr, rc-north…) the same way: move them into scripts/data/area_overrides.json with member
+      buildings so labels sit on real footprints.
+- [ ] Map: the campus-wide "NUS Kent Ridge Campus" label (area at 0,0) overlaps "Central Library &
+      Forum"; hide radius>=1000 areas from map labels or offset them.
 
 ## Gameplay
 - [ ] More NPC dialogue variety (time-of-day/weather aware lines, exam-season lines).
@@ -72,6 +77,11 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [ ] South-facing walls read bluish under the hemisphere light.
 
 ## Done log
+- 2026-12-12: Hall zone labels now computed from OSM hall footprints (scripts/data/area_overrides.json
+  + apply_area_overrides in enrich_world.py): "Raffles, Eusoff & Temasek" (was ~700 m off, in the
+  Engineering valley) split into "Eusoff & Temasek Halls" (Kent Ridge Drive) and "Raffles Hall" (Kent
+  Ridge Crescent); Sheares/KRH recentred, unsourced subtitle dropped; new KE7 zone. Area teleports
+  now land on the nearest footpath (debug teleport uses area.teleport too).
 - 2026-12-12: MD6 -> 15 storeys (59.7 m, was 14 from memory) from NUS News 4 Jul 2012 "15-storey
   building", confidence high. BIZ2 = OSM w54619697 confirmed (abuts COM3 per BBA walking tour 2025,
   next to BIZ 2 ISB stop), confidence medium; its storeys still unverified (new item).

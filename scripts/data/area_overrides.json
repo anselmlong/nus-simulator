@@ -1,0 +1,66 @@
+{
+  "_doc": "Area (zone banner / map label) corrections applied by scripts/enrich_world.py. Position = centroid of the member buildings (OSM ways tagged with 'hall' in building_overrides.json ids, or OSM names by prefix); radius = farthest member + radiusPad. 'replaces' drops an older hand-placed area from build_world.py.",
+  "areas": [
+    {
+      "id": "eusoff-temasek",
+      "replaces": "halls-north",
+      "name": "Eusoff & Temasek Halls",
+      "subtitle": "Kent Ridge Drive",
+      "members": {
+        "halls": [
+          "Eusoff Hall",
+          "Temasek Hall"
+        ]
+      },
+      "radiusPad": 45,
+      "priority": 9,
+      "confidence": "high",
+      "source": "OSM Eusoff Hall (10 Kent Ridge Drive) and Temasek Hall (12 Kent Ridge Drive) dormitory areas. The old 'Raffles, Eusoff & Temasek Halls' label sat ~700 m north in the Engineering/UCC valley, where no hall is."
+    },
+    {
+      "id": "raffles-hall",
+      "name": "Raffles Hall",
+      "subtitle": "Kent Ridge Crescent",
+      "members": {
+        "halls": [
+          "Raffles Hall"
+        ]
+      },
+      "radiusPad": 40,
+      "priority": 10,
+      "confidence": "high",
+      "source": "OSM Raffles Hall dormitory area (19 Kent Ridge Crescent) incl. Kuok Foundation House (21 Kent Ridge Crescent)"
+    },
+    {
+      "id": "halls-west",
+      "name": "Sheares & Kent Ridge Hall",
+      "subtitle": "Kent Ridge Hall · Sheares Hall",
+      "members": {
+        "halls": [
+          "Kent Ridge Hall"
+        ],
+        "namePrefixes": [
+          "Sheares Block"
+        ]
+      },
+      "radiusPad": 40,
+      "priority": 9,
+      "confidence": "high",
+      "source": "OSM Kent Ridge Hall dormitory area + OSM 'Sheares Block A-F' ways. Old subtitle 'Heng Mui Keng Ridge' was unsourced."
+    },
+    {
+      "id": "ke7",
+      "name": "King Edward VII Hall",
+      "subtitle": "KE7 · Kent Ridge Road",
+      "members": {
+        "halls": [
+          "King Edward VII Hall"
+        ]
+      },
+      "radiusPad": 10,
+      "priority": 10,
+      "confidence": "medium",
+      "source": "OSM King Edward VII Hall dormitory area. Previously unlabelled (fell inside the PGPR zone). 'Kent Ridge Road' from the hall's position beside that road in OSM; medium confidence. Priority equals PGPR's so the nearer zone centre wins where they overlap."
+    }
+  ]
+}

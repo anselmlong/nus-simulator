@@ -555,7 +555,8 @@ async function boot() {
     teleport: (areaId: string) => {
       const a = world.areas.find((x) => x.id === areaId);
       if (a) {
-        player.teleport(a.x, a.z);
+        const [tx, tz] = a.teleport ?? [a.x, a.z];
+        player.teleport(tx, tz);
         currentAreaId = '';
         checkArea(true);
       }
