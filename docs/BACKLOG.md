@@ -30,7 +30,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       the original list was split out below: Commons has no usable photos of them)
 - [x] Verify MD6 storeys and which OSM block is BIZ2 (done 2026-12-12: MD6 = 15 storeys per NUS News
       2012; BIZ2 = OSM way w54619697, confirmed)
-- [ ] "Raffles, Eusoff & Temasek Halls" area label looks misplaced in world.areas — fix
+- [ ] "Raffles, Eusoff & Temasek Halls" area label looks misplaced in world.areas — fix (in progress 2026-12-12, scheduled run)
       positions/labels from OSM hall boundaries.
 - [ ] Covered linkways: NUS-style metal roofs, gutters, round columns (currently flat
       white slabs on thin posts).
