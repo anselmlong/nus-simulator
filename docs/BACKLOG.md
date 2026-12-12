@@ -26,9 +26,8 @@ discover at the end of the relevant section. Keep items small enough for one run
 ## World fidelity
 - [x] Canteens round 3: Fine Food + Flavours @ UTown, The Terrace interiors; multi-level
       The Deck; Techno Edge air-con segment (done 2026-12-12)
-- [ ] Reference photos + facade data for Kent Ridge Hall, Sheares Hall, KE7, Tembusu,
-      CAPT, RC4, COM3, ERC, T-Lab, E7, AS8 (Commons HTML category pages; be polite,
-      back off on 429). Record licence/author in references/manifest.json. (in progress 2026-12-12, scheduled run)
+- [x] Reference photos + facade data for Kent Ridge Hall + ERC (done 2026-12-12; the rest of
+      the original list was split out below: Commons has no usable photos of them)
 - [ ] Verify MD6 storeys (currently 14, low confidence) and which OSM block is BIZ2.
 - [ ] "Raffles, Eusoff & Temasek Halls" area label looks misplaced in world.areas — fix
       positions/labels from OSM hall boundaries.
@@ -46,6 +45,15 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [ ] Wandering NPCs can't climb The Deck stairs or enter raised indoor halls (terrain-height
       only); add simple floor-zone awareness so students sit in canteens.
 - [ ] Merge the rebuilt Techno Edge block (~7 meshes) into fewer draw calls.
+- [ ] Facade data for Sheares Hall, KE7, Tembusu, CAPT, RC4, COM3, T-Lab, E7, AS8 from text
+      sources (NUS/hall/college pages, architect project pages, SIA awards). Commons was crawled
+      2026-12-12 (KR campus, halls, faculties, UTown categories): no photos of these exist there
+      (AS8 only distant in "FASS (Entrance B), Feb 2020"). Record facts only, no unlicensed photos.
+- [ ] Kent Ridge Hall: find which OSM way is the ochre 4-storey entrance/admin block next to KR-A
+      (photo references/kent-ridge-hall) and give it wall #C29A5E + rooftop louvre pergola.
+- [ ] scripts/fetch_references.py rewrites references/manifest.json wholesale and would drop the
+      licence/author/descriptionUrl fields added 2026-12-12; make it merge instead. Note: the
+      Commons API 429s heavily from the sandbox; HTML category pages + one batched imageinfo call work.
 
 ## Gameplay
 - [ ] More NPC dialogue variety (time-of-day/weather aware lines, exam-season lines).
@@ -59,6 +67,9 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [ ] South-facing walls read bluish under the hemisphere light.
 
 ## Done log
+- 2026-12-12: Kent Ridge Hall photo (KR-A + ochre entrance block) -> cream/ochre flat-roof palette for
+  Blk A-E (A medium, B-E low); ERC 2026 photo added; manifest now records licence/author. Others
+  have no Commons photos -> split into a text-source facade item.
 - 2026-12-12: canteens round 3 — Fine Food, Flavours @ UTown, The Terrace indoor halls
   (carved into Town Plaza/SRC/COM3), 3-level The Deck with stairs, Techno Edge air-con hall.
 - 2026-12-09/10: canopy + tree LOD, shrubs, per-building facades, signage, drains,

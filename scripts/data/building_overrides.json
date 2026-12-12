@@ -144,7 +144,7 @@
    "pilotis": true,
    "confidence": "medium",
    "source": "https://upload.wikimedia.org/wikipedia/commons/c/cc/CREATE_Tower%2C_University_Town%2C_National_University_of_Singapore_-_20140920.jpg",
-   "notes": "White rounded horizontal slabs/streamlined bands with black glazing, external curved white ramp/stair, colonnade at Town Green level, green roof; lower ground + 3 levels per NUS UCI"
+   "notes": "White rounded horizontal slabs/streamlined bands with black glazing, external curved white ramp/stair, colonnade at Town Green level, green roof; lower ground + 3 levels per NUS UCI; 2026 photo (https://commons.wikimedia.org/wiki/File:National_University_of_Singapore_-_Education_Research_Centre_6Jul2026.jpg, CC BY 4.0) confirms curved white slab bands, full-height glazed drum at the east end and a pilotis colonnade facing Town Green"
   },
   "UTown Residence North Tower": {
    "levels": 25,
@@ -924,39 +924,64 @@
    "roofColour": "#B5473A"
   },
   "w455250293": {
-   "confidence": "low",
-   "source": "OSM Kent Ridge Hall dormitory area",
-   "notes": "Hall membership from OSM area; facade not yet verified by photo",
+   "confidence": "medium",
+   "source": "https://commons.wikimedia.org/wiki/File:NUS,_Kent_Ridge_Hall,_Nov_06.JPG",
+   "notes": "Block signed 'KR-A' in 2006 photo: light cream render residential block with recessed corridor bands; adjoining mustard/ochre (#C29A5E) 4-storey entrance block with steel louvre pergola on roof and curved grey-edged glass drop-off canopy ('To Seek, Strive and Excel'). Which OSM way is the ochre block is unverified",
    "hall": "Kent Ridge Hall",
-   "osmName": "Blk A"
+   "osmName": "Blk A",
+   "wall": "#E3D8BC",
+   "accent": "#C29A5E",
+   "facade": "punched_windows",
+   "roof": "flat",
+   "roofColour": "#9EA2A0"
   },
   "w455250298": {
    "confidence": "low",
-   "source": "OSM Kent Ridge Hall dormitory area",
-   "notes": "Hall membership from OSM area; facade not yet verified by photo",
+   "source": "https://commons.wikimedia.org/wiki/File:NUS,_Kent_Ridge_Hall,_Nov_06.JPG",
+   "notes": "Palette assumed to match block KR-A (only KR-A and the entrance block are photographed); not verified per block",
    "hall": "Kent Ridge Hall",
-   "osmName": "Blk B"
+   "osmName": "Blk B",
+   "wall": "#E3D8BC",
+   "accent": "#C29A5E",
+   "facade": "punched_windows",
+   "roof": "flat",
+   "roofColour": "#9EA2A0"
   },
   "w455250297": {
    "confidence": "low",
-   "source": "OSM Kent Ridge Hall dormitory area",
-   "notes": "Hall membership from OSM area; facade not yet verified by photo",
+   "source": "https://commons.wikimedia.org/wiki/File:NUS,_Kent_Ridge_Hall,_Nov_06.JPG",
+   "notes": "Palette assumed to match block KR-A (only KR-A and the entrance block are photographed); not verified per block",
    "hall": "Kent Ridge Hall",
-   "osmName": "Blk C"
+   "osmName": "Blk C",
+   "wall": "#E3D8BC",
+   "accent": "#C29A5E",
+   "facade": "punched_windows",
+   "roof": "flat",
+   "roofColour": "#9EA2A0"
   },
   "w455250296": {
    "confidence": "low",
-   "source": "OSM Kent Ridge Hall dormitory area",
-   "notes": "Hall membership from OSM area; facade not yet verified by photo",
+   "source": "https://commons.wikimedia.org/wiki/File:NUS,_Kent_Ridge_Hall,_Nov_06.JPG",
+   "notes": "Palette assumed to match block KR-A (only KR-A and the entrance block are photographed); not verified per block",
    "hall": "Kent Ridge Hall",
-   "osmName": "Blk D"
+   "osmName": "Blk D",
+   "wall": "#E3D8BC",
+   "accent": "#C29A5E",
+   "facade": "punched_windows",
+   "roof": "flat",
+   "roofColour": "#9EA2A0"
   },
   "w455250295": {
    "confidence": "low",
-   "source": "OSM Kent Ridge Hall dormitory area",
-   "notes": "Hall membership from OSM area; facade not yet verified by photo",
+   "source": "https://commons.wikimedia.org/wiki/File:NUS,_Kent_Ridge_Hall,_Nov_06.JPG",
+   "notes": "Palette assumed to match block KR-A (only KR-A and the entrance block are photographed); not verified per block",
    "hall": "Kent Ridge Hall",
-   "osmName": "Blk E"
+   "osmName": "Blk E",
+   "wall": "#E3D8BC",
+   "accent": "#C29A5E",
+   "facade": "punched_windows",
+   "roof": "flat",
+   "roofColour": "#9EA2A0"
   },
   "w238933469": {
    "roof": "gable",
