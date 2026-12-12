@@ -28,7 +28,8 @@ discover at the end of the relevant section. Keep items small enough for one run
       The Deck; Techno Edge air-con segment (done 2026-12-12)
 - [x] Reference photos + facade data for Kent Ridge Hall + ERC (done 2026-12-12; the rest of
       the original list was split out below: Commons has no usable photos of them)
-- [ ] Verify MD6 storeys (currently 14, low confidence) and which OSM block is BIZ2. (in progress 2026-12-12, scheduled run)
+- [x] Verify MD6 storeys and which OSM block is BIZ2 (done 2026-12-12: MD6 = 15 storeys per NUS News
+      2012; BIZ2 = OSM way w54619697, confirmed)
 - [ ] "Raffles, Eusoff & Temasek Halls" area label looks misplaced in world.areas — fix
       positions/labels from OSM hall boundaries.
 - [ ] Covered linkways: NUS-style metal roofs, gutters, round columns (currently flat
@@ -54,6 +55,10 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [ ] scripts/fetch_references.py rewrites references/manifest.json wholesale and would drop the
       licence/author/descriptionUrl fields added 2026-12-12; make it merge instead. Note: the
       Commons API 429s heavily from the sandbox; HTML category pages + one batched imageinfo call work.
+- [ ] BIZ2 storey count is OSM's 6 (unverified); find a text source (NUS Business School / OED pages,
+      room numbers like "BIZ2 #0x-xx") and set it in building_overrides.json.
+- [ ] MD6 footprint (OSM w141912974) renders as one wide block; the real CTM is a slab tower with a
+      lower podium. Check OSM building:part / photos and split heights if sourced.
 
 ## Gameplay
 - [ ] More NPC dialogue variety (time-of-day/weather aware lines, exam-season lines).
@@ -67,6 +72,9 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [ ] South-facing walls read bluish under the hemisphere light.
 
 ## Done log
+- 2026-12-12: MD6 -> 15 storeys (59.7 m, was 14 from memory) from NUS News 4 Jul 2012 "15-storey
+  building", confidence high. BIZ2 = OSM w54619697 confirmed (abuts COM3 per BBA walking tour 2025,
+  next to BIZ 2 ISB stop), confidence medium; its storeys still unverified (new item).
 - 2026-12-12: Kent Ridge Hall photo (KR-A + ochre entrance block) -> cream/ochre flat-roof palette for
   Blk A-E (A medium, B-E low); ERC 2026 photo added; manifest now records licence/author. Others
   have no Commons photos -> split into a text-source facade item.

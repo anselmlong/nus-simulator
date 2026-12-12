@@ -390,14 +390,14 @@
    "levels": 17
   },
   "MD6": {
-   "levels": 14,
+   "levels": 15,
    "wall": "#9DB3C2",
    "accent": "#E8EAEA",
    "facade": "curtain_glass",
    "roof": "flat",
-   "confidence": "low",
-   "source": "references/md6-nuh/ref_01.jpg",
-   "notes": "Centre for Translational Medicine: glass tower (blue-green glazing, white frame). world.json had 29 lv/110 m which looks clamped; 14 storeys from memory + photo, verify"
+   "confidence": "high",
+   "source": "http://newshub.nus.edu.sg/headlines/0712/ctm_04Jul12.php (storeys, 41,500 sq m, opened 3 Jul 2012); references/md6-nuh/ref_01.jpg (facade)",
+   "notes": "Centre for Translational Medicine, 14 Medical Drive: NUS News 4 Jul 2012 calls it 'The 15-storey building'. Storeys high confidence; glass colours from photo (medium). world.json had 29 lv/110 m (clamp)."
   },
   "BIZ1 - Mochtar Riady Building": {
    "wall": "#A9C3C6",
@@ -413,9 +413,9 @@
    "accent": "#4F8A8B",
    "facade": "louvres_sunshades",
    "roof": "flat",
-   "confidence": "low",
-   "source": "references/biz-old/ref_03.jpg",
-   "notes": "Business School older blocks (2006): beige/sand render frames, horizontal grey louvres, teal metal window awnings, glass atrium. Which block is BIZ2 not verified"
+   "confidence": "medium",
+   "source": "references/biz-old/ref_03.jpg (facade); OSM way w54619697 name=BIZ2",
+   "notes": "Business School older block (2006): beige/sand render frames, horizontal grey louvres, teal awnings, glass atrium. OSM way w54619697 is BIZ2: OSM name tag, footprint abuts COM3 (BBA self-guided walking tour 2025: 'COM 3, right next to BIZ 2'), BIZ 2 ISB stop ~25 m away, HSSML to its west. Storeys (6, from OSM) unverified"
   },
   "Ridge View Tower": {
    "wall": "#B8705A",
