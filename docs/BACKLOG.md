@@ -28,7 +28,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       The Deck; Techno Edge air-con segment (done 2026-12-12)
 - [ ] Reference photos + facade data for Kent Ridge Hall, Sheares Hall, KE7, Tembusu,
       CAPT, RC4, COM3, ERC, T-Lab, E7, AS8 (Commons HTML category pages; be polite,
-      back off on 429). Record licence/author in references/manifest.json.
+      back off on 429). Record licence/author in references/manifest.json. (in progress 2026-12-12, scheduled run)
 - [ ] Verify MD6 storeys (currently 14, low confidence) and which OSM block is BIZ2.
 - [ ] "Raffles, Eusoff & Temasek Halls" area label looks misplaced in world.areas — fix
       positions/labels from OSM hall boundaries.
