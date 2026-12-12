@@ -35,7 +35,7 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [x] Covered linkways: NUS-style metal roofs, gutters, round columns (done 2026-12-12)
 - [x] ISB routes: current network (A1, A2, D1, D2, K, R1/R2) with real stop sequences (done
       2026-12-12; E withdrawn 5 Jan 2026, BTC + L merged into P which runs off-map to Bukit Timah)
-- [ ] Bus stop shelters: check they match NUS style (sign panel with route numbers).
+- [ ] Bus stop shelters: check they match NUS style (sign panel with route numbers). (in progress 2026-12-12, scheduled run)
 - [ ] Hillside terraces: canteen/plaza floors terraced instead of continuous slopes.
 - [ ] Interiors: Central Library ground floor (enterable), COM1 lobby.
 - [ ] Night: vary lit windows per building/floor (currently uniform glow).
