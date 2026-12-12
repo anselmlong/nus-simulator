@@ -1791,15 +1791,18 @@ function buildCoveredWalkways(
 
   const roofs: RoofInstance[] = [];
   const pillars: PillarInstance[] = [];
-  const step = 4.6;
-  const clearance = 2.85;
+  // NUS covered linkway style (reference: references/biz-old/ref_03.jpg, BIZ1 walkway):
+  // gently curved metal roof sheet with a dark fascia/gutter on both edges, carried on
+  // pairs of slim round steel columns with a cross-beam every bay.
+  const step = 4.2;
+  const clearance = 2.75;
 
   for (let rIdx = 0; rIdx < roads.length; rIdx++) {
     const road = roads[rIdx];
     if (road.kind !== 'covered' || road.tunnel || road.pts.length < 2) continue;
 
     const width = clamp(Math.max(road.width, 2.3), 2.3, 3.8);
-    const halfW = width * 0.44;
+    const colOff = width * 0.5 - 0.22;
 
     for (let i = 0; i < road.pts.length - 1; i++) {
       const a = road.pts[i];
@@ -1819,68 +1822,73 @@ function buildCoveredWalkways(
         const t0 = k / count;
         const t1 = (k + 1) / count;
         const tm = (t0 + t1) * 0.5;
-        const x0 = a[0] + dx * t0;
-        const z0 = a[1] + dz * t0;
-        const x1 = a[0] + dx * t1;
-        const z1 = a[1] + dz * t1;
         const xm = a[0] + dx * tm;
         const zm = a[1] + dz * tm;
 
-        const y0 = terrain.getGroundHeight(x0, z0);
-        const y1 = terrain.getGroundHeight(x1, z1);
+        const y0 = terrain.getGroundHeight(a[0] + dx * t0, a[1] + dz * t0);
+        const y1 = terrain.getGroundHeight(a[0] + dx * t1, a[1] + dz * t1);
         const ym = (y0 + y1) * 0.5;
         const pitch = Math.atan2(y1 - y0, pieceLen);
+        const roofY = ym + clearance;
 
-        roofs.push({
-          x: xm,
-          y: ym + clearance,
-          z: zm,
-          yaw,
-          pitch,
-          len: pieceLen + 0.14,
-          width,
-        });
+        roofs.push({ x: xm, y: roofY, z: zm, yaw, pitch, len: pieceLen + 0.06, width });
 
-        // Alternating staggered pillars along walkway edges
-        const side = k % 2 === 0 ? 1 : -1;
-        const px = x0 + nx * halfW * side;
-        const pz = z0 + nz * halfW * side;
-        const pgY = terrain.getGroundHeight(px, pz);
-        pillars.push({
-          x: px,
-          y: pgY - 0.35,
-          z: pz,
-          height: ym + clearance - (pgY - 0.35),
-        });
+        // Paired columns at mid-bay (under the cross-beam), one each side
+        for (let side = -1; side <= 1; side += 2) {
+          const px = xm + nx * colOff * side;
+          const pz = zm + nz * colOff * side;
+          const pgY = terrain.getGroundHeight(px, pz) - 0.3;
+          pillars.push({ x: px, y: pgY, z: pz, height: roofY - pgY });
+        }
       }
     }
   }
 
   if (roofs.length === 0) return;
 
-  // Sleek shallow pitched Singapore linkway canopy profile
-  const canopyShape = new THREE.Shape();
-  canopyShape.moveTo(-0.5, 0);
-  canopyShape.lineTo(0, 0.17);
-  canopyShape.lineTo(0.5, 0);
-  canopyShape.lineTo(0.5, 0.08);
-  canopyShape.lineTo(0, 0.25);
-  canopyShape.lineTo(-0.5, 0.08);
-  canopyShape.closePath();
+  // Unit cross-section (x in [-0.5,0.5] scaled by walkway width; y in metres; z scaled by bay length).
+  const RISE = 0.26; // arc rise of the curved sheet
+  const SHEET = 0.035;
+  const arc = (u: number) => RISE * (1 - 4 * u * u);
+  const sheetShape = new THREE.Shape();
+  const N = 12;
+  for (let i = 0; i <= N; i++) {
+    const u = -0.5 + i / N;
+    if (i === 0) sheetShape.moveTo(u, arc(u) + SHEET);
+    else sheetShape.lineTo(u, arc(u) + SHEET);
+  }
+  for (let i = N; i >= 0; i--) {
+    const u = -0.5 + i / N;
+    sheetShape.lineTo(u, arc(u));
+  }
+  sheetShape.closePath();
+  const sheetGeo = new THREE.ExtrudeGeometry(sheetShape, { depth: 1, bevelEnabled: false, curveSegments: 1 });
+  sheetGeo.translate(0, 0, -0.5);
 
-  const canopyGeo = new THREE.ExtrudeGeometry(canopyShape, {
-    depth: 1,
-    bevelEnabled: false,
-  });
-  canopyGeo.translate(0, 0, -0.5);
+  // Fascia / gutter channels along both eaves
+  const gutterL = new THREE.BoxGeometry(0.045, 0.16, 1);
+  gutterL.translate(-0.5, 0.02, 0);
+  const gutterR = new THREE.BoxGeometry(0.045, 0.16, 1);
+  gutterR.translate(0.5, 0.02, 0);
+  // Cross-beam spanning the paired columns at mid-bay (thin in z: ~0.1 m on a 4.2 m bay)
+  const beam = new THREE.BoxGeometry(1, 0.12, 0.024);
+  beam.translate(0, -0.05, 0);
+
+  const roofGeo = mergePartsToColoredGeometry([
+    { geo: sheetGeo, color: '#b9bec2', topColor: '#d9dcdc' },
+    { geo: gutterL, color: '#3b4148' },
+    { geo: gutterR, color: '#3b4148' },
+    { geo: beam, color: '#454c54' },
+  ]);
 
   const canopyMat = new THREE.MeshStandardMaterial({
-    color: '#f0ece2',
-    roughness: 0.54,
-    metalness: 0.18,
+    vertexColors: true,
+    roughness: 0.48,
+    metalness: 0.3,
+    side: THREE.DoubleSide,
   });
 
-  const roofMesh = new THREE.InstancedMesh(canopyGeo, canopyMat, roofs.length);
+  const roofMesh = new THREE.InstancedMesh(roofGeo, canopyMat, roofs.length);
   roofMesh.name = 'nus-covered-walkway-roofs';
   roofMesh.castShadow = true;
   roofMesh.receiveShadow = true;
@@ -1898,13 +1906,13 @@ function buildCoveredWalkways(
   roofMesh.instanceMatrix.needsUpdate = true;
   parent.add(roofMesh);
 
-  // Slim dark charcoal steel pillars
-  const pillarGeo = new THREE.CylinderGeometry(0.062, 0.074, 1, 8);
+  // Slim round dark steel columns (~120 mm CHS)
+  const pillarGeo = new THREE.CylinderGeometry(0.06, 0.06, 1, 10);
   pillarGeo.translate(0, 0.5, 0);
   const pillarMat = new THREE.MeshStandardMaterial({
-    color: '#434a54',
-    roughness: 0.5,
-    metalness: 0.4,
+    color: '#3f464e',
+    roughness: 0.45,
+    metalness: 0.45,
   });
 
   const pillarMesh = new THREE.InstancedMesh(pillarGeo, pillarMat, pillars.length);
