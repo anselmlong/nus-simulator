@@ -1,0 +1,60 @@
+# NUS Simulator — autonomous work backlog
+
+Shared state for the scheduled improvement runs. Each run: take the FIRST unchecked item
+that isn't marked `(in progress …)`, mark it in progress with the date, do it, verify it,
+tick it, add a one-line result under "Done log", and push to `main`. Add new items you
+discover at the end of the relevant section. Keep items small enough for one run (~2 h).
+
+## Ground rules
+- Accuracy over polish: only claim/encode facts you can source (references/, Wikipedia,
+  NUS pages, OSM). Mark guesses low-confidence in data files. Never invent real vendor brands.
+- Data changes go through `scripts/enrich_world.py` (+ `scripts/data/*.json`), never by
+  hand-editing `public/data/world.json`.
+- Keep perf in check: instancing/atlases, no per-frame allocations; check
+  `window.__nusSim.renderer.info.render` before/after on big changes.
+- Verify every change: `npx tsc --noEmit`, `npm run build`, headless screenshots
+  (see "Testing" below) and look at them. Follow DESIGN.md for any UI.
+- Commit with a clear message and push straight to `main` (owner's standing instruction).
+  If the push is rejected, fetch, rebase onto `origin/main`, re-verify, push again.
+
+## Testing
+- `window.__nusCam = {pos:[x,y,z], look:[x,y,z]}` overrides the camera (photo mode);
+  `window.__nusSim` exposes world, scene, renderer, terrain, player, buses, game.
+- Headless Chromium: `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader`.
+- World coords: x = east, z = south (metres). Area centres are in `world.areas`.
+
+## World fidelity
+- [ ] Canteens round 3: Fine Food + Flavours @ UTown, The Terrace interiors; multi-level
+      The Deck (FASS: 3 levels); Techno Edge air-con segment (~12 stalls total)
+      (in progress 2026-12-12, lead session — skip unless untouched for 24 h)
+- [ ] Reference photos + facade data for Kent Ridge Hall, Sheares Hall, KE7, Tembusu,
+      CAPT, RC4, COM3, ERC, T-Lab, E7, AS8 (Commons HTML category pages; be polite,
+      back off on 429). Record licence/author in references/manifest.json.
+- [ ] Verify MD6 storeys (currently 14, low confidence) and which OSM block is BIZ2.
+- [ ] "Raffles, Eusoff & Temasek Halls" area label looks misplaced in world.areas — fix
+      positions/labels from OSM hall boundaries.
+- [ ] Covered linkways: NUS-style metal roofs, gutters, round columns (currently flat
+      white slabs on thin posts).
+- [ ] ISB routes: add current routes (A1, A2, D1, D2, K, E, BTC, L) with real stop
+      sequences from an NUS/NUSNextBus source; only add what can be sourced.
+- [ ] Bus stop shelters: check they match NUS style (sign panel with route numbers).
+- [ ] Hillside terraces: canteen/plaza floors terraced instead of continuous slopes.
+- [ ] Interiors: Central Library ground floor (enterable), COM1 lobby.
+- [ ] Night: vary lit windows per building/floor (currently uniform glow).
+
+## Gameplay
+- [ ] More NPC dialogue variety (time-of-day/weather aware lines, exam-season lines).
+- [ ] New quests: UTown Starbucks study session, ISB K route, Science Library, CDE studio
+      all-nighter, Kent Ridge Park canopy walk.
+- [ ] Simple day-planner HUD: "next class" with a randomized timetable from real NUS
+      module codes (NUSMods API is public: https://api.nusmods.com/v2/).
+
+## Known issues
+- [ ] Interiors are dark at night apart from emissive signs (no real lights).
+- [ ] South-facing walls read bluish under the hemisphere light.
+
+## Done log
+- 2026-12-09/10: canopy + tree LOD, shrubs, per-building facades, signage, drains,
+  night light pools, rooftop plant, 130 researched buildings + 47 photos, landmark
+  photo-match pass, ERC/Ventus/LT27, canteens (Techno Edge/Deck/Frontier), 15 NPCs +
+  9 quests (all QA'd), camera/bus clipping fixes, fresh OSM pull.
