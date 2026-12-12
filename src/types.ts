@@ -87,12 +87,16 @@ export interface BusStopDef {
   routes: string[];
 }
 
+export type IsbRouteId = 'A1' | 'A2' | 'D1' | 'D2' | 'K' | 'R1' | 'R2';
+
 export interface BusRouteDef {
-  id: 'A1' | 'A2' | 'D1' | 'D2';
+  /** Service code (A1, A2, D1, D2, K). Paired one-way services (R1 + R2) share one closed route. */
+  id: IsbRouteId;
   name: string;
   color: string;
   pts: [number, number][];
-  stops: { stopId: string; name: string; ptIdx: number }[];
+  /** svc = the service the bus runs after departing this stop (differs from id only for R1/R2). */
+  stops: { stopId: string; name: string; ptIdx: number; svc?: IsbRouteId }[];
 }
 
 export interface CanteenDef {
@@ -219,7 +223,7 @@ export interface FunModeConfig {
 
 export interface BusSnapshot {
   id: string;
-  routeId: 'A1' | 'A2' | 'D1' | 'D2';
+  routeId: IsbRouteId;
   color: string;
   x: number;
   y: number;

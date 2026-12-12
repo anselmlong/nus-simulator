@@ -33,8 +33,8 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [x] "Raffles, Eusoff & Temasek Halls" area label looks misplaced in world.areas — fix
       positions/labels from OSM hall boundaries. (done 2026-12-12)
 - [x] Covered linkways: NUS-style metal roofs, gutters, round columns (done 2026-12-12)
-- [ ] (in progress 2026-12-12, scheduled run) ISB routes: add current routes (A1, A2, D1, D2, K, E, BTC, L) with real stop
-      sequences from an NUS/NUSNextBus source; only add what can be sourced.
+- [x] ISB routes: current network (A1, A2, D1, D2, K, R1/R2) with real stop sequences (done
+      2026-12-12; E withdrawn 5 Jan 2026, BTC + L merged into P which runs off-map to Bukit Timah)
 - [ ] Bus stop shelters: check they match NUS style (sign panel with route numbers).
 - [ ] Hillside terraces: canteen/plaza floors terraced instead of continuous slopes.
 - [ ] Interiors: Central Library ground floor (enterable), COM1 lobby.
@@ -66,10 +66,20 @@ discover at the end of the relevant section. Keep items small enough for one run
       them per OSM way/area if a source distinguishes them.
 - [ ] Covered linkways: OSM 'covered' ways that run along building walls get free-standing columns
       that can clip into the facade; skip the wall-side column when it falls inside a footprint.
+- [ ] ISB: "Prince George's Park Terminal" stop position is a carried-over guess (no OSM node / LTA
+      code); find it (OSM edit history, NUS map, photos) and update scripts/data/isb_network.json.
+- [ ] ISB: D2 stop list is from LTG (Dec 2025) but NUS's ISB page now shows "D2-post-amendment" (Oct
+      2026, image only); re-check D2 when a text source appears. Route colours are a game palette.
+- [ ] ISB: routes are A*-routed on an undirected road graph; respect OSM oneway and check each
+      loop's direction (A1 anti-clockwise, A2 clockwise) and the KR Bus Terminal / COM3 turnarounds.
+- [ ] ISB: bus-stop totem fits only 2 badges per row; stops with 5 services (Museum, PGP Ter) need a
+      3-per-row layout. Also no LTA-style stop code shown for stops that have one.
 - [ ] Map: the campus-wide "NUS Kent Ridge Campus" label (area at 0,0) overlaps "Central Library &
       Forum"; hide radius>=1000 areas from map labels or offset them.
 
 ## Gameplay
+- [ ] ISB timetable: K has no Sun/PH service, R1/R2 weekdays 07:40-19:30 only, all end 23:00
+      (hours in scripts/data/isb_network.json); park buses off-hours using the in-game SGT clock.
 - [ ] More NPC dialogue variety (time-of-day/weather aware lines, exam-season lines).
 - [ ] New quests: UTown Starbucks study session, ISB K route, Science Library, CDE studio
       all-nighter, Kent Ridge Park canopy walk.
@@ -81,6 +91,10 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [ ] South-facing walls read bluish under the hemisphere light.
 
 ## Done log
+- 2026-12-12: ISB network rebuilt from sources (scripts/data/isb_network.json + apply_isb_network in
+  enrich_world.py): 30 stops placed from LTA codes (sgbusdata) / OSM nodes, 6 world routes A1, A2, D1,
+  D2, K and R1+R2 (one closed route, bus shows "R", HUD shows R1/R2 per leg) with LTG stop sequences;
+  12 buses (was 8 on invented loops). Left: PGP Ter position, D2 post-amendment, oneway, timetable.
 - 2026-12-12: Covered linkways restyled from the BIZ1 walkway photo (references/biz-old/ref_03.jpg):
   curved metal sheet roof (0.26 m rise) with dark fascia/gutters both eaves and a cross-beam per
   4.2 m bay on paired round steel columns (was a V-pitched slab on staggered single posts). Still 2

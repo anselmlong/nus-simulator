@@ -726,7 +726,7 @@ export const DIALOGUE: DialogueTree = {
 
   // ---------------- Uncle Lim · ISB Captain ----------------
   'lim.root': {
-    text: "Eh hello! Going campus? Take the A1, A2 or D2 from here. Don't stand at the door ah, move to the back — got space one!",
+    text: "Eh hello! Going campus? Take the A1, A2, D2 or K from here. Don't stand at the door ah, move to the back — got space one!",
     choices: [
       { text: 'Which bus goes to UTown?', next: 'lim.utown' },
       { text: 'How long have you driven the ISB?', next: 'lim.years' },
@@ -734,7 +734,7 @@ export const DIALOGUE: DialogueTree = {
     ],
   },
   'lim.utown': {
-    text: 'D2 lah! From Kent Ridge MRT go PGPR, Science, then all the way to UTown. Peak hour very packed, like sardine. Sardine also got more space.',
+    text: 'D2 lah! From Kent Ridge MRT go up past LT27 and Science, UHC, Museum, then all the way to UTown. Peak hour very packed, like sardine. Sardine also got more space.',
     choices: [
       { text: 'Haha, thanks Uncle.' },
       { text: 'Why is the D2 always full?', next: 'lim.full' },

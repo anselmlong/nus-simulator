@@ -3,23 +3,37 @@ import type {
   BusRouteDef,
   BusSnapshot,
   BusStopDef,
+  IsbRouteId,
   TerrainQuery,
   WorldData,
 } from '../types';
 
-const ROUTE_COLORS: Record<'D1' | 'D2' | 'A1' | 'A2', string> = {
+// Game palette (official ISB colours are not published in text; see scripts/data/isb_network.json).
+const ROUTE_COLORS: Record<IsbRouteId, string> = {
   D1: '#EF7C00',
   D2: '#8B5CF6',
   A1: '#E11D48',
   A2: '#0D9488',
+  K: '#2563EB',
+  R1: '#65A30D',
+  R2: '#65A30D',
 };
 
-const ROUTE_HEADSIGN: Record<'D1' | 'D2' | 'A1' | 'A2', string> = {
-  D1: 'UTOWN ⇄ COM3',
-  D2: 'UTOWN ⇄ KR MRT',
-  A1: 'KRBT · FASS · PGP',
-  A2: 'KRBT · CLB · UTOWN',
+// Termini per Land Transport Guru route pages (Dec 2025 - Aug 2026).
+const ROUTE_HEADSIGN: Record<IsbRouteId, string> = {
+  D1: 'COM 3 ⇄ UTOWN',
+  D2: 'COM 3 · KR MRT · UTOWN',
+  A1: 'KR BUS TERMINAL LOOP',
+  A2: 'KR BUS TERMINAL LOOP',
+  K: 'PGP ⇄ KENT VALE',
+  R1: 'KENT VALE ⇄ PGP',
+  R2: 'KENT VALE ⇄ PGP',
 };
+
+/** Code shown on the bus LED: R1/R2 buses alternate direction, so they carry NUS's "Service R". */
+function ledCode(id: IsbRouteId): string {
+  return id === 'R1' || id === 'R2' ? 'R' : id;
+}
 
 const BUS_CRUISE_SPEED = 12.2; // m/s (~44 km/h)
 const BUS_MIN_CURVE_SPEED = 5.8; // m/s on tight turns
@@ -33,6 +47,7 @@ interface PreparedStop {
   stopId: string;
   name: string;
   dist: number;
+  svc: IsbRouteId;
 }
 
 interface PreparedRoute {
@@ -155,6 +170,7 @@ export class IsbBusSystem {
             stopId: st.stopId,
             name: st.name,
             dist: cumDist[idx],
+            svc: st.svc ?? def.id,
           };
         })
         .sort((a, b) => a.dist - b.dist);
@@ -359,7 +375,7 @@ export class IsbBusSystem {
       const by = 318 + row * (badgeH + gapY);
 
       const badgeColor =
-        ROUTE_COLORS[routeCode as 'D1' | 'D2' | 'A1' | 'A2'] || '#003D7C';
+        ROUTE_COLORS[routeCode as IsbRouteId] || '#003D7C';
       ctx.fillStyle = badgeColor;
       roundRectPath(ctx, bx, by, badgeW, badgeH, 12);
       ctx.fill();
@@ -598,7 +614,7 @@ export class IsbBusSystem {
   }
 
   private createLedSignTexture(
-    routeId: 'D1' | 'D2' | 'A1' | 'A2',
+    routeId: IsbRouteId,
     color: string
   ): THREE.CanvasTexture {
     const canvas = document.createElement('canvas');
@@ -627,15 +643,18 @@ export class IsbBusSystem {
     ctx.font = '900 62px system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(routeId, 83, 67);
+    ctx.fillText(ledCode(routeId), 83, 67);
 
-    // Glowing amber LED destination text
+    // Glowing amber LED destination text (shrunk to fit the 330 px panel)
     ctx.fillStyle = '#ffb703';
     ctx.shadowColor = '#ff8800';
     ctx.shadowBlur = 12;
+    const headsign = ROUTE_HEADSIGN[routeId] || 'NUS CAMPUS';
     ctx.font = 'bold 34px monospace';
+    const fit = Math.min(34, Math.floor((34 * 330) / Math.max(1, ctx.measureText(headsign).width)));
+    ctx.font = `bold ${fit}px monospace`;
     ctx.textAlign = 'left';
-    ctx.fillText(ROUTE_HEADSIGN[routeId] || 'NUS CAMPUS', 168, 52);
+    ctx.fillText(headsign, 168, 52);
 
     ctx.font = 'bold 22px monospace';
     ctx.fillStyle = '#ffd166';
@@ -648,7 +667,7 @@ export class IsbBusSystem {
   }
 
   private createSideBadgeTexture(
-    routeId: 'D1' | 'D2' | 'A1' | 'A2',
+    routeId: IsbRouteId,
     color: string
   ): THREE.CanvasTexture {
     const canvas = document.createElement('canvas');
@@ -667,7 +686,7 @@ export class IsbBusSystem {
     ctx.font = '900 36px system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(routeId, 64, 34);
+    ctx.fillText(ledCode(routeId), 64, 34);
 
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -676,7 +695,7 @@ export class IsbBusSystem {
   }
 
   private createBusMesh(
-    routeId: 'D1' | 'D2' | 'A1' | 'A2',
+    routeId: IsbRouteId,
     color: string
   ): {
     mesh: THREE.Group;
@@ -1118,8 +1137,11 @@ export class IsbBusSystem {
     bus.snapshot.yaw = bus.yaw;
     bus.snapshot.speed = bus.speed;
     bus.snapshot.atStop = bus.atStop;
-    if (bus.nextStopIdx >= 0 && bus.route.stops.length > 0) {
-      bus.snapshot.nextStop = bus.route.stops[bus.nextStopIdx].name;
+    const rs = bus.route.stops;
+    if (bus.nextStopIdx >= 0 && rs.length > 0) {
+      bus.snapshot.nextStop = rs[bus.nextStopIdx].name;
+      // Service = the one the bus took on at its last stop (R1 -> R2 flips at PGP / Kent Vale).
+      bus.snapshot.routeId = rs[(bus.nextStopIdx + rs.length - 1) % rs.length].svc;
     }
   }
 

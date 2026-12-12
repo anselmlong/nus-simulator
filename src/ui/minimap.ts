@@ -277,7 +277,9 @@ export class MinimapSystem {
               ${world.busRoutes
                 .map(
                   (r) =>
-                    `<span><span class="legend-dot" style="background:${escapeHtml(r.color)};"></span>${escapeHtml(r.id)}</span>`
+                    `<span><span class="legend-dot" style="background:${escapeHtml(r.color)};"></span>${escapeHtml(
+                      [...new Set(r.stops.map((st) => st.svc ?? r.id))].join('/') || r.id
+                    )}</span>`
                 )
                 .join('')}
             </div>

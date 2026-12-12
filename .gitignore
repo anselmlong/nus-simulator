@@ -12,3 +12,4 @@ scripts/.venv/
 .vercel
 .env*
 .impeccable/
+__pycache__/

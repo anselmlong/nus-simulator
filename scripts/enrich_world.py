@@ -27,6 +27,7 @@ BASE = ROOT / "scripts" / "data" / "world_osm_base.json.gz"
 OVERRIDES = ROOT / "scripts" / "data" / "building_overrides.json"
 DEFAULTS = ROOT / "scripts" / "data" / "facade_defaults.json"
 AREA_OVERRIDES = ROOT / "scripts" / "data" / "area_overrides.json"
+ISB_NETWORK = ROOT / "scripts" / "data" / "isb_network.json"
 OUT_DIR = ROOT / "public" / "data"
 
 RES = 2.0  # metres per mask pixel
@@ -493,6 +494,83 @@ def apply_area_overrides(world: dict) -> None:
 HDB_ACCENTS = ["#B7C9A8", "#E3B5A4", "#A9C2D6", "#E6D29A", "#C9B6D8", "#9FC7BF", "#D8A98F", "#BCCBDD"]
 
 
+def apply_isb_network(world: dict) -> None:
+    """Replace the hand-made ISB stops/routes with the sourced network in isb_network.json.
+
+    Stops come from LTA bus-stop codes / OSM nodes; each route's stop sequence is routed over
+    the drivable OSM road graph (same graph + A* as build_world.py). Paired one-way services
+    (R1 Kent Vale -> PGP, R2 back) are joined into one closed world route so buses can
+    cycle; every stop marker carries the service ('svc') it belongs to.
+    """
+    import sys
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from build_world import build_road_graph, latlon_to_xz, shortest_path
+
+    net = json.loads(ISB_NETWORK.read_text())
+    stops = {s["id"]: s for s in net["stops"]}
+    serving: dict[str, list[str]] = {sid: [] for sid in stops}
+    for r in net["routes"]:
+        for sid in r["stops"]:
+            if r["id"] not in serving[sid]:
+                serving[sid].append(r["id"])
+
+    drive = [r for r in world["roads"] if r["kind"] in ("primary", "secondary", "campus", "service")]
+    g_coords, g_adj = build_road_graph(drive)
+    xy = np.array(g_coords)
+
+    bus_stops = []
+    node_of: dict[str, int] = {}
+    for sid, s in stops.items():
+        if not serving[sid]:
+            continue
+        x, z = latlon_to_xz(s["lat"], s["lon"])
+        d2 = (xy[:, 0] - x) ** 2 + (xy[:, 1] - z) ** 2
+        node_of[sid] = int(np.argmin(d2))
+        if d2[node_of[sid]] > 40.0 ** 2:
+            print(f"[isb] WARN stop {sid} is {math.sqrt(d2[node_of[sid]]):.0f} m from a drivable road")
+        stop = {"id": sid, "name": s["name"], "x": x, "z": z, "routes": serving[sid]}
+        if s.get("code"):
+            stop["code"] = s["code"]
+        bus_stops.append(stop)
+
+    def route_legs(seq: list[str], svc: str, pts: list, markers: list) -> None:
+        for i in range(len(seq) - 1):
+            s0, s1 = seq[i], seq[i + 1]
+            markers.append({"stopId": s0, "name": stops[s0]["name"], "ptIdx": max(0, len(pts) - 1) if pts else 0, "svc": svc})
+            seg = shortest_path(g_coords, g_adj, node_of[s0], node_of[s1])
+            for k, idx in enumerate(seg):
+                if k == 0 and pts:
+                    continue
+                px, pz = g_coords[idx]
+                pts.append([round(px, 1), round(pz, 1)])
+
+    by_id = {r["id"]: r for r in net["routes"]}
+    done: set[str] = set()
+    bus_routes = []
+    for r in net["routes"]:
+        if r["id"] in done:
+            continue
+        pts: list = []
+        markers: list = []
+        if r.get("loop", True):
+            route_legs(r["stops"] + [r["stops"][0]], r["id"], pts, markers)
+            rid, name = r["id"], r["name"]
+        else:
+            back = by_id[r["pair"]]
+            assert r["stops"][-1] == back["stops"][0] and back["stops"][-1] == r["stops"][0], r["id"]
+            route_legs(r["stops"], r["id"], pts, markers)
+            route_legs(back["stops"], back["id"], pts, markers)
+            done.add(back["id"])
+            rid, name = r["id"], f"{r['id']} / {back['id']} · " + r["name"].split("· ", 1)[1].replace("→", "⇄")
+        done.add(r["id"])
+        bus_routes.append({"id": rid, "name": name, "color": r["color"], "pts": pts, "stops": markers})
+        km = sum(math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]) for i in range(1, len(pts))) / 1000
+        print(f"[isb] {name}: {len(markers)} stops, {km:.2f} km")
+
+    world["busStops"] = bus_stops
+    world["busRoutes"] = bus_routes
+
+
 def style_offcampus_residential(world: dict, rng: random.Random) -> None:
     """Unnamed / residential high-rises around campus read as HDB or condo blocks, not offices."""
     n = 0
@@ -524,6 +602,7 @@ def main():
     apply_building_overrides(world)
     style_offcampus_residential(world, rng)
     apply_area_overrides(world)
+    apply_isb_network(world)
     enrich_trees(world, rng)
     enrich_shrubs(world, rng)
     enrich_signs(world)
