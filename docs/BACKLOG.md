@@ -28,7 +28,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       The Deck; Techno Edge air-con segment (done 2026-12-12)
 - [x] Reference photos + facade data for Kent Ridge Hall + ERC (done 2026-12-12; the rest of
       the original list was split out below: Commons has no usable photos of them)
-- [ ] Verify MD6 storeys (currently 14, low confidence) and which OSM block is BIZ2.
+- [ ] Verify MD6 storeys (currently 14, low confidence) and which OSM block is BIZ2. (in progress 2026-12-12, scheduled run)
 - [ ] "Raffles, Eusoff & Temasek Halls" area label looks misplaced in world.areas — fix
       positions/labels from OSM hall boundaries.
 - [ ] Covered linkways: NUS-style metal roofs, gutters, round columns (currently flat
