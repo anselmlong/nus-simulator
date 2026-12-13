@@ -110,7 +110,18 @@ export interface CanteenCarve {
  * Cut lines per canteen. Chosen (scripts/notes in the agent report) where the DTM under the
  * host is flat enough for one level floor near the canteen marker with level-ish entries.
  */
-const CARVE_DEFS: Record<string, { cuts: HalfPlane[]; minClear?: number; fallbackClear?: number }> = {
+const CARVE_DEFS: Record<
+  string,
+  {
+    cuts: HalfPlane[];
+    minClear?: number;
+    fallbackClear?: number;
+    /** Extra cuts limiting where the floor level is sampled (rest of the hall is dug in). */
+    floorCuts?: HalfPlane[];
+    /** Hide the ground above the floor inside the hall and make the hall a ground pad. */
+    cutTerrain?: boolean;
+  }
+> = {
   // Town Plaza (r15314907_0), the north-west arm by the canteen marker. (The plaza's spine
   // further east is boxed in by the overlapping CREATE wing footprint, so no doors there.)
   'fine-food': { cuts: [{ px: -298, pz: 0, nx: -1, nz: 0 }] },
@@ -132,15 +143,17 @@ const CARVE_DEFS: Record<string, { cuts: HalfPlane[]; minClear?: number; fallbac
   //    entrance n(-361, 9) "facing CL Forum" and the Kent Ridge Crescent one at (-397, -4)), and
   //    the CL map 2024 draws them on one straight wall; south of it is the open Forum (OSM node
   //    "Central Forum", vending machines, ATM), not library floor.
-  //  - u <= -350: the DTM rises 3-8 m east of here (one level floor can't reach the Forum-side
-  //    main entrance until the terrain can be cut; see BACKLOG).
   //  - v >= 69: the narrow north lobe sits on higher ground.
+  // The east arm (u > -350, toward the "facing park" entrance) sits on DTM 1-5 m above the
+  // west part's floor, so the floor level is taken from the west part only (floorCuts) and the
+  // ground above it is cut away (cutTerrain).
   'clb-l1': {
     cuts: [
       { px: -381.08, pz: 1.12, nx: 0.3252, nz: -0.9456 },
-      { px: -363.49, pz: -19.27, nx: -0.9456, nz: -0.3252 },
       { px: -362.87, pz: -51.84, nx: -0.3252, nz: 0.9456 },
     ],
+    floorCuts: [{ px: -363.49, pz: -19.27, nx: -0.9456, nz: -0.3252 }],
+    cutTerrain: true,
   },
   // Not a canteen: COM1 Level 1 lobby (src/landmarks/com1.ts). A 25 x 15 m strip behind the
   // Computing Drive (south-west) face, t = 8..33 m along it from vertex (-301.09, 199.57).
@@ -193,7 +206,9 @@ export function planCanteenCarve(
   let maxX = -Infinity;
   let minZ = Infinity;
   let maxZ = -Infinity;
-  for (const [x, z] of hall) {
+  const sampleArea = def.floorCuts ? clipAll(hall, def.floorCuts) : hall;
+  if (sampleArea.length < 3) return null;
+  for (const [x, z] of sampleArea) {
     minX = Math.min(minX, x);
     maxX = Math.max(maxX, x);
     minZ = Math.min(minZ, z);
@@ -202,7 +217,7 @@ export function planCanteenCarve(
   }
   for (let x = minX; x <= maxX; x += 1.5) {
     for (let z = minZ; z <= maxZ; z += 1.5) {
-      if (pointInPoly(x, z, hall)) maxT = Math.max(maxT, terrain.getGroundHeight(x, z));
+      if (pointInPoly(x, z, sampleArea)) maxT = Math.max(maxT, terrain.getGroundHeight(x, z));
     }
   }
   const floorY = Math.max(opts.minFloor, maxT + 0.05);
@@ -239,6 +254,10 @@ export function planCanteenCarve(
       return out;
     },
   };
+  if (def.cutTerrain) {
+    terrain.addTerrainCuts?.([{ poly: hall, y: floorY - 0.04 }]);
+    terrain.addGroundPads?.([{ poly: hall, y: floorY }]);
+  }
   carveRegistry.set(key, carve);
   return carve;
 }

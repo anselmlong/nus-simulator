@@ -298,6 +298,8 @@ export interface TerrainQuery {
   /** Height of the rendered terrain mesh (may differ from the bilinear DTM by a few dm). */
   getMeshHeight?(x: number, z: number): number;
   addGroundPads?(pads: { poly: [number, number][]; y: number }[]): void;
+  /** Hide the rendered ground layers above y inside each polygon (floors dug into the slope). */
+  addTerrainCuts?(cuts: { poly: [number, number][]; y: number }[]): void;
   getSurfaceHeight(x: number, z: number, fromY: number): number;
   getGroundNormal(x: number, z: number, out?: THREE.Vector3): THREE.Vector3;
   resolveHorizontal(x: number, y: number, z: number, radius: number, height: number): {

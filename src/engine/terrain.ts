@@ -20,6 +20,56 @@ const LANDUSE_SUBDIV_M = 10.0;
 const LANDUSE_MAX_SUBDIV_DEPTH = 14;
 const ROAD_SUBDIV_M = 6.0;
 
+// ------------------------------------------------------------------ terrain cuts
+// Level floors dug into the slope (e.g. Central Library Level 1) hide the draped ground layers
+// above their floor inside their polygon: the base mesh (~11.6 m cells) can't follow a cut.
+const MAX_CUTS = 6;
+const MAX_CUT_VERTS = 96;
+const cutUniforms = {
+  uNusCutVerts: { value: Array.from({ length: MAX_CUT_VERTS }, () => new THREE.Vector2()) },
+  uNusCutInfo: { value: Array.from({ length: MAX_CUTS }, () => new THREE.Vector4()) },
+  uNusCutBox: { value: Array.from({ length: MAX_CUTS }, () => new THREE.Vector4(1, 1, -1, -1)) },
+  uNusCutCount: { value: 0 },
+};
+let cutVertsUsed = 0;
+
+const GLSL_TERRAIN_CUT = `
+#define NUS_MAX_CUTS ${MAX_CUTS}
+#define NUS_MAX_CUT_VERTS ${MAX_CUT_VERTS}
+uniform vec2 uNusCutVerts[NUS_MAX_CUT_VERTS];
+uniform vec4 uNusCutInfo[NUS_MAX_CUTS];
+uniform vec4 uNusCutBox[NUS_MAX_CUTS];
+uniform int uNusCutCount;
+bool nusTerrainCut(vec3 wp) {
+  for (int c = 0; c < NUS_MAX_CUTS; c++) {
+    if (c >= uNusCutCount) break;
+    vec4 bx = uNusCutBox[c];
+    if (wp.x < bx.x || wp.x > bx.z || wp.z < bx.y || wp.z > bx.w) continue;
+    vec4 inf = uNusCutInfo[c];
+    if (wp.y < inf.z) continue;
+    int s = int(inf.x);
+    int n = int(inf.y);
+    bool inside = false;
+    for (int k = 0; k < NUS_MAX_CUT_VERTS; k++) {
+      if (k >= n) break;
+      vec2 a = uNusCutVerts[s + k];
+      vec2 b = uNusCutVerts[s + (k + 1 < n ? k + 1 : 0)];
+      if ((a.y > wp.z) != (b.y > wp.z) && wp.x < (b.x - a.x) * (wp.z - a.y) / (b.y - a.y) + a.x) inside = !inside;
+    }
+    if (inside) return true;
+  }
+  return false;
+}
+`;
+
+/** Adds the terrain-cut discard to a draped layer's shader (call last in onBeforeCompile). */
+function applyTerrainCut(shader: THREE.WebGLProgramParametersWithUniforms, worldPosVarying: string): void {
+  Object.assign(shader.uniforms, cutUniforms);
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', `#include <common>\n${GLSL_TERRAIN_CUT}`)
+    .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\nif (nusTerrainCut(${worldPosVarying})) discard;`);
+}
+
 function clamp(v: number, lo: number, hi: number): number {
   return v < lo ? lo : v > hi ? hi : v;
 }
@@ -330,6 +380,37 @@ export class TerrainSystem implements TerrainQuery {
         if (z > maxZ) maxZ = z;
       }
       this.pads.push({ poly: p.poly, y: p.y, minX, maxX, minZ, maxZ });
+    }
+  }
+
+  /**
+   * Hide the terrain mesh and draped ground layers (landuse, paths, roads) above y inside
+   * each polygon: for level floors cut into the slope. The caller covers the hole (floor slab,
+   * walls) and should also register the floor as a ground pad.
+   */
+  addTerrainCuts(cuts: { poly: [number, number][]; y: number }[]): void {
+    for (const c of cuts) {
+      const n = c.poly.length;
+      const ci = cutUniforms.uNusCutCount.value;
+      if (n < 3 || ci >= MAX_CUTS || cutVertsUsed + n > MAX_CUT_VERTS) {
+        console.warn('[terrain] terrain cut skipped (limit reached)');
+        continue;
+      }
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minZ = Infinity;
+      let maxZ = -Infinity;
+      c.poly.forEach(([x, z], k) => {
+        cutUniforms.uNusCutVerts.value[cutVertsUsed + k].set(x, z);
+        minX = Math.min(minX, x);
+        maxX = Math.max(maxX, x);
+        minZ = Math.min(minZ, z);
+        maxZ = Math.max(maxZ, z);
+      });
+      cutUniforms.uNusCutInfo.value[ci].set(cutVertsUsed, n, c.y, 0);
+      cutUniforms.uNusCutBox.value[ci].set(minX, minZ, maxX, maxZ);
+      cutVertsUsed += n;
+      cutUniforms.uNusCutCount.value = ci + 1;
     }
   }
 
@@ -924,6 +1005,7 @@ diffuseColor.rgb = btCol;`
           `#include <roughnessmap_fragment>
 roughnessFactor = clamp(mix(0.88, 0.96, btSlopeMask) + (btMed - 0.5) * 0.08 + (btFine - 0.5) * 0.06 * btFineFade, 0.78, 0.98);`
         );
+      applyTerrainCut(shader, 'vTerrainWorldPos');
     };
 
     return mat;
@@ -1259,6 +1341,7 @@ ${fragBody.colorCode}`
           `#include <roughnessmap_fragment>
 roughnessFactor = clamp(luRoughOut, 0.55, 0.98);`
         );
+      applyTerrainCut(shader, 'vLanduseWorldPos');
     };
 
     return mat;
@@ -1938,6 +2021,7 @@ diffuseColor.a = roadAlpha;`
           `#include <roughnessmap_fragment>
 roughnessFactor = clamp(0.89 - wearMask * 0.14 - (paintMask + yellowMask) * 0.12 + (fineTex - 0.5) * 0.08 * grainFade, 0.58, 0.96);`
         );
+      applyTerrainCut(shader, 'vRoadWorldPos');
     };
 
     const mesh = new THREE.Mesh(geo, mat);
@@ -2136,6 +2220,7 @@ diffuseColor.a = pathAlpha;`
           `#include <roughnessmap_fragment>
 roughnessFactor = clamp(0.84 + (microGrain - 0.5) * 0.10 * detailFade, 0.68, 0.95);`
         );
+      applyTerrainCut(shader, 'vPathWorldPos');
     };
 
     const mesh = new THREE.Mesh(geo, mat);
