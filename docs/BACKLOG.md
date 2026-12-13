@@ -36,7 +36,7 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [x] ISB routes: current network (A1, A2, D1, D2, K, R1/R2) with real stop sequences (done
       2026-12-12; E withdrawn 5 Jan 2026, BTC + L merged into P which runs off-map to Bukit Timah)
 - [x] Bus stop shelters: check they match NUS style (sign panel with route numbers). (done 2026-12-12)
-- [ ] Hillside terraces: canteen/plaza floors terraced instead of continuous slopes.
+- [ ] Hillside terraces: canteen/plaza floors terraced instead of continuous slopes. (in progress 2026-12-13, scheduled run)
 - [ ] Interiors: Central Library ground floor (enterable), COM1 lobby.
 - [ ] Night: vary lit windows per building/floor (currently uniform glow).
 - [ ] Fine Food is small (~300 m², 4 stalls vs 14 real) because the CREATE wing and Town
