@@ -46,7 +46,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       2026-12-13 for the west part; the east part / Forum entrance split out below)
 - [x] CLB L1 east part: dig the east arm in (terrain cut) and move the main gantry + Service Desk to
       the map spot. (done 2026-12-13; Forum carve / main entrance / park entrance / CALR split out below)
-- [ ] CL Forum + Library Main Entrance: carve the open CL Forum under the CLB main block south of the
+- [ ] CL Forum + Library Main Entrance (in progress 2026-12-13, scheduled run): carve the open CL Forum under the CLB main block south of the
       v = 125 wall (OSM node "Central Forum" (-377, 13), vending machines/ATM at z 16-21; the old stepped
       plaza + canopy at (-332, 26) in central.ts sits east of it), glaze that wall (now a painted
       partition in library.ts) and put the "Library Main Entrance (facing CL Forum)" door at OSM
