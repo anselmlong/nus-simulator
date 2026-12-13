@@ -41,7 +41,7 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [x] Interiors: Central Library ground floor (enterable). (done 2026-12-13; COM1 lobby split out below)
 - [x] Interiors: COM1 lobby (enterable), same carve approach as CLB L1 (src/landmarks/library.ts).
       (done 2026-12-13; Level 2 / stair split out below)
-- [ ] CLB Level 1 only covers the main block west of x=-370 / south of z=19 (the inner block
+- [ ] (in progress 2026-12-13, scheduled run) CLB Level 1 only covers the main block west of x=-370 / south of z=19 (the inner block
       w1202236080 and the east half sit on DTM 3-8 m higher). The CL map also lists a "Library Main
       Entrance (facing CL Forum)" and one "facing park" on L1; extend the hall east (split floor or
       ramp) so the Forum-side entrance is enterable, and place RBR / CALR / service desk from the
