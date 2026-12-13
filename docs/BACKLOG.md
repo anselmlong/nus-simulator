@@ -49,7 +49,7 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [x] CL Forum + Library Main Entrance: carve the open CL Forum under the CLB main block south of the
       v = 125 wall, glaze that wall and put the main entrance door at OSM entrance=main (-361, 9).
       (done 2026-12-13 for v 125-150; the forum's south part split out below)
-- [ ] CLB L1 "facing park" entrance (OSM (-336, 12), by Anna's x Union) at the east tip: the DTM there
+- [ ] (in progress 2026-12-13, scheduled run) CLB L1 "facing park" entrance (OSM (-336, 12), by Anna's x Union) at the east tip: the DTM there
       is ~3.7 m above the L1 floor, so the real level/steps are unknown; find a source (photos, OSM
       level/ele tags, NUS map) before building a door. Also from the CL map: CALR ("far north-east",
       beside RBR / gantry), NUS Co-op and Anna's x Union in the east arm.
