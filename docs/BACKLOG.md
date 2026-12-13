@@ -39,8 +39,8 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [x] Hillside terraces: canteen/plaza floors terraced instead of continuous slopes. (done
       2026-12-13 for The Deck + Techno Edge open halls; Frontier and plazas split out below)
 - [x] Interiors: Central Library ground floor (enterable). (done 2026-12-13; COM1 lobby split out below)
-- [ ] Interiors: COM1 lobby (enterable), same carve approach as CLB L1 (src/landmarks/library.ts).
-      (in progress 2026-12-13, scheduled run)
+- [x] Interiors: COM1 lobby (enterable), same carve approach as CLB L1 (src/landmarks/library.ts).
+      (done 2026-12-13; Level 2 / stair split out below)
 - [ ] CLB Level 1 only covers the main block west of x=-370 / south of z=19 (the inner block
       w1202236080 and the east half sit on DTM 3-8 m higher). The CL map also lists a "Library Main
       Entrance (facing CL Forum)" and one "facing park" on L1; extend the hall east (split floor or
@@ -101,6 +101,13 @@ discover at the end of the relevant section. Keep items small enough for one run
       (192-seg grid, ~11.6 m cells) under level pads, or punch it and add a local fine patch.
 - [ ] Canteen edge steps add ~470 rotated box colliders (one per tread per 2.4 m chunk); merge
       each flight into one sloped/stepped collider set to keep the collider grid lean.
+- [ ] COM1 Level 2: the lobby stair/lifts are scenery (blocked). Sources: L2 is a "large open area"
+      with Seminar Room 1 "directly ahead on the opposite side" (ALT 2023 venue page), the SoC main
+      hallway (SUTD guide) and the rest of the Computing Gallery (comgallery.nus.edu.sg; NUS News
+      2024 mentions a life-size IBM 1130 replica). Build it walkable once its position is sourced.
+- [ ] COM1 lobby position is inferred (main glass doors + car porch off Computing Drive, so the
+      south-west face; t=8-33 m along it). Verify with the OAM virtual tour
+      (nus.edu.sg/oam/virtual-tour/computing) or the NUS OSA BIZ/COM access-routes map PDF (2026).
 - [ ] Map: the campus-wide "NUS Kent Ridge Campus" label (area at 0,0) overlaps "Central Library &
       Forum"; hide radius>=1000 areas from map labels or offset them.
 
@@ -118,6 +125,15 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [ ] South-facing walls read bluish under the hemisphere light.
 
 ## Done log
+- 2026-12-13: COM1 Level 1 lobby is enterable (src/landmarks/com1.ts, carve 'com1-l1' in canteens.ts
+  CARVE_DEFS, host changes in central.ts): 25 x 15 m hall behind the Computing Drive face, floor
+  ~29.4 m, glass front with a 3.2 m main door + steps; the white COMPUTING COM1 portal moved from the
+  SE end to this door. Inside: Computing Gallery lobby display with its three sourced sections
+  (Innovations through the Ages / Computing Milestones in NUS / Desks of a Computing Student - Then
+  and Now: CRT vs laptop desks), gallery banner with hours, two glass cases, 2 lifts + stair to
+  Level 2 (sourced) with Seminar Room 1 wayfinding, 2 COMPUTER LAB doors (labs on L1 per SUTD
+  guide). Artwork/exhibits generic, layout + floor level low confidence. ~6 draw calls, ~40
+  colliders. Left: Level 2, verify lobby position (new items).
 - 2026-12-13: Central Library Level 1 is enterable (src/landmarks/library.ts, carve 'clb-l1' in
   canteens.ts CARVE_DEFS, host changes in central.ts buildClbBlock): hall carved behind the
   colonnade of the main block's west half, floor 43.8 m from the DTM, 3 glazed doors with steps on

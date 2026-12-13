@@ -135,6 +135,15 @@ const CARVE_DEFS: Record<string, { cuts: HalfPlane[]; minClear?: number; fallbac
       { px: 0, pz: 19, nx: 0, nz: -1 },
     ],
   },
+  // Not a canteen: COM1 Level 1 lobby (src/landmarks/com1.ts). A 25 x 15 m strip behind the
+  // Computing Drive (south-west) face, t = 8..33 m along it from vertex (-301.09, 199.57).
+  'com1-l1': {
+    cuts: [
+      { px: -289.44, pz: 190.12, nx: -0.777, nz: 0.63 },
+      { px: -296.05, pz: 205.79, nx: 0.63, nz: 0.777 },
+      { px: -280.3, pz: 225.21, nx: -0.63, nz: -0.777 },
+    ],
+  },
 };
 
 const carveRegistry = new Map<string, CanteenCarve>();

@@ -37,6 +37,7 @@ import {
 } from './geom';
 import { collidersAroundCarve, extrudeAroundCarve, planCanteenCarve } from './canteens';
 import { buildClbInterior, perimeterSlots } from './library';
+import { buildCom1Lobby } from './com1';
 
 // ---------------------------------------------------------------------------
 // Specialty high-res signage & curved architectural geometries
@@ -516,9 +517,33 @@ export function buildCentralLandmarks(
       glowTargets.push({ material: matCom1, dayEmissive: 0.0, nightEmissive: 0.8 });
       const matCom1Solid = new THREE.MeshStandardMaterial({ color: 0xe8e2d5, roughness: 0.82 });
 
-      addExtrudedPoly(root, poly, com1.holes, foundBottom, Math.min(datumY, elev.minY - 0.3), matPlinth, true, true);
-      addFacadeWalls(root, poly, Math.min(datumY, elev.minY - 0.3), roofY, matCom1, 7.2);
-      addExtrudedPoly(root, offsetPoly(poly, -0.3), com1.holes, datumY, roofY, matCom1Solid, false, false);
+      const wallBase = Math.min(datumY, elev.minY - 0.3);
+      // Level 1 lobby on the Computing Drive face (com1.ts), carved out of the block
+      const carve = planCanteenCarve(
+        'com1-l1',
+        poly,
+        terrain,
+        Array.from({ length: levels }, (_, i) => datumY + (i + 1) * floorH),
+        { minFloor: -Infinity }
+      );
+      addExtrudedPoly(root, poly, com1.holes, foundBottom, wallBase, matPlinth, true, true);
+      if (!carve) {
+        addFacadeWalls(root, poly, wallBase, roofY, matCom1, 7.2);
+      } else {
+        const onCut = (mx: number, mz: number): boolean =>
+          carve.cuts.some((c) => Math.abs((mx - c.px) * c.nx + (mz - c.pz) * c.nz) < 0.05);
+        const inHall = (mx: number, mz: number): boolean =>
+          carve.cuts.every((c) => (mx - c.px) * c.nx + (mz - c.pz) * c.nz >= 0);
+        const hallBase = carve.inside(poly);
+        if (hallBase.length >= 3) addExtrudedPoly(root, hallBase, undefined, wallBase - 0.1, carve.floorY, matPlinth, true, true);
+        addFacadeWalls(root, poly, wallBase, carve.floorY, matPlinth, 7.2, true, true, (_nx, _nz, mx, mz) => inHall(mx, mz));
+        addFacadeWalls(root, poly, wallBase, carve.floorY, matCom1, 7.2, true, true, (_nx, _nz, mx, mz) => !inHall(mx, mz));
+        for (const piece of carve.outside(poly)) {
+          addFacadeWalls(root, piece, carve.floorY, carve.slabTop, matCom1, 7.2, true, true, (_nx, _nz, mx, mz) => !onCut(mx, mz));
+        }
+        addFacadeWalls(root, poly, carve.slabTop, roofY, matCom1, 7.2);
+      }
+      extrudeAroundCarve(root, offsetPoly(poly, -0.3), com1.holes, carve ? wallBase : datumY, roofY, matCom1Solid, carve, false, false);
       // Square columns between bays + slab-edge ledges
       addPerimeterInstances(
         root,
@@ -538,16 +563,25 @@ export function buildCentralLandmarks(
       addPerimeterTrim(root, poly, roofY, roofY + 0.9, 0.6, 0.3, matCom1Solid, true, true);
 
       // Pale box-frame entrance portal with a curved canopy + "COMPUTING COM1" (COM2 style)
-      const com1Mount = findEdgeFacingPoint(poly, -240, 210, 10);
+      // (at the lobby's main door when the lobby is built, else on the south-east end as before)
+      const lobbyDoor = carve ? buildCom1Lobby(root, carve, terrain, colliders, glowTargets) : null;
+      const com1Mount = lobbyDoor ?? findEdgeFacingPoint(poly, -240, 210, 10);
+      const portY = lobbyDoor ? carve!.floorY : datumY;
       const canG = new THREE.Group();
-      canG.position.set(com1Mount.x, datumY, com1Mount.z);
-      canG.rotation.y = com1Mount.rotY;
+      canG.position.set(com1Mount.x, portY, com1Mount.z);
+      canG.rotation.y = lobbyDoor ? lobbyDoor.rot : (com1Mount as { rotY: number }).rotY;
       root.add(canG);
       const portW = 11;
       const portD = 4.5;
       const portH = 7.4;
-      addBox(canG, 1.1, portH, portD, -portW / 2, portH / 2, portD / 2, matWhiteWall, true, true);
-      addBox(canG, 1.1, portH, portD, portW / 2, portH / 2, portD / 2, matWhiteWall, true, true);
+      const portFoot = 3.0; // piers run down to the sloping drive
+      addBox(canG, 1.1, portH + portFoot, portD, -portW / 2, (portH - portFoot) / 2, portD / 2, matWhiteWall, true, true);
+      addBox(canG, 1.1, portH + portFoot, portD, portW / 2, (portH - portFoot) / 2, portD / 2, matWhiteWall, true, true);
+      if (lobbyDoor) {
+        for (const sd of [-1, 1]) {
+          colliders.push(makeRotatedBoxCollider(`com1-portal-${sd}`, com1Mount.x, com1Mount.z, lobbyDoor.rot, (sd * portW) / 2, portD / 2, 1.1, portD, portY - portFoot, portY + portH));
+        }
+      }
       addBox(canG, portW + 1.1, 2.2, portD, 0, portH - 1.1, portD / 2, matWhiteWall, true, true);
       const com1Tex = createSignTexture('COMPUTING', 'COM1', {
         bg: '#c4d2dc',
@@ -564,7 +598,7 @@ export function buildCentralLandmarks(
       addBox(canG, portW - 1.2, 0.15, 2.2, 0, 3.6, portD - 0.7, matWhiteWall, false, true);
 
       colliders.push(
-        makePolygonCollider('com1-main', poly, foundBottom, roofY + 0.3, {
+        ...collidersAroundCarve('com1-main', poly, foundBottom, roofY + 0.3, carve, {
           isRoof: true,
           isClimbable: true,
         })
