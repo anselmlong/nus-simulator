@@ -1047,7 +1047,31 @@ export function buildClbInterior(
           top: atlas.wood,
         });
       }
-      colliders.push(makeRotatedBoxCollider(`clb-l1-shelf-${shelfUnits.indexOf(s)}`, s.x, s.z, frameRot, 0, 0, depth, unitW, fy, fy + 2.1));
+    }
+    // One collider per contiguous run of units in a range (was one per unit): group by u, merge along v.
+    {
+      const ranges = new Map<string, number[][]>();
+      for (const s of shelfUnits) {
+        const [u, v] = toL(s.x, s.z);
+        const key = String(Math.round(u * 4));
+        const r = ranges.get(key);
+        if (r) r.push([u, v]);
+        else ranges.set(key, [[u, v]]);
+      }
+      let nRun = 0;
+      for (const units of ranges.values()) {
+        units.sort((p, q) => p[1] - q[1]);
+        let start = 0;
+        for (let k = 1; k <= units.length; k++) {
+          if (k < units.length && units[k][1] - units[k - 1][1] < unitW * 1.5) continue;
+          const u = units[start][0];
+          const v0 = units[start][1] - unitW / 2;
+          const v1 = units[k - 1][1] + unitW / 2;
+          const [cx, cz] = toW(u, (v0 + v1) / 2);
+          colliders.push(makeRotatedBoxCollider(`clb-l1-shelfrun-${nRun++}`, cx, cz, frameRot, 0, 0, depth, v1 - v0, fy, fy + 2.1));
+          start = k;
+        }
+      }
     }
     if (rbrCentre && nUnits > 0) {
       let cu = 0;

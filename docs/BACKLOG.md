@@ -53,8 +53,9 @@ discover at the end of the relevant section. Keep items small enough for one run
       strip where the map draws the Kent Ridge Crescent entrance, so the door sits on the forecourt face
       ~15 m north-east of the OSM node (-397, -4). Clean that corner (snap the sliver) and move the door.
       (done 2026-12-13)
-- [ ] CLB L1 adds one box collider per shelf unit, column, glass span and step; merge each shelf range
-      into one collider. (in progress 2026-12-13, scheduled run)
+- [x] CLB L1 adds one box collider per shelf unit, column, glass span and step; merge each shelf range
+      into one collider. (done 2026-12-13: 79 shelf colliders -> 8; columns/glass spans are already one
+      each, steps stay per tread so the player can climb them)
 - [ ] CL Forum south part (frame v 150-178 under the CLB main block, still solid): OSM draws two
       flights of steps inside the footprint (w1201226902 (-366, 48)->(-363, 39) and w1201226905
       (-370, 59)->(-368, 52), footway w1201226906 between them) running south from the forum toward
@@ -159,6 +160,10 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [ ] South-facing walls read bluish under the hemisphere light.
 
 ## Done log
+- 2026-12-13: CLB L1 RBR shelf colliders merged (src/landmarks/library.ts): units are grouped by range (u)
+  and each contiguous run along v gets one rotated box, 79 -> 8 colliders. Checked in headless Chrome:
+  same footprint area (47.40 m2), all 1975 samples of the old unit boxes covered, walking into a range
+  still stops 0.66 m from its centreline. Left: per-tread step colliders (stairs need them).
 - 2026-12-13: CLB L1 Kent Ridge Crescent entrance moved to the corner where OSM (-397, -4) and the CL
   map 2024 (L1: door on the west face at the Forum-wall corner, straight wall north of it; L3 shows the
   corner square) put it: new footprint patch support in enrich_world.py (building_overrides.json
