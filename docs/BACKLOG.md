@@ -38,7 +38,15 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [x] Bus stop shelters: check they match NUS style (sign panel with route numbers). (done 2026-12-12)
 - [x] Hillside terraces: canteen/plaza floors terraced instead of continuous slopes. (done
       2026-12-13 for The Deck + Techno Edge open halls; Frontier and plazas split out below)
-- [ ] Interiors: Central Library ground floor (enterable), COM1 lobby. (in progress 2026-12-13, scheduled run)
+- [x] Interiors: Central Library ground floor (enterable). (done 2026-12-13; COM1 lobby split out below)
+- [ ] Interiors: COM1 lobby (enterable), same carve approach as CLB L1 (src/landmarks/library.ts).
+- [ ] CLB Level 1 only covers the main block west of x=-370 / south of z=19 (the inner block
+      w1202236080 and the east half sit on DTM 3-8 m higher). The CL map also lists a "Library Main
+      Entrance (facing CL Forum)" and one "facing park" on L1; extend the hall east (split floor or
+      ramp) so the Forum-side entrance is enterable, and place RBR / CALR / service desk from the
+      2024 CL map PDF (lib.nus.edu.sg/learning/gen_pub/outreach/cl/CLMap_2024.pdf) instead of guesses.
+- [ ] CLB L1 adds one box collider per shelf unit, column, glass span and step; merge each shelf range
+      into one collider.
 - [ ] Night: vary lit windows per building/floor (currently uniform glow).
 - [ ] Fine Food is small (~300 m², 4 stalls vs 14 real) because the CREATE wing and Town
       Plaza footprints overlap in OSM; fix the overlap and enlarge the hall.
@@ -109,6 +117,15 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [ ] South-facing walls read bluish under the hemisphere light.
 
 ## Done log
+- 2026-12-13: Central Library Level 1 is enterable (src/landmarks/library.ts, carve 'clb-l1' in
+  canteens.ts CARVE_DEFS, host changes in central.ts buildClbBlock): hall carved behind the
+  colonnade of the main block's west half, floor 43.8 m from the DTM, 3 glazed doors with steps on
+  the Kent Ridge Crescent side ("Library Entrance (facing Kent Ridge Crescent)", L1 per NUS
+  Libraries CL map 2024), CENTRAL LIBRARY sign, entry gantries + Service Desk, RBR shelf ranges
+  (green shelving/timber ends), piano, collaborative study tables with blue/maroon tub chairs,
+  banded white columns on a 7.2 m grid and long ceiling light panels after references/clb-forum
+  ref_02-04. ~11 draw calls. Furniture gets vertex-tinted emissive at night (no real lights).
+  Floor plan positions are guesses (low confidence). Left: COM1 lobby, Forum-side entrance, colliders.
 - 2026-12-13: Hillside terraces: The Deck (5 bands, cuts on stall-slot boundaries every 4 slots)
   and Techno Edge's open hall (4 bands every 2 slots) are now all level podium decks at the highest
   DTM/terrain-mesh point under each band, joined by stairs, with 0.2 m edge steps down to the slope

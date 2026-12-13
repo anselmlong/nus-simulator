@@ -36,6 +36,7 @@ import {
   type WaterTarget,
 } from './geom';
 import { collidersAroundCarve, extrudeAroundCarve, planCanteenCarve } from './canteens';
+import { buildClbInterior, perimeterSlots } from './library';
 
 // ---------------------------------------------------------------------------
 // Specialty high-res signage & curved architectural geometries
@@ -600,19 +601,50 @@ export function buildCentralLandmarks(
     const matClbWhite = new THREE.MeshStandardMaterial({ color: 0xf0efea, roughness: 0.78 });
     const matRail = new THREE.MeshStandardMaterial({ color: 0x8d949a, roughness: 0.5, metalness: 0.3 });
 
-    const buildClbBlock = (b: BuildingDef, levels: number, id: string): void => {
+    const buildClbBlock = (b: BuildingDef, levels: number, id: string, carveKey?: string): void => {
       replacedIds.add(b.id);
       const poly = cleanPoly(b.poly);
       const elev = sampleFootprintElevation(poly, b.cx, b.cz, terrain);
       const datumY = elev.midY + 0.2;
       const foundBottom = elev.minY - 6.0;
       const roofY = datumY + levels * clbFloorH;
-      const recessed = offsetPoly(poly, -1.6);
+      const inset = 1.6;
+      const recessed = offsetPoly(poly, -inset);
+      const wallBase = Math.min(datumY, elev.minY - 0.3);
+      // Level 1 interior (library.ts): a hall carved out of the block behind the colonnade
+      const carve = carveKey
+        ? planCanteenCarve(
+            carveKey,
+            poly,
+            terrain,
+            Array.from({ length: levels }, (_, i) => datumY + (i + 1) * clbFloorH),
+            { minFloor: -Infinity, hostInset: inset }
+          )
+        : null;
 
-      addExtrudedPoly(root, poly, b.holes, foundBottom, Math.min(datumY, elev.minY - 0.3), matPlinth, true, true);
+      addExtrudedPoly(root, poly, b.holes, foundBottom, wallBase, matPlinth, true, true);
       // Recessed glazed walls behind the corridor/slab-edge line
-      addFacadeWalls(root, recessed, Math.min(datumY, elev.minY - 0.3), roofY, matClbFacade, 3.6);
-      addExtrudedPoly(root, offsetPoly(recessed, -0.3), undefined, datumY, roofY, matClbWhite, false, false);
+      if (!carve) {
+        addFacadeWalls(root, recessed, wallBase, roofY, matClbFacade, 3.6);
+      } else {
+        const onCut = (mx: number, mz: number): boolean =>
+          carve.cuts.some((c) => Math.abs((mx - c.px) * c.nx + (mz - c.pz) * c.nz) < 0.05);
+        const inHall = (mx: number, mz: number): boolean =>
+          carve.cuts.every((c) => (mx - c.px) * c.nx + (mz - c.pz) * c.nz >= 0);
+        // Solid podium under the hall + colonnade strip, up to the Level 1 floor
+        for (const piece of [carve.inside(poly)]) {
+          if (piece.length >= 3) addExtrudedPoly(root, piece, undefined, wallBase - 0.1, carve.floorY, matPlinth, true, true);
+        }
+        addFacadeWalls(root, recessed, wallBase, carve.floorY, matPlinth, 3.6, true, true, (_nx, _nz, mx, mz) => inHall(mx, mz));
+        addFacadeWalls(root, recessed, wallBase, carve.floorY, matClbFacade, 3.6, true, true, (_nx, _nz, mx, mz) => !inHall(mx, mz));
+        for (const piece of carve.outside(recessed)) {
+          addFacadeWalls(root, piece, carve.floorY, carve.slabTop, matClbFacade, 3.6, true, true, (_nx, _nz, mx, mz) => !onCut(mx, mz));
+        }
+        addFacadeWalls(root, recessed, carve.slabTop, roofY, matClbFacade, 3.6);
+      }
+      // (with a carve, start the core at the wall base so the hall's cut faces close the
+      // hall from floor to slab even where Level 1 sits below the block's datum)
+      extrudeAroundCarve(root, offsetPoly(recessed, -0.3), undefined, carve ? wallBase : datumY, roofY, matClbWhite, carve, false, false);
       // Deep white slab edges + steel corridor railings at every upper floor
       for (let f = 1; f < levels; f++) {
         const fy = datumY + f * clbFloorH;
@@ -635,14 +667,23 @@ export function buildCentralLandmarks(
       addExtrudedPoly(root, roofPoly, undefined, roofY - 0.2, roofY + 0.95, matClbWhite, true, true);
       addPerimeterTrim(root, roofPoly, roofY + 0.95, roofY + 2.0, 0.0, 0.08, matRail, false, false);
       colliders.push(
-        makePolygonCollider(id, poly, foundBottom, roofY + 0.95, {
+        ...collidersAroundCarve(id, poly, foundBottom, roofY + 0.95, carve, {
           isRoof: true,
           isClimbable: true,
         })
       );
+      if (carve) {
+        const cols = perimeterSlots(poly, 7.2, 6.0, 0.2);
+        // the facade columns standing in the open colonnade strip need colliders now
+        cols.forEach(([x, z], i) => {
+          if (!carve.cuts.every((c) => (x - c.px) * c.nx + (z - c.pz) * c.nz >= 0)) return;
+          colliders.push(makeRotatedBoxCollider(`${id}-col-${i}`, x, z, 0, 0, 0, 1.1, 1.1, carve.floorY, carve.slabTop));
+        });
+        buildClbInterior(root, carve, world, terrain, colliders, glowTargets, cols);
+      }
     };
 
-    if (mainClb) buildClbBlock(mainClb, 6, 'clb-main');
+    if (mainClb) buildClbBlock(mainClb, 6, 'clb-main', 'clb-l1');
     if (annexeClb) buildClbBlock(annexeClb, 5, 'clb-annexe');
 
     // --- Clean Central Forum Stepped Plaza & White Canopy (-332, 26 — verified clear!) ---

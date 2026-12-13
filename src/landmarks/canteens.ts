@@ -126,6 +126,15 @@ const CARVE_DEFS: Record<string, { cuts: HalfPlane[]; minClear?: number; fallbac
   'the-terrace': { cuts: [{ px: 0, pz: 245, nx: 0, nz: 1 }] },
   // Techno Edge enclosed block (w730959512, rebuilt here): 10 m strip along the open hall
   'techno-edge-aircon': { cuts: [{ px: -542.95, pz: -167.75, nx: 0.908, nz: -0.418 }], fallbackClear: 4.3 },
+  // Not a canteen: Central Library Level 1 (src/landmarks/library.ts). The west half of the
+  // main block (w54583490) south of the inner block w1202236080, where the DTM is ~40-43 m and
+  // the Kent Ridge Crescent side can take entrances with a few steps.
+  'clb-l1': {
+    cuts: [
+      { px: -370, pz: 0, nx: -1, nz: 0 },
+      { px: 0, pz: 19, nx: 0, nz: -1 },
+    ],
+  },
 };
 
 const carveRegistry = new Map<string, CanteenCarve>();
@@ -486,7 +495,7 @@ const STALL_STYLES: Record<string, StallStyle> = {
 // Small geometry batching helpers
 // ---------------------------------------------------------------------------
 
-class Batch {
+export class Batch {
   pos: number[] = [];
   nor: number[] = [];
   uv: number[] = [];
@@ -562,14 +571,14 @@ class Batch {
   }
 }
 
-const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
+export const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
 const _m = new THREE.Matrix4();
 const _q = new THREE.Quaternion();
 const _s = new THREE.Vector3();
 const _p = new THREE.Vector3();
 const UP = new THREE.Vector3(0, 1, 0);
 
-function boxMatrix(x: number, y: number, z: number, rotY: number, sx: number, sy: number, sz: number): THREE.Matrix4 {
+export function boxMatrix(x: number, y: number, z: number, rotY: number, sx: number, sy: number, sz: number): THREE.Matrix4 {
   _q.setFromAxisAngle(UP, rotY);
   return new THREE.Matrix4().compose(_p.set(x, y, z), _q, _s.set(sx, sy, sz));
 }
@@ -621,7 +630,7 @@ function tessellatePoly(poly: P2[], maxEdge: number): P2[][] {
 }
 
 /** Emits a terrain-following surface; faceUp decides the winding. */
-function addSurface(batch: Batch, poly: P2[], yAt: (x: number, z: number) => number, faceUp: boolean, color: THREE.Color, uvScale: number): void {
+export function addSurface(batch: Batch, poly: P2[], yAt: (x: number, z: number) => number, faceUp: boolean, color: THREE.Color, uvScale: number): void {
   for (const t of tessellatePoly(poly, 2.6)) {
     const a = [t[0][0], yAt(t[0][0], t[0][1]), t[0][1]];
     const b = [t[1][0], yAt(t[1][0], t[1][1]), t[1][1]];

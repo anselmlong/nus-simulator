@@ -1,0 +1,830 @@
+import * as THREE from 'three';
+import type { ColliderBox, TerrainQuery, WorldData } from '../types';
+import { Batch, UNIT_BOX, addSurface, boxMatrix, type CanteenCarve } from './canteens';
+import { cleanPoly, makeRotatedBoxCollider, pointInPoly, signedAreaXZ, type GlowTarget } from './geom';
+
+/**
+ * Central Library Level 1 — walk-in interior carved out of the CLB main block (carve key
+ * 'clb-l1', see canteens.ts CARVE_DEFS and central.ts buildClbBlock).
+ *
+ * Sourced (NUS Libraries CL floor map 2024, lib.nus.edu.sg/learning/gen_pub/outreach/cl/
+ * CLMap_2024.pdf; nus.edu.sg/nuslibraries/spaces/our-libraries/central-library):
+ *  - the library entrance is on Level 1, incl. "Library Entrance (facing Kent Ridge Crescent)"
+ *    (the west side, where these doors are), with a gantry and the Service Desk;
+ *  - Level 1 holds Reserved Books & Readings (RBR), a piano and collaborative study space
+ *    (libguides.nus.edu.sg/new2nus/library: "Collaborative and group study spaces: Level 1, 3, 4").
+ * Look from Commons interior photos (references/clb-forum/ref_02-04, 2024): carpeted open
+ * study floor with square white columns banded at desk height, long rectangular ceiling light
+ * panels, dark tables with blue and maroon tub chairs; green steel shelving with timber end
+ * panels.
+ * Low confidence: the floor plan (where RBR / desk / gantries sit), which part of the block
+ * Level 1 covers and its floor height (from the 23 m DTM), and the ceiling height.
+ */
+
+type P2 = [number, number];
+
+interface Frame {
+  ox: number;
+  oz: number;
+  ux: number;
+  uz: number;
+}
+
+/** Dominant wall direction of a footprint (length-weighted, modulo 90 degrees). */
+function dominantFrame(poly: P2[]): Frame {
+  let sx = 0;
+  let sz = 0;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i];
+    const b = poly[(i + 1) % poly.length];
+    const dx = b[0] - a[0];
+    const dz = b[1] - a[1];
+    const len = Math.hypot(dx, dz);
+    if (len < 1e-3) continue;
+    const ang = Math.atan2(dz, dx) * 4; // fold modulo 90 degrees
+    sx += Math.cos(ang) * len;
+    sz += Math.sin(ang) * len;
+  }
+  const a = Math.atan2(sz, sx) / 4;
+  let cx = 0;
+  let cz = 0;
+  for (const [x, z] of poly) {
+    cx += x;
+    cz += z;
+  }
+  return { ox: cx / poly.length, oz: cz / poly.length, ux: Math.cos(a), uz: Math.sin(a) };
+}
+
+function distToEdges(x: number, z: number, poly: P2[]): number {
+  let best = Infinity;
+  for (let i = 0; i < poly.length; i++) {
+    const [ax, az] = poly[i];
+    const [bx, bz] = poly[(i + 1) % poly.length];
+    const dx = bx - ax;
+    const dz = bz - az;
+    const l2 = dx * dx + dz * dz || 1e-9;
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2));
+    best = Math.min(best, Math.hypot(ax + dx * t - x, az + dz * t - z));
+  }
+  return best;
+}
+
+/** Same placement as geom.addPerimeterInstances (so doors can dodge the facade columns). */
+export function perimeterSlots(poly: P2[], spacing: number, minEdgeLen: number, outOffset: number): P2[] {
+  const pts = cleanPoly(poly, 0.2);
+  const sign = signedAreaXZ(pts) >= 0 ? 1 : -1;
+  const out: P2[] = [];
+  for (let i = 0; i < pts.length; i++) {
+    const [x1, z1] = pts[i];
+    const [x2, z2] = pts[(i + 1) % pts.length];
+    const dx = x2 - x1;
+    const dz = z2 - z1;
+    const len = Math.hypot(dx, dz);
+    if (len < minEdgeLen) continue;
+    const nx = (sign * dz) / len;
+    const nz = (-sign * dx) / len;
+    const count = Math.max(1, Math.floor(len / spacing));
+    for (let k = 0; k < count; k++) {
+      const t = (k + 0.5) / count;
+      out.push([x1 + dx * t + nx * outOffset, z1 + dz * t + nz * outOffset]);
+    }
+  }
+  return out;
+}
+
+// --------------------------------------------------------------------------- textures
+
+function makeCarpetTexture(): THREE.CanvasTexture {
+  // Grey-taupe broadloom with darker staggered "brick" flecks (ref_02)
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#8c8377';
+  g.fillRect(0, 0, 256, 256);
+  let seed = 7;
+  const rnd = (): number => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 260; i++) {
+    const w = 10 + rnd() * 26;
+    const x = Math.floor(rnd() * 256);
+    const y = Math.floor(rnd() * 64) * 4;
+    const t = rnd();
+    g.fillStyle = t < 0.45 ? 'rgba(70,64,57,0.55)' : t < 0.8 ? 'rgba(168,160,148,0.5)' : 'rgba(110,103,94,0.6)';
+    g.fillRect(x, y, w, 3);
+    if (x + w > 256) g.fillRect(x - 256, y, w, 3);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+/** One atlas: book spines (shelf faces), green steel, timber, and the sign panels. */
+interface LibAtlas {
+  tex: THREE.CanvasTexture;
+  books: number[];
+  green: number[];
+  wood: number[];
+  signs: Record<string, number[]>;
+}
+
+const FONT = '"Archivo", "Helvetica Neue", Arial, sans-serif';
+
+function makeAtlas(): LibAtlas {
+  const W = 1024;
+  const H = 1024;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const g = c.getContext('2d')!;
+  const rect = (x: number, y: number, w: number, h: number): number[] => [
+    (x + 1) / W,
+    1 - (y + h - 1) / H,
+    (x + w - 1) / W,
+    1 - (y + 1) / H,
+  ];
+  // Book shelf face: 5 shelves of spines on a green carcass (one shelf unit, 512x512)
+  g.fillStyle = '#2f6b3a';
+  g.fillRect(0, 0, 512, 512);
+  let seed = 11;
+  const rnd = (): number => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const spine = ['#1d3d73', '#7a1f24', '#d9d2c0', '#2c2c2c', '#c98a2a', '#3b6e8f', '#e7e2d3', '#5a7d3a', '#b0412e', '#f0c94a', '#6c4a8a'];
+  for (let s = 0; s < 5; s++) {
+    const y0 = 8 + s * 100;
+    g.fillStyle = '#1e4a28';
+    g.fillRect(0, y0 + 86, 512, 14); // shelf lip
+    let x = 6;
+    while (x < 500) {
+      const w = 6 + Math.floor(rnd() * 10);
+      const h = 58 + Math.floor(rnd() * 26);
+      if (rnd() < 0.06) {
+        x += w + 8; // gap
+        continue;
+      }
+      g.fillStyle = spine[Math.floor(rnd() * spine.length)];
+      g.fillRect(x, y0 + 86 - h, Math.min(w, 506 - x), h);
+      g.fillStyle = 'rgba(255,255,255,0.55)';
+      g.fillRect(x + 1, y0 + 86 - h + 8, Math.max(1, w - 3), 2);
+      if (rnd() < 0.7) {
+        g.fillStyle = '#f5f1e6';
+        g.fillRect(x + 1, y0 + 72, Math.max(1, w - 2), 8); // call-number label
+      }
+      x += w + 1;
+    }
+  }
+  const books = rect(0, 0, 512, 512);
+  g.fillStyle = '#2f6b3a';
+  g.fillRect(512, 0, 64, 64);
+  const green = rect(516, 4, 56, 56);
+  // Timber end panel (light oak, vertical grain)
+  const wg = g.createLinearGradient(576, 0, 640, 0);
+  wg.addColorStop(0, '#c9954f');
+  wg.addColorStop(0.5, '#d9a865');
+  wg.addColorStop(1, '#c48d48');
+  g.fillStyle = wg;
+  g.fillRect(576, 0, 64, 256);
+  g.strokeStyle = 'rgba(120,80,30,0.25)';
+  for (let i = 0; i < 10; i++) {
+    g.beginPath();
+    g.moveTo(580 + i * 6, 0);
+    g.lineTo(582 + i * 6, 256);
+    g.stroke();
+  }
+  const wood = rect(578, 2, 60, 252);
+
+  const signs: Record<string, number[]> = {};
+  const sign = (key: string, y: number, h: number, draw: (w: number, h: number) => void): void => {
+    g.save();
+    g.translate(0, y);
+    draw(W, h);
+    g.restore();
+    signs[key] = rect(0, y, W, h);
+  };
+  // Entrance lettering: NUS orange rule + white caps on dark grey
+  sign('entrance', 520, 160, (w, h) => {
+    g.fillStyle = '#2b2f33';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#ef7c00';
+    g.fillRect(0, h - 14, w, 14);
+    g.fillStyle = '#ffffff';
+    g.font = `700 74px ${FONT}`;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('CENTRAL LIBRARY', w / 2, h * 0.38);
+    g.fillStyle = '#c9cdd1';
+    g.font = `500 34px ${FONT}`;
+    g.fillText('NUS LIBRARIES  ·  LEVEL 1', w / 2, h * 0.74);
+  });
+  const hanging = (key: string, y: number, title: string, sub: string): void =>
+    sign(key, y, 100, (w, h) => {
+      g.fillStyle = '#f3f2ee';
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = '#003d7c';
+      g.fillRect(0, 0, 18, h);
+      g.fillStyle = '#1f2a36';
+      g.font = `700 50px ${FONT}`;
+      g.textAlign = 'left';
+      g.textBaseline = 'middle';
+      g.fillText(title, 44, h * 0.4);
+      g.fillStyle = '#5d6670';
+      g.font = `500 26px ${FONT}`;
+      g.fillText(sub, 46, h * 0.8);
+    });
+  hanging('desk', 690, 'SERVICE DESK', 'Loans · Returns · Enquiries');
+  hanging('rbr', 800, 'RESERVED BOOKS & READINGS', 'RBR collection');
+  hanging('study', 910, 'COLLABORATIVE STUDY AREA', 'Discussion welcome · Level 1');
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return { tex, books, green, wood, signs };
+}
+
+/** Box with per-face UV rects (front/back = ±Z local, sides = ±X, top/bottom = ±Y). */
+function addUvBox(
+  b: Batch,
+  cx: number,
+  cy: number,
+  cz: number,
+  rot: number,
+  sx: number,
+  sy: number,
+  sz: number,
+  faces: { front: number[]; back: number[]; side: number[]; top: number[] }
+): void {
+  const c = Math.cos(rot);
+  const s = Math.sin(rot);
+  // local (x, z) -> world; Three's rotation.y: x' = x cos + z sin, z' = -x sin + z cos
+  const P = (lx: number, ly: number, lz: number): THREE.Vector3 =>
+    new THREE.Vector3(cx + lx * c + lz * s, cy + ly, cz - lx * s + lz * c);
+  const hx = sx / 2;
+  const hy = sy / 2;
+  const hz = sz / 2;
+  // +Z (front)
+  b.addQuad(P(-hx, -hy, hz), P(hx, -hy, hz), P(hx, hy, hz), P(-hx, hy, hz), faces.front);
+  // -Z (back)
+  b.addQuad(P(hx, -hy, -hz), P(-hx, -hy, -hz), P(-hx, hy, -hz), P(hx, hy, -hz), faces.back);
+  // +X
+  b.addQuad(P(hx, -hy, hz), P(hx, -hy, -hz), P(hx, hy, -hz), P(hx, hy, hz), faces.side);
+  // -X
+  b.addQuad(P(-hx, -hy, -hz), P(-hx, -hy, hz), P(-hx, hy, hz), P(-hx, hy, -hz), faces.side);
+  // top
+  b.addQuad(P(-hx, hy, hz), P(hx, hy, hz), P(hx, hy, -hz), P(-hx, hy, -hz), faces.top);
+}
+
+// --------------------------------------------------------------------------- geometry kits
+
+function colouredGeo(build: (b: Batch) => void): THREE.BufferGeometry {
+  const b = new Batch();
+  build(b);
+  return b.build();
+}
+
+/** Study table (1.6 x 0.9 m, dark top on a pedestal) with four tub chairs, local +Z = long side. */
+function makeStudySetGeo(chair: number): THREE.BufferGeometry {
+  return colouredGeo((b) => {
+    b.addGeo(UNIT_BOX, boxMatrix(0, 0.74, 0, 0, 1.6, 0.04, 0.9), 0x4a3b33);
+    b.addGeo(UNIT_BOX, boxMatrix(0, 0.37, 0, 0, 0.12, 0.72, 0.12), 0x2a2a2c);
+    b.addGeo(UNIT_BOX, boxMatrix(0, 0.015, 0, 0, 0.62, 0.03, 0.62), 0x2a2a2c);
+    for (const sx of [-0.42, 0.42]) {
+      for (const sz of [-1, 1]) {
+        const z = sz * 0.78;
+        b.addGeo(UNIT_BOX, boxMatrix(sx, 0.44, z, 0, 0.5, 0.1, 0.48), chair); // seat
+        b.addGeo(UNIT_BOX, boxMatrix(sx, 0.72, z + sz * 0.24, 0, 0.52, 0.56, 0.08), chair); // back
+        b.addGeo(UNIT_BOX, boxMatrix(sx, 0.2, z, 0, 0.38, 0.4, 0.34), 0x5b3b2a); // timber legs block
+      }
+    }
+  });
+}
+
+/** Square white column with the beige power-socket band at desk height (ref_02). */
+function makeColumnGeo(h: number): THREE.BufferGeometry {
+  return colouredGeo((b) => {
+    b.addGeo(UNIT_BOX, boxMatrix(0, h / 2, 0, 0, 0.9, h, 0.9), 0xf1f0ec);
+    b.addGeo(UNIT_BOX, boxMatrix(0, 0.82, 0, 0, 0.94, 0.26, 0.94), 0xcdbfa6);
+    b.addGeo(UNIT_BOX, boxMatrix(0, 0.05, 0, 0, 0.93, 0.1, 0.93), 0x6d6a66);
+  });
+}
+
+// --------------------------------------------------------------------------- builder
+
+export function buildClbInterior(
+  root: THREE.Object3D,
+  carve: CanteenCarve,
+  world: WorldData,
+  terrain: TerrainQuery,
+  colliders: ColliderBox[],
+  glowTargets: GlowTarget[],
+  facadeColumns: P2[]
+): void {
+  const hall = carve.hall;
+  const fy = carve.floorY;
+  const ceilY = Math.min(carve.ceilY, fy + 3.9);
+  const gh = (x: number, z: number): number => terrain.getGroundHeight(x, z);
+  const group = new THREE.Group();
+  group.name = 'clb-l1-interior';
+  root.add(group);
+
+  const F = dominantFrame(carve.hostPoly);
+  const vx = -F.uz;
+  const vz = F.ux;
+  const toL = (x: number, z: number): P2 => [(x - F.ox) * F.ux + (z - F.oz) * F.uz, (x - F.ox) * vx + (z - F.oz) * vz];
+  const toW = (u: number, v: number): P2 => [F.ox + F.ux * u + vx * v, F.oz + F.uz * u + vz * v];
+  const frameRot = Math.atan2(-F.uz, F.ux); // rotation.y that maps local +X onto (ux, uz)
+  let minU = Infinity;
+  let maxU = -Infinity;
+  let minV = Infinity;
+  let maxV = -Infinity;
+  for (const [x, z] of hall) {
+    const [u, v] = toL(x, z);
+    minU = Math.min(minU, u);
+    maxU = Math.max(maxU, u);
+    minV = Math.min(minV, v);
+    maxV = Math.max(maxV, v);
+  }
+  const inside = (x: number, z: number, margin: number): boolean => pointInPoly(x, z, hall) && distToEdges(x, z, hall) >= margin;
+
+  const atlas = makeAtlas();
+  const matAtlas = new THREE.MeshStandardMaterial({ map: atlas.tex, roughness: 0.7, metalness: 0.05 });
+  const matSign = new THREE.MeshStandardMaterial({
+    map: atlas.tex,
+    emissive: new THREE.Color(0xffffff),
+    emissiveMap: atlas.tex,
+    emissiveIntensity: 0.3,
+    roughness: 0.4,
+  });
+  glowTargets.push({ material: matSign, dayEmissive: 0.3, nightEmissive: 0.9 });
+  const carpet = makeCarpetTexture();
+  const matFloor = new THREE.MeshStandardMaterial({
+    map: carpet,
+    vertexColors: true,
+    roughness: 0.95,
+    emissive: new THREE.Color(0x3c3832),
+    emissiveIntensity: 0.3,
+    polygonOffset: true,
+    polygonOffsetFactor: -4,
+    polygonOffsetUnits: -8,
+  });
+  // Deep plan: the floor mostly sees the lit ceiling, not the sky
+  glowTargets.push({ material: matFloor, dayEmissive: 0.3, nightEmissive: 0.65 });
+  const matCeil = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.92,
+    emissive: new THREE.Color(0xd8d6d0),
+    emissiveIntensity: 0.32,
+  });
+  glowTargets.push({ material: matCeil, dayEmissive: 0.32, nightEmissive: 0.55 });
+  const matFix = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.6,
+    metalness: 0.08,
+    emissive: new THREE.Color(0xffffff),
+    emissiveIntensity: 0.12,
+  });
+  // Stand-in for the ceiling panels' light (no real lights): emissive tinted by the vertex
+  // colour so furniture keeps its colours at night instead of going black.
+  matFix.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <emissivemap_fragment>',
+      '#include <emissivemap_fragment>\n#ifdef USE_COLOR\n  totalEmissiveRadiance *= vColor.rgb;\n#endif'
+    );
+  };
+  glowTargets.push({ material: matFix, dayEmissive: 0.12, nightEmissive: 0.45 });
+  const matPanel = new THREE.MeshStandardMaterial({
+    color: 0xf7f8fb,
+    emissive: new THREE.Color(0xf4f6ff),
+    emissiveIntensity: 0.6,
+    roughness: 0.3,
+  });
+  glowTargets.push({ material: matPanel, dayEmissive: 0.6, nightEmissive: 1.7 });
+  const matGlass = new THREE.MeshStandardMaterial({
+    color: 0xa9c4cf,
+    roughness: 0.08,
+    metalness: 0.1,
+    transparent: true,
+    opacity: 0.28,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+
+  const floorB = new Batch();
+  const ceilB = new Batch();
+  const fixB = new Batch();
+  const glassB = new Batch();
+  const atlasB = new Batch();
+  const signB = new Batch();
+  const keepouts: P2[][] = [];
+  const inKeepout = (x: number, z: number): boolean => keepouts.some((k) => pointInPoly(x, z, k));
+  const rectW = (u0: number, v0: number, u1: number, v1: number): P2[] => [toW(u0, v0), toW(u1, v0), toW(u1, v1), toW(u0, v1)];
+
+  addSurface(floorB, hall, () => fy + 0.012, true, new THREE.Color(0xffffff), 1 / 2.4);
+  addSurface(ceilB, hall, () => ceilY, false, new THREE.Color(0xf2f1ec), 0);
+
+  // ---------------- Glazed outer walls, doors and steps (Kent Ridge Crescent side) ----------------
+  const sign = signedAreaXZ(hall) >= 0 ? 1 : -1;
+  const onCut = (p: P2): boolean => carve.cuts.some((c) => Math.abs((p[0] - c.px) * c.nx + (p[1] - c.pz) * c.nz) < 0.05);
+  const blockers = world.buildings
+    .filter((b) => b.height >= 5 && b.id !== 'w54583490')
+    .map((b) => b.poly as P2[])
+    .filter((bp) => bp.some(([x, z]) => Math.abs(x - F.ox) < 140 && Math.abs(z - F.oz) < 140));
+  interface Edge { a: P2; b: P2; len: number; nx: number; nz: number; ext: boolean }
+  const edges: Edge[] = hall.map((a, i) => {
+    const b = hall[(i + 1) % hall.length];
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const nx = len > 1e-6 ? (sign * (b[1] - a[1])) / len : 0;
+    const nz = len > 1e-6 ? (-sign * (b[0] - a[0])) / len : 0;
+    return { a, b, len, nx, nz, ext: len > 0.3 && !(onCut(a) && onCut(b)) };
+  });
+  interface Door { e: number; t: number; x: number; z: number; nx: number; nz: number; drop: number }
+  const cands: Door[] = [];
+  edges.forEach((ed, i) => {
+    if (!ed.ext || ed.len < 4.5) return;
+    for (let s = 2.2; s <= ed.len - 2.2; s += 1.0) {
+      const t = s / ed.len;
+      const x = ed.a[0] + (ed.b[0] - ed.a[0]) * t;
+      const z = ed.a[1] + (ed.b[1] - ed.a[1]) * t;
+      const out = carve.hostInset + 1.6;
+      const ox = x + ed.nx * out;
+      const oz = z + ed.nz * out;
+      const drop = fy - gh(ox, oz);
+      if (drop < -0.35 || drop > 3.6) continue;
+      if (pointInPoly(ox, oz, carve.hostPoly)) continue;
+      // keep clear of the big facade columns standing in the colonnade
+      if (facadeColumns.some(([cx, cz]) => Math.hypot(cx - (x + ed.nx * carve.hostInset), cz - (z + ed.nz * carve.hostInset)) < 2.1)) continue;
+      if (blockers.some((bp) => pointInPoly(ox, oz, bp) || pointInPoly(x + ed.nx * (out + 4), z + ed.nz * (out + 4), bp))) continue;
+      cands.push({ e: i, t, x, z, nx: ed.nx, nz: ed.nz, drop });
+    }
+  });
+  // Main door: the most westerly-facing (Kent Ridge Crescent), then up to 2 more, spread out
+  cands.sort((p, q) => p.nx - q.nx || p.drop - q.drop);
+  const doors: Door[] = [];
+  for (const c of cands) {
+    if (doors.length >= 3) break;
+    if (doors.some((o) => Math.hypot(o.x - c.x, o.z - c.z) < 14)) continue;
+    doors.push(c);
+  }
+  const DOOR_W = 3.0;
+  const glassTop = ceilY;
+  edges.forEach((ed, i) => {
+    if (!ed.ext) {
+      // Inner partition (cut line): a painted wall facing into the hall, lit with the fixtures
+      if (ed.len < 0.3) return;
+      const p = [
+        new THREE.Vector3(ed.a[0] - ed.nx * 0.03, fy, ed.a[1] - ed.nz * 0.03),
+        new THREE.Vector3(ed.b[0] - ed.nx * 0.03, fy, ed.b[1] - ed.nz * 0.03),
+        new THREE.Vector3(ed.b[0] - ed.nx * 0.03, ceilY, ed.b[1] - ed.nz * 0.03),
+        new THREE.Vector3(ed.a[0] - ed.nx * 0.03, ceilY, ed.a[1] - ed.nz * 0.03),
+      ];
+      const nrm = new THREE.Vector3().crossVectors(new THREE.Vector3().subVectors(p[1], p[0]), new THREE.Vector3().subVectors(p[3], p[0]));
+      if (nrm.x * ed.nx + nrm.z * ed.nz < 0) fixB.addQuad(p[0], p[1], p[2], p[3], [0, 0, 0, 0], 0xe9e6df);
+      else fixB.addQuad(p[1], p[0], p[3], p[2], [0, 0, 0, 0], 0xe9e6df);
+      return;
+    }
+    const gaps = doors
+      .filter((d) => d.e === i)
+      .map((d) => [d.t * ed.len - DOOR_W / 2, d.t * ed.len + DOOR_W / 2])
+      .sort((p, q) => p[0] - q[0]);
+    const spans: [number, number][] = [];
+    let cur = 0;
+    for (const [g0, g1] of gaps) {
+      if (g0 > cur + 0.05) spans.push([cur, g0]);
+      cur = g1;
+    }
+    if (cur < ed.len - 0.05) spans.push([cur, ed.len]);
+    const ux = (ed.b[0] - ed.a[0]) / ed.len;
+    const uz = (ed.b[1] - ed.a[1]) / ed.len;
+    const rot = Math.atan2(ed.nx, ed.nz);
+    for (const [s0, s1] of spans) {
+      const ax = ed.a[0] + ux * s0;
+      const az = ed.a[1] + uz * s0;
+      const bx = ed.a[0] + ux * s1;
+      const bz = ed.a[1] + uz * s1;
+      glassB.addQuad(new THREE.Vector3(ax, fy, az), new THREE.Vector3(bx, fy, bz), new THREE.Vector3(bx, glassTop, bz), new THREE.Vector3(ax, glassTop, az), [0, 0, 1, 1]);
+      const L = s1 - s0;
+      colliders.push(makeRotatedBoxCollider(`clb-l1-glass-${i}-${s0.toFixed(1)}`, (ax + bx) / 2, (az + bz) / 2, rot, 0, 0, L, 0.3, fy, glassTop));
+      const nm = Math.max(1, Math.round(L / 1.8));
+      for (let k = 0; k <= nm; k++) {
+        const t = s0 + (L * k) / nm;
+        fixB.addGeo(UNIT_BOX, boxMatrix(ed.a[0] + ux * t, (fy + glassTop) / 2, ed.a[1] + uz * t, rot, 0.08, glassTop - fy, 0.14), 0x30363c);
+      }
+      fixB.addGeo(UNIT_BOX, boxMatrix((ax + bx) / 2, fy + 0.05, (az + bz) / 2, rot, L, 0.1, 0.14), 0x30363c);
+    }
+    // Opaque white band from the suspended ceiling up to the structural slab
+    if (carve.slabTop - glassTop > 0.05) {
+      const ex = ed.a[0] + ed.nx * 0.02;
+      const ez = ed.a[1] + ed.nz * 0.02;
+      const fx = ed.b[0] + ed.nx * 0.02;
+      const fz = ed.b[1] + ed.nz * 0.02;
+      const p = [
+        new THREE.Vector3(ex, glassTop, ez),
+        new THREE.Vector3(fx, glassTop, fz),
+        new THREE.Vector3(fx, carve.slabTop, fz),
+        new THREE.Vector3(ex, carve.slabTop, ez),
+      ];
+      // face outward
+      const nrm = new THREE.Vector3().crossVectors(new THREE.Vector3().subVectors(p[1], p[0]), new THREE.Vector3().subVectors(p[3], p[0]));
+      if (nrm.x * ed.nx + nrm.z * ed.nz > 0) fixB.addQuad(p[0], p[1], p[2], p[3], [0, 0, 0, 0], 0xefeee9);
+      else fixB.addQuad(p[1], p[0], p[3], p[2], [0, 0, 0, 0], 0xefeee9);
+    }
+    for (const d of doors.filter((dd) => dd.e === i)) {
+      const lintel = fy + 2.7;
+      const l0x = d.x - (ux * DOOR_W) / 2;
+      const l0z = d.z - (uz * DOOR_W) / 2;
+      const l1x = d.x + (ux * DOOR_W) / 2;
+      const l1z = d.z + (uz * DOOR_W) / 2;
+      glassB.addQuad(new THREE.Vector3(l0x, lintel, l0z), new THREE.Vector3(l1x, lintel, l1z), new THREE.Vector3(l1x, glassTop, l1z), new THREE.Vector3(l0x, glassTop, l0z), [0, 0, 1, 1]);
+      fixB.addGeo(UNIT_BOX, boxMatrix(d.x, lintel, d.z, rot, DOOR_W + 0.2, 0.18, 0.22), 0x30363c);
+      for (const sd of [-1, 1]) fixB.addGeo(UNIT_BOX, boxMatrix(d.x + (ux * sd * DOOR_W) / 2, (fy + lintel) / 2, d.z + (uz * sd * DOOR_W) / 2, rot, 0.14, lintel - fy, 0.22), 0x30363c);
+      // Door mat inside
+      fixB.addGeo(UNIT_BOX, boxMatrix(d.x - d.nx * 1.0, fy + 0.02, d.z - d.nz * 1.0, rot, DOOR_W, 0.02, 1.6), 0x3a3a3c);
+      // Steps from the colonnade landing down to the ground
+      const start = carve.hostInset + 0.1;
+      let drop = d.drop;
+      for (let it = 0; it < 4; it++) {
+        const ns = Math.max(1, Math.ceil(drop / 0.16));
+        const dd = start + ns * 0.32 + 0.2;
+        drop = fy - gh(d.x + d.nx * dd, d.z + d.nz * dd);
+      }
+      if (drop > 0.2) {
+        const nSteps = Math.ceil(drop / 0.16);
+        const r = drop / nSteps;
+        for (let k = 0; k < nSteps - 1; k++) {
+          const dd = start + (k + 0.5) * 0.32;
+          const sx = d.x + d.nx * dd;
+          const sz = d.z + d.nz * dd;
+          const yTop = fy - (k + 1) * r;
+          const yBot = Math.min(gh(sx, sz), yTop) - 0.4;
+          fixB.addGeo(UNIT_BOX, boxMatrix(sx, (yTop + yBot) / 2, sz, rot, DOOR_W + 1.2, yTop - yBot, 0.33), k % 2 ? 0xc8c3b8 : 0xd2cdc2);
+          colliders.push(makeRotatedBoxCollider(`clb-l1-step-${i}-${d.t.toFixed(2)}-${k}`, sx, sz, rot, 0, 0, DOOR_W + 1.2, 0.32, yBot, yTop, { isRoof: true }));
+        }
+      }
+      keepouts.push([
+        [d.x + ux * 3 + d.nx, d.z + uz * 3 + d.nz],
+        [d.x - ux * 3 + d.nx, d.z - uz * 3 + d.nz],
+        [d.x - ux * 3 - d.nx * 7, d.z - uz * 3 - d.nz * 7],
+        [d.x + ux * 3 - d.nx * 7, d.z + uz * 3 - d.nz * 7],
+      ]);
+    }
+  });
+
+  // ---------------- Entrance sign above the main door (outside, on the spandrel band) ----------------
+  const main = doors[0];
+  if (main) {
+    const ux = -main.nz;
+    const uz = main.nx;
+    const hw = 3.2;
+    const y0 = glassTop + 0.15;
+    const y1 = y0 + hw * 2 * (160 / 1024);
+    const off = 0.08;
+    const a = new THREE.Vector3(main.x - ux * hw + main.nx * off, y0, main.z - uz * hw + main.nz * off);
+    const b = new THREE.Vector3(main.x + ux * hw + main.nx * off, y0, main.z + uz * hw + main.nz * off);
+    const c = new THREE.Vector3(b.x, y1, b.z);
+    const d = new THREE.Vector3(a.x, y1, a.z);
+    const nrm = new THREE.Vector3().crossVectors(new THREE.Vector3().subVectors(b, a), new THREE.Vector3().subVectors(d, a));
+    if (nrm.x * main.nx + nrm.z * main.nz > 0) signB.addQuad(a, b, c, d, atlas.signs.entrance);
+    else signB.addQuad(b, a, d, c, atlas.signs.entrance);
+  }
+
+  // ---------------- Service desk + entry gantries just inside the main door ----------------
+  const hang = (key: string, x: number, z: number, rot: number, w: number): void => {
+    const h = w * (100 / 1024);
+    const y = ceilY - 0.75;
+    for (const side of [1, -1]) {
+      // double-sided hanging sign: two quads back to back
+      const c = Math.cos(rot);
+      const s = Math.sin(rot);
+      const ox = s * 0.02 * side;
+      const oz = c * 0.02 * side;
+      const ax = x - c * (w / 2) * side + ox;
+      const az = z + s * (w / 2) * side + oz;
+      const bx = x + c * (w / 2) * side + ox;
+      const bz = z - s * (w / 2) * side + oz;
+      signB.addQuad(new THREE.Vector3(ax, y, az), new THREE.Vector3(bx, y, bz), new THREE.Vector3(bx, y + h, bz), new THREE.Vector3(ax, y + h, az), atlas.signs[key]);
+    }
+    for (const sd of [-0.4, 0.4]) {
+      const px = x + Math.cos(rot) * w * sd;
+      const pz = z - Math.sin(rot) * w * sd;
+      fixB.addGeo(UNIT_BOX, boxMatrix(px, (y + h + ceilY) / 2, pz, rot, 0.02, ceilY - y - h, 0.02), 0x777b80);
+    }
+  };
+  if (main) {
+    const rot = Math.atan2(main.nx, main.nz); // local +Z = outward
+    const ix = -main.nx;
+    const iz = -main.nz;
+    const tx = -main.nz;
+    const tz = main.nx;
+    // gantry line 4.5 m inside: 4 pedestals with glass paddles
+    const gd = 4.5;
+    for (let k = -2; k <= 2; k++) {
+      const px = main.x + ix * gd + tx * k * 0.95;
+      const pz = main.z + iz * gd + tz * k * 0.95;
+      fixB.addGeo(UNIT_BOX, boxMatrix(px, fy + 0.5, pz, rot, 0.22, 1.0, 1.3), 0xc9ccd0);
+      fixB.addGeo(UNIT_BOX, boxMatrix(px, fy + 1.0, pz, rot, 0.24, 0.03, 1.32), 0x2b2f33);
+      if (k < 2) {
+        glassB.addGeo(UNIT_BOX, boxMatrix(px + tx * 0.47, fy + 0.65, pz + tz * 0.47, rot, 0.5, 0.7, 0.02), 0xffffff);
+      }
+    }
+    for (const sd of [-1, 1]) {
+      // low glass balustrade from the gantry line to the walls
+      const px = main.x + ix * gd + tx * sd * 4.2;
+      const pz = main.z + iz * gd + tz * sd * 4.2;
+      glassB.addGeo(UNIT_BOX, boxMatrix(px, fy + 0.55, pz, rot + Math.PI / 2, 4.4, 1.1, 0.03), 0xffffff);
+      colliders.push(makeRotatedBoxCollider(`clb-l1-rail-${sd}`, px, pz, rot + Math.PI / 2, 0, 0, 4.4, 0.2, fy, fy + 1.1));
+    }
+    // Service desk: L-counter beside the gantries, facing the entry
+    const dx = main.x + ix * 7.5 + tx * 6.5;
+    const dz = main.z + iz * 7.5 + tz * 6.5;
+    fixB.addGeo(UNIT_BOX, boxMatrix(dx, fy + 0.55, dz, rot, 5.0, 1.1, 0.8), 0xf2f1ed);
+    fixB.addGeo(UNIT_BOX, boxMatrix(dx, fy + 1.13, dz, rot, 5.2, 0.05, 0.95), 0xb98a52);
+    fixB.addGeo(UNIT_BOX, boxMatrix(dx + tx * 2.2 + ix * 1.4, fy + 0.55, dz + tz * 2.2 + iz * 1.4, rot, 0.8, 1.1, 2.4), 0xf2f1ed);
+    for (const k of [-1.4, 0, 1.4]) {
+      const mx = dx + tx * k + ix * 0.15;
+      const mz = dz + tz * k + iz * 0.15;
+      fixB.addGeo(UNIT_BOX, boxMatrix(mx, fy + 1.38, mz, rot, 0.55, 0.38, 0.04), 0x1d2024);
+    }
+    colliders.push(makeRotatedBoxCollider('clb-l1-desk', dx, dz, rot, 0, 0, 5.0, 0.8, fy, fy + 1.15));
+    hang('desk', dx + ix * 0.3, dz + iz * 0.3, rot, 3.6);
+    // Keep tables out of the entry / gantry / desk zone
+    const entry: P2[] = [];
+    for (const [a, b] of [[-5.5, 1], [9.5, 1], [9.5, -11], [-5.5, -11]] as [number, number][]) {
+      entry.push([main.x + tx * a - main.nx * -b, main.z + tz * a - main.nz * -b]);
+    }
+    keepouts.push(entry);
+  }
+
+  // ---------------- Column grid (7.2 m) ----------------
+  const colH = ceilY - fy;
+  const colPts: P2[] = [];
+  const CG = 7.2;
+  for (let u = Math.ceil(minU / CG) * CG; u <= maxU; u += CG) {
+    for (let v = Math.ceil(minV / CG) * CG; v <= maxV; v += CG) {
+      const [x, z] = toW(u, v);
+      if (!inside(x, z, 2.0)) continue;
+      colPts.push([x, z]);
+    }
+  }
+  if (colPts.length) {
+    const im = new THREE.InstancedMesh(makeColumnGeo(colH), matFix, colPts.length);
+    const m = new THREE.Matrix4();
+    colPts.forEach(([x, z], i) => {
+      im.setMatrixAt(i, m.makeRotationY(frameRot).setPosition(x, fy, z));
+      colliders.push(makeRotatedBoxCollider(`clb-l1-col-${i}`, x, z, frameRot, 0, 0, 0.94, 0.94, fy, ceilY));
+    });
+    im.castShadow = false;
+    im.receiveShadow = true;
+    group.add(im);
+  }
+  const nearCol = (x: number, z: number, r: number): boolean => colPts.some(([cx, cz]) => Math.hypot(cx - x, cz - z) < r);
+
+  // ---------------- Reserved Books & Readings: shelf ranges in the hall's southern lobe ----------------
+  // Ranges run along v, 1.2 m apart aisles; each range = double-sided units 1.0 m wide.
+  const shelfUnits: { x: number; z: number }[] = [];
+  {
+    // pick the lowest-v third of the hall (the arm toward Kent Ridge Crescent's south bend)
+    const vCut = minV + (maxV - minV) * 0.3;
+    const unitW = 1.0;
+    const depth = 0.6;
+    const pitch = 2.0; // range spacing
+    let rbrCentre: P2 | null = null;
+    let nUnits = 0;
+    for (let u = minU + 2.5; u <= maxU - 2.5; u += pitch) {
+      for (let v = minV + 2.5; v <= vCut; v += unitW) {
+        const [x, z] = toW(u, v);
+        const corners = [toW(u - depth / 2 - 0.2, v - 0.7), toW(u + depth / 2 + 0.2, v - 0.7), toW(u - depth / 2 - 0.2, v + 0.7), toW(u + depth / 2 + 0.2, v + 0.7)];
+        if (!corners.every(([cx, cz]) => inside(cx, cz, 1.4))) continue;
+        if (nearCol(x, z, 1.3) || inKeepout(x, z)) continue;
+        // range rotation: local +Z (book face) points along +u
+        addUvBox(atlasB, x, fy + 1.05, z, frameRot + Math.PI / 2, unitW, 2.1, depth, {
+          front: atlas.books,
+          back: atlas.books,
+          side: atlas.green,
+          top: atlas.green,
+        });
+        shelfUnits.push({ x, z });
+        nUnits++;
+        if (!rbrCentre) rbrCentre = [x, z];
+      }
+    }
+    // Timber end panels where a range starts/stops (unit with no neighbour along v)
+    const has = (x: number, z: number): boolean => shelfUnits.some((s) => Math.hypot(s.x - x, s.z - z) < 0.2);
+    for (const s of shelfUnits) {
+      const [u, v] = toL(s.x, s.z);
+      for (const dv of [-1, 1]) {
+        const [nx, nz] = toW(u, v + dv * unitW);
+        if (has(nx, nz)) continue;
+        const [ex, ez] = toW(u, v + dv * (unitW / 2 + 0.03));
+        addUvBox(atlasB, ex, fy + 1.08, ez, frameRot, depth + 0.06, 2.16, 0.06, {
+          front: atlas.wood,
+          back: atlas.wood,
+          side: atlas.wood,
+          top: atlas.wood,
+        });
+      }
+      colliders.push(makeRotatedBoxCollider(`clb-l1-shelf-${shelfUnits.indexOf(s)}`, s.x, s.z, frameRot, 0, 0, depth, unitW, fy, fy + 2.1));
+    }
+    if (rbrCentre && nUnits > 0) {
+      let cu = 0;
+      let cv = 0;
+      for (const s of shelfUnits) {
+        const [u, v] = toL(s.x, s.z);
+        cu += u;
+        cv += v;
+      }
+      cu /= shelfUnits.length;
+      cv /= shelfUnits.length;
+      let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
+      for (const s of shelfUnits) {
+        const [u, v] = toL(s.x, s.z);
+        u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v);
+      }
+      keepouts.push(rectW(u0 - 1.6, v0 - 1.6, u1 + 1.6, v1 + 1.6));
+      const [hx, hz] = toW(cu, v1 + 1.4);
+      hang('rbr', hx, hz, frameRot, 4.4);
+    }
+  }
+
+  // ---------------- Piano (CL map: "Piano" on Level 1) ----------------
+  {
+    let placed = false;
+    for (let v = maxV - 3; v > minV + 3 && !placed; v -= 1.5) {
+      for (let u = maxU - 3; u > minU + 3 && !placed; u -= 1.5) {
+        const [x, z] = toW(u, v);
+        if (!inside(x, z, 2.2) || nearCol(x, z, 2.2) || inKeepout(x, z)) continue;
+        const r = frameRot;
+        const c = Math.cos(r);
+        const s = Math.sin(r);
+        const at = (lx: number, lz: number): P2 => [x + lx * c + lz * s, z - lx * s + lz * c];
+        const [bx, bz] = at(0, 0);
+        fixB.addGeo(UNIT_BOX, boxMatrix(bx, fy + 0.62, bz, r, 1.5, 1.24, 0.6), 0x141416); // upright case
+        const [kx, kz] = at(0, 0.42);
+        fixB.addGeo(UNIT_BOX, boxMatrix(kx, fy + 0.74, kz, r, 1.42, 0.06, 0.26), 0xf4f2ec); // keys
+        const [sx2, sz2] = at(0, 1.05);
+        fixB.addGeo(UNIT_BOX, boxMatrix(sx2, fy + 0.25, sz2, r, 0.9, 0.5, 0.36), 0x141416); // bench
+        colliders.push(makeRotatedBoxCollider('clb-l1-piano', bx, bz, r, 0, 0, 1.5, 0.6, fy, fy + 1.24));
+        keepouts.push(rectW(u - 1.6, v - 1.2, u + 1.6, v + 2.0));
+        placed = true;
+      }
+    }
+  }
+
+  // ---------------- Collaborative study tables (blue / maroon tub chairs) ----------------
+  {
+    const sets: { x: number; z: number; maroon: boolean }[] = [];
+    let k = 0;
+    for (let u = minU + 2.6; u <= maxU - 2.6; u += 3.6) {
+      for (let v = minV + 2.8; v <= maxV - 2.8; v += 3.4) {
+        const [x, z] = toW(u, v);
+        k++;
+        const corners = [toW(u - 1.1, v - 1.4), toW(u + 1.1, v - 1.4), toW(u - 1.1, v + 1.4), toW(u + 1.1, v + 1.4)];
+        if (!corners.every(([cx, cz]) => inside(cx, cz, 0.6))) continue;
+        if (corners.some(([cx, cz]) => inKeepout(cx, cz)) || inKeepout(x, z)) continue;
+        if (nearCol(x, z, 1.9)) continue;
+        sets.push({ x, z, maroon: (k * 7) % 5 < 2 });
+      }
+    }
+    for (const maroon of [false, true]) {
+      const list = sets.filter((s) => s.maroon === maroon);
+      if (!list.length) continue;
+      const im = new THREE.InstancedMesh(makeStudySetGeo(maroon ? 0x6e2433 : 0x5363a8), matFix, list.length);
+      const m = new THREE.Matrix4();
+      list.forEach((s, i) => im.setMatrixAt(i, m.makeRotationY(frameRot + Math.PI / 2).setPosition(s.x, fy, s.z)));
+      im.receiveShadow = true;
+      group.add(im);
+    }
+    if (sets.length) {
+      const mid = sets[Math.floor(sets.length / 2)];
+      hang('study', mid.x, mid.z, frameRot, 4.2);
+    }
+  }
+
+  // ---------------- Ceiling light panels (long rectangular, ref_02) ----------------
+  {
+    const pts: P2[] = [];
+    for (let u = Math.ceil(minU / 3.6) * 3.6 + 1.8; u <= maxU; u += 3.6) {
+      for (let v = Math.ceil(minV / 4.8) * 4.8 + 2.4; v <= maxV; v += 4.8) {
+        const [x, z] = toW(u, v);
+        if (inside(x, z, 1.2) && !nearCol(x, z, 1.2)) pts.push([x, z]);
+      }
+    }
+    const geo = new THREE.BoxGeometry(0.6, 0.04, 2.4);
+    const im = new THREE.InstancedMesh(geo, matPanel, pts.length);
+    const m = new THREE.Matrix4();
+    pts.forEach(([x, z], i) => im.setMatrixAt(i, m.makeRotationY(frameRot).setPosition(x, ceilY - 0.02, z)));
+    group.add(im);
+  }
+
+  const add = (b: Batch, mat: THREE.Material, opts: { shadow?: boolean; order?: number } = {}): void => {
+    if (b.empty) return;
+    const mesh = new THREE.Mesh(b.build(), mat);
+    mesh.receiveShadow = true;
+    mesh.castShadow = !!opts.shadow;
+    if (opts.order) mesh.renderOrder = opts.order;
+    group.add(mesh);
+  };
+  add(floorB, matFloor);
+  add(ceilB, matCeil);
+  add(fixB, matFix, { shadow: true });
+  add(atlasB, matAtlas);
+  add(signB, matSign);
+  add(glassB, matGlass, { order: 2 });
+}
