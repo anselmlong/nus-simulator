@@ -41,11 +41,19 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [x] Interiors: Central Library ground floor (enterable). (done 2026-12-13; COM1 lobby split out below)
 - [x] Interiors: COM1 lobby (enterable), same carve approach as CLB L1 (src/landmarks/library.ts).
       (done 2026-12-13; Level 2 / stair split out below)
-- [ ] (in progress 2026-12-13, scheduled run) CLB Level 1 only covers the main block west of x=-370 / south of z=19 (the inner block
-      w1202236080 and the east half sit on DTM 3-8 m higher). The CL map also lists a "Library Main
-      Entrance (facing CL Forum)" and one "facing park" on L1; extend the hall east (split floor or
-      ramp) so the Forum-side entrance is enterable, and place RBR / CALR / service desk from the
-      2024 CL map PDF (lib.nus.edu.sg/learning/gen_pub/outreach/cl/CLMap_2024.pdf) instead of guesses.
+- [x] CLB Level 1: re-cut the hall to the sourced Forum wall and lay it out from the 2024 CL map
+      (lib.nus.edu.sg/learning/gen_pub/outreach/cl/CLMap_2024.pdf, page 2 = Level 1). (done
+      2026-12-13 for the west part; the east part / Forum entrance split out below)
+- [ ] CLB L1 east part + CL Forum: the hall stops at frame u = -350 (canteens.ts CARVE_DEFS 'clb-l1')
+      because the DTM rises 3-8 m east of it. Needs the terrain cut/fill support from the Plazas item.
+      Then: extend L1 east to the Forum-side "Library Main Entrance (facing CL Forum)" (OSM entrance=main
+      at (-361, 9)) and the "facing park" entrance (OSM (-336, 12), by Anna's x Union), move the gantry
+      line + Service Desk to the map spot beside the main entrance, add the CALR (map: far north-east
+      corner, beside RBR), and carve the open CL Forum under the block south of the v = 125 line (OSM
+      node "Central Forum" (-377, 13), vending machines/ATM at z 16-21) so its glass wall can be glazed.
+- [ ] CLB L1 KRC door: OSM's jagged corner (vertices (-377, 124.9)/(-369, 122.9)) leaves only a 2 m
+      strip where the map draws the Kent Ridge Crescent entrance, so the door sits on the forecourt face
+      ~15 m north-east of the OSM node (-397, -4). Clean that corner (snap the sliver) and move the door.
 - [ ] CLB L1 adds one box collider per shelf unit, column, glass span and step; merge each shelf range
       into one collider.
 - [ ] Night: vary lit windows per building/floor (currently uniform glow).
@@ -125,6 +133,15 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [ ] South-facing walls read bluish under the hemisphere light.
 
 ## Done log
+- 2026-12-13: CLB Level 1 re-cut and laid out from the NUS Libraries "Guide to Central Library" map
+  (CLMap_2024.pdf, L1 page) + OSM nodes: hall now ends at the CL Forum glass wall (frame v = 125, the
+  line through both OSM L1 entrance nodes; the old hall wrongly took in ~10 m of the open Forum) and
+  reaches further north (v >= 69) and east (u <= -350), floor 44.3 m. KRC entrance door + steps on the
+  forecourt face with a 24/7 Book Drop beside it; foyer with Lift Lobby at the OSM elevator node,
+  Staircase 6 (yellow core), Community Art Space, Piano on the Forum wall; gantry line + Service Desk
+  (stand-ins: map puts them ~12 m further east), Restrooms + water dispensers, RBR at the north end.
+  New hanging/wall signs in the library atlas. Walk-in tested (steps, door, gantry lanes, rails).
+  Left: east part / Forum entrance / CALR (needs terrain cut), KRC door corner (new items).
 - 2026-12-13: COM1 Level 1 lobby is enterable (src/landmarks/com1.ts, carve 'com1-l1' in canteens.ts
   CARVE_DEFS, host changes in central.ts): 25 x 15 m hall behind the Computing Drive face, floor
   ~29.4 m, glass front with a 3.2 m main door + steps; the white COMPUTING COM1 portal moved from the

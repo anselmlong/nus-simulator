@@ -7,21 +7,36 @@ import { cleanPoly, makeRotatedBoxCollider, pointInPoly, signedAreaXZ, type Glow
  * Central Library Level 1 — walk-in interior carved out of the CLB main block (carve key
  * 'clb-l1', see canteens.ts CARVE_DEFS and central.ts buildClbBlock).
  *
- * Sourced (NUS Libraries CL floor map 2024, lib.nus.edu.sg/learning/gen_pub/outreach/cl/
- * CLMap_2024.pdf; nus.edu.sg/nuslibraries/spaces/our-libraries/central-library):
- *  - the library entrance is on Level 1, incl. "Library Entrance (facing Kent Ridge Crescent)"
- *    (the west side, where these doors are), with a gantry and the Service Desk;
- *  - Level 1 holds Reserved Books & Readings (RBR), a piano and collaborative study space
- *    (libguides.nus.edu.sg/new2nus/library: "Collaborative and group study spaces: Level 1, 3, 4").
+ * Sourced (NUS Libraries "Guide to Central Library" map, lib.nus.edu.sg/learning/gen_pub/
+ * outreach/cl/CLMap_2024.pdf, Level 1 page, PDF dated Feb 2026; OSM nodes in and around w54583490):
+ *  - Level 1 ends at the CL Forum glass wall: the map draws the "Library Main Entrance (facing CL
+ *    Forum)" and the "Library Entrance (facing Kent Ridge Crescent)" on one straight wall, and the
+ *    OSM entrance nodes (-361, 9) main and (-397, -4) sit on one line along the block's frame
+ *    (v = 125); south of it is the open Forum (cut in canteens.ts CARVE_DEFS 'clb-l1').
+ *  - near the KRC entrance: Lift Lobby (OSM highway=elevator at (-376, -7)), Staircase 6 (colour
+ *    coded yellow), Community Art Space and a Book Drop "Available 24/7"; a Piano on the Forum
+ *    wall; Restrooms + Water Dispensers mid-floor; Reserved Books & Readings (RBR) at the far
+ *    (north-west) end; gantries + Service Desk between the foyer and the library floor.
+ *  - Not built yet (the east part of L1 sits on DTM 3-8 m higher): the Forum-side main entrance,
+ *    the "facing park" entrance, the Collaboration and Active Learning Room (CALR) and the real
+ *    gantry/Service Desk spot, which the map puts ~12 m further east than the stand-ins here.
  * Look from Commons interior photos (references/clb-forum/ref_02-04, 2024): carpeted open
  * study floor with square white columns banded at desk height, long rectangular ceiling light
  * panels, dark tables with blue and maroon tub chairs; green steel shelving with timber end
  * panels.
- * Low confidence: the floor plan (where RBR / desk / gantries sit), which part of the block
- * Level 1 covers and its floor height (from the 23 m DTM), and the ceiling height.
+ * Low confidence: positions/sizes taken off the schematic map, the floor height (23 m DTM), the
+ * ceiling height, lift/stair/restroom/art-space/book-drop looks (generic).
  */
 
 type P2 = [number, number];
+
+/** OSM entrance node "Library Entrance (facing Kent Ridge Crescent)" (entrance=yes, wheelchair). */
+const KRC_ENTRANCE: P2 = [-397, -4];
+/** OSM highway=elevator node inside the block: the Level 1 lift lobby. */
+const LIFT_NODE: P2 = [-376, -7];
+/** Frame v of the gantry line between the entrance foyer and the library floor (low confidence). */
+const GANTRY_V = 99;
+const ATLAS_H = 1536;
 
 interface Frame {
   ox: number;
@@ -132,7 +147,7 @@ const FONT = '"Archivo", "Helvetica Neue", Arial, sans-serif';
 
 function makeAtlas(): LibAtlas {
   const W = 1024;
-  const H = 1024;
+  const H = ATLAS_H;
   const c = document.createElement('canvas');
   c.width = W;
   c.height = H;
@@ -233,6 +248,30 @@ function makeAtlas(): LibAtlas {
   hanging('desk', 690, 'SERVICE DESK', 'Loans · Returns · Enquiries');
   hanging('rbr', 800, 'RESERVED BOOKS & READINGS', 'RBR collection');
   hanging('study', 910, 'COLLABORATIVE STUDY AREA', 'Discussion welcome · Level 1');
+  hanging('lift', 1020, 'LIFT LOBBY', 'Lifts to upper levels');
+  hanging('art', 1240, 'COMMUNITY ART SPACE', 'Level 1');
+  hanging('restroom', 1350, 'RESTROOMS', 'Water dispensers');
+  // Staircase 6 is colour-coded yellow on the CL map
+  sign('stair6', 1130, 100, (w, h) => {
+    g.fillStyle = '#f2c200';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#1f2a36';
+    g.font = `700 54px ${FONT}`;
+    g.textAlign = 'left';
+    g.textBaseline = 'middle';
+    g.fillText('STAIRCASE 6', 44, h * 0.42);
+    g.font = `500 26px ${FONT}`;
+    g.fillText('Yellow', 46, h * 0.82);
+  });
+  sign('bookdrop', 1460, 70, (w, h) => {
+    g.fillStyle = '#ef7c00';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#ffffff';
+    g.font = `700 44px ${FONT}`;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('BOOK DROP  ·  AVAILABLE 24/7', w / 2, h * 0.52);
+  });
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -331,6 +370,10 @@ export function buildClbInterior(
   const toL = (x: number, z: number): P2 => [(x - F.ox) * F.ux + (z - F.oz) * F.uz, (x - F.ox) * vx + (z - F.oz) * vz];
   const toW = (u: number, v: number): P2 => [F.ox + F.ux * u + vx * v, F.oz + F.uz * u + vz * v];
   const frameRot = Math.atan2(-F.uz, F.ux); // rotation.y that maps local +X onto (ux, uz)
+  // Absolute frame coords (rotation about the world origin): the CL-map anchors below and the
+  // carve cuts in canteens.ts are written in these (u = 'east', v = 'south' along the walls).
+  const A = (x: number, z: number): P2 => [x * F.ux + z * F.uz, -x * F.uz + z * F.ux];
+  const WA = (u: number, v: number): P2 => [u * F.ux - v * F.uz, u * F.uz + v * F.ux];
   let minU = Infinity;
   let maxU = -Infinity;
   let minV = Infinity;
@@ -455,14 +498,22 @@ export function buildClbInterior(
       cands.push({ e: i, t, x, z, nx: ed.nx, nz: ed.nz, drop });
     }
   });
-  // Main door: the most westerly-facing (Kent Ridge Crescent), then up to 2 more, spread out
-  cands.sort((p, q) => p.nx - q.nx || p.drop - q.drop);
-  const doors: Door[] = [];
-  for (const c of cands) {
-    if (doors.length >= 3) break;
-    if (doors.some((o) => Math.hypot(o.x - c.x, o.z - c.z) < 14)) continue;
-    doors.push(c);
-  }
+  // One door: the "Library Entrance (facing Kent Ridge Crescent)". OSM maps it as node
+  // (-397, -4) at the west end of the Forum wall; the hall's nearest open face is the forecourt
+  // notch east of it. Keep the door off the lift shaft (OSM elevator node, see LIFT below).
+  const near = (c: Door): number => Math.hypot(c.x - KRC_ENTRANCE[0], c.z - KRC_ENTRANCE[1]);
+  // the doorway must open onto real floor (OSM's jagged corner leaves sub-metre slivers)
+  const opensOntoFloor = (c: Door): boolean =>
+    [[0, 1.2], [-1.3, 0.5], [1.3, 0.5], [0, 2.0]].every(([t, d]) => {
+      const x = c.x - c.nz * t - c.nx * d;
+      const z = c.z + c.nx * t - c.nz * d;
+      return pointInPoly(x, z, hall) && distToEdges(x, z, hall) >= 0.4;
+    });
+  const doors: Door[] = cands
+    .filter((c) => opensOntoFloor(c) && Math.hypot(c.x - LIFT_NODE[0], c.z - LIFT_NODE[1]) > 4.4 && A(c.x, c.z)[1] > GANTRY_V + 2.4)
+    .sort((p, q) => near(p) - near(q))
+    .slice(0, 1);
+  if (!doors.length && cands.length) doors.push(cands.sort((p, q) => near(p) - near(q))[0]);
   const DOOR_W = 3.0;
   const glassTop = ceilY;
   edges.forEach((ed, i) => {
@@ -607,49 +658,206 @@ export function buildClbInterior(
       fixB.addGeo(UNIT_BOX, boxMatrix(px, (y + h + ceilY) / 2, pz, rot, 0.02, ceilY - y - h, 0.02), 0x777b80);
     }
   };
+  // Frame-aligned box in absolute frame coords (local X = u, local Z = v).
+  const boxA = (u0: number, v0: number, u1: number, v1: number, y0: number, y1: number, color: number, colId?: string): void => {
+    const [cx, cz] = WA((u0 + u1) / 2, (v0 + v1) / 2);
+    fixB.addGeo(UNIT_BOX, boxMatrix(cx, (y0 + y1) / 2, cz, frameRot, u1 - u0, y1 - y0, v1 - v0), color);
+    if (colId) colliders.push(makeRotatedBoxCollider(colId, cx, cz, frameRot, 0, 0, u1 - u0, v1 - v0, y0, y1));
+  };
+  /** Flat sign quad on a frame-aligned wall: faces +u/-u/+v/-v, centred at (u, v), width w. */
+  const wallSign = (key: string, u: number, v: number, face: 'u+' | 'u-' | 'v+' | 'v-', w: number, yc: number): void => {
+    const rect = atlas.signs[key];
+    const aspect = (rect[3] - rect[1]) / (rect[2] - rect[0]); // atlas is 1024 wide
+    const h = w * aspect * (ATLAS_H / 1024);
+    const sgn = face[1] === '+' ? 1 : -1;
+    // tangent chosen so the quad reads left-to-right seen from the facing side
+    const t: P2 = face[0] === 'u' ? [0, -sgn] : [sgn, 0];
+    const off: P2 = face[0] === 'u' ? [sgn * 0.03, 0] : [0, sgn * 0.03];
+    const a = WA(u + off[0] - (t[0] * w) / 2, v + off[1] - (t[1] * w) / 2);
+    const b = WA(u + off[0] + (t[0] * w) / 2, v + off[1] + (t[1] * w) / 2);
+    signB.addQuad(
+      new THREE.Vector3(a[0], yc - h / 2, a[1]),
+      new THREE.Vector3(b[0], yc - h / 2, b[1]),
+      new THREE.Vector3(b[0], yc + h / 2, b[1]),
+      new THREE.Vector3(a[0], yc + h / 2, a[1]),
+      rect
+    );
+  };
+
+  // ---------------- CL map 2024 Level 1 layout (west part of the floor) ----------------
+  // Frame anchors: the lift shaft at the OSM elevator node, the rest placed relative to it the
+  // way the CL map draws them (schematic: low confidence on exact positions/sizes).
+  const [liftU, liftV] = A(LIFT_NODE[0], LIFT_NODE[1]);
+  // Hall's east partition (the u <= -350 cut) and the corridor's west face, both from the carve
+  const hallEastU = Math.max(...hall.map(([x, z]) => A(x, z)[0]));
+  const solids: P2[][] = [];
+  const solidA = (u0: number, v0: number, u1: number, v1: number): void => {
+    solids.push([WA(u0, v0), WA(u1, v0), WA(u1, v1), WA(u0, v1)]);
+  };
+  // Lift lobby: shaft with two lift doors against the corridor's west wall ("Lift Lobby" on the
+  // map; OSM highway=elevator at (-376, -7))
+  {
+    const u0 = liftU - 1.5;
+    const u1 = liftU + 1.1;
+    const v0 = liftV - 3.0;
+    const v1 = liftV + 2.6;
+    boxA(u0, v0, u1, v1, fy, ceilY, 0xdcd9d2, 'clb-l1-lift');
+    solidA(u0 - 0.6, v0 - 0.6, u1 + 0.6, v1 + 0.6);
+    for (const dv of [-1.35, 1.35]) {
+      boxA(u1, liftV - 0.2 + dv - 0.6, u1 + 0.05, liftV - 0.2 + dv + 0.6, fy, fy + 2.2, 0xa9adb1); // brushed steel doors
+      boxA(u1, liftV - 0.2 + dv - 0.75, u1 + 0.07, liftV - 0.2 + dv + 0.75, fy + 2.2, fy + 2.35, 0x6b7075);
+    }
+    wallSign('lift', u1, liftV - 0.2, 'u+', 2.6, fy + 2.85);
+  }
+  // Staircase 6 (Yellow): enclosed stair core on the east wall across from the lifts
+  {
+    const u1 = hallEastU;
+    const u0 = u1 - 3.6;
+    const v0 = liftV - 7.5;
+    const v1 = liftV - 1.5;
+    boxA(u0, v0, u1, v1, fy, ceilY, 0xe9e6df, 'clb-l1-stair6');
+    boxA(u0 - 0.04, v0 + 0.8, u0, v0 + 2.2, fy, fy + 2.2, 0xf2c200); // yellow door
+    boxA(u0 - 0.05, v0 + 0.3, u0, v1 - 0.3, fy + 2.5, fy + 2.62, 0xf2c200); // yellow band
+    wallSign('stair6', u0, (v0 + v1) / 2 + 0.6, 'u-', 2.6, fy + 3.0);
+    solidA(u0 - 0.6, v0 - 0.4, u1, v1 + 0.4);
+  }
+  // Community Art Space: picture rail with framed works on the east wall south of the stair
+  {
+    const u1 = hallEastU;
+    const vs = [liftV + 0.8, liftV + 3.4, liftV + 6.0];
+    for (const v of vs) {
+      if (!inside(...WA(u1 - 0.3, v), 0.2)) continue;
+      boxA(u1 - 0.06, v - 1.0, u1, v + 1.0, fy + 1.0, fy + 2.4, 0x2a2b2e);
+      boxA(u1 - 0.08, v - 0.9, u1 - 0.06, v + 0.9, fy + 1.1, fy + 2.3, [0xc65d3b, 0x3f7f9e, 0xd8b44a][vs.indexOf(v)]);
+    }
+    wallSign('art', u1, liftV + 3.4, 'u-', 3.2, fy + 2.95);
+  }
+  // Piano along the Forum glass wall (map: tall "Piano" bar on the Forum-side wall)
+  {
+    const v1 = Math.max(...hall.map(([x, z]) => A(x, z)[1]));
+    const u = (liftU + 1.1 + hallEastU - 3.6) / 2 + 0.4;
+    const v = v1 - 0.55;
+    const [x, z] = WA(u, v);
+    const r = frameRot + Math.PI; // keys face -v (into the hall)
+    const c = Math.cos(r);
+    const s = Math.sin(r);
+    const at = (lx: number, lz: number): P2 => [x + lx * c + lz * s, z - lx * s + lz * c];
+    const [bx, bz] = at(0, 0);
+    fixB.addGeo(UNIT_BOX, boxMatrix(bx, fy + 0.62, bz, r, 1.5, 1.24, 0.6), 0x141416); // upright case
+    const [kx, kz] = at(0, 0.42);
+    fixB.addGeo(UNIT_BOX, boxMatrix(kx, fy + 0.74, kz, r, 1.42, 0.06, 0.26), 0xf4f2ec); // keys
+    const [sx2, sz2] = at(0, 1.05);
+    fixB.addGeo(UNIT_BOX, boxMatrix(sx2, fy + 0.25, sz2, r, 0.9, 0.5, 0.36), 0x141416); // bench
+    colliders.push(makeRotatedBoxCollider('clb-l1-piano', bx, bz, r, 0, 0, 1.5, 0.6, fy, fy + 1.24));
+  }
+  // Gantries: the line between the entrance foyer and the library floor, across the corridor.
+  // (The map's main gantry + Service Desk sit ~12 m further east by the Forum-side main entrance,
+  // in the part of Level 1 this hall doesn't reach yet; they stand in here, low confidence.)
+  {
+    let gu0 = Infinity;
+    let gu1 = -Infinity;
+    for (let u = hallEastU - 0.2; u > hallEastU - 14; u -= 0.2) {
+      if (!pointInPoly(...WA(u, GANTRY_V), hall)) break;
+      gu0 = Math.min(gu0, u);
+      gu1 = Math.max(gu1, u);
+    }
+    if (gu1 > gu0) {
+      const mid = (gu0 + gu1) / 2;
+      const lanes = 4;
+      const pitch = 0.95;
+      const p0 = mid - (lanes * pitch) / 2;
+      for (let k = 0; k <= lanes; k++) {
+        const u = p0 + k * pitch;
+        const [px, pz] = WA(u, GANTRY_V);
+        fixB.addGeo(UNIT_BOX, boxMatrix(px, fy + 0.5, pz, frameRot, 0.22, 1.0, 1.3), 0xc9ccd0);
+        fixB.addGeo(UNIT_BOX, boxMatrix(px, fy + 1.0, pz, frameRot, 0.24, 0.03, 1.32), 0x2b2f33);
+        if (k < lanes) {
+          const [gx, gz] = WA(u + pitch / 2, GANTRY_V);
+          glassB.addGeo(UNIT_BOX, boxMatrix(gx, fy + 0.65, gz, frameRot, 0.5, 0.7, 0.02), 0xffffff);
+        }
+      }
+      // glass balustrade from the gantry pedestals to the walls (with colliders)
+      for (const [a, b] of [
+        [gu0, p0 - 0.15],
+        [p0 + lanes * pitch + 0.15, gu1],
+      ] as [number, number][]) {
+        if (b - a < 0.2) continue;
+        const [cx, cz] = WA((a + b) / 2, GANTRY_V);
+        glassB.addGeo(UNIT_BOX, boxMatrix(cx, fy + 0.55, cz, frameRot, b - a, 1.1, 0.03), 0xffffff);
+        fixB.addGeo(UNIT_BOX, boxMatrix(cx, fy + 1.1, cz, frameRot, b - a, 0.05, 0.06), 0x8d949a);
+        colliders.push(makeRotatedBoxCollider(`clb-l1-rail-${a.toFixed(1)}`, cx, cz, frameRot, 0, 0, b - a, 0.2, fy, fy + 1.1));
+      }
+      // Service desk: counter on the library side of the gantries, against the east wall
+      let du1 = hallEastU - 0.4;
+      while (du1 > hallEastU - 6 && !inside(...WA(du1 + 0.2, GANTRY_V - 5.4), 0.1)) du1 -= 0.2;
+      const du0 = du1 - 4.6;
+      const dv0 = GANTRY_V - 5.4;
+      const dv1 = dv0 + 0.8;
+      boxA(du0, dv0, du1, dv1, fy, fy + 1.1, 0xf2f1ed, 'clb-l1-desk');
+      boxA(du0 - 0.1, dv0 - 0.05, du1, dv1 + 0.1, fy + 1.1, fy + 1.15, 0xb98a52);
+      boxA(du1 - 0.8, dv0 - 2.2, du1, dv0, fy, fy + 1.1, 0xf2f1ed);
+      for (const k of [0.25, 0.5, 0.75]) {
+        const u = du0 + (du1 - du0) * k;
+        boxA(u - 0.28, dv0 + 0.12, u + 0.28, dv0 + 0.16, fy + 1.19, fy + 1.57, 0x1d2024);
+      }
+      const [hx, hz] = WA((du0 + du1) / 2, dv1 + 0.3);
+      hang('desk', hx, hz, frameRot, 3.6);
+      solidA(du0 - 1.6, dv0 - 3.0, du1 + 0.4, dv1 + 1.8);
+    }
+  }
+  // Restrooms + water dispensers: a walled block in the west lobe, between RBR and the foyer
+  {
+    const lobe = hall.map(([x, z]) => A(x, z));
+    const u0 = Math.min(...lobe.map((p) => p[0])) + 0.1;
+    const u1 = u0 + 6.0;
+    const v1 = GANTRY_V - 1.6;
+    const v0 = v1 - 7.0;
+    if (inside(...WA(u1, v0), 0) && inside(...WA(u1, v1), 0)) {
+      boxA(u0, v0, u1, v1, fy, ceilY, 0xe4e1da, 'clb-l1-restrooms');
+      boxA(u1, v0 + 1.2, u1 + 0.04, v0 + 2.6, fy, fy + 2.2, 0x6f7f8c); // door
+      boxA(u1, v1 - 2.6, u1 + 0.04, v1 - 1.2, fy, fy + 2.2, 0x6f7f8c); // door
+      wallSign('restroom', u1, (v0 + v1) / 2, 'u+', 2.4, fy + 2.75);
+      // water dispensers on the north end wall (map: "Water Dispensers" at the block's end)
+      for (const du of [1.6, 2.6]) {
+        boxA(u0 + du - 0.3, v0 - 0.45, u0 + du + 0.3, v0, fy, fy + 1.45, 0xb9bec4, `clb-l1-water-${du}`);
+        boxA(u0 + du - 0.22, v0 - 0.47, u0 + du + 0.22, v0 - 0.45, fy + 0.9, fy + 1.3, 0x2b5d8a);
+      }
+      solidA(u0, v0 - 1.4, u1 + 1.4, v1);
+    }
+  }
+  // The foyer (door, lifts, stair, art space, piano) stays clear of study tables
+  {
+    keepouts.push([WA(liftU - 6, GANTRY_V - 0.5), WA(hallEastU + 1, GANTRY_V - 0.5), WA(hallEastU + 1, liftV + 30), WA(liftU - 6, liftV + 30)]);
+    for (const sp of solids) keepouts.push(sp);
+  }
+  // Book Drop (map: by the Kent Ridge Crescent entrance, "Available 24/7"): a returns chute
+  // unit outside, beside the door on the colonnade landing
   if (main) {
-    const rot = Math.atan2(main.nx, main.nz); // local +Z = outward
-    const ix = -main.nx;
-    const iz = -main.nz;
     const tx = -main.nz;
     const tz = main.nx;
-    // gantry line 4.5 m inside: 4 pedestals with glass paddles
-    const gd = 4.5;
-    for (let k = -2; k <= 2; k++) {
-      const px = main.x + ix * gd + tx * k * 0.95;
-      const pz = main.z + iz * gd + tz * k * 0.95;
-      fixB.addGeo(UNIT_BOX, boxMatrix(px, fy + 0.5, pz, rot, 0.22, 1.0, 1.3), 0xc9ccd0);
-      fixB.addGeo(UNIT_BOX, boxMatrix(px, fy + 1.0, pz, rot, 0.24, 0.03, 1.32), 0x2b2f33);
-      if (k < 2) {
-        glassB.addGeo(UNIT_BOX, boxMatrix(px + tx * 0.47, fy + 0.65, pz + tz * 0.47, rot, 0.5, 0.7, 0.02), 0xffffff);
-      }
+    const rot = Math.atan2(main.nx, main.nz);
+    for (const side of [1, -1]) {
+      const bx = main.x + tx * side * 2.7 + main.nx * 0.55;
+      const bz = main.z + tz * side * 2.7 + main.nz * 0.55;
+      if (facadeColumns.some(([cx, cz]) => Math.hypot(cx - bx, cz - bz) < 1.2)) continue;
+      fixB.addGeo(UNIT_BOX, boxMatrix(bx, fy + 0.65, bz, rot, 1.0, 1.3, 0.6), 0x55606b);
+      fixB.addGeo(UNIT_BOX, boxMatrix(bx + main.nx * 0.31, fy + 1.0, bz + main.nz * 0.31, rot, 0.6, 0.08, 0.02), 0x15181b);
+      // sign on its face (outward)
+      const rect = atlas.signs.bookdrop;
+      const w = 0.9;
+      const h = w * ((rect[3] - rect[1]) / (rect[2] - rect[0])) * (ATLAS_H / 1024);
+      const ax = bx + main.nx * 0.311 + (tx * w) / 2;
+      const az = bz + main.nz * 0.311 + (tz * w) / 2;
+      const ex = bx + main.nx * 0.311 - (tx * w) / 2;
+      const ez = bz + main.nz * 0.311 - (tz * w) / 2;
+      const y0 = fy + 0.62 - h / 2;
+      const q = [new THREE.Vector3(ax, y0, az), new THREE.Vector3(ex, y0, ez), new THREE.Vector3(ex, y0 + h, ez), new THREE.Vector3(ax, y0 + h, az)];
+      const nrm = new THREE.Vector3().crossVectors(new THREE.Vector3().subVectors(q[1], q[0]), new THREE.Vector3().subVectors(q[3], q[0]));
+      if (nrm.x * main.nx + nrm.z * main.nz > 0) signB.addQuad(q[0], q[1], q[2], q[3], rect);
+      else signB.addQuad(q[1], q[0], q[3], q[2], rect);
+      colliders.push(makeRotatedBoxCollider('clb-l1-bookdrop', bx, bz, rot, 0, 0, 1.0, 0.6, fy, fy + 1.3));
+      break;
     }
-    for (const sd of [-1, 1]) {
-      // low glass balustrade from the gantry line to the walls
-      const px = main.x + ix * gd + tx * sd * 4.2;
-      const pz = main.z + iz * gd + tz * sd * 4.2;
-      glassB.addGeo(UNIT_BOX, boxMatrix(px, fy + 0.55, pz, rot + Math.PI / 2, 4.4, 1.1, 0.03), 0xffffff);
-      colliders.push(makeRotatedBoxCollider(`clb-l1-rail-${sd}`, px, pz, rot + Math.PI / 2, 0, 0, 4.4, 0.2, fy, fy + 1.1));
-    }
-    // Service desk: L-counter beside the gantries, facing the entry
-    const dx = main.x + ix * 7.5 + tx * 6.5;
-    const dz = main.z + iz * 7.5 + tz * 6.5;
-    fixB.addGeo(UNIT_BOX, boxMatrix(dx, fy + 0.55, dz, rot, 5.0, 1.1, 0.8), 0xf2f1ed);
-    fixB.addGeo(UNIT_BOX, boxMatrix(dx, fy + 1.13, dz, rot, 5.2, 0.05, 0.95), 0xb98a52);
-    fixB.addGeo(UNIT_BOX, boxMatrix(dx + tx * 2.2 + ix * 1.4, fy + 0.55, dz + tz * 2.2 + iz * 1.4, rot, 0.8, 1.1, 2.4), 0xf2f1ed);
-    for (const k of [-1.4, 0, 1.4]) {
-      const mx = dx + tx * k + ix * 0.15;
-      const mz = dz + tz * k + iz * 0.15;
-      fixB.addGeo(UNIT_BOX, boxMatrix(mx, fy + 1.38, mz, rot, 0.55, 0.38, 0.04), 0x1d2024);
-    }
-    colliders.push(makeRotatedBoxCollider('clb-l1-desk', dx, dz, rot, 0, 0, 5.0, 0.8, fy, fy + 1.15));
-    hang('desk', dx + ix * 0.3, dz + iz * 0.3, rot, 3.6);
-    // Keep tables out of the entry / gantry / desk zone
-    const entry: P2[] = [];
-    for (const [a, b] of [[-5.5, 1], [9.5, 1], [9.5, -11], [-5.5, -11]] as [number, number][]) {
-      entry.push([main.x + tx * a - main.nx * -b, main.z + tz * a - main.nz * -b]);
-    }
-    keepouts.push(entry);
   }
 
   // ---------------- Column grid (7.2 m) ----------------
@@ -660,6 +868,7 @@ export function buildClbInterior(
     for (let v = Math.ceil(minV / CG) * CG; v <= maxV; v += CG) {
       const [x, z] = toW(u, v);
       if (!inside(x, z, 2.0)) continue;
+      if (solids.some((sp) => pointInPoly(x, z, sp))) continue;
       colPts.push([x, z]);
     }
   }
@@ -740,30 +949,6 @@ export function buildClbInterior(
       keepouts.push(rectW(u0 - 1.6, v0 - 1.6, u1 + 1.6, v1 + 1.6));
       const [hx, hz] = toW(cu, v1 + 1.4);
       hang('rbr', hx, hz, frameRot, 4.4);
-    }
-  }
-
-  // ---------------- Piano (CL map: "Piano" on Level 1) ----------------
-  {
-    let placed = false;
-    for (let v = maxV - 3; v > minV + 3 && !placed; v -= 1.5) {
-      for (let u = maxU - 3; u > minU + 3 && !placed; u -= 1.5) {
-        const [x, z] = toW(u, v);
-        if (!inside(x, z, 2.2) || nearCol(x, z, 2.2) || inKeepout(x, z)) continue;
-        const r = frameRot;
-        const c = Math.cos(r);
-        const s = Math.sin(r);
-        const at = (lx: number, lz: number): P2 => [x + lx * c + lz * s, z - lx * s + lz * c];
-        const [bx, bz] = at(0, 0);
-        fixB.addGeo(UNIT_BOX, boxMatrix(bx, fy + 0.62, bz, r, 1.5, 1.24, 0.6), 0x141416); // upright case
-        const [kx, kz] = at(0, 0.42);
-        fixB.addGeo(UNIT_BOX, boxMatrix(kx, fy + 0.74, kz, r, 1.42, 0.06, 0.26), 0xf4f2ec); // keys
-        const [sx2, sz2] = at(0, 1.05);
-        fixB.addGeo(UNIT_BOX, boxMatrix(sx2, fy + 0.25, sz2, r, 0.9, 0.5, 0.36), 0x141416); // bench
-        colliders.push(makeRotatedBoxCollider('clb-l1-piano', bx, bz, r, 0, 0, 1.5, 0.6, fy, fy + 1.24));
-        keepouts.push(rectW(u - 1.6, v - 1.2, u + 1.6, v + 2.0));
-        placed = true;
-      }
     }
   }
 

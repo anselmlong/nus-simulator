@@ -126,13 +126,20 @@ const CARVE_DEFS: Record<string, { cuts: HalfPlane[]; minClear?: number; fallbac
   'the-terrace': { cuts: [{ px: 0, pz: 245, nx: 0, nz: 1 }] },
   // Techno Edge enclosed block (w730959512, rebuilt here): 10 m strip along the open hall
   'techno-edge-aircon': { cuts: [{ px: -542.95, pz: -167.75, nx: 0.908, nz: -0.418 }], fallbackClear: 4.3 },
-  // Not a canteen: Central Library Level 1 (src/landmarks/library.ts). The west half of the
-  // main block (w54583490) south of the inner block w1202236080, where the DTM is ~40-43 m and
-  // the Kent Ridge Crescent side can take entrances with a few steps.
+  // Not a canteen: Central Library Level 1 (src/landmarks/library.ts), in the main block
+  // (w54583490)'s own frame (walls at 18.98 deg; u = along-x axis, v = along-z axis):
+  //  - v <= 125: the CL Forum glass wall. Both OSM L1 entrance nodes sit on this line (main
+  //    entrance n(-361, 9) "facing CL Forum" and the Kent Ridge Crescent one at (-397, -4)), and
+  //    the CL map 2024 draws them on one straight wall; south of it is the open Forum (OSM node
+  //    "Central Forum", vending machines, ATM), not library floor.
+  //  - u <= -350: the DTM rises 3-8 m east of here (one level floor can't reach the Forum-side
+  //    main entrance until the terrain can be cut; see BACKLOG).
+  //  - v >= 69: the narrow north lobe sits on higher ground.
   'clb-l1': {
     cuts: [
-      { px: -370, pz: 0, nx: -1, nz: 0 },
-      { px: 0, pz: 19, nx: 0, nz: -1 },
+      { px: -381.08, pz: 1.12, nx: 0.3252, nz: -0.9456 },
+      { px: -363.49, pz: -19.27, nx: -0.9456, nz: -0.3252 },
+      { px: -362.87, pz: -51.84, nx: -0.3252, nz: 0.9456 },
     ],
   },
   // Not a canteen: COM1 Level 1 lobby (src/landmarks/com1.ts). A 25 x 15 m strip behind the
