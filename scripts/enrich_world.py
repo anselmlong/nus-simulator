@@ -451,7 +451,30 @@ def apply_building_overrides(world: dict) -> None:
             b["roof"] = "gable" if src["roof"] == "sawtooth" else src["roof"]
         if isinstance(src.get("pilotis"), bool):
             b["pilotis"] = src["pilotis"]
+        if by_id and isinstance(by_id.get("polyPatch"), dict):
+            patch_poly(b, by_id["polyPatch"])
     print(f"[buildings] {hit} exact overrides, {pat_hit} pattern defaults")
+
+
+def patch_poly(b: dict, patch: dict) -> None:
+    """Replace a run of consecutive footprint vertices ("replace", matched within 0.3 m, in
+    order) with new ones ("with"): for sourced corrections of OSM footprint details."""
+    poly, rep, new = b["poly"], patch.get("replace") or [], patch.get("with") or []
+    n = len(poly)
+    near = lambda p, q: abs(p[0] - q[0]) < 0.3 and abs(p[1] - q[1]) < 0.3
+    for i in range(n):
+        if all(near(poly[(i + k) % n], rep[k]) for k in range(len(rep))):
+            idx = {(i + k) % n for k in range(len(rep))}
+            out = []
+            for j in range(n):
+                if j == i:
+                    out.extend([list(p) for p in new])
+                elif j not in idx:
+                    out.append(poly[j])
+            b["poly"] = out
+            print(f"[buildings] footprint patch on {b['id']}: {len(rep)} -> {len(new)} vertices")
+            return
+    print(f"[buildings] WARNING footprint patch on {b['id']} did not match")
 
 
 def apply_area_overrides(world: dict) -> None:

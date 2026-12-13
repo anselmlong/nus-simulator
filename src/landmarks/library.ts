@@ -22,8 +22,10 @@ import { addExtrudedPoly, cleanPoly, clipPolyHalfPlane, makeRotatedBoxCollider, 
  *    them; the RBR-side gantry stays across the corridor to the north lobe.
  *  - The v = 125 wall is glazed onto the open CL Forum (buildClbForum below) with the "Library
  *    Main Entrance (facing CL Forum)" door at the OSM entrance=main node (-361, 9).
- *  - Not built yet: the "facing park" entrance (DTM ~3.7 m above the floor there: level unknown),
- *    the Collaboration and Active Learning Room (CALR), NUS Co-op and Anna's x Union.
+ *  - Not built yet: the "facing park" entrance (DTM ~3.7 m above the floor there: level unknown).
+ *    The CL map's CALR (CLB-01-05A/B, 40 seats per nus.libcal.com/space/53051), NUS Co-op and the
+ *    open floor north of the east arm lie in the Chinese Library block (w140087374), whose Level 1
+ *    the map draws as one floor with this hall; Anna's x Union sits outside its east side.
  * Look from Commons interior photos (references/clb-forum/ref_02-04, 2024): carpeted open
  * study floor with square white columns banded at desk height, long rectangular ceiling light
  * panels, dark tables with blue and maroon tub chairs; green steel shelving with timber end
@@ -503,7 +505,8 @@ export function buildClbInterior(
   const cands: Door[] = [];
   edges.forEach((ed, i) => {
     if (!ed.ext || ed.len < 4.5) return;
-    for (let s = 2.2; s <= ed.len - 2.2; s += 1.0) {
+    // (1.9 m end margin: the map draws the KRC door right at the corner with the Forum wall)
+    for (let s = 1.9; s <= ed.len - 1.9; s += 0.5) {
       const t = s / ed.len;
       const x = ed.a[0] + (ed.b[0] - ed.a[0]) * t;
       const z = ed.a[1] + (ed.b[1] - ed.a[1]) * t;
@@ -520,8 +523,9 @@ export function buildClbInterior(
     }
   });
   // One door: the "Library Entrance (facing Kent Ridge Crescent)". OSM maps it as node
-  // (-397, -4) at the west end of the Forum wall; the hall's nearest open face is the forecourt
-  // notch east of it. Keep the door off the lift shaft (OSM elevator node, see LIFT below).
+  // (-397, -4) at the west end of the Forum wall and the CL map draws it on the west face right
+  // at that corner (OSM's jagged corner there is squared off in scripts/data/building_overrides
+  // .json, polyPatch). Keep the door off the lift shaft (OSM elevator node, see LIFT below).
   const near = (c: Door): number => Math.hypot(c.x - KRC_ENTRANCE[0], c.z - KRC_ENTRANCE[1]);
   // the doorway must open onto real floor (OSM's jagged corner leaves sub-metre slivers)
   const opensOntoFloor = (c: Door): boolean =>

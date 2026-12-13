@@ -1356,6 +1356,32 @@
    "confidence": "medium",
    "source": "references/yale-nus/ref_01.jpg, ref_02.jpg, ref_03.jpg",
    "notes": "Inside OSM NUS College (ex Yale-NUS, Pelli Clarke Pelli + Forum, 2015) area: off-white precast facades with deep dark-framed window grids, timber-brown eave soffits on low-rise; slender off-white residential towers (Saga/Elm/Cendana). Wikipedia (Yale-NUS College): towers hold student suites + faculty apartments, sky garden on every alternate floor; Green Mark Platinum"
+  },
+  "w54583490": {
+   "polyPatch": {
+    "replace": [
+     [
+      -396.45,
+      -5.81
+     ],
+     [
+      -388.9,
+      -3.22
+     ],
+     [
+      -386.6,
+      -9.89
+     ]
+    ],
+    "with": [
+     [
+      -394.15,
+      -12.48
+     ]
+    ],
+    "source": "NUS Libraries 'Guide to Central Library' map (lib.nus.edu.sg/learning/gen_pub/outreach/cl/CLMap_2024.pdf): Level 1 draws the 'Library Entrance (facing Kent Ridge Crescent)' on a straight wall at the corner with the CL Forum wall, with a step-in further north; Level 3 shows the same corner square. OSM's 2 m sliver + 8 x 7 m notch here (vertices 36-38) leaves no room for that door, so the west face is continued straight to the step at v 116.4 (frame coords).",
+    "confidence": "low"
+   }
   }
  }
 }

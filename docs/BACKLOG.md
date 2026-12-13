@@ -49,13 +49,10 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [x] CL Forum + Library Main Entrance: carve the open CL Forum under the CLB main block south of the
       v = 125 wall, glaze that wall and put the main entrance door at OSM entrance=main (-361, 9).
       (done 2026-12-13 for v 125-150; the forum's south part split out below)
-- [ ] (in progress 2026-12-13, scheduled run) CLB L1 "facing park" entrance (OSM (-336, 12), by Anna's x Union) at the east tip: the DTM there
-      is ~3.7 m above the L1 floor, so the real level/steps are unknown; find a source (photos, OSM
-      level/ele tags, NUS map) before building a door. Also from the CL map: CALR ("far north-east",
-      beside RBR / gantry), NUS Co-op and Anna's x Union in the east arm.
-- [ ] CLB L1 KRC door: OSM's jagged corner (vertices (-377, 124.9)/(-369, 122.9)) leaves only a 2 m
+- [x] CLB L1 KRC door: OSM's jagged corner (vertices (-377, 124.9)/(-369, 122.9)) leaves only a 2 m
       strip where the map draws the Kent Ridge Crescent entrance, so the door sits on the forecourt face
       ~15 m north-east of the OSM node (-397, -4). Clean that corner (snap the sliver) and move the door.
+      (done 2026-12-13)
 - [ ] CLB L1 adds one box collider per shelf unit, column, glass span and step; merge each shelf range
       into one collider.
 - [ ] CL Forum south part (frame v 150-178 under the CLB main block, still solid): OSM draws two
@@ -67,6 +64,22 @@ discover at the end of the relevant section. Keep items small enough for one run
       (x unknown here: Overpass is unreachable from the sandbox, and the nodes are not in
       world_osm_base.json). Add amenity=vending_machine/atm nodes to the OSM pull (build_world.py)
       and place them exactly; same for any benches/notice boards in the forum.
+- [ ] CLB L1 north-east: the CL map 2024 draws Level 1 continuing north of the east arm into the
+      Chinese Library block (w140087374, a generic building now): open floor, NUS Co-op on its east side
+      (opening off the floor), and the Collaborative & Active Learning Room (CALR, rooms CLB-01-05A/B,
+      40 seats, 4 TVs per nus.libcal.com/space/53051) in its north-west part beside the RBR gantry.
+      Needs a landmark host for w140087374 with a carve joined to 'clb-l1' (DTM there is ~6-8 m above
+      the 44.3 m floor: terrain cut; check the 6-cut / 96-vertex budget).
+- [ ] Anna's x Union (CL map 2024 L1: cafe outside the CLB/Chinese Library east side, near the park
+      entrance; replaced MAXX Coffee at 12 Kent Ridge Crescent?): find its exact spot (OSM amenity=cafe
+      node, photos) and build the kiosk + seating once sourced.
+- [ ] CLB L1 "facing park" entrance (OSM (-336, 12), by Anna's x Union) at the east tip: the DTM there
+      is ~3.7 m above the L1 floor, so the real level/steps are unknown; find a source (photos, OSM
+      level/ele tags, NUS map) before building a door. (2026-12-13, blocked: CL map 2024 L1 page puts
+      it at the east-end corner with an "Exit" sign and no steps drawn; OSM covered way w1202236356
+      hugs that south face and footway w1010906807 runs from it up the east face to Research Link
+      (DTM 48.1 m at the node, 48.6 at the footway end, L1 floor 44.3 m); linus blog (Phase 1, 2020)
+      says Co-op is reached via "the side entrance (near MAXX Coffee)". None gives the level.)
 - [ ] Night: vary lit windows per building/floor (currently uniform glow).
 - [ ] Fine Food is small (~300 m², 4 stalls vs 14 real) because the CREATE wing and Town
       Plaza footprints overlap in OSM; fix the overlap and enlarge the hall.
@@ -146,6 +159,14 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [ ] South-facing walls read bluish under the hemisphere light.
 
 ## Done log
+- 2026-12-13: CLB L1 Kent Ridge Crescent entrance moved to the corner where OSM (-397, -4) and the CL
+  map 2024 (L1: door on the west face at the Forum-wall corner, straight wall north of it; L3 shows the
+  corner square) put it: new footprint patch support in enrich_world.py (building_overrides.json
+  ids.<id>.polyPatch) squares off OSM's 2 m sliver + 8 x 7 m notch on w54583490 (low confidence), and
+  door candidates may now sit 1.9 m from an edge end. Door + ~3 m of steps down to Kent Ridge Crescent's
+  side, Book Drop beside it; the old forecourt-face door is gone. Walk-tested steps -> door -> hall.
+  The "facing park" entrance stays blocked (no level source, evidence noted on the item); CALR / Co-op
+  turn out to be in the Chinese Library block and Anna's x Union outside it (new items).
 - 2026-12-13: CL Forum is open (src/landmarks/library.ts buildClbForum, carve 'clb-forum' in canteens.ts,
   central.ts buildClbBlock): the CLB main block south of the Level 1 glass wall (frame v 125-150) is an
   open pilotis ground floor under the L2 slab (5.4 m) with a level paved deck at the L1 floor (44.3 m,
