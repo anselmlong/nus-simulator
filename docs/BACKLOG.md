@@ -38,7 +38,7 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [x] Bus stop shelters: check they match NUS style (sign panel with route numbers). (done 2026-12-12)
 - [x] Hillside terraces: canteen/plaza floors terraced instead of continuous slopes. (done
       2026-12-13 for The Deck + Techno Edge open halls; Frontier and plazas split out below)
-- [ ] Interiors: Central Library ground floor (enterable), COM1 lobby.
+- [ ] Interiors: Central Library ground floor (enterable), COM1 lobby. (in progress 2026-12-13, scheduled run)
 - [ ] Night: vary lit windows per building/floor (currently uniform glow).
 - [ ] Fine Food is small (~300 m², 4 stalls vs 14 real) because the CREATE wing and Town
       Plaza footprints overlap in OSM; fix the overlap and enlarge the hall.
