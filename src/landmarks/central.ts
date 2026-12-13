@@ -35,8 +35,8 @@ import {
   type GlowTarget,
   type WaterTarget,
 } from './geom';
-import { collidersAroundCarve, extrudeAroundCarve, planCanteenCarve } from './canteens';
-import { buildClbInterior, perimeterSlots } from './library';
+import { collidersAroundCarve, extrudeAroundCarve, inAnyCarve, onAnyCarveCut, outsideCarves, planCanteenCarve } from './canteens';
+import { buildClbForum, buildClbInterior, perimeterSlots } from './library';
 import { buildCom1Lobby } from './com1';
 
 // ---------------------------------------------------------------------------
@@ -646,39 +646,39 @@ export function buildCentralLandmarks(
       const recessed = offsetPoly(poly, -inset);
       const wallBase = Math.min(datumY, elev.minY - 0.3);
       // Level 1 interior (library.ts): a hall carved out of the block behind the colonnade
-      const carve = carveKey
-        ? planCanteenCarve(
-            carveKey,
-            poly,
-            terrain,
-            Array.from({ length: levels }, (_, i) => datumY + (i + 1) * clbFloorH),
-            { minFloor: -Infinity, hostInset: inset }
-          )
-        : null;
+      const slabs = Array.from({ length: levels }, (_, i) => datumY + (i + 1) * clbFloorH);
+      const carve = carveKey ? planCanteenCarve(carveKey, poly, terrain, slabs, { minFloor: -Infinity, hostInset: inset }) : null;
+      // The open CL Forum under the block, south of the Level 1 glass wall (same slab above)
+      const forum =
+        carve && carveKey === 'clb-l1'
+          ? planCanteenCarve('clb-forum', poly, terrain, slabs, { minFloor: -Infinity, hostInset: 0, slabTop: carve.slabTop })
+          : null;
+      const carves = [carve, forum];
 
       addExtrudedPoly(root, poly, b.holes, foundBottom, wallBase, matPlinth, true, true);
       // Recessed glazed walls behind the corridor/slab-edge line
       if (!carve) {
         addFacadeWalls(root, recessed, wallBase, roofY, matClbFacade, 3.6);
       } else {
-        const onCut = (mx: number, mz: number): boolean =>
-          carve.cuts.some((c) => Math.abs((mx - c.px) * c.nx + (mz - c.pz) * c.nz) < 0.05);
-        const inHall = (mx: number, mz: number): boolean =>
-          carve.cuts.every((c) => (mx - c.px) * c.nx + (mz - c.pz) * c.nz >= 0);
+        const onCut = (mx: number, mz: number): boolean => onAnyCarveCut(carves, mx, mz);
+        const inHall = (mx: number, mz: number): boolean => inAnyCarve(carve, mx, mz);
         // Solid podium under the hall + colonnade strip, up to the Level 1 floor
         for (const piece of [carve.inside(poly)]) {
           if (piece.length >= 3) addExtrudedPoly(root, piece, undefined, wallBase - 0.1, carve.floorY, matPlinth, true, true);
         }
+        // (the forum builds its own deck, steps and retaining walls: no walls on its open sides)
         addFacadeWalls(root, recessed, wallBase, carve.floorY, matPlinth, 3.6, true, true, (_nx, _nz, mx, mz) => inHall(mx, mz));
-        addFacadeWalls(root, recessed, wallBase, carve.floorY, matClbFacade, 3.6, true, true, (_nx, _nz, mx, mz) => !inHall(mx, mz));
-        for (const piece of carve.outside(recessed)) {
+        for (const piece of outsideCarves(forum, recessed)) {
+          addFacadeWalls(root, piece, wallBase, carve.floorY, matClbFacade, 3.6, true, true, (_nx, _nz, mx, mz) => !inHall(mx, mz) && !onCut(mx, mz));
+        }
+        for (const piece of outsideCarves(carves, recessed)) {
           addFacadeWalls(root, piece, carve.floorY, carve.slabTop, matClbFacade, 3.6, true, true, (_nx, _nz, mx, mz) => !onCut(mx, mz));
         }
         addFacadeWalls(root, recessed, carve.slabTop, roofY, matClbFacade, 3.6);
       }
       // (with a carve, start the core at the wall base so the hall's cut faces close the
       // hall from floor to slab even where Level 1 sits below the block's datum)
-      extrudeAroundCarve(root, offsetPoly(recessed, -0.3), undefined, carve ? wallBase : datumY, roofY, matClbWhite, carve, false, false);
+      extrudeAroundCarve(root, offsetPoly(recessed, -0.3), undefined, carve ? wallBase : datumY, roofY, matClbWhite, carves, false, false);
       // Deep white slab edges + steel corridor railings at every upper floor
       for (let f = 1; f < levels; f++) {
         const fy = datumY + f * clbFloorH;
@@ -701,7 +701,7 @@ export function buildCentralLandmarks(
       addExtrudedPoly(root, roofPoly, undefined, roofY - 0.2, roofY + 0.95, matClbWhite, true, true);
       addPerimeterTrim(root, roofPoly, roofY + 0.95, roofY + 2.0, 0.0, 0.08, matRail, false, false);
       colliders.push(
-        ...collidersAroundCarve(id, poly, foundBottom, roofY + 0.95, carve, {
+        ...collidersAroundCarve(id, poly, foundBottom, roofY + 0.95, carves, {
           isRoof: true,
           isClimbable: true,
         })
@@ -710,88 +710,21 @@ export function buildCentralLandmarks(
         const cols = perimeterSlots(poly, 7.2, 6.0, 0.2);
         // the facade columns standing in the open colonnade strip need colliders now
         cols.forEach(([x, z], i) => {
-          if (!carve.cuts.every((c) => (x - c.px) * c.nx + (z - c.pz) * c.nz >= 0)) return;
-          colliders.push(makeRotatedBoxCollider(`${id}-col-${i}`, x, z, 0, 0, 0, 1.1, 1.1, carve.floorY, carve.slabTop));
+          if (inAnyCarve(carve, x, z)) colliders.push(makeRotatedBoxCollider(`${id}-col-${i}`, x, z, 0, 0, 0, 1.1, 1.1, carve.floorY, carve.slabTop));
+          else if (forum && inAnyCarve(forum, x, z)) colliders.push(makeRotatedBoxCollider(`${id}-col-${i}`, x, z, 0, 0, 0, 1.1, 1.1, forum.floorY, forum.slabTop));
         });
-        buildClbInterior(root, carve, world, terrain, colliders, glowTargets, cols);
+        // (forum first: its deck is a ground pad the Level 1 doors read)
+        if (forum) buildClbForum(root, forum, carve, terrain, colliders, glowTargets, cols, datumY);
+        buildClbInterior(root, carve, world, terrain, colliders, glowTargets, cols, forum);
       }
     };
 
     if (mainClb) buildClbBlock(mainClb, 6, 'clb-main', 'clb-l1');
     if (annexeClb) buildClbBlock(annexeClb, 5, 'clb-annexe');
 
-    // --- Clean Central Forum Stepped Plaza & White Canopy (-332, 26 — verified clear!) ---
-    {
-      const forumX = -332;
-      const forumZ = 26;
-      const forumRot = -0.32;
-      const forumBaseY = terrain.getGroundHeight(forumX, forumZ);
-      const fg = new THREE.Group();
-      fg.position.set(forumX, 0, forumZ);
-      fg.rotation.y = forumRot;
-      root.add(fg);
-
-      const forumBottom = forumBaseY - 4.5;
-      for (let s = 0; s < 3; s++) {
-        const w = 18 - s * 3.0;
-        const d = 14 - s * 2.4;
-        const topY = forumBaseY + 0.28 + s * 0.38;
-        const h = topY - forumBottom;
-        addBox(fg, w, h, d, 0, forumBottom + h * 0.5, -s * 0.8, s % 2 === 0 ? matWarmConcrete : matConcrete, true, true);
-        colliders.push(
-          makeRotatedBoxCollider(
-            `central-forum-tier-${s}`,
-            forumX,
-            forumZ,
-            forumRot,
-            0,
-            -s * 0.8,
-            w,
-            d,
-            forumBottom,
-            topY,
-            { isRoof: true }
-          )
-        );
-      }
-
-      // Sleek crisp white geometric Forum canopy
-      const canopyY = forumBaseY + 6.4;
-      for (const [px, pz] of [
-        [-6.8, -4.6],
-        [6.8, -4.6],
-        [-6.8, 4.6],
-        [6.8, 4.6],
-      ] as [number, number][]) {
-        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, 5.4, 8), matDarkSteel);
-        col.position.set(px, forumBaseY + 3.6, pz);
-        col.castShadow = true;
-        fg.add(col);
-      }
-      const canopyRoof = new THREE.Mesh(new THREE.BoxGeometry(17.5, 0.38, 12.2), matWhiteWall);
-      canopyRoof.position.set(0, canopyY, 0);
-      canopyRoof.rotation.z = 0.035;
-      canopyRoof.castShadow = true;
-      canopyRoof.receiveShadow = true;
-      fg.add(canopyRoof);
-      addBox(fg, 13.5, 0.12, 0.4, 0, canopyY - 0.24, 0, matWarmStrip, false, false);
-
-      const forumTex = createSignTexture('CENTRAL FORUM', 'KENT RIDGE CAMPUS', {
-        bg: '#1c2430',
-        fg: '#ffffff',
-        accent: '#ef7c00',
-        accentSide: 'bottom',
-      });
-      const forumSignMat = new THREE.MeshStandardMaterial({
-        map: forumTex,
-        roughness: 0.32,
-        emissive: new THREE.Color(0xffffff),
-        emissiveMap: forumTex,
-        emissiveIntensity: 0.14,
-      });
-      glowTargets.push({ material: forumSignMat, dayEmissive: 0.1, nightEmissive: 0.88 });
-      addBox(fg, 8.8, 1.35, 0.28, 0, canopyY + 0.15, 6.2, forumSignMat, false, false);
-    }
+    // (The invented "CENTRAL FORUM" stepped plaza + canopy that stood east of the block at
+    // (-332, 26) is gone: the real CL Forum is the open ground floor under the block, built in
+    // library.ts buildClbForum.)
   }
 
   // =========================================================================

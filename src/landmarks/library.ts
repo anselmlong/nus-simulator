@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { ColliderBox, TerrainQuery, WorldData } from '../types';
 import { Batch, UNIT_BOX, addSurface, boxMatrix, type CanteenCarve } from './canteens';
-import { cleanPoly, makeRotatedBoxCollider, pointInPoly, signedAreaXZ, type GlowTarget } from './geom';
+import { addExtrudedPoly, cleanPoly, clipPolyHalfPlane, makeRotatedBoxCollider, pointInPoly, signedAreaXZ, type GlowTarget } from './geom';
 
 /**
  * Central Library Level 1 — walk-in interior carved out of the CLB main block (carve key
@@ -20,8 +20,9 @@ import { cleanPoly, makeRotatedBoxCollider, pointInPoly, signedAreaXZ, type Glow
  *  - East arm (toward the "facing park" entrance): dug into DTM 1-5 m above the floor (terrain cut
  *    in canteens.ts), with the main gantry line + Service Desk east of Staircase 6 as the map draws
  *    them; the RBR-side gantry stays across the corridor to the north lobe.
- *  - Not built yet: the Forum-side main entrance (needs the CL Forum carved open south of the
- *    v = 125 wall), the "facing park" entrance (DTM ~3.7 m above the floor there: level unknown),
+ *  - The v = 125 wall is glazed onto the open CL Forum (buildClbForum below) with the "Library
+ *    Main Entrance (facing CL Forum)" door at the OSM entrance=main node (-361, 9).
+ *  - Not built yet: the "facing park" entrance (DTM ~3.7 m above the floor there: level unknown),
  *    the Collaboration and Active Learning Room (CALR), NUS Co-op and Anna's x Union.
  * Look from Commons interior photos (references/clb-forum/ref_02-04, 2024): carpeted open
  * study floor with square white columns banded at desk height, long rectangular ceiling light
@@ -49,6 +50,9 @@ const FOYER_EAST_U = -350;
  * (CL map 2024: ~5 m east of Staircase 6, ~15 m east of the lift lobby; low confidence).
  */
 const GANTRY_U = -345;
+/** OSM entrance=main node "Library Main Entrance (facing CL Forum)". */
+const MAIN_ENTRANCE: P2 = [-361, 9];
+const DOOR_W_MAIN = 3.0;
 const ATLAS_H = 1536;
 
 interface Frame {
@@ -367,7 +371,8 @@ export function buildClbInterior(
   terrain: TerrainQuery,
   colliders: ColliderBox[],
   glowTargets: GlowTarget[],
-  facadeColumns: P2[]
+  facadeColumns: P2[],
+  forum: CanteenCarve | null = null
 ): void {
   const hall = carve.hall;
   const fy = carve.floorY;
@@ -479,6 +484,9 @@ export function buildClbInterior(
   // ---------------- Glazed outer walls, doors and steps (Kent Ridge Crescent side) ----------------
   const sign = signedAreaXZ(hall) >= 0 ? 1 : -1;
   const onCut = (p: P2): boolean => carve.cuts.some((c) => Math.abs((p[0] - c.px) * c.nx + (p[1] - c.pz) * c.nz) < 0.05);
+  // The cut against the open CL Forum is the glazed Forum wall (with the main entrance)
+  const fc = forum?.cuts[0];
+  const onForumWall = (p: P2): boolean => !!fc && Math.abs((p[0] - fc.px) * fc.nx + (p[1] - fc.pz) * fc.nz) < 0.05;
   const blockers = world.buildings
     .filter((b) => b.height >= 5 && b.id !== 'w54583490')
     .map((b) => b.poly as P2[])
@@ -489,7 +497,7 @@ export function buildClbInterior(
     const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
     const nx = len > 1e-6 ? (sign * (b[1] - a[1])) / len : 0;
     const nz = len > 1e-6 ? (-sign * (b[0] - a[0])) / len : 0;
-    return { a, b, len, nx, nz, ext: len > 0.3 && !(onCut(a) && onCut(b)) };
+    return { a, b, len, nx, nz, ext: len > 0.3 && (!(onCut(a) && onCut(b)) || (onForumWall(a) && onForumWall(b))) };
   });
   interface Door { e: number; t: number; x: number; z: number; nx: number; nz: number; drop: number }
   const cands: Door[] = [];
@@ -527,6 +535,26 @@ export function buildClbInterior(
     .sort((p, q) => near(p) - near(q))
     .slice(0, 1);
   if (!doors.length && cands.length) doors.push(cands.sort((p, q) => near(p) - near(q))[0]);
+  // "Library Main Entrance (facing CL Forum)": OSM entrance=main node, projected onto the
+  // glazed Forum wall (level with the forum deck, so no steps)
+  if (forum) {
+    let best: Door | null = null;
+    for (let i = 0; i < edges.length; i++) {
+      const ed = edges[i];
+      if (!ed.ext || !onForumWall(ed.a) || !onForumWall(ed.b) || ed.len < DOOR_W_MAIN + 1) continue;
+      const dx = (ed.b[0] - ed.a[0]) / ed.len;
+      const dz = (ed.b[1] - ed.a[1]) / ed.len;
+      const s0 = (MAIN_ENTRANCE[0] - ed.a[0]) * dx + (MAIN_ENTRANCE[1] - ed.a[1]) * dz;
+      const sc = Math.max(DOOR_W_MAIN / 2 + 0.4, Math.min(ed.len - DOOR_W_MAIN / 2 - 0.4, s0));
+      const x = ed.a[0] + dx * sc;
+      const z = ed.a[1] + dz * sc;
+      const dist = Math.hypot(x - MAIN_ENTRANCE[0], z - MAIN_ENTRANCE[1]);
+      if (!best || dist < Math.hypot(best.x - MAIN_ENTRANCE[0], best.z - MAIN_ENTRANCE[1])) {
+        best = { e: i, t: sc / ed.len, x, z, nx: ed.nx, nz: ed.nz, drop: 0 };
+      }
+    }
+    if (best) doors.push(best);
+  }
   const DOOR_W = 3.0;
   const glassTop = ceilY;
   edges.forEach((ed, i) => {
@@ -656,7 +684,7 @@ export function buildClbInterior(
 
   // ---------------- Entrance sign above the main door (outside, on the spandrel band) ----------------
   const main = doors[0];
-  if (main) {
+  for (const main of doors) {
     const ux = -main.nz;
     const uz = main.nx;
     const hw = 3.2;
@@ -1097,5 +1125,373 @@ export function buildClbInterior(
   add(fixB, matFix, { shadow: true });
   add(atlasB, matAtlas);
   add(signB, matSign);
+  add(glassB, matGlass, { order: 2 });
+}
+
+// =========================================================================== CL Forum
+
+function makePavingTexture(): THREE.CanvasTexture {
+  // Light grey square floor tiles with thin dark joints (generic: no sourced photo of the floor)
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#b9b5ad';
+  g.fillRect(0, 0, 128, 128);
+  let seed = 5;
+  const rnd = (): number => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 4; i++) {
+    for (let j = 0; j < 4; j++) {
+      const t = 0.9 + rnd() * 0.12;
+      g.fillStyle = `rgb(${Math.round(186 * t)},${Math.round(182 * t)},${Math.round(174 * t)})`;
+      g.fillRect(i * 32 + 1, j * 32 + 1, 30, 30);
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+/**
+ * The CL Forum: the open ground floor under the CLB main block south of the Level 1 glass wall
+ * (carve 'clb-forum' in canteens.ts). Sourced: OSM node "Central Forum" (-377, 13) and the
+ * vending machines / ATM nodes inside the footprint (z ~16-21); the "Library Main Entrance
+ * (facing CL Forum)" (OSM entrance=main) on the glass wall; the footway w611878399 that crosses
+ * the forum west-east at v ~143 (so the forum is open on both sides there); open pilotis ground
+ * floor under the block (references/clb-forum/ref_01).
+ * Low confidence: the deck level (= Level 1 floor, since the main door is level with it), the
+ * west steps down to Kent Ridge Crescent's side and east steps up to the footway (the 23 m DTM
+ * falls ~3 m west / rises ~2.5 m east of the floor), column grid, vending/ATM placement, lights.
+ */
+export function buildClbForum(
+  root: THREE.Object3D,
+  forum: CanteenCarve,
+  hallCarve: CanteenCarve,
+  terrain: TerrainQuery,
+  colliders: ColliderBox[],
+  glowTargets: GlowTarget[],
+  facadeColumns: P2[],
+  datumY: number
+): void {
+  const region = forum.hall;
+  const fy = hallCarve.floorY;
+  const low = forum.floorY;
+  const slab = forum.slabTop;
+  const gh = (x: number, z: number): number => terrain.getGroundHeight(x, z);
+  const group = new THREE.Group();
+  group.name = 'clb-forum';
+  root.add(group);
+
+  const F = dominantFrame(forum.hostPoly);
+  const vx = -F.uz;
+  const vz = F.ux;
+  const toW = (u: number, v: number): P2 => [F.ox + F.ux * u + vx * v, F.oz + F.uz * u + vz * v];
+  const toL = (x: number, z: number): P2 => [(x - F.ox) * F.ux + (z - F.oz) * F.uz, (x - F.ox) * vx + (z - F.oz) * vz];
+  const frameRot = Math.atan2(-F.uz, F.ux);
+  const A = (x: number, z: number): P2 => [x * F.ux + z * F.uz, -x * F.uz + z * F.ux];
+  const WA = (u: number, v: number): P2 => [u * F.ux - v * F.uz, u * F.uz + v * F.ux];
+  let u0 = Infinity;
+  let u1 = -Infinity;
+  let v0 = Infinity;
+  let v1 = -Infinity;
+  for (const [x, z] of region) {
+    const [u, v] = A(x, z);
+    u0 = Math.min(u0, u);
+    u1 = Math.max(u1, u);
+    v0 = Math.min(v0, v);
+    v1 = Math.max(v1, v);
+  }
+
+  const matFix = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.7,
+    metalness: 0.05,
+    emissive: new THREE.Color(0xffffff),
+    emissiveIntensity: 0.05,
+  });
+  matFix.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <emissivemap_fragment>',
+      '#include <emissivemap_fragment>\n#ifdef USE_COLOR\n  totalEmissiveRadiance *= vColor.rgb;\n#endif'
+    );
+  };
+  glowTargets.push({ material: matFix, dayEmissive: 0.05, nightEmissive: 0.3 });
+  const matPave = new THREE.MeshStandardMaterial({
+    map: makePavingTexture(),
+    vertexColors: true,
+    roughness: 0.85,
+    polygonOffset: true,
+    polygonOffsetFactor: -4,
+    polygonOffsetUnits: -8,
+  });
+  const matDeck = new THREE.MeshStandardMaterial({ color: 0xcdc8bd, roughness: 0.9 });
+  const matPanel = new THREE.MeshStandardMaterial({
+    color: 0xf7f8fb,
+    emissive: new THREE.Color(0xf4f6ff),
+    emissiveIntensity: 0.5,
+    roughness: 0.3,
+  });
+  glowTargets.push({ material: matPanel, dayEmissive: 0.5, nightEmissive: 1.6 });
+  const matGlass = new THREE.MeshStandardMaterial({
+    color: 0xa9c4cf,
+    roughness: 0.08,
+    metalness: 0.1,
+    transparent: true,
+    opacity: 0.3,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  const matScreen = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    emissive: new THREE.Color(0xffffff),
+    emissiveIntensity: 0.35,
+    roughness: 0.35,
+  });
+  matScreen.onBeforeCompile = matFix.onBeforeCompile;
+  glowTargets.push({ material: matScreen, dayEmissive: 0.35, nightEmissive: 0.9 });
+
+  // Soffit: the slab underside, lit like the Level 1 ceiling (the sun never reaches it)
+  const matSoffit = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.92,
+    emissive: new THREE.Color(0xd8d6d0),
+    emissiveIntensity: 0.28,
+  });
+  glowTargets.push({ material: matSoffit, dayEmissive: 0.28, nightEmissive: 0.45 });
+  const soffitB = new Batch();
+  addSurface(soffitB, region, () => slab - 0.01, false, new THREE.Color(0xeeede8), 0);
+  const fixB = new Batch();
+  const paveB = new Batch();
+  const glassB = new Batch();
+  const screenB = new Batch();
+  const boxA = (a0: number, b0: number, a1: number, b1: number, y0: number, y1: number, color: number, batch = fixB): void => {
+    const [cx, cz] = WA((a0 + a1) / 2, (b0 + b1) / 2);
+    batch.addGeo(UNIT_BOX, boxMatrix(cx, (y0 + y1) / 2, cz, frameRot, a1 - a0, y1 - y0, b1 - b0), color);
+  };
+  const colA = (id: string, a0: number, b0: number, a1: number, b1: number, y0: number, y1: number): void => {
+    const [cx, cz] = WA((a0 + a1) / 2, (b0 + b1) / 2);
+    colliders.push(makeRotatedBoxCollider(id, cx, cz, frameRot, 0, 0, a1 - a0, b1 - b0, y0, y1, { isRoof: true }));
+  };
+
+  // ---------------- West steps down to grade (toward Kent Ridge Crescent / the covered walkway) ----------------
+  let gFoot = 0;
+  let nFoot = 0;
+  for (let v = v0 + 1; v <= v1 - 1; v += 2) {
+    gFoot += gh(...WA(u0 - 0.8, v));
+    nFoot++;
+  }
+  gFoot /= Math.max(1, nFoot);
+  const TREAD = 0.32;
+  let uS = u0;
+  const westDrop = fy - gFoot;
+  if (westDrop > 0.2) {
+    const n = Math.ceil(westDrop / 0.16);
+    const r = westDrop / n;
+    uS = u0 + (n - 1) * TREAD + 0.2;
+    for (let k = 0; k < n - 1; k++) {
+      const a1 = uS - k * TREAD;
+      const a0 = a1 - TREAD;
+      const top = fy - (k + 1) * r;
+      boxA(a0, v0, a1, v1, low - 0.2, top, k % 2 ? 0xc8c3b8 : 0xd2cdc2);
+      colA(`clb-forum-wstep-${k}`, a0, v0, a1, v1, low - 0.2, top);
+    }
+  }
+
+  // ---------------- The level deck (Level 1 floor), dug into the slope on the east ----------------
+  const [px, pz] = WA(uS, v0);
+  const deck = clipPolyHalfPlane(region, px, pz, F.ux, F.uz);
+  if (deck.length >= 3) {
+    addExtrudedPoly(group, deck, undefined, low - 0.2, fy - 0.01, matDeck, false, true);
+    addSurface(paveB, deck, () => fy + 0.01, true, new THREE.Color(0xffffff), 1 / 2.4);
+    terrain.addTerrainCuts?.([{ poly: deck, y: fy - 0.04 }]);
+    terrain.addGroundPads?.([{ poly: deck, y: fy }]);
+  }
+
+  // ---------------- East steps up to the footway (OSM w611878399 leaves the forum at v ~143) ----------------
+  const vE0 = 139.5;
+  const vE1 = 147.5;
+  const gTop = gh(...WA(u1 + 0.8, (vE0 + vE1) / 2));
+  const eastRise = gTop - fy;
+  let uE = u1;
+  if (eastRise > 0.2) {
+    const n = Math.min(Math.ceil(eastRise / 0.16), Math.floor((u1 - uS - 10) / TREAD));
+    const r = eastRise / n;
+    uE = u1 - n * TREAD;
+    for (let k = 0; k < n; k++) {
+      const a0 = uE + k * TREAD;
+      const top = fy + (k + 1) * r;
+      boxA(a0, vE0, u1, vE1, fy - 0.1, top, k % 2 ? 0xc8c3b8 : 0xd2cdc2);
+      colA(`clb-forum-estep-${k}`, a0, vE0, a0 + TREAD, vE1, fy - 0.1, top);
+    }
+    // stair cheek walls up to the landing
+    for (const vv of [vE0 - 0.2, vE1]) boxA(uE, vv, u1, vv + 0.2, fy, gTop + 0.1, 0xd9d4c8);
+    colA('clb-forum-echeek-0', uE, vE0 - 0.2, u1, vE0, fy, gTop + 0.1);
+    colA('clb-forum-echeek-1', uE, vE1, u1, vE1 + 0.2, fy, gTop + 0.1);
+  }
+
+  // ---------------- Retaining walls (ground above the deck) / glass balustrade (ground below) ----------------
+  {
+    const sign = signedAreaXZ(deck) >= 0 ? 1 : -1;
+    const fc = forum.cuts[0];
+    const onWall = (p: P2): boolean => Math.abs((p[0] - fc.px) * fc.nx + (p[1] - fc.pz) * fc.nz) < 0.05;
+    for (let i = 0; i < deck.length; i++) {
+      const a = deck[i];
+      const b = deck[(i + 1) % deck.length];
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (len < 0.5 || (onWall(a) && onWall(b))) continue;
+      const [ua] = A(a[0], a[1]);
+      const [ub] = A(b[0], b[1]);
+      if (Math.abs(ua - uS) < 0.05 && Math.abs(ub - uS) < 0.05) continue; // west steps
+      const tx = (b[0] - a[0]) / len;
+      const tz = (b[1] - a[1]) / len;
+      const nx = sign * tz;
+      const nz = -sign * tx;
+      const rot = Math.atan2(nx, nz);
+      const segs = Math.max(1, Math.round(len / 1.5));
+      type Run = { kind: 'wall' | 'rail'; s0: number; s1: number; top: number };
+      const runs: Run[] = [];
+      for (let k = 0; k < segs; k++) {
+        const s0 = (len * k) / segs;
+        const s1 = (len * (k + 1)) / segs;
+        const sm = (s0 + s1) / 2;
+        const mx = a[0] + tx * sm;
+        const mz = a[1] + tz * sm;
+        const [, vm] = A(mx, mz);
+        const ox = mx + nx * 0.6;
+        const oz = mz + nz * 0.6;
+        // inside the block's solid mass (the core south of the forum): nothing to build
+        if (pointInPoly(ox, oz, forum.hostPoly) && distToEdges(ox, oz, forum.hostPoly) > 2.2) continue;
+        if (A(mx, mz)[0] > uE - 0.1 && vm > vE0 - 0.3 && vm < vE1 + 0.3) continue; // east steps
+        const g = Math.max(gh(ox, oz), gh(ox + tx * (s1 - sm), oz + tz * (s1 - sm)), gh(ox - tx * (sm - s0), oz - tz * (sm - s0)));
+        const kind = g > fy + 0.12 ? 'wall' : g < fy - 0.35 ? 'rail' : null;
+        if (!kind) continue;
+        const top = kind === 'wall' ? g + 0.08 : fy + 1.1;
+        const last = runs[runs.length - 1];
+        if (last && last.kind === kind && Math.abs(last.s1 - s0) < 1e-6) {
+          last.s1 = s1;
+          last.top = Math.max(last.top, top);
+        } else runs.push({ kind, s0, s1, top });
+      }
+      runs.forEach((rn, j) => {
+        const sm = (rn.s0 + rn.s1) / 2;
+        const L = rn.s1 - rn.s0;
+        const cx = a[0] + tx * sm - nx * 0.12;
+        const cz = a[1] + tz * sm - nz * 0.12;
+        if (rn.kind === 'wall') {
+          // per segment heights for the look, one collider per run
+          const n = Math.max(1, Math.round(L / 1.5));
+          for (let k = 0; k < n; k++) {
+            const t0 = rn.s0 + (L * k) / n;
+            const t1 = rn.s0 + (L * (k + 1)) / n;
+            const tm = (t0 + t1) / 2;
+            const ox = a[0] + tx * tm + nx * 0.6;
+            const oz = a[1] + tz * tm + nz * 0.6;
+            const g = Math.max(gh(ox, oz), gh(ox + tx * (t1 - tm), oz + tz * (t1 - tm)), gh(ox - tx * (tm - t0), oz - tz * (tm - t0)));
+            fixB.addGeo(UNIT_BOX, boxMatrix(a[0] + tx * tm - nx * 0.12, (fy + g + 0.08) / 2, a[1] + tz * tm - nz * 0.12, rot, t1 - t0, g + 0.08 - fy, 0.25), 0xd9d4c8);
+          }
+          colliders.push(makeRotatedBoxCollider(`clb-forum-ret-${i}-${j}`, cx, cz, rot, 0, 0, L, 0.25, fy - 0.1, rn.top, { isRoof: true }));
+        } else {
+          glassB.addGeo(UNIT_BOX, boxMatrix(cx, fy + 0.55, cz, rot, L, 1.1, 0.03), 0xffffff);
+          fixB.addGeo(UNIT_BOX, boxMatrix(cx, fy + 1.1, cz, rot, L, 0.05, 0.07), 0x8d949a);
+          for (let k = 0; k <= Math.max(1, Math.round(L / 1.5)); k++) {
+            const t = rn.s0 + (L * k) / Math.max(1, Math.round(L / 1.5));
+            fixB.addGeo(UNIT_BOX, boxMatrix(a[0] + tx * t - nx * 0.12, fy + 0.55, a[1] + tz * t - nz * 0.12, rot, 0.05, 1.1, 0.05), 0x8d949a);
+          }
+          colliders.push(makeRotatedBoxCollider(`clb-forum-rail-${i}-${j}`, cx, cz, rot, 0, 0, L, 0.2, fy, fy + 1.1));
+        }
+      });
+    }
+  }
+
+  // ---------------- Pilotis: square white columns on the 7.2 m grid (low confidence) ----------------
+  const colPts: P2[] = [];
+  {
+    const CG = 7.2;
+    let lu0 = Infinity;
+    let lu1 = -Infinity;
+    let lv0 = Infinity;
+    let lv1 = -Infinity;
+    for (const [x, z] of region) {
+      const [u, v] = toL(x, z);
+      lu0 = Math.min(lu0, u);
+      lu1 = Math.max(lu1, u);
+      lv0 = Math.min(lv0, v);
+      lv1 = Math.max(lv1, v);
+    }
+    for (let u = Math.ceil(lu0 / CG) * CG; u <= lu1; u += CG) {
+      for (let v = Math.ceil(lv0 / CG) * CG; v <= lv1; v += CG) {
+        const [x, z] = toW(u, v);
+        if (!pointInPoly(x, z, region) || distToEdges(x, z, region) < 2.6) continue;
+        const [au, av] = A(x, z);
+        if (au > uE - 3.5 && av > vE0 - 1.5 && av < vE1 + 1.5) continue; // keep the east steps' approach clear
+        if (Math.hypot(x - MAIN_ENTRANCE[0], z - MAIN_ENTRANCE[1]) < 4) continue;
+        colPts.push([x, z]);
+      }
+    }
+    colPts.forEach(([x, z], i) => {
+      const base = A(x, z)[0] < uS ? low - 0.2 : fy;
+      fixB.addGeo(UNIT_BOX, boxMatrix(x, (base + slab) / 2, z, frameRot, 0.9, slab - base, 0.9), 0xeeede8);
+      colliders.push(makeRotatedBoxCollider(`clb-forum-col-${i}`, x, z, frameRot, 0, 0, 0.9, 0.9, base, slab));
+    });
+    // The block's facade columns start at its datum: carry the ones standing in the forum
+    // down to the deck / the west steps' foot
+    for (const [x, z] of facadeColumns) {
+      const [au, av] = A(x, z);
+      if (av < v0 - 0.6 || av > v1 + 0.6 || au < u0 - 1.2 || au > u1 + 1.2) continue;
+      const base = au < uS ? Math.min(gh(x, z), fy) - 0.3 : fy - 0.1;
+      if (datumY > base + 0.05) fixB.addGeo(UNIT_BOX, boxMatrix(x, (base + datumY + 0.2) / 2, z, 0, 1.05, datumY + 0.2 - base, 1.05), 0xf0efea);
+    }
+  }
+
+  // ---------------- Vending machines + ATM (OSM nodes at z ~16-21 by the "Central Forum" node) ----------------
+  {
+    const [cu] = A(-377, 13);
+    const bu1 = cu;
+    const bu0 = cu - 0.8;
+    const fronts = [0xb3202a, 0x1f4f9a, 0xe8e6e0, 0x2c7a3a];
+    for (let k = 0; k < 4; k++) {
+      const b0 = 137.8 + k * 1.05;
+      boxA(bu0, b0, bu1, b0 + 1.0, fy, fy + 1.85, fronts[k]);
+      boxA(bu1, b0 + 0.1, bu1 + 0.02, b0 + 0.6, fy + 0.85, fy + 1.7, 0xf2f2ee, screenB); // lit display
+      boxA(bu1, b0 + 0.68, bu1 + 0.03, b0 + 0.9, fy + 0.9, fy + 1.2, 0x30363c); // coin / card slot
+    }
+    // ATM: a grey kiosk at the end of the bank (generic look; operator not encoded)
+    const a0 = 137.8 + 4 * 1.05 + 0.15;
+    boxA(bu0, a0, bu1, a0 + 0.9, fy, fy + 1.9, 0x5a626b);
+    boxA(bu1, a0 + 0.2, bu1 + 0.02, a0 + 0.7, fy + 1.15, fy + 1.5, 0x9fd0ff, screenB);
+    boxA(bu1, a0 + 0.15, bu1 + 0.2, a0 + 0.75, fy + 0.95, fy + 1.0, 0x30363c);
+    colA('clb-forum-vending', bu0, 137.8, bu1 + 0.05, a0 + 0.9, fy, fy + 1.9);
+  }
+
+  // ---------------- Soffit light panels ----------------
+  {
+    const pts: P2[] = [];
+    for (let u = Math.ceil(u0 / 3.6) * 3.6 + 1.8; u <= u1; u += 3.6) {
+      for (let v = Math.ceil(v0 / 4.8) * 4.8 + 2.4; v <= v1; v += 4.8) {
+        const [x, z] = WA(u, v);
+        if (!pointInPoly(x, z, region) || distToEdges(x, z, region) < 2.6) continue;
+        if (colPts.some(([cx, cz]) => Math.hypot(cx - x, cz - z) < 1.4)) continue;
+        pts.push([x, z]);
+      }
+    }
+    const im = new THREE.InstancedMesh(new THREE.BoxGeometry(0.6, 0.04, 1.2), matPanel, pts.length);
+    const m = new THREE.Matrix4();
+    pts.forEach(([x, z], i) => im.setMatrixAt(i, m.makeRotationY(frameRot).setPosition(x, slab - 0.02, z)));
+    if (pts.length) group.add(im);
+  }
+
+  const add = (b: Batch, mat: THREE.Material, opts: { shadow?: boolean; order?: number } = {}): void => {
+    if (b.empty) return;
+    const mesh = new THREE.Mesh(b.build(), mat);
+    mesh.receiveShadow = true;
+    mesh.castShadow = !!opts.shadow;
+    if (opts.order) mesh.renderOrder = opts.order;
+    group.add(mesh);
+  };
+  add(paveB, matPave);
+  add(soffitB, matSoffit);
+  add(fixB, matFix, { shadow: true });
+  add(screenB, matScreen);
   add(glassB, matGlass, { order: 2 });
 }

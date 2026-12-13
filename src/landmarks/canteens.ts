@@ -120,6 +120,11 @@ const CARVE_DEFS: Record<
     floorCuts?: HalfPlane[];
     /** Hide the ground above the floor inside the hall and make the hall a ground pad. */
     cutTerrain?: boolean;
+    /**
+     * 'min': open the volume down to the lowest ground in the hall (the caller builds its own
+     * floors/steps inside), instead of up to the highest ground.
+     */
+    floorAt?: 'min';
   }
 > = {
   // Town Plaza (r15314907_0), the north-west arm by the canteen marker. (The plaza's spine
@@ -154,6 +159,18 @@ const CARVE_DEFS: Record<
     ],
     floorCuts: [{ px: -363.49, pz: -19.27, nx: -0.9456, nz: -0.3252 }],
     cutTerrain: true,
+  },
+  // Not a canteen: the open CL Forum under the same block (library.ts buildClbForum), south of
+  // the Level 1 glass wall (v >= 125) to v <= 150. South of that, OSM draws two flights of steps
+  // (w1201226902/05) descending further south inside the footprint: not built (levels unknown).
+  // Opened down to the lowest ground (the west side, ~3 m below Level 1); the forum builds its
+  // own level deck at the Level 1 floor and steps.
+  'clb-forum': {
+    cuts: [
+      { px: -381.08, pz: 1.12, nx: -0.3252, nz: 0.9456 },
+      { px: -379.74, pz: 28.02, nx: 0.3252, nz: -0.9456 },
+    ],
+    floorAt: 'min',
   },
   // Not a canteen: COM1 Level 1 lobby (src/landmarks/com1.ts). A 25 x 15 m strip behind the
   // Computing Drive (south-west) face, t = 8..33 m along it from vertex (-301.09, 199.57).
@@ -192,7 +209,7 @@ export function planCanteenCarve(
   hostPoly: P2[],
   terrain: TerrainQuery,
   slabs: number[],
-  opts: { minFloor: number; hostInset?: number }
+  opts: { minFloor: number; hostInset?: number; slabTop?: number }
 ): CanteenCarve | null {
   const def = CARVE_DEFS[key];
   if (!def) return null;
@@ -202,6 +219,7 @@ export function planCanteenCarve(
   const hall = clipAll(l1, cuts);
   if (hall.length < 3 || polyArea(hall) < 60) return null;
   let maxT = -Infinity;
+  let minT = Infinity;
   let minX = Infinity;
   let maxX = -Infinity;
   let minZ = Infinity;
@@ -214,16 +232,20 @@ export function planCanteenCarve(
     minZ = Math.min(minZ, z);
     maxZ = Math.max(maxZ, z);
     maxT = Math.max(maxT, terrain.getGroundHeight(x, z));
+    minT = Math.min(minT, terrain.getGroundHeight(x, z));
   }
   for (let x = minX; x <= maxX; x += 1.5) {
     for (let z = minZ; z <= maxZ; z += 1.5) {
-      if (pointInPoly(x, z, sampleArea)) maxT = Math.max(maxT, terrain.getGroundHeight(x, z));
+      if (!pointInPoly(x, z, sampleArea)) continue;
+      const t = terrain.getGroundHeight(x, z);
+      maxT = Math.max(maxT, t);
+      minT = Math.min(minT, t);
     }
   }
-  const floorY = Math.max(opts.minFloor, maxT + 0.05);
+  const floorY = def.floorAt === 'min' ? minT - 0.3 : Math.max(opts.minFloor, maxT + 0.05);
   const minClear = def.minClear ?? 3.4;
-  let slabTop = NaN;
-  for (const sl of [...slabs].sort((a, b) => a - b)) {
+  let slabTop = opts.slabTop ?? NaN;
+  if (!Number.isFinite(slabTop)) for (const sl of [...slabs].sort((a, b) => a - b)) {
     if (sl >= floorY + minClear) {
       slabTop = sl;
       break;
@@ -262,7 +284,32 @@ export function planCanteenCarve(
   return carve;
 }
 
-/** addExtrudedPoly that leaves the carve's hall volume empty. */
+/** One carve, several (applied in turn), or none. */
+export type CarveArg = CanteenCarve | null | (CanteenCarve | null)[];
+
+function carveList(c: CarveArg): CanteenCarve[] {
+  if (Array.isArray(c)) return c.filter((x): x is CanteenCarve => !!x);
+  return c ? [c] : [];
+}
+
+/** True when (x, z) lies inside any of the carves' halls (by their cut lines). */
+export function inAnyCarve(carve: CarveArg, x: number, z: number): boolean {
+  return carveList(carve).some((c) => c.cuts.every((h) => (x - h.px) * h.nx + (z - h.pz) * h.nz >= 0));
+}
+
+/** True when (x, z) lies on any of the carves' cut lines. */
+export function onAnyCarveCut(carve: CarveArg, x: number, z: number): boolean {
+  return carveList(carve).some((c) => c.cuts.some((h) => Math.abs((x - h.px) * h.nx + (z - h.pz) * h.nz) < 0.05));
+}
+
+/** Pieces of poly outside every carve's hall. */
+export function outsideCarves(carve: CarveArg, poly: P2[]): P2[][] {
+  let pieces: P2[][] = [poly];
+  for (const c of carveList(carve)) pieces = pieces.flatMap((p) => c.outside(p));
+  return pieces;
+}
+
+/** addExtrudedPoly that leaves the carves' hall volumes empty. */
 export function extrudeAroundCarve(
   parent: THREE.Object3D,
   poly: P2[],
@@ -270,37 +317,44 @@ export function extrudeAroundCarve(
   y0: number,
   y1: number,
   mat: THREE.Material,
-  carve: CanteenCarve | null,
+  carve: CarveArg,
   castShadow = true,
   receiveShadow = true
 ): void {
-  if (!carve || y1 <= carve.floorY || y0 >= carve.slabTop) {
+  const [c, ...rest] = carveList(carve);
+  if (!c) {
     addExtrudedPoly(parent, poly, holes, y0, y1, mat, castShadow, receiveShadow);
     return;
   }
-  if (y0 < carve.floorY) addExtrudedPoly(parent, poly, holes, y0, carve.floorY, mat, castShadow, receiveShadow);
-  for (const piece of carve.outside(poly)) {
-    addExtrudedPoly(parent, piece, undefined, Math.max(y0, carve.floorY), Math.min(y1, carve.slabTop), mat, castShadow, receiveShadow);
+  if (y1 <= c.floorY || y0 >= c.slabTop) {
+    extrudeAroundCarve(parent, poly, holes, y0, y1, mat, rest, castShadow, receiveShadow);
+    return;
   }
-  if (y1 > carve.slabTop) addExtrudedPoly(parent, poly, holes, carve.slabTop, y1, mat, castShadow, receiveShadow);
+  if (y0 < c.floorY) extrudeAroundCarve(parent, poly, holes, y0, c.floorY, mat, rest, castShadow, receiveShadow);
+  for (const piece of c.outside(poly)) {
+    extrudeAroundCarve(parent, piece, undefined, Math.max(y0, c.floorY), Math.min(y1, c.slabTop), mat, rest, castShadow, receiveShadow);
+  }
+  if (y1 > c.slabTop) extrudeAroundCarve(parent, poly, holes, c.slabTop, y1, mat, rest, castShadow, receiveShadow);
 }
 
-/** makePolygonCollider split so the hall volume is open (below part is walkable floor). */
+/** makePolygonCollider split so the carves' hall volumes are open (below part is walkable floor). */
 export function collidersAroundCarve(
   id: string,
   poly: P2[],
   y0: number,
   y1: number,
-  carve: CanteenCarve | null,
+  carve: CarveArg,
   opts?: { isRoof?: boolean; isClimbable?: boolean }
 ): ColliderBox[] {
-  if (!carve || y1 <= carve.floorY || y0 >= carve.slabTop) return [makePolygonCollider(id, poly, y0, y1, opts)];
+  const [c, ...rest] = carveList(carve);
+  if (!c) return [makePolygonCollider(id, poly, y0, y1, opts)];
+  if (y1 <= c.floorY || y0 >= c.slabTop) return collidersAroundCarve(id, poly, y0, y1, rest, opts);
   const out: ColliderBox[] = [];
-  if (y0 < carve.floorY) out.push(makePolygonCollider(`${id}-below`, poly, y0, carve.floorY, { isRoof: true }));
-  carve.outside(poly).forEach((piece, i) => {
-    out.push(makePolygonCollider(`${id}-side${i}`, piece, Math.max(y0, carve.floorY), Math.min(y1, carve.slabTop), opts));
+  if (y0 < c.floorY) out.push(...collidersAroundCarve(`${id}-below`, poly, y0, c.floorY, rest, { isRoof: true }));
+  c.outside(poly).forEach((piece, i) => {
+    out.push(...collidersAroundCarve(`${id}-side${i}`, piece, Math.max(y0, c.floorY), Math.min(y1, c.slabTop), rest, opts));
   });
-  if (y1 > carve.slabTop) out.push(makePolygonCollider(`${id}-above`, poly, carve.slabTop, y1, opts));
+  if (y1 > c.slabTop) out.push(...collidersAroundCarve(`${id}-above`, poly, c.slabTop, y1, rest, opts));
   return out;
 }
 

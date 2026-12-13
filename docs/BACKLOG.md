@@ -46,12 +46,9 @@ discover at the end of the relevant section. Keep items small enough for one run
       2026-12-13 for the west part; the east part / Forum entrance split out below)
 - [x] CLB L1 east part: dig the east arm in (terrain cut) and move the main gantry + Service Desk to
       the map spot. (done 2026-12-13; Forum carve / main entrance / park entrance / CALR split out below)
-- [ ] CL Forum + Library Main Entrance (in progress 2026-12-13, scheduled run): carve the open CL Forum under the CLB main block south of the
-      v = 125 wall (OSM node "Central Forum" (-377, 13), vending machines/ATM at z 16-21; the old stepped
-      plaza + canopy at (-332, 26) in central.ts sits east of it), glaze that wall (now a painted
-      partition in library.ts) and put the "Library Main Entrance (facing CL Forum)" door at OSM
-      entrance=main (-361, 9), frame u ~ -338, east of the main gantry (u = -345). Floor 44.3 m; DTM
-      outside the door ~44.8 m.
+- [x] CL Forum + Library Main Entrance: carve the open CL Forum under the CLB main block south of the
+      v = 125 wall, glaze that wall and put the main entrance door at OSM entrance=main (-361, 9).
+      (done 2026-12-13 for v 125-150; the forum's south part split out below)
 - [ ] CLB L1 "facing park" entrance (OSM (-336, 12), by Anna's x Union) at the east tip: the DTM there
       is ~3.7 m above the L1 floor, so the real level/steps are unknown; find a source (photos, OSM
       level/ele tags, NUS map) before building a door. Also from the CL map: CALR ("far north-east",
@@ -61,6 +58,15 @@ discover at the end of the relevant section. Keep items small enough for one run
       ~15 m north-east of the OSM node (-397, -4). Clean that corner (snap the sliver) and move the door.
 - [ ] CLB L1 adds one box collider per shelf unit, column, glass span and step; merge each shelf range
       into one collider.
+- [ ] CL Forum south part (frame v 150-178 under the CLB main block, still solid): OSM draws two
+      flights of steps inside the footprint (w1201226902 (-366, 48)->(-363, 39) and w1201226905
+      (-370, 59)->(-368, 52), footway w1201226906 between them) running south from the forum toward
+      the footway at (-371, 64), and the covered walkway w876473740 along the west edge. Find the
+      levels (photos / NUS maps) and open it up with those steps.
+- [ ] CL Forum details from OSM nodes: vending machines / ATM positions were taken from z ~16-21 only
+      (x unknown here: Overpass is unreachable from the sandbox, and the nodes are not in
+      world_osm_base.json). Add amenity=vending_machine/atm nodes to the OSM pull (build_world.py)
+      and place them exactly; same for any benches/notice boards in the forum.
 - [ ] Night: vary lit windows per building/floor (currently uniform glow).
 - [ ] Fine Food is small (~300 m², 4 stalls vs 14 real) because the CREATE wing and Town
       Plaza footprints overlap in OSM; fix the overlap and enlarge the hall.
@@ -140,6 +146,18 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [ ] South-facing walls read bluish under the hemisphere light.
 
 ## Done log
+- 2026-12-13: CL Forum is open (src/landmarks/library.ts buildClbForum, carve 'clb-forum' in canteens.ts,
+  central.ts buildClbBlock): the CLB main block south of the Level 1 glass wall (frame v 125-150) is an
+  open pilotis ground floor under the L2 slab (5.4 m) with a level paved deck at the L1 floor (44.3 m,
+  terrain cut + ground pad), wide steps down the west side to grade (~41.4 m, Kent Ridge Crescent /
+  covered walkway side), 9 steps up the east side where OSM footway w611878399 leaves the forum, retaining
+  walls / balustrades on the other open edges, white columns on the 7.2 m grid, lit soffit, and a bank of
+  4 vending machines + ATM by the "Central Forum" node. The v = 125 partition is now glazed with the
+  "Library Main Entrance (facing CL Forum)" door at OSM (-361, 9) (CENTRAL LIBRARY sign over it). The
+  invented stepped "CENTRAL FORUM" plaza + canopy at (-332, 26) is removed. extrudeAroundCarve /
+  collidersAroundCarve now take several carves. Walk-tested: west steps up, deck, main door into L1,
+  east steps out. Levels, columns, vending/ATM placement low confidence. Left: forum south part (OSM
+  steps), exact vending/ATM nodes (new items).
 - 2026-12-13: CLB Level 1 east arm is walkable: new terrain cuts (TerrainSystem.addTerrainCuts, a
   shader discard of the terrain mesh + draped landuse/paths/roads above a floor inside a polygon; the
   hall also becomes a ground pad) let the 'clb-l1' carve drop its u <= -350 cut, with the floor level
