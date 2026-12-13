@@ -272,6 +272,7 @@ export class TerrainSystem implements TerrainQuery {
   private readonly grid = new Map<number, IndexedCollider[]>();
   private readonly allColliders: IndexedCollider[] = [];
   private queryStamp = 0;
+  private readonly pads: { poly: [number, number][]; y: number; minX: number; maxX: number; minZ: number; maxZ: number }[] = [];
   private readonly scratchColliders: IndexedCollider[] = [];
 
   constructor(world: WorldData) {
@@ -315,7 +316,60 @@ export class TerrainSystem implements TerrainQuery {
     if (roadsMesh) this.mesh.add(roadsMesh);
   }
 
+  addGroundPads(pads: { poly: [number, number][]; y: number }[]): void {
+    for (const p of pads) {
+      if (p.poly.length < 3) continue;
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minZ = Infinity;
+      let maxZ = -Infinity;
+      for (const [x, z] of p.poly) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (z < minZ) minZ = z;
+        if (z > maxZ) maxZ = z;
+      }
+      this.pads.push({ poly: p.poly, y: p.y, minX, maxX, minZ, maxZ });
+    }
+  }
+
   getGroundHeight(x: number, z: number): number {
+    const pads = this.pads;
+    for (let i = 0; i < pads.length; i++) {
+      const p = pads[i];
+      if (x < p.minX || x > p.maxX || z < p.minZ || z > p.maxZ) continue;
+      if (pointInPoly(x, z, p.poly)) return p.y;
+    }
+    return this.getNaturalHeight(x, z);
+  }
+
+  /**
+   * Height of the rendered base-terrain mesh (the 192x192 grid linearly interpolates DTM
+   * samples, so on curved slopes it can sit a few dm above the bilinear DTM). Ignores pads.
+   */
+  getMeshHeight(x: number, z: number): number {
+    const { bounds } = this.world;
+    const segs = TERRAIN_SEGS;
+    const fx = clamp((x - bounds.minX) / (bounds.maxX - bounds.minX), 0, 1) * segs;
+    const fz = clamp((z - bounds.minZ) / (bounds.maxZ - bounds.minZ), 0, 1) * segs;
+    const c0 = Math.min(Math.floor(fx), segs - 1);
+    const r0 = Math.min(Math.floor(fz), segs - 1);
+    const tx = fx - c0;
+    const tz = fz - r0;
+    const vx = (c: number): number => bounds.minX + (c / segs) * (bounds.maxX - bounds.minX);
+    const vz = (r: number): number => bounds.minZ + (r / segs) * (bounds.maxZ - bounds.minZ);
+    const h01 = this.getNaturalHeight(vx(c0), vz(r0 + 1));
+    const h10 = this.getNaturalHeight(vx(c0 + 1), vz(r0));
+    // Triangles (i00, i01, i10) and (i10, i01, i11), split along the i10-i01 diagonal
+    if (tx + tz <= 1) {
+      const h00 = this.getNaturalHeight(vx(c0), vz(r0));
+      return h00 + (h10 - h00) * tx + (h01 - h00) * tz;
+    }
+    const h11 = this.getNaturalHeight(vx(c0 + 1), vz(r0 + 1));
+    return h11 + (h01 - h11) * (1 - tx) + (h10 - h11) * (1 - tz);
+  }
+
+  private getNaturalHeight(x: number, z: number): number {
     const u = clamp((x - this.minX) * this.invSpanX, 0, 1);
     const v = clamp((z - this.minZ) * this.invSpanZ, 0, 1);
     const fx = u * (this.dtmCols - 1);

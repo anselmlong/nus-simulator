@@ -36,14 +36,17 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [x] ISB routes: current network (A1, A2, D1, D2, K, R1/R2) with real stop sequences (done
       2026-12-12; E withdrawn 5 Jan 2026, BTC + L merged into P which runs off-map to Bukit Timah)
 - [x] Bus stop shelters: check they match NUS style (sign panel with route numbers). (done 2026-12-12)
-- [ ] Hillside terraces: canteen/plaza floors terraced instead of continuous slopes. (in progress 2026-12-13, scheduled run)
+- [x] Hillside terraces: canteen/plaza floors terraced instead of continuous slopes. (done
+      2026-12-13 for The Deck + Techno Edge open halls; Frontier and plazas split out below)
 - [ ] Interiors: Central Library ground floor (enterable), COM1 lobby.
 - [ ] Night: vary lit windows per building/floor (currently uniform glow).
 - [ ] Fine Food is small (~300 m², 4 stalls vs 14 real) because the CREATE wing and Town
       Plaza footprints overlap in OSM; fix the overlap and enlarge the hall.
 - [ ] Move Flavours/Fine Food Canteen Hop markers + totems to the new hall doors (15-25 m off).
 - [ ] Wandering NPCs can't climb The Deck stairs or enter raised indoor halls (terrain-height
-      only); add simple floor-zone awareness so students sit in canteens.
+      only); add simple floor-zone awareness so students sit in canteens. (2026-12-13: terraced
+      canteen decks are now ground pads in getGroundHeight, so NPCs stand on them, but wanderers
+      still pop up/down at deck edges instead of using the stairs/edge steps.)
 - [ ] Merge the rebuilt Techno Edge block (~7 meshes) into fewer draw calls.
 - [ ] Facade data for Sheares Hall, KE7, Tembusu, CAPT, RC4, COM3, T-Lab, E7, AS8 from text
       sources (NUS/hall/college pages, architect project pages, SIA awards). Commons was crawled
@@ -81,6 +84,14 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [ ] Bus stops on public roads with LTA codes (LT 27, YIH, CLB, Museum, KR MRT…) also serve public
       buses (e.g. SBS 95 at LT 27, ref photo references/isb-stops/ref_02.jpg) and use LTA shelters; add
       the public services' plates (LTA DataMall / sgbusdata services per stop) and an LTA shelter style.
+- [ ] Frontier floor still follows the slope (DTM falls ~6.4 m across the hall, with a strong
+      cross-slope: straight terrace bands would need 4 m fills). Find a source for its real floor
+      levels (NUS OED/Science pages, photos) or terrace it in 2-D (bands along both axes).
+- [ ] Plazas: OSM plaza polygons drape on the DTM (e.g. -284,160 falls 18 m; 485,124 12 m;
+      -56,-351 9 m). Terracing them needs terrain support: cut/fill the base terrain mesh
+      (192-seg grid, ~11.6 m cells) under level pads, or punch it and add a local fine patch.
+- [ ] Canteen edge steps add ~470 rotated box colliders (one per tread per 2.4 m chunk); merge
+      each flight into one sloped/stepped collider set to keep the collider grid lean.
 - [ ] Map: the campus-wide "NUS Kent Ridge Campus" label (area at 0,0) overlaps "Central Library &
       Forum"; hide radius>=1000 areas from map labels or offset them.
 
@@ -98,6 +109,14 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [ ] South-facing walls read bluish under the hemisphere light.
 
 ## Done log
+- 2026-12-13: Hillside terraces: The Deck (5 bands, cuts on stall-slot boundaries every 4 slots)
+  and Techno Edge's open hall (4 bands every 2 slots) are now all level podium decks at the highest
+  DTM/terrain-mesh point under each band, joined by stairs, with 0.2 m edge steps down to the slope
+  on every open edge up to 2.6 m drop (taller drops stay retaining walls). Decks register as ground
+  pads (TerrainSystem.addGroundPads) so stall NPCs, markers and spawns stand on them; new
+  getMeshHeight() keeps decks above the rendered terrain. Fixed addSkirt: all canteen skirts, roof
+  fascias, retaining walls and the Frontier upper facade were wound inward (invisible from outside).
+  Band floor levels follow the 23 m DTM (low confidence). Frontier + plazas left as new items.
 - 2026-12-12: Bus stops restyled from Commons photos of AS 5 (2024) and LT 27 (2007), now in
   references/isb-stops: stainless pole with LTA oval bus pictogram (+5-digit LTA code where the stop
   has one, new busStops[].ltaCode), red-orange-banded white flag plate "NUS INTERNAL SHUTTLE BUS" +

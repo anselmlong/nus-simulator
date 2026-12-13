@@ -290,6 +290,14 @@ export interface CanteenHopState {
 
 export interface TerrainQuery {
   getGroundHeight(x: number, z: number): number;
+  /**
+   * Level floors (terraced canteen decks) that override the DTM inside their polygon, so NPCs,
+   * markers and spawns stand on the deck instead of the buried slope. Meshes built before the
+   * call (terrain, paths) keep the natural slope; the deck geometry covers it.
+   */
+  /** Height of the rendered terrain mesh (may differ from the bilinear DTM by a few dm). */
+  getMeshHeight?(x: number, z: number): number;
+  addGroundPads?(pads: { poly: [number, number][]; y: number }[]): void;
   getSurfaceHeight(x: number, z: number, fromY: number): number;
   getGroundNormal(x: number, z: number, out?: THREE.Vector3): THREE.Vector3;
   resolveHorizontal(x: number, y: number, z: number, radius: number, height: number): {

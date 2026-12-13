@@ -67,10 +67,13 @@ interface CanteenSpec {
   canopies?: { polys: P2[][]; height: number };
   /**
    * Hillside terraces: the footprint is split by lines perpendicular to the uphill direction
-   * (ux, uz) at projections `cuts` (ascending). Band 0 keeps a terrain-following floor (so
-   * NPCs standing on the terrain stay on it); higher bands are flat podium decks with stairs.
+   * (ux, uz) at projections `cuts` (ascending). Every band is a level podium deck at the
+   * highest DTM point under it (so the slope never pokes through), joined by stairs at
+   * `stairsAt` (fractions along each cut) and stepped down to the ground on its open edges.
+   * Cuts sit on stall-slot boundaries so no stall straddles a step. The DTM is a 23 m grid,
+   * so band floor heights are approximate (low confidence); the real halls are level floors.
    */
-  terraces?: { ux: number; uz: number; cuts: number[]; stairsAt: number[]; deckCeilH: number };
+  terraces?: { ux: number; uz: number; cuts: number[]; stairsAt: number[] };
   /** Enclosed, air-conditioned hall carved out of a host building (see planCanteenCarve). */
   indoor?: { carveKey: string };
 }
@@ -283,6 +286,9 @@ const SPECS: CanteenSpec[] = [
       named: { 0: 'Chicken Rice', [-1]: 'Mixed Veg Rice', [-2]: 'Western', 1: 'Ban Mian' },
       fill: ['Yong Tau Foo', 'Indian', 'Drinks', 'Malay'],
     },
+    // DTM falls ~16% across the hall (4 m); the row runs uphill, so cut every 2 slots
+    // (6.4 m) from the slot boundary beside Auntie Mei's stall (p = -102.0).
+    terraces: { ux: 0.466, uz: -0.885, cuts: [-106.8, -100.4, -94.0], stairsAt: [0.62] },
     ceilH: 4.6,
     floorTint: 0xd8d2c6,
     stoolColor: 0x2f8f83,
@@ -307,9 +313,10 @@ const SPECS: CanteenSpec[] = [
       fill: ['Chicken Rice', 'Malay', 'Japanese', 'Korean', 'Indian', 'Mixed Veg Rice', 'Vegetarian'],
     },
     ceilH: 5.2,
-    // Uphill is ~north (least-squares fit of the DTM over the footprint). Band 0 (p < -300)
-    // holds Auntie Rosie's stall; the two upper decks step up the slope towards AS1/AS3.
-    terraces: { ux: 0.236, uz: -0.972, cuts: [-300, -291], stairsAt: [0.28, 0.7], deckCeilH: 4.4 },
+    // Uphill is ~north (least-squares fit of the DTM over the footprint); the decks step up
+    // towards AS1/AS3. Cuts every 4 stall slots (12.5 m) from the slot boundary next to
+    // Auntie Rosie's stall (p = -303.3); the top two keep the earlier upper-deck split.
+    terraces: { ux: 0.236, uz: -0.972, cuts: [-326.8, -314.3, -301.7, -291], stairsAt: [0.28, 0.7] },
     floorTint: 0xcfc6b6,
     stoolColor: 0xd9682b,
     signToward: [-440, 270],
@@ -662,8 +669,8 @@ function addSkirt(
       // Order so the face normal points along (nx, nz)
       const ex = (bx - ax) / segLen;
       const ez = (bz - az) / segLen;
-      // (b0-a0) x (a1-a0) has horizontal normal ∝ (ez, -ex) * up
-      const facesOut = ez * nx - ex * nz > 0;
+      // (b0-a0) x (a1-a0) = e x up has horizontal normal (-ez, ex); front faces are CCW
+      const facesOut = ex * nz - ez * nx > 0;
       if (uvBase !== undefined) {
         // facade UVs: U along edge, V = absolute height above uvBase
         const base = batch.pos.length / 3;
@@ -947,6 +954,8 @@ interface Zone {
   floor: (x: number, z: number) => number;
   ceil: (x: number, z: number) => number;
   kind: 'terrain' | 'deck' | 'indoor';
+  /** Terrace band index (decks only). */
+  band?: number;
 }
 
 interface RowFrame extends StallRowSpec {}
@@ -963,6 +972,8 @@ export function buildCanteenLandmarks(scene: THREE.Scene, world: WorldData, terr
 
   const known = new Set(world.buildings.map((b) => b.id));
   const gh = (x: number, z: number): number => terrain.getGroundHeight(x, z);
+  /** Highest of the DTM and the rendered terrain mesh: decks must clear both. */
+  const ghTop = (x: number, z: number): number => Math.max(gh(x, z), terrain.getMeshHeight?.(x, z) ?? -Infinity);
 
   // Shared materials
   const matFloor = new THREE.MeshStandardMaterial({
@@ -1121,29 +1132,14 @@ export function buildCanteenLandmarks(scene: THREE.Scene, world: WorldData, terr
         if (Number.isFinite(bounds[i + 1]) && poly.length >= 3)
           poly = clipPolyHalfPlane(poly, T.ux * bounds[i + 1], T.uz * bounds[i + 1], -T.ux, -T.uz);
         if (poly.length < 3 || polyArea(poly) < 20) continue;
-        if (i === 0) {
-          zones.push({ poly, floor: gh, ceil: (x, z) => gh(x, z) + spec.ceilH, kind: 'terrain' });
-        } else {
-          let maxT = -Infinity;
-          const b = computeBounds(poly);
-          for (let x = b.minX; x <= b.maxX; x += 1.5)
-            for (let z = b.minZ; z <= b.maxZ; z += 1.5) if (pointInPoly(x, z, poly)) maxT = Math.max(maxT, gh(x, z));
-          for (const [x, z] of poly) maxT = Math.max(maxT, gh(x, z));
-          const fy = maxT + 0.05;
-          const cy = fy + T.deckCeilH;
-          zones.push({ poly, floor: () => fy, ceil: () => cy, kind: 'deck' });
-        }
-      }
-      // Lift the ground hall's roof towards each deck's roof so the step reads as one canopy
-      // instead of a fascia band at eye level across the upper decks.
-      const decks = zones.filter((zn) => zn.kind === 'deck');
-      if (zones[0]?.kind === 'terrain' && decks.length) {
-        const ch = spec.ceilH;
-        zones[0].ceil = (x, z) => {
-          let c = gh(x, z) + ch;
-          for (const d of decks) c = Math.max(c, d.ceil(x, z) - 0.35 * distToPolyEdges(x, z, d.poly));
-          return c;
-        };
+        let maxT = -Infinity;
+        const b = computeBounds(poly);
+        for (let x = b.minX; x <= b.maxX; x += 0.75)
+          for (let z = b.minZ; z <= b.maxZ; z += 0.75) if (pointInPoly(x, z, poly)) maxT = Math.max(maxT, ghTop(x, z));
+        for (const [x, z] of poly) maxT = Math.max(maxT, ghTop(x, z));
+        const fy = maxT + 0.12;
+        const cy = fy + spec.ceilH;
+        zones.push({ poly, floor: () => fy, ceil: () => cy, kind: 'deck', band: i });
       }
     } else {
       zones.push({ poly: fp, floor: gh, ceil: (x, z) => gh(x, z) + spec.ceilH, kind: 'terrain' });
@@ -1342,8 +1338,8 @@ export function buildCanteenLandmarks(scene: THREE.Scene, world: WorldData, terr
       const vx = -T.uz;
       const vz = T.ux;
       for (let ci = 0; ci < T.cuts.length; ci++) {
-        const lower = zones[ci];
-        const upper = zones[ci + 1];
+        const lower = zones.find((zn) => zn.band === ci);
+        const upper = zones.find((zn) => zn.band === ci + 1);
         if (!lower || !upper) continue;
         const pc = T.cuts[ci];
         // Extent of the cut line inside the footprint (line through the footprint's centre)
@@ -1409,6 +1405,76 @@ export function buildCanteenLandmarks(scene: THREE.Scene, world: WorldData, terr
             shellB.addGeo(UNIT_BOX, m, 0x6e7178);
           }
           keepouts.push(rectPolyAlong(ex, ez, T.ux, T.uz, vx, vz, run, W));
+        }
+      }
+    }
+
+    // ---------------- Steps down from the podium decks to the ground ----------------
+    // Wherever a deck's open edge stands 0.3-2.6 m above the slope, a flight of 0.2 m risers
+    // runs outward along that stretch of edge until it meets the ground (higher drops stay a
+    // plain retaining wall). Edges shared with another band are handled by the stairs above.
+    if (spec.terraces) {
+      const hb = computeBounds(fp);
+      const near = world.buildings
+        .filter((b) => !spec.replaceIds.includes(b.id) && b.height >= 2)
+        .map((b) => b.poly as P2[])
+        .filter((bp) => {
+          const bb = computeBounds(bp);
+          return bb.maxX > hb.minX - 8 && bb.minX < hb.maxX + 8 && bb.maxZ > hb.minZ - 8 && bb.minZ < hb.maxZ + 8;
+        });
+      const blocked = (x: number, z: number): boolean => near.some((bp) => pointInPoly(x, z, bp));
+      const RISE = 0.2;
+      const TREAD = 0.36;
+      let sn = 0;
+      for (const zn of zones) {
+        if (zn.kind !== 'deck') continue;
+        const fy = zn.floor(0, 0);
+        const P = zn.poly;
+        const sgn = signedAreaXZ(P) >= 0 ? 1 : -1;
+        for (let i = 0; i < P.length; i++) {
+          const [ax, az] = P[i];
+          const [bx, bz] = P[(i + 1) % P.length];
+          const len = Math.hypot(bx - ax, bz - az);
+          if (len < 1.2) continue;
+          const ex = (bx - ax) / len;
+          const ez = (bz - az) / len;
+          // outward normal (try one side; flip if it points into the polygon)
+          let nx = ez * sgn;
+          let nz = -ex * sgn;
+          const mx = (ax + bx) / 2;
+          const mz = (az + bz) / 2;
+          if (pointInPoly(mx + nx * 0.3, mz + nz * 0.3, P)) {
+            nx = -nx;
+            nz = -nz;
+          }
+          if (pointInPoly(mx + nx * 0.4, mz + nz * 0.4, fp)) continue; // internal cut edge
+          const chunks = Math.max(1, Math.round(len / 2.4));
+          const cl = len / chunks;
+          const rot = Math.atan2(ex, ez);
+          for (let c = 0; c < chunks; c++) {
+            const t = (c + 0.5) * cl;
+            const px = ax + ex * t;
+            const pz = az + ez * t;
+            const lip = fy - gh(px + nx * 0.3, pz + nz * 0.3);
+            if (lip < 0.3 || lip > 2.6) continue;
+            for (let k = 0; k < 14; k++) {
+              const top = fy - (k + 1) * RISE;
+              const d = (k + 0.5) * TREAD;
+              const sx = px + nx * d;
+              const sz = pz + nz * d;
+              const g = Math.max(gh(sx + nx * TREAD * 0.5, sz + nz * TREAD * 0.5), gh(sx - nx * TREAD * 0.5, sz - nz * TREAD * 0.5));
+              if (top <= g + 0.04 || blocked(sx, sz)) break;
+              // Inset the chunk ends at the polygon corners so neighbouring flights don't overlap
+              const w = cl + 0.02 - (c === 0 ? d : 0) - (c === chunks - 1 ? d : 0);
+              if (w < 0.6) break;
+              const off = (c === 0 ? d / 2 : 0) - (c === chunks - 1 ? d / 2 : 0);
+              const cx = sx + ex * off;
+              const cz = sz + ez * off;
+              const yBot = Math.min(gh(sx, sz), g) - 0.3;
+              shellB.addGeo(UNIT_BOX, boxMatrix(cx, (top + yBot) / 2, cz, rot, TREAD + 0.01, top - yBot, w), k % 2 ? 0xc9c4b8 : 0xd3cec3);
+              colliders.push(makeRotatedBoxCollider(`canteen-${spec.id}-edge-step-${sn++}`, cx, cz, rot, 0, 0, TREAD, w, yBot, top, { isRoof: true }));
+            }
+          }
         }
       }
     }
@@ -1878,6 +1944,11 @@ export function buildCanteenLandmarks(scene: THREE.Scene, world: WorldData, terr
       f.mesh.instanceMatrix.needsUpdate = true;
     }
   }
+
+  // Stand NPCs, markers and spawns on the level decks instead of the slope under them
+  const pads: { poly: P2[]; y: number }[] = [];
+  for (const h of halls) for (const zn of h.zones) if (zn.kind === 'deck') pads.push({ poly: zn.poly, y: zn.floor(0, 0) + 0.02 });
+  terrain.addGroundPads?.(pads);
 
   return { replacedIds, colliders, update };
 }
