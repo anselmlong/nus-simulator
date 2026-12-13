@@ -44,7 +44,7 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [x] CLB Level 1: re-cut the hall to the sourced Forum wall and lay it out from the 2024 CL map
       (lib.nus.edu.sg/learning/gen_pub/outreach/cl/CLMap_2024.pdf, page 2 = Level 1). (done
       2026-12-13 for the west part; the east part / Forum entrance split out below)
-- [ ] CLB L1 east part + CL Forum: the hall stops at frame u = -350 (canteens.ts CARVE_DEFS 'clb-l1')
+- [ ] (in progress 2026-12-13, scheduled run) CLB L1 east part + CL Forum: the hall stops at frame u = -350 (canteens.ts CARVE_DEFS 'clb-l1')
       because the DTM rises 3-8 m east of it. Needs the terrain cut/fill support from the Plazas item.
       Then: extend L1 east to the Forum-side "Library Main Entrance (facing CL Forum)" (OSM entrance=main
       at (-361, 9)) and the "facing park" entrance (OSM (-336, 12), by Anna's x Union), move the gantry
