@@ -74,8 +74,12 @@ interface CanteenSpec {
    * so band floor heights are approximate (low confidence); the real halls are level floors.
    */
   terraces?: { ux: number; uz: number; cuts: number[]; stairsAt: number[] };
-  /** Enclosed, air-conditioned hall carved out of a host building (see planCanteenCarve). */
-  indoor?: { carveKey: string };
+  /**
+   * Enclosed, air-conditioned hall carved out of a host building (see planCanteenCarve).
+   * `doorsAt`: sourced entrance points (e.g. OSM entrance nodes); each becomes a door on the
+   * nearest outer wall of the hall instead of the automatic door plan.
+   */
+  indoor?: { carveKey: string; doorsAt?: P2[] };
 }
 
 // ---------------------------------------------------------------------------
@@ -135,9 +139,24 @@ const CARVE_DEFS: Record<
     minArea?: number;
   }
 > = {
-  // Town Plaza (r15314907_0), the north-west arm by the canteen marker. (The plaza's spine
-  // further east is boxed in by the overlapping CREATE wing footprint, so no doors there.)
-  'fine-food': { cuts: [{ px: -298, pz: 0, nx: -1, nz: 0 }] },
+  // Fine Food: OSM food court w1166270741 (amenity=food_court, level 0), which lies wholly
+  // inside the Create Tower footprint (w125842215) on its Town Plaza side. Its three inner
+  // walls are these lines (NW wall n9876332635-n10847824866, SW wall through entrance
+  // n11153264943, NE wall n10847824866-n1396652492, nudged 0.25 m out so the tower's own
+  // outline makes the stretch facing the plaza notch an outer wall); the fourth side is the
+  // tower's curved outer wall facing the covered Town Plaza.
+  'fine-food': {
+    cuts: [
+      { px: -324.03, pz: -814.54, nx: 0.5655, nz: -0.8249 },
+      { px: -309.95, pz: -832.91, nx: 0.7935, nz: 0.6082 },
+      { px: -302.494, pz: -799.754, nx: -0.7828, nz: -0.6224 },
+    ],
+    minClear: 4.0,
+  },
+  // Not a canteen: the covered Town Plaza (OSM r15314907, building=roof + highway=pedestrian)
+  // west of x = -284: its north-west arm, the spine in front of Fine Food and the notch by the
+  // Create Tower entrance are an open covered plaza on the ground (utown.ts), not a closed L1.
+  'town-plaza-open': { cuts: [{ px: -284, pz: 0, nx: -1, nz: 0 }], floorAt: 'min' },
   // Stephen Riady Centre (w125774787), the wing south-west of the forum disc; its outer
   // wall faces the slope down to the road, where the DTM is within ~1 m of the hall floor
   flavours: {
@@ -517,7 +536,8 @@ const SPECS: CanteenSpec[] = [
     id: 'fine-food',
     title: 'FINE FOOD',
     replaceIds: [],
-    indoor: { carveKey: 'fine-food' },
+    // OSM entrance n11026965718 on the tower's outer wall, facing the covered Town Plaza
+    indoor: { carveKey: 'fine-food', doorsAt: [[-292.6, -820.7]] },
     fill: ['Chicken Rice', 'Mala Xiang Guo', 'Korean', 'Japanese', 'Western', 'Indian', 'Malay', 'Mixed Veg Rice', 'Yong Tau Foo', 'Ban Mian', 'Drinks', 'Vegetarian'],
     ceilH: 4.2,
     floorTint: 0xd9d6d0,
@@ -1359,7 +1379,28 @@ export function buildCanteenLandmarks(scene: THREE.Scene, world: WorldData, terr
       }
       cands.sort((p, q) => Math.max(0, p.drop) - Math.max(0, q.drop));
       const chosen: Cand[] = [];
-      for (const c of cands) {
+      const forced = spec.indoor?.doorsAt ?? [];
+      for (const [px, pz] of forced) {
+        // nearest point on an outer wall, keeping the 2.6 m door inside the edge
+        let best: Cand | null = null;
+        let bestD = Infinity;
+        for (let i = 0; i < edges.length; i++) {
+          const ed = edges[i];
+          if (!ed.ext || ed.len < 3.4) continue;
+          const ux = (ed.b[0] - ed.a[0]) / ed.len;
+          const uz = (ed.b[1] - ed.a[1]) / ed.len;
+          const s0 = Math.min(ed.len - 1.5, Math.max(1.5, (px - ed.a[0]) * ux + (pz - ed.a[1]) * uz));
+          const x = ed.a[0] + ux * s0;
+          const z = ed.a[1] + uz * s0;
+          const d = Math.hypot(x - px, z - pz);
+          if (d >= bestD) continue;
+          bestD = d;
+          const out = carve.hostInset + 1.6;
+          best = { e: i, t: s0 / ed.len, x, z, nx: ed.nx, nz: ed.nz, drop: fy - gh(x + ed.nx * out, z + ed.nz * out) };
+        }
+        if (best) chosen.push(best);
+      }
+      for (const c of forced.length ? [] : cands) {
         if (chosen.length >= 4) break;
         if (chosen.some((o) => Math.hypot(o.x - c.x, o.z - c.z) < 9)) continue;
         chosen.push(c);

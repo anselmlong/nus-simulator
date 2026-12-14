@@ -85,9 +85,13 @@ discover at the end of the relevant section. Keep items small enough for one run
       (done 2026-12-14: door built on the notch's west wall, notch dug down to the cafe court)
 - [x] Night: vary lit windows per building/floor (currently uniform glow). (done 2026-12-14 for the
       OSM facade shader; hand-built landmark glass split out below)
-- [ ] Fine Food is small (~300 m², 4 stalls vs 14 real) because the CREATE wing and Town
-      Plaza footprints overlap in OSM; fix the overlap and enlarge the hall. (in progress 2026-12-14, scheduled run)
+- [x] Fine Food is small (~300 m², 4 stalls vs 14 real) because the CREATE wing and Town
+      Plaza footprints overlap in OSM; fix the overlap and enlarge the hall. (done 2026-12-14: hall
+      moved to the OSM food court polygon inside Create Tower, 609 m²; lobby door, 2nd stall row,
+      rest of Town Plaza split out below)
 - [ ] Move Flavours/Fine Food Canteen Hop markers + totems to the new hall doors (15-25 m off).
+      (Fine Food's hall is now in Create Tower; its door is at (-293.7, -821.6) facing the covered
+      Town Plaza; the marker (-317.2, -829.3) is inside the tower mass, the totem at (-309.9, -856.4).)
 - [ ] Wandering NPCs can't climb The Deck stairs or enter raised indoor halls (terrain-height
       only); add simple floor-zone awareness so students sit in canteens. (2026-12-13: terraced
       canteen decks are now ground pads in getGroundHeight, so NPCs stand on them, but wanderers
@@ -186,6 +190,20 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [ ] Night: hand-built landmark glazing (makeGlowGlass in src/landmarks/central.ts etc., e.g. COM3's
       curtain wall) glows as one uniform sheet and ignores the hour; give it per-floor/bay variation
       and the same litHourFactor curve as the facade shader (src/engine/campus.ts).
+- [ ] Fine Food lobby door: OSM entrance n11153264943 (wheelchair=yes) is on the hall's SW wall and
+      opens into Create Tower's L1 lobby (NANO PARTEA #01-04 n9063633975, device charging n4379279161,
+      outside door n11026965719 on the tower's south wall, toilets n10558561923, UTown Auditorium 1
+      n11290813787). Carve that lobby (canteens.ts 'fine-food' SW cut) and open the door.
+- [ ] Fine Food stalls: the auto row puts 6 stalls + tray return on the NW wall (OSM stall nodes Mala,
+      Indian, Chinese mixed veg sit there); OSM juice n11026965724 + bubble tea n11026965725 stand ~10 m
+      off that wall. Add a second short row there; the "14 real stalls" figure needs a source.
+- [ ] Town Plaza east of x = -284 is still a closed glazed L1 block, but OSM maps the whole of r15314907
+      as building=roof + highway=pedestrian (a covered plaza). Find photos of Town Plaza's ground level,
+      then open the rest (the DTM rises to ~20.6 m toward the spine's east end: needs headroom) or
+      record why parts are enclosed. The L2/curtain-wall mass above is from one photo (medium/low).
+- [ ] Generic covered linkway w228622149 now runs ~32 m under the open Town Plaza roof (two roofs
+      stacked); clip the generic canopy where a covered way runs under a landmark roof.
+
 ## Gameplay
 - [ ] ISB timetable: K has no Sun/PH service, R1/R2 weekdays 07:40-19:30 only, all end 23:00
       (hours in scripts/data/isb_network.json); park buses off-hours using the in-game SGT clock.
@@ -200,6 +218,16 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [ ] South-facing walls read bluish under the hemisphere light.
 
 ## Done log
+- 2026-12-14: Fine Food rebuilt where OSM maps it (src/landmarks/utown.ts, canteens.ts): the food court way
+  w1166270741 (level 0) lies inside Create Tower, not Town Plaza, so the 'fine-food' carve is now in the
+  tower podium on that polygon's three inner walls (609 m², was ~300 in Town Plaza's NW arm), ~4.3 m
+  ceiling, one door at OSM entrance n11026965718 facing the plaza (new indoor.doorsAt option forces doors
+  at sourced points). Create Tower's outline now follows Town Plaza's notch by the entrance (polyPatch in
+  building_overrides.json; the 90 m² overlap is gone; shifts the shrub random stream). Town Plaza
+  (OSM building=roof + highway=pedestrian) is an open covered plaza west of x = -284 (carve
+  'town-plaza-open', paved, columns 5.4 m so the sloping DTM keeps >= 2.5 m headroom). Walk-tested in
+  headless Chrome: plaza -> door -> hall floor 19.56 -> back out. +7 draw calls. Left: lobby door,
+  2nd stall row, rest of Town Plaza, linkway under the roof, marker (new items).
 - 2026-12-14: Night windows vary per building/floor/hour (src/engine/campus.ts): per-building seed attribute
   (aBldgSeed) replaces the 28 m world-cell hash, per-building occupancy x0.35-1.7, ~22% dark floors /
   ~16% fully lit floors, lit runs of 1-3 bays, and litHourFactor() fades office blocks after 21:00 while

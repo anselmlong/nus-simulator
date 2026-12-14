@@ -1387,6 +1387,37 @@
    "remove": true,
    "source": "OSM w1202236080 is building=grandstand + indoor=area + leisure=bleachers inside the Central Library footprint (the CL Forum's indoor seating, 2026 OSM API pull): not a separate 4-storey block. Built as seating tiers in src/landmarks/library.ts (buildClbForum).",
    "confidence": "high"
+  },
+  "w125842215": {
+   "polyPatch": {
+    "replace": [
+     [
+      -283.31,
+      -812.42
+     ]
+    ],
+    "with": [
+     [
+      -282.54,
+      -809.3
+     ],
+     [
+      -286.22,
+      -805.72
+     ],
+     [
+      -287.54,
+      -804.43
+     ],
+     [
+      -294.44,
+      -810.28
+     ]
+    ]
+   },
+   "confidence": "medium",
+   "source": "OSM: Town Plaza (r15314907, building=roof + highway=pedestrian) and the Fine Food food court (w1166270741, level 0) share nodes 10847824858 (-294.44,-810.28) and 1396652492 (-288.76,-817.43); entrance n10847824860 (-286.2,-805.7) sits on the plaza's notch",
+   "notes": "Create Tower's OSM outline cut straight across the covered Town Plaza notch by the Fine Food entrance (90 m2 overlap with the plaza). The tower now follows the plaza's notch so the two no longer overlap and Fine Food's NE wall faces the covered plaza."
   }
  }
 }

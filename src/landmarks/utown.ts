@@ -32,7 +32,7 @@ import {
   type GlowTarget,
   type WaterTarget,
 } from './geom';
-import { collidersAroundCarve, extrudeAroundCarve, planCanteenCarve } from './canteens';
+import { addSurface, Batch, collidersAroundCarve, extrudeAroundCarve, onAnyCarveCut, planCanteenCarve } from './canteens';
 
 // ---------------------------------------------------------------------------
 // Main UTown 1:1 Architectural Landmarks Builder
@@ -658,7 +658,9 @@ export function buildUtownLandmarks(
       const elev = sampleFootprintElevation(poly, plaza.cx, plaza.cz, terrain);
       const datumY = elev.midY + 0.2;
       const foundBottom = elev.minY - 6.0;
-      const colH = 4.6;
+      // open covered plaza on the DTM, which rises ~3 m across it: columns tall enough to keep
+      // >= 2.5 m headroom under the L2 slab (height unsourced)
+      const colH = 5.4;
       const l2H = 4.0;
       const darkH = 7.6;
       const l2Y = datumY + colH;
@@ -692,13 +694,28 @@ export function buildUtownLandmarks(
       glowTargets.push({ material: matPlazaDark, dayEmissive: 0.0, nightEmissive: 0.55 });
 
       addExtrudedPoly(root, poly, plaza.holes, foundBottom, Math.min(datumY, elev.minY - 0.3), matPlinth, true, true);
-      // L1: recessed glazing behind a colonnade of slim round white columns
-      // Fine Food occupies the L1 west of the central spine (canteens.ts carves it out)
-      const fineFoodCarve = planCanteenCarve('fine-food', poly, terrain, [l2Y, darkY, roofY], {
+      // L1: recessed glazing behind a colonnade of slim round white columns. West of x = -284
+      // (the arm, the spine in front of Fine Food and the notch) the ground level is left open:
+      // OSM maps Town Plaza as a covered pedestrian plaza (building=roof), and Fine Food's door
+      // (n11026965718) opens onto it from the Create Tower (canteens.ts 'town-plaza-open').
+      const plazaOpen = planCanteenCarve('town-plaza-open', poly, terrain, [l2Y, darkY, roofY], {
         minFloor: datumY,
         hostInset: 1.8,
       });
-      extrudeAroundCarve(root, offsetPoly(poly, -1.8), undefined, Math.min(datumY, elev.minY - 0.3), l2Y, matPlazaGlass, fineFoodCarve, true, false);
+      extrudeAroundCarve(root, offsetPoly(poly, -1.8), undefined, Math.min(datumY, elev.minY - 0.3), l2Y, matPlazaGlass, plazaOpen, true, false);
+      if (plazaOpen) {
+        // paved ground under the open part (OSM highway=pedestrian), draped on the terrain
+        const paveB = new Batch();
+        const top = (x: number, z: number): number =>
+          Math.max(terrain.getGroundHeight(x, z), terrain.getMeshHeight?.(x, z) ?? -Infinity) + 0.05;
+        for (const piece of [plazaOpen.inside(poly)]) if (piece.length >= 3) addSurface(paveB, piece, top, true, new THREE.Color(0xc9c6bf), 0.25);
+        const pave = new THREE.Mesh(
+          paveB.build(),
+          new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })
+        );
+        pave.receiveShadow = true;
+        root.add(pave);
+      }
       addPerimeterInstances(
         root,
         poly,
@@ -717,7 +734,7 @@ export function buildUtownLandmarks(
       addPerimeterTrim(root, poly, darkY + 0.3, darkY + 0.85, 0.65, 0.0, matGreenRoof, false, true);
       // Upper near-black glass curtain wall + thin white fascia + green roof
       addFacadeWalls(root, poly, darkY, roofY, matPlazaDark, 1.6);
-      extrudeAroundCarve(root, offsetPoly(poly, -0.3), undefined, l2Y, roofY, matConcrete, fineFoodCarve, false, false);
+      extrudeAroundCarve(root, offsetPoly(poly, -0.3), undefined, l2Y, roofY, matConcrete, plazaOpen, false, false);
       addPerimeterTrim(root, poly, roofY - 0.2, roofY + 0.9, 0.6, 0.4, matWhiteFascia, true, true);
       addExtrudedPoly(root, poly, plaza.holes, roofY - 0.08, roofY + 0.2, matGreenRoof, false, true);
 
@@ -764,7 +781,7 @@ export function buildUtownLandmarks(
       root.add(ramp);
 
       colliders.push(
-        ...collidersAroundCarve('utown-town-plaza', poly, foundBottom, roofY + 0.35, fineFoodCarve, {
+        ...collidersAroundCarve('utown-town-plaza', poly, foundBottom, roofY + 0.35, plazaOpen, {
           isRoof: true,
           isClimbable: true,
         })
@@ -821,13 +838,24 @@ export function buildUtownLandmarks(
       const foundBottom = elev.minY - 6.0;
       const podiumTop = datumY + 3 * createFloorH;
 
-      // Podium (lobby + labs) on the full OSM outline
+      // Podium (lobby + labs) on the full OSM outline. Fine Food (OSM food court w1166270741)
+      // is carved out of its ground floor on the Town Plaza side (canteens.ts 'fine-food');
+      // candidate ceiling levels every 0.5 m so the hall gets a ~4 m ceiling over its floor.
+      const ffSlabs: number[] = [];
+      for (let y = datumY + 3; y < podiumTop - 1; y += 0.5) ffSlabs.push(y);
+      const ffCarve = planCanteenCarve('fine-food', poly, terrain, ffSlabs, { minFloor: datumY });
+      const l1Top = ffCarve ? ffCarve.slabTop : datumY;
       addExtrudedPoly(root, poly, towerB.holes, foundBottom, Math.min(datumY, elev.minY - 0.3), matPlinth, true, true);
-      addFacadeWalls(root, poly, Math.min(datumY, elev.minY - 0.3), podiumTop, matCreateCurtain, 1.6);
-      addExtrudedPoly(root, offsetPoly(poly, -0.3), undefined, datumY, podiumTop, matConcrete, false, false);
+      // outer curtain wall: below the hall's ceiling only on the pieces outside the hall (and
+      // not on the hall's inner partition lines, which would face into it)
+      for (const piece of ffCarve ? ffCarve.outside(poly) : [poly]) {
+        addFacadeWalls(root, piece, Math.min(datumY, elev.minY - 0.3), l1Top, matCreateCurtain, 1.6, true, true, (_nx, _nz, mx, mz) => !onAnyCarveCut(ffCarve, mx, mz));
+      }
+      if (l1Top < podiumTop) addFacadeWalls(root, poly, l1Top, podiumTop, matCreateCurtain, 1.6);
+      extrudeAroundCarve(root, offsetPoly(poly, -0.3), undefined, datumY, podiumTop, matConcrete, ffCarve, false, false);
       addExtrudedPoly(root, poly, undefined, podiumTop - 0.1, podiumTop + 0.3, matWhiteFascia, true, true);
       addPerimeterTrim(root, poly, podiumTop + 0.3, podiumTop + 0.8, 0.0, 1.0, matGreenRoof, false, true);
-      colliders.push(makePolygonCollider('utown-create-podium', poly, foundBottom, podiumTop + 0.3, { isRoof: true, isClimbable: true }));
+      colliders.push(...collidersAroundCarve('utown-create-podium', poly, foundBottom, podiumTop + 0.3, ffCarve, { isRoof: true, isClimbable: true }));
 
       // Three ~15 m-wide bars stacked across u and "sliding" along their long axis v; the
       // stepped NW edge of the OSM outline gives the bar boundaries (u = x*ux + z*uz).
