@@ -83,7 +83,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       Union; OSM n11145601670 (-336, 12) is the cafe's own door, now built onto the cafe's sunken court.
       A library door on the notch wall could now open onto that court's west end at floor level.)
       (done 2026-12-14: door built on the notch's west wall, notch dug down to the cafe court)
-- [ ] Night: vary lit windows per building/floor (currently uniform glow).
+- [ ] Night: vary lit windows per building/floor (currently uniform glow). (in progress 2026-12-14, scheduled run)
 - [ ] Fine Food is small (~300 m², 4 stalls vs 14 real) because the CREATE wing and Town
       Plaza footprints overlap in OSM; fix the overlap and enlarge the hall.
 - [ ] Move Flavours/Fine Food Canteen Hop markers + totems to the new hall doors (15-25 m off).
