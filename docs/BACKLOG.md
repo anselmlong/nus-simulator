@@ -71,7 +71,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       and build it once sourced. (done 2026-12-14: OSM n8415404623 history = "Maxx Coffee" 2021 -> "Anna's x
       Union The SoupSpoon" Dec 2024; it is the block's east tip behind the map's solid wall; seating strip
       w1202236356; court levels low confidence, split out below)
-- [ ] CLB L1 "facing park" entrance (OSM (-336, 12), by Anna's x Union) at the east tip: the DTM there
+- [ ] (in progress 2026-12-14, scheduled run) CLB L1 "facing park" entrance (OSM (-336, 12), by Anna's x Union) at the east tip: the DTM there
       is ~3.7 m above the L1 floor, so the real level/steps are unknown; find a source (photos, OSM
       level/ele tags, NUS map) before building a door. (2026-12-13, blocked: CL map 2024 L1 page puts
       it at the east-end corner with an "Exit" sign and no steps drawn; OSM covered way w1202236356
