@@ -86,7 +86,7 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [x] Night: vary lit windows per building/floor (currently uniform glow). (done 2026-12-14 for the
       OSM facade shader; hand-built landmark glass split out below)
 - [ ] Fine Food is small (~300 m², 4 stalls vs 14 real) because the CREATE wing and Town
-      Plaza footprints overlap in OSM; fix the overlap and enlarge the hall.
+      Plaza footprints overlap in OSM; fix the overlap and enlarge the hall. (in progress 2026-12-14, scheduled run)
 - [ ] Move Flavours/Fine Food Canteen Hop markers + totems to the new hall doors (15-25 m off).
 - [ ] Wandering NPCs can't climb The Deck stairs or enter raised indoor halls (terrain-height
       only); add simple floor-zone awareness so students sit in canteens. (2026-12-13: terraced
