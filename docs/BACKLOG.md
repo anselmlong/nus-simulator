@@ -67,7 +67,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       Needs a landmark host for w140087374 with a carve joined to 'clb-l1' (DTM there is ~6-8 m above
       the 44.3 m floor: terrain cut; check the 6-cut / 96-vertex budget). (done 2026-12-14;
       Co-op interior / gating / RBR room walls split out below)
-- [ ] Anna's x Union (CL map 2024 L1: cafe outside the CLB/Chinese Library east side, near the park
+- [ ] (in progress 2026-12-14, scheduled run) Anna's x Union (CL map 2024 L1: cafe outside the CLB/Chinese Library east side, near the park
       entrance; replaced MAXX Coffee at 12 Kent Ridge Crescent?): find its exact spot (OSM amenity=cafe
       node, photos) and build the kiosk + seating once sourced. (2026-12-14: OSM node n8415404623
       "Anna's x Union The SoupSpoon", amenity=cafe, 12 Kent Ridge Crescent, air_conditioning=yes,
