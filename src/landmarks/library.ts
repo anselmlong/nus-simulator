@@ -28,7 +28,9 @@ import { addExtrudedPoly, cleanPoly, clipPolyHalfPlane, createExtrudedPolygonGeo
  *    53051) in the north-west corner beside the RBR, NUS Co-op opening off the floor on the east.
  *  - Anna's x Union (the CL map 2024 L1 page draws it walled off from the library floor at the
  *    block's east end; built below, see CAFE_*).
- *  - Not built yet: the library's own "facing park" door (level unknown).
+ *  - "Library Entrance (facing park)": the CL map 2024 L1 page draws it (with an Exit sign) in the
+ *    east wall of the footprint's notch west of the cafe, opening east; the notch is dug down to
+ *    the cafe's sunken court (CAFE_COURT), so the door opens level onto it (see PARK_DOOR).
  * Look from Commons interior photos (references/clb-forum/ref_02-04, 2024): carpeted open
  * study floor with square white columns banded at desk height, long rectangular ceiling light
  * panels, dark tables with blue and maroon tub chairs; green steel shelving with timber end
@@ -81,7 +83,17 @@ const ATLAS_H = 1984;
 const CAFE_WALL_U = -325.2;
 const CAFE_DOOR: P2 = [-335.72, 11.73]; // n11145601670 entrance=yes
 /** Seating strip (OSM w1202236356) + the strip of footway along the east face, frame coords. */
-const CAFE_COURT = { u0: -323.8, u1: -304.6, v0: 121.1, v1: 124.1, faceV: 118.6, notchU: -317.3, stairU: -307.7, stairV: 121.0 };
+const CAFE_COURT = { u0: -323.8, u1: -304.6, v0: 121.1, v1: 124.1, faceV: 118.6, stairU: -307.7, stairV: 121.0 };
+/**
+ * The footprint's notch between the library's east wall (frame u -325.2 in OSM, -326.8 on the
+ * inset L1 wall) and the cafe tip (u -317.4 / -315.8 inset), v 117.5 (115.9 inset) southward: open
+ * to the court. The CL map 2024 L1 page draws "Library Entrance (facing park)" here, a door in the
+ * notch's west wall opening east, near its north end (Exit sign). Dug down with the court, so the
+ * door opens level onto it (the court level itself is low confidence, see CAFE_COURT).
+ */
+const NOTCH = { w: -326.85, n: 115.85, e: -315.8, wallJogV: 120.29 };
+/** Frame point the park door is snapped to (map: north part of the notch's west wall). */
+const PARK_DOOR_UV: P2 = [-326.8, 117.5];
 /**
  * Frame v of the east arm's old north wall (the Chinese Library block's south wall, v 96.3, plus
  * the 1.6 m colonnade inset): the Service Desk stays against this line.
@@ -500,26 +512,20 @@ export function buildClbInterior(
     cafeCourtUV = [
       [CC.u0, CC.v1],
       [CC.u0, CC.v0],
-      [CC.notchU, CC.v0],
-      [CC.notchU, CC.faceV],
+      [NOTCH.w, CC.v0],
+      [NOTCH.w, NOTCH.wallJogV],
+      [NOTCH.w, NOTCH.n],
+      [NOTCH.e, NOTCH.n],
+      [NOTCH.e, CC.faceV],
       [CC.stairU, CC.faceV],
       [CC.stairU, vTop],
       [CC.u1, vTop],
       [CC.u1, CC.v1],
     ];
     terrain.addTerrainCuts?.([{ poly: cafeCourtUV.map(([u, v]) => WA(u, v)), y: fy - 0.04 }]);
-    // (the stair keeps the DTM under it: its treads carry the player)
-    const padUV: P2[] = [
-      [CC.u0, CC.v1],
-      [CC.u0, CC.v0],
-      [CC.notchU, CC.v0],
-      [CC.notchU, CC.faceV],
-      [CC.stairU, CC.faceV],
-      [CC.stairU, CC.stairV],
-      [CC.u1, CC.stairV],
-      [CC.u1, CC.v1],
-    ];
-    terrain.addGroundPads?.([{ poly: padUV.map(([u, v]) => WA(u, v)), y: fy }]);
+    // The pad takes in the stair too: its tread colliders carry the player up from the court
+    // floor (with the DTM left under it, the player rode the slope ~4 m above the lower treads)
+    terrain.addGroundPads?.([{ poly: cafeCourtUV.map(([u, v]) => WA(u, v)), y: fy }]);
   }
   let minU = Infinity;
   let maxU = -Infinity;
@@ -689,7 +695,7 @@ export function buildClbInterior(
       neEdges.push({ a, b, len, nx, nz, ext: len > 0.3 && !(onNeCut(a) && onNeCut(b)), ne: true });
     });
   }
-  interface Door { e: number; t: number; x: number; z: number; nx: number; nz: number; drop: number; kind?: 'cafe' }
+  interface Door { e: number; t: number; x: number; z: number; nx: number; nz: number; drop: number; kind?: 'cafe' | 'park' }
   const cands: Door[] = [];
   edges.forEach((ed, i) => {
     if (!ed.ext || ed.len < 4.5) return;
@@ -763,6 +769,28 @@ export function buildClbInterior(
       if (dist < bd) {
         bd = dist;
         best = { e: i, t: sc / ed.len, x, z, nx: ed.nx, nz: ed.nz, drop: 0, kind: 'cafe' };
+      }
+    }
+    if (best) doors.push(best);
+  }
+  // "Library Entrance (facing park)" (CL map 2024 L1): the notch's west wall, opening east onto the
+  // dug-down notch / cafe court, so level with the floor (only built when the court is)
+  if (cafeOn) {
+    const [px, pz] = WA(...PARK_DOOR_UV);
+    let best: Door | null = null;
+    let bd = 2;
+    for (let i = 0; i < edges.length; i++) {
+      const ed = edges[i];
+      if (!ed.ext || ed.len < 3.05 || ed.nx * F.ux + ed.nz * F.uz < 0.9) continue; // facing +u (east)
+      const dx = (ed.b[0] - ed.a[0]) / ed.len;
+      const dz = (ed.b[1] - ed.a[1]) / ed.len;
+      const sc = Math.max(1.5, Math.min(ed.len - 1.5, (px - ed.a[0]) * dx + (pz - ed.a[1]) * dz));
+      const x = ed.a[0] + dx * sc;
+      const z = ed.a[1] + dz * sc;
+      const dist = Math.hypot(x - px, z - pz);
+      if (dist < bd) {
+        bd = dist;
+        best = { e: i, t: sc / ed.len, x, z, nx: ed.nx, nz: ed.nz, drop: 0, kind: 'park' };
       }
     }
     if (best) doors.push(best);
@@ -905,7 +933,7 @@ export function buildClbInterior(
     const ux = -main.nz;
     const uz = main.nx;
     const cafe = main.kind === 'cafe';
-    const hw = cafe ? 2.6 : 3.2;
+    const hw = cafe ? 2.6 : main.kind === 'park' ? 2.0 : 3.2;
     const y0 = glassTop + 0.15;
     const y1 = y0 + hw * 2 * ((cafe ? 100 : 160) / 1024);
     const off = 0.08;
@@ -1286,7 +1314,8 @@ export function buildClbInterior(
     const nC = cafeCourtUV.length;
     const inCourt = (u: number, v: number): boolean => pointInPoly(u, v, cafeCourtUV);
     boxA(CC.u0, CC.v0, CC.u1, CC.v1, fy - 0.2, fy + 0.02, 0xc9c4b8);
-    boxA(CC.notchU, CC.faceV, CC.stairU, CC.v0, fy - 0.2, fy + 0.02, 0xc9c4b8);
+    boxA(NOTCH.e - 0.1, CC.faceV, CC.stairU, CC.v0, fy - 0.2, fy + 0.02, 0xc9c4b8);
+    boxA(NOTCH.w, NOTCH.n, NOTCH.e, CC.v0, fy - 0.2, fy + 0.02, 0xc9c4b8); // the notch
     for (let i = 0; i < nC; i++) {
       const [ua, va] = cafeCourtUV[i];
       const [ub, vb] = cafeCourtUV[(i + 1) % nC];
@@ -1310,6 +1339,9 @@ export function buildClbInterior(
         const a: P2 = [ua + (ub - ua) * s0, va + (vb - va) * s0];
         const b: P2 = [ua + (ub - ua) * s1, va + (vb - va) * s1];
         const m: P2 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        // where the court runs along the building's own L1 wall (the notch's library / cafe walls),
+        // that wall stands there already
+        if (pointInPoly(...WA(m[0] + ou * 0.3, m[1] + ov * 0.3), hall)) continue;
         const g = Math.max(...[a, m, b].map(([u, v]) => gh(...WA(u + ou * 0.9, v + ov * 0.9))));
         const top = Math.max(g, fy) + 0.95; // retaining wall rising into a parapet
         const t = 0.25;

@@ -71,7 +71,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       and build it once sourced. (done 2026-12-14: OSM n8415404623 history = "Maxx Coffee" 2021 -> "Anna's x
       Union The SoupSpoon" Dec 2024; it is the block's east tip behind the map's solid wall; seating strip
       w1202236356; court levels low confidence, split out below)
-- [ ] (in progress 2026-12-14, scheduled run) CLB L1 "facing park" entrance (OSM (-336, 12), by Anna's x Union) at the east tip: the DTM there
+- [x] CLB L1 "facing park" entrance (OSM (-336, 12), by Anna's x Union) at the east tip: the DTM there
       is ~3.7 m above the L1 floor, so the real level/steps are unknown; find a source (photos, OSM
       level/ele tags, NUS map) before building a door. (2026-12-13, blocked: CL map 2024 L1 page puts
       it at the east-end corner with an "Exit" sign and no steps drawn; OSM covered way w1202236356
@@ -82,6 +82,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       drawn on the notch wall at frame u ~ -325 (v ~116-120), opening east into the notch beside Anna's x
       Union; OSM n11145601670 (-336, 12) is the cafe's own door, now built onto the cafe's sunken court.
       A library door on the notch wall could now open onto that court's west end at floor level.)
+      (done 2026-12-14: door built on the notch's west wall, notch dug down to the cafe court)
 - [ ] Night: vary lit windows per building/floor (currently uniform glow).
 - [ ] Fine Food is small (~300 m², 4 stalls vs 14 real) because the CREATE wing and Town
       Plaza footprints overlap in OSM; fix the overlap and enlarge the hall.
@@ -174,6 +175,12 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [ ] CLB L1 RBR: the map draws RBR as a walled room (entrance via the corridor + gantry beside the CALR);
       ours is open shelving in the west lobe behind one partition (u -351.5, v 69-84). Wall it in, and
       consider digging the north lobe (v < 69, the map's RBR reaches the north wall) with a terrain cut.
+- [ ] CLB L1 Exit signs: the CL map 2024 L1 page marks green "Exit" signs at the park, KRC and
+      forum-side doors, by Staircase 6 and in the RBR; add small running-man exit signs (atlas) there.
+- [ ] CLB notch / cafe court: the notch south of the library's park door is now dug to the L1 floor
+      with the cafe court (whole notch paved, cafe's notch-side wall glazed full height). Whether the
+      notch is really open at floor level (vs. planters / steps) is unsourced; check photos of the
+      "facing park" entrance when one turns up.
 
 ## Gameplay
 - [ ] ISB timetable: K has no Sun/PH service, R1/R2 weekdays 07:40-19:30 only, all end 23:00
@@ -189,6 +196,16 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [ ] South-facing walls read bluish under the hemisphere light.
 
 ## Done log
+- 2026-12-14: CLB L1 "Library Entrance (facing park)" built (src/landmarks/library.ts, NOTCH / PARK_DOOR_UV):
+  re-rendered CL map 2024 p.2 shows it (Exit sign) in the east wall of the footprint's notch west of
+  Anna's x Union, opening east; the 3 m door now sits on that inset L1 wall (frame u -326.8, v 116-119)
+  with a smaller CENTRAL LIBRARY sign, and the notch (u -326.8..-315.8, v 115.9..121.1) joins the cafe's
+  sunken court (same terrain cut, now 11 vertices; paved; court walls skip stretches that are the
+  building's own L1 wall), so the cafe's notch-side wall is glazed to the floor. Also fixed the court
+  stair: the DTM under it carried the player ~4.4 m above the lower treads (pop at the foot); the court
+  pad now covers the stair so the treads carry the player (walk-tested up 44.54 -> 50.1 and back down
+  smoothly). Walk-tested hall -> door -> notch -> court -> stair; walls either side of the door and the
+  cafe glass block. +0 meshes. Notch level low confidence (new items: exit signs, notch level source).
 - 2026-12-14: Anna's x Union built at the CLB east tip (src/landmarks/library.ts, CAFE_*): OSM n8415404623
   (amenity=cafe, a/c + outdoor seating; v1 2021 "Maxx Coffee", renamed Dec 2024) sits in the tip, which the
   CL map 2024 L1 page (now rendered) walls off from the library floor on the footprint's notch line (frame
