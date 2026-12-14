@@ -1382,6 +1382,11 @@
     "source": "NUS Libraries 'Guide to Central Library' map (lib.nus.edu.sg/learning/gen_pub/outreach/cl/CLMap_2024.pdf): Level 1 draws the 'Library Entrance (facing Kent Ridge Crescent)' on a straight wall at the corner with the CL Forum wall, with a step-in further north; Level 3 shows the same corner square. OSM's 2 m sliver + 8 x 7 m notch here (vertices 36-38) leaves no room for that door, so the west face is continued straight to the step at v 116.4 (frame coords).",
     "confidence": "low"
    }
+  },
+  "w1202236080": {
+   "remove": true,
+   "source": "OSM w1202236080 is building=grandstand + indoor=area + leisure=bleachers inside the Central Library footprint (the CL Forum's indoor seating, 2026 OSM API pull): not a separate 4-storey block. Built as seating tiers in src/landmarks/library.ts (buildClbForum).",
+   "confidence": "high"
   }
  }
 }

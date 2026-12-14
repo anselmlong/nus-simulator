@@ -125,6 +125,8 @@ const CARVE_DEFS: Record<
      * floors/steps inside), instead of up to the highest ground.
      */
     floorAt?: 'min';
+    /** Smallest hall area accepted (default 60 m2). */
+    minArea?: number;
   }
 > = {
   // Town Plaza (r15314907_0), the north-west arm by the canteen marker. (The plaza's spine
@@ -161,16 +163,37 @@ const CARVE_DEFS: Record<
     cutTerrain: true,
   },
   // Not a canteen: the open CL Forum under the same block (library.ts buildClbForum), south of
-  // the Level 1 glass wall (v >= 125) to v <= 150. South of that, OSM draws two flights of steps
-  // (w1201226902/05) descending further south inside the footprint: not built (levels unknown).
-  // Opened down to the lowest ground (the west side, ~3 m below Level 1); the forum builds its
-  // own level deck at the Level 1 floor and steps.
+  // the Level 1 glass wall (v >= 125) to v <= 150. Opened down to the lowest ground (the west
+  // side, ~3 m below Level 1); the forum builds its own level deck at the Level 1 floor and steps.
   'clb-forum': {
     cuts: [
       { px: -381.08, pz: 1.12, nx: -0.3252, nz: 0.9456 },
       { px: -379.74, pz: 28.02, nx: 0.3252, nz: -0.9456 },
     ],
     floorAt: 'min',
+  },
+  // The forum's south part (library.ts buildClbForumSouth), v 150-170.6 west of frame u = 32.2
+  // (my u, = the lift lobby's east wall): OSM bleachers w1202236080 (indoor seating area) rising
+  // south beside the indoor aisle steps w1201226902 (incline up southward), the top walkway
+  // (footways w1201226906 / w1285164874) and the 2 lifts (OSM elevator nodes, level 1;4).
+  'clb-forum-s': {
+    cuts: [
+      { px: -379.74, pz: 28.02, nx: -0.3252, nz: 0.9456 },
+      { px: -395.91, pz: 44.24, nx: 0.3252, nz: -0.9456 },
+      { px: -362.01, pz: 44.69, nx: -0.9456, nz: -0.3252 },
+    ],
+    floorAt: 'min',
+  },
+  // ... and the second indoor flight (w1201226905, up southward) from the top walkway to the
+  // south face (v 178.3), where the footway w1201226901 enters the building to the south.
+  'clb-forum-s2': {
+    cuts: [
+      { px: -395.91, pz: 44.24, nx: -0.3252, nz: 0.9456 },
+      { px: -369.33, pz: 52.75, nx: 0.9456, nz: 0.3252 },
+      { px: -366.68, pz: 53.66, nx: -0.9456, nz: -0.3252 },
+    ],
+    floorAt: 'min',
+    minArea: 12,
   },
   // Not a canteen: COM1 Level 1 lobby (src/landmarks/com1.ts). A 25 x 15 m strip behind the
   // Computing Drive (south-west) face, t = 8..33 m along it from vertex (-301.09, 199.57).
@@ -217,7 +240,7 @@ export function planCanteenCarve(
   const inset = opts.hostInset ?? 0;
   const l1 = inset > 0 ? offsetPoly(hostPoly, -inset) : hostPoly;
   const hall = clipAll(l1, cuts);
-  if (hall.length < 3 || polyArea(hall) < 60) return null;
+  if (hall.length < 3 || polyArea(hall) < (def.minArea ?? 60)) return null;
   let maxT = -Infinity;
   let minT = Infinity;
   let minX = Infinity;

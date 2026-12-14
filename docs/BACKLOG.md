@@ -56,15 +56,16 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [x] CLB L1 adds one box collider per shelf unit, column, glass span and step; merge each shelf range
       into one collider. (done 2026-12-13: 79 shelf colliders -> 8; columns/glass spans are already one
       each, steps stay per tread so the player can climb them)
-- [ ] (in progress 2026-12-14, scheduled run) CL Forum south part (frame v 150-178 under the CLB main block, still solid): OSM draws two
-      flights of steps inside the footprint (w1201226902 (-366, 48)->(-363, 39) and w1201226905
-      (-370, 59)->(-368, 52), footway w1201226906 between them) running south from the forum toward
-      the footway at (-371, 64), and the covered walkway w876473740 along the west edge. Find the
-      levels (photos / NUS maps) and open it up with those steps.
+- [x] CL Forum south part (frame v 150-178 under the CLB main block): bleachers, aisle steps, top walkway,
+      lifts and the second flight from OSM. (done 2026-12-14; west path, lifts, levels split out below)
 - [ ] CL Forum details from OSM nodes: vending machines / ATM positions were taken from z ~16-21 only
       (x unknown here: Overpass is unreachable from the sandbox, and the nodes are not in
       world_osm_base.json). Add amenity=vending_machine/atm nodes to the OSM pull (build_world.py)
-      and place them exactly; same for any benches/notice boards in the forum.
+      and place them exactly; same for any benches/notice boards in the forum. (2026-12-14: the OSM
+      API IS reachable from the sandbox: api.openstreetmap.org/api/0.6/map?bbox=... Nodes found: ATM
+      POSB n1534859239 (-384.17, 17.18); vending n5936531504 drinks;food;books (-388.87, 15.61),
+      n9326540667 covid-19 test kit (-375.27, 20.03), n9326540668 sandwich (-371.09, 21.2); photo booth
+      Photomatico n3445966846 (-356.9, 5.69) just inside the L1 glass wall.)
 - [ ] CLB L1 north-east: the CL map 2024 draws Level 1 continuing north of the east arm into the
       Chinese Library block (w140087374, a generic building now): open floor, NUS Co-op on its east side
       (opening off the floor), and the Collaborative & Active Learning Room (CALR, rooms CLB-01-05A/B,
@@ -145,6 +146,17 @@ discover at the end of the relevant section. Keep items small enough for one run
       (nus.edu.sg/oam/virtual-tour/computing) or the NUS OSA BIZ/COM access-routes map PDF (2026).
 - [ ] Map: the campus-wide "NUS Kent Ridge Campus" label (area at 0,0) overlaps "Central Library &
       Forum"; hide radius>=1000 areas from map labels or offset them.
+- [ ] CL Forum south: OSM footway w1285164874 runs from the top walkway's west end (frame u -14.7, v 169)
+      down the strip west of the bleachers to the covered CLB Plaza at (-408, 28) (~4 m lower by the DTM);
+      built as a balustrade for now. Find how it gets down (steps/ramp; photos, OSM step tags) and build it.
+- [ ] CL Forum south levels: the top walkway (+1.8 m over the forum deck) and the south door (+3.0 m) are
+      guesses kept under the L2 slab; only the climb direction is sourced (OSM incline tags). Look for
+      ele / step_count tags or photos of the forum bleachers to fix the rises and the tier count (6).
+- [ ] Audit OSM ways with indoor=* or building=grandstand/roof inside other footprints: w1202236080 (CL
+      Forum bleachers) was being drawn as a 4-storey block inside the CLB. Pull tags via the OSM API and
+      add `remove` entries (building_overrides.json ids.<id>.remove) for any other such ways.
+- [ ] CLB main block: the 4 carves (L1 hall, forum, forum south x2) split the host mass into many
+      extruded pieces (+15 draw calls with the forum south part). Merge the host pieces into one geometry.
 
 ## Gameplay
 - [ ] ISB timetable: K has no Sun/PH service, R1/R2 weekdays 07:40-19:30 only, all end 23:00
@@ -160,6 +172,16 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [ ] South-facing walls read bluish under the hemisphere light.
 
 ## Done log
+- 2026-12-14: CL Forum south part opened from a fresh OSM API pull of the forum (src/landmarks/library.ts
+  buildClbForum, carves 'clb-forum-s' + 'clb-forum-s2' in canteens.ts): 6 seating tiers on the bleachers'
+  footprint (w1202236080, leisure=bleachers, indoor) rising south beside the indoor aisle steps
+  (w1201226902, incline up southward), a top walkway across their back (w1201226906 / w1285164874), the
+  2-lift lobby east of the aisle foot (elevator nodes, level 1;4, "actually 2 lifts"), and the second flight
+  (w1201226905) up to a closed glazed door in the south face where footway w1201226901 enters the block
+  south. The grandstand way was drawn as a fake 4-storey building inside the CLB: removed via new
+  building_overrides.json ids.<id>.remove (enrich_world.py). Walk-tested: deck -> aisle -> walkway (46.10)
+  -> flight 2 -> landing (47.30); tiers climbable. Rises low confidence. +~15 draw calls (host pieces).
+  Left: west path down to CLB Plaza, levels, fake-building audit, host merge (new items).
 - 2026-12-13: CLB L1 RBR shelf colliders merged (src/landmarks/library.ts): units are grouped by range (u)
   and each contiguous run along v gets one rotated box, 79 -> 8 colliders. Checked in headless Chrome:
   same footprint area (47.40 m2), all 1975 samples of the old unit boxes covered, walking into a range

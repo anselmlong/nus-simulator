@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { ColliderBox, TerrainQuery, WorldData } from '../types';
 import { Batch, UNIT_BOX, addSurface, boxMatrix, type CanteenCarve } from './canteens';
-import { addExtrudedPoly, cleanPoly, clipPolyHalfPlane, makeRotatedBoxCollider, pointInPoly, signedAreaXZ, type GlowTarget } from './geom';
+import { addExtrudedPoly, cleanPoly, clipPolyHalfPlane, createExtrudedPolygonGeo, makeRotatedBoxCollider, pointInPoly, signedAreaXZ, type GlowTarget } from './geom';
 
 /**
  * Central Library Level 1 — walk-in interior carved out of the CLB main block (carve key
@@ -1200,7 +1200,9 @@ export function buildClbForum(
   colliders: ColliderBox[],
   glowTargets: GlowTarget[],
   facadeColumns: P2[],
-  datumY: number
+  datumY: number,
+  south: CanteenCarve | null = null,
+  south2: CanteenCarve | null = null
 ): void {
   const region = forum.hall;
   const fy = hallCarve.floorY;
@@ -1230,6 +1232,10 @@ export function buildClbForum(
     v0 = Math.min(v0, v);
     v1 = Math.max(v1, v);
   }
+
+  // frame v of the south part's far (south) end, for the facade columns carried down below
+  let southV1 = v1;
+  for (const c of [south, south2]) if (c) for (const [x, z] of c.hall) southV1 = Math.max(southV1, A(x, z)[1]);
 
   const matFix = new THREE.MeshStandardMaterial({
     vertexColors: true,
@@ -1363,11 +1369,14 @@ export function buildClbForum(
     const sign = signedAreaXZ(deck) >= 0 ? 1 : -1;
     const fc = forum.cuts[0];
     const onWall = (p: P2): boolean => Math.abs((p[0] - fc.px) * fc.nx + (p[1] - fc.pz) * fc.nz) < 0.05;
+    // (the south edge is open onto the forum's south part at the same level when it is built)
+    const sc = forum.cuts[1];
+    const onSouth = (p: P2): boolean => !!south && Math.abs((p[0] - sc.px) * sc.nx + (p[1] - sc.pz) * sc.nz) < 0.05;
     for (let i = 0; i < deck.length; i++) {
       const a = deck[i];
       const b = deck[(i + 1) % deck.length];
       const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      if (len < 0.5 || (onWall(a) && onWall(b))) continue;
+      if (len < 0.5 || (onWall(a) && onWall(b)) || (onSouth(a) && onSouth(b))) continue;
       const [ua] = A(a[0], a[1]);
       const [ub] = A(b[0], b[1]);
       if (Math.abs(ua - uS) < 0.05 && Math.abs(ub - uS) < 0.05) continue; // west steps
@@ -1466,8 +1475,8 @@ export function buildClbForum(
     // down to the deck / the west steps' foot
     for (const [x, z] of facadeColumns) {
       const [au, av] = A(x, z);
-      if (av < v0 - 0.6 || av > v1 + 0.6 || au < u0 - 1.2 || au > u1 + 1.2) continue;
-      const base = au < uS ? Math.min(gh(x, z), fy) - 0.3 : fy - 0.1;
+      if (av < v0 - 0.6 || av > (south ? southV1 : v1) + 0.6 || au < u0 - 1.2 || au > u1 + 1.2) continue;
+      const base = au < uS || av > v1 + 0.6 ? Math.min(gh(x, z), fy) - 0.3 : fy - 0.1;
       if (datumY > base + 0.05) fixB.addGeo(UNIT_BOX, boxMatrix(x, (base + datumY + 0.2) / 2, z, 0, 1.05, datumY + 0.2 - base, 1.05), 0xf0efea);
     }
   }
@@ -1492,13 +1501,210 @@ export function buildClbForum(
     colA('clb-forum-vending', bu0, 137.8, bu1 + 0.05, a0 + 0.9, fy, fy + 1.9);
   }
 
+  // ---------------- South part: bleachers, aisle steps, top walkway, lifts, second flight ----------------
+  // OSM (2026 pull of the forum area): bleachers w1202236080 (leisure=bleachers, indoor area)
+  // v ~149-167; indoor aisle steps w1201226902 along their east side (v 155 -> 164.4, incline up
+  // southward), the indoor footway w1201226906 on top (v 164.4-169.2) where the footway
+  // w1285164874 runs across west-east; the second flight w1201226905 (v 169.2 -> 176.3, up
+  // southward) and footway w1201226901 out through the south face into the block south of it;
+  // two lifts (highway=elevator, level 1;4, "actually 2 lifts") east of the aisle foot, joined
+  // to it by footways w1501057100/01. Levels are low confidence: the steps climb south (incline
+  // tags) but no ele/step_count is mapped and the 23 m DTM cannot resolve them, so the rises
+  // are picked to keep headroom under the Level 2 slab (top walkway +1.8 m, south door +3.0 m).
+  const southPts: { poly: P2[]; y: number }[] = [];
+  if (south) {
+    const sh = south.hall;
+    let su0 = Infinity;
+    let su1 = -Infinity;
+    let sv0 = Infinity;
+    let sv1 = -Infinity;
+    for (const [x, z] of sh) {
+      const [u, v] = A(x, z);
+      su0 = Math.min(su0, u);
+      su1 = Math.max(su1, u);
+      sv0 = Math.min(sv0, v);
+      sv1 = Math.max(sv1, v);
+    }
+    const vX = -F.uz;
+    const vZ = F.ux;
+    const clipV = (poly: P2[], v: number, keepAbove: boolean): P2[] => {
+      const [px, pz] = WA(0, v);
+      return poly.length < 3 ? poly : clipPolyHalfPlane(poly, px, pz, keepAbove ? vX : -vX, keepAbove ? vZ : -vZ);
+    };
+    const clipU = (poly: P2[], u: number, keepAbove: boolean): P2[] => {
+      const [px, pz] = WA(u, 0);
+      return poly.length < 3 ? poly : clipPolyHalfPlane(poly, px, pz, keepAbove ? F.ux : -F.ux, keepAbove ? F.uz : -F.uz);
+    };
+    const uRange = (poly: P2[]): [number, number] => {
+      let a = Infinity;
+      let b = -Infinity;
+      for (const [x, z] of poly) {
+        const u = A(x, z)[0];
+        a = Math.min(a, u);
+        b = Math.max(b, u);
+      }
+      return [a, b];
+    };
+    const ident = new THREE.Matrix4();
+    const extr = (poly: P2[], y0: number, y1: number, color: number): void => {
+      if (poly.length >= 3 && y1 > y0 + 0.005) fixB.addGeo(createExtrudedPolygonGeo(poly, undefined, y0, y1), ident, color);
+    };
+    const aisleA = A(-363.26, 38.96); // steps w1201226902, south-going start (bottom)
+    const aisleB = A(-366.18, 47.95); // ... top
+    const flight2B = A(-369.81, 59.28); // w1201226905 top (south end)
+    const uAis = (aisleA[0] + aisleB[0] + flight2B[0]) / 3;
+    const uAisW = uAis - 1.4;
+    const uAisE = uAis + 1.4;
+    const vF1a = aisleA[1];
+    const vF1b = aisleB[1];
+    const liftV = [A(-358.7, 37.17)[1], A(-360.04, 41.5)[1]];
+    const vLobby = Math.max(...liftV) + 1.2;
+    const bleachers: P2[] = [
+      [-363.68, 32.15],
+      [-368.96, 49.69],
+      [-407.33, 36.84],
+      [-406.26, 29.58],
+      [-395.75, 22.14],
+    ];
+    const top = Math.min(fy + 1.8, slab - 2.5);
+    const exitY = Math.min(top + 1.2, slab - 2.3);
+    const cPave = new THREE.Color(0xffffff);
+
+    // base fill up to the forum deck level (front area, lift lobby, strip west of the bleachers)
+    extr(sh, south.floorY - 0.2, fy, 0xd9d4c8);
+    addSurface(paveB, sh, () => fy + 0.01, true, cPave, 1 / 2.4);
+    colA('clb-forum-s-base', su0, sv0, su1, sv1, south.floorY - 0.2, fy);
+    southPts.push({ poly: sh, y: fy });
+    terrain.addTerrainCuts?.([{ poly: sh, y: fy - 0.04 }]);
+
+    // seating tiers on the bleachers' footprint, between the aisle foot and its top
+    const NT = 6;
+    const dT = (vF1b - vF1a) / NT;
+    const rT = (top - fy) / NT;
+    for (let k = 0; k < NT; k++) {
+      const b0 = vF1a + k * dT;
+      const b1 = b0 + dT;
+      const poly = clipU(clipV(clipV(bleachers, b0, true), b1, false), uAisW, false);
+      if (poly.length < 3) continue;
+      const y = fy + (k + 1) * rT;
+      extr(poly, fy, y, k % 2 ? 0xc8c3b8 : 0xd2cdc2);
+      const [pu0] = uRange(poly);
+      boxA(pu0 + 0.05, b0, uAisW, b0 + 0.06, y - 0.05, y + 0.004, 0xa3a49f); // grey nosing
+      // inner u extent (the bleachers' west edge is slanted)
+      const west = Math.max(uRange(clipV(bleachers, b0, true))[0], uRange(clipV(bleachers, b1, true))[0]);
+      const westIn = Math.max(pu0, west);
+      colA(`clb-forum-tier-${k}`, westIn, b0, uAisW, vF1b, fy, y);
+    }
+
+    // aisle steps up to the top walkway (OSM w1201226902)
+    {
+      const n = Math.max(3, Math.ceil((top - fy) / 0.16));
+      const r = (top - fy) / n;
+      const t = (vF1b - vF1a) / n;
+      for (let k = 0; k < n; k++) {
+        const y = fy + (k + 1) * r;
+        boxA(uAisW, vF1a + k * t, uAisE, vF1a + (k + 1) * t, fy, y, k % 2 ? 0xc8c3b8 : 0xd2cdc2);
+        colA(`clb-forum-aisle-${k}`, uAisW, vF1a + k * t, uAisE, vF1a + (k + 1) * t, fy, y);
+      }
+    }
+
+    // top walkway across the back of the bleachers (OSM w1201226906 / w1285164874)
+    const walk = clipU(clipV(sh, vF1b, true), uAisE, false);
+    extr(walk, fy, top, 0xd9d4c8);
+    addSurface(paveB, walk, () => top + 0.01, true, cPave, 1 / 2.4);
+    colA('clb-forum-walk', su0, vF1b, uAisE, sv1, fy, top);
+    southPts.push({ poly: walk, y: top });
+
+    // solid east strip beyond the lift lobby + the two lift doors on its wall
+    boxA(uAisE, vLobby, su1, sv1, fy, slab, 0xeeede8);
+    colA('clb-forum-s-core', uAisE, vLobby, su1 + 0.1, sv1, fy, slab);
+    for (const lv of liftV) {
+      boxA(su1 - 0.06, lv - 0.75, su1, lv + 0.75, fy, fy + 2.35, 0x3a4047); // frame
+      boxA(su1 - 0.09, lv - 0.6, su1 - 0.03, lv + 0.6, fy, fy + 2.15, 0xa7adb3); // brushed steel doors
+      boxA(su1 - 0.1, lv - 0.01, su1 - 0.08, lv + 0.01, fy, fy + 2.15, 0x5b6168); // door split
+      boxA(su1 - 0.08, lv + 0.95, su1 - 0.02, lv + 1.1, fy + 1.0, fy + 1.25, 0x30363c); // call buttons
+    }
+
+    // balustrades: open west face (ground falls to the covered CLB Plaza) and the walkway's
+    // drop onto the strip west of the bleachers
+    const rail = (id: string, a0: number, b0: number, a1: number, b1: number, y: number): void => {
+      const along = a1 - a0 > b1 - b0;
+      boxA(a0, b0, a1, b1, y, y + 1.1, 0xffffff, glassB);
+      boxA(a0, b0, a1, b1, y + 1.08, y + 1.13, 0x8d949a);
+      const L = along ? a1 - a0 : b1 - b0;
+      const n = Math.max(1, Math.round(L / 1.5));
+      for (let k = 0; k <= n; k++) {
+        const c = (along ? a0 : b0) + (L * k) / n;
+        if (along) boxA(c - 0.025, b0, c + 0.025, b1, y, y + 1.1, 0x8d949a);
+        else boxA(a0, c - 0.025, a1, c + 0.025, y, y + 1.1, 0x8d949a);
+      }
+      colA(id, a0, b0, a1, b1, y, y + 1.1);
+    };
+    if (gh(...WA(su0 - 0.8, (sv0 + vF1b) / 2)) < fy - 0.35) rail('clb-forum-s-rail-w0', su0 + 0.05, sv0, su0 + 0.2, vF1b, fy);
+    rail('clb-forum-s-rail-w1', su0 + 0.05, vF1b, su0 + 0.2, sv1, top);
+    const tierWest = uRange(clipV(clipV(bleachers, vF1b - dT, true), vF1b, false))[0];
+    if (tierWest - su0 > 0.6) rail('clb-forum-s-rail-n', su0 + 0.2, vF1b - 0.15, tierWest, vF1b, top);
+
+    // second flight up to the south face (OSM w1201226905) and the door into the block south
+    if (south2) {
+      let w0 = Infinity;
+      let w1 = -Infinity;
+      let t1 = -Infinity;
+      for (const [x, z] of south2.hall) {
+        const [u, v] = A(x, z);
+        w0 = Math.min(w0, u);
+        w1 = Math.max(w1, u);
+        t1 = Math.max(t1, v);
+      }
+      const vB = Math.min(flight2B[1], t1 - 1.2);
+      extr(south2.hall, south2.floorY - 0.2, top, 0xd9d4c8);
+      colA('clb-forum-s2-base', w0, sv1, w1, t1, south2.floorY - 0.2, top);
+      const n = Math.max(3, Math.ceil((exitY - top) / 0.16));
+      const r = (exitY - top) / n;
+      const t = (vB - sv1) / n;
+      for (let k = 0; k < n; k++) {
+        const y = top + (k + 1) * r;
+        boxA(w0, sv1 + k * t, w1, sv1 + (k + 1) * t, top, y, k % 2 ? 0xc8c3b8 : 0xd2cdc2);
+        colA(`clb-forum-flight2-${k}`, w0, sv1 + k * t, w1, sv1 + (k + 1) * t, top, y);
+      }
+      boxA(w0, vB, w1, t1, top, exitY, 0xd2cdc2);
+      colA('clb-forum-s2-landing', w0, vB, w1, t1, top, exitY);
+      // glazed door (closed: the block beyond is not built inside)
+      boxA(w0 + 0.2, t1 - 0.08, w1 - 0.2, t1 - 0.02, exitY, exitY + 2.2, 0x30363c);
+      boxA(w0 + 0.3, t1 - 0.1, w1 - 0.3, t1 - 0.06, exitY + 0.05, exitY + 2.1, 0xffffff, glassB);
+      colA('clb-forum-s2-door', w0, t1 - 0.12, w1, t1, exitY, slab);
+      addSurface(soffitB, south2.hall, () => slab - 0.01, false, new THREE.Color(0xeeede8), 0);
+    }
+    addSurface(soffitB, sh, () => slab - 0.01, false, new THREE.Color(0xeeede8), 0);
+
+    // pilotis on the same 7.2 m grid where they stand on a level floor (not on tiers / aisle)
+    const CG = 7.2;
+    const F0 = A(F.ox, F.oz);
+    let k = 0;
+    for (let u = F0[0] + Math.ceil((su0 - F0[0]) / CG) * CG; u <= su1; u += CG) {
+      for (let v = F0[1] + Math.ceil((sv0 - F0[1]) / CG) * CG; v <= sv1; v += CG) {
+        const [x, z] = WA(u, v);
+        if (!pointInPoly(x, z, sh) || distToEdges(x, z, sh) < 2.6) continue;
+        if (u > uAisW - 1 && v < vLobby + 1) continue;
+        if (v > vF1a - 0.5 && v < vF1b + 0.5 && pointInPoly(x, z, bleachers)) continue;
+        const base = v >= vF1b ? top : fy;
+        fixB.addGeo(UNIT_BOX, boxMatrix(x, (base + slab) / 2, z, frameRot, 0.9, slab - base, 0.9), 0xeeede8);
+        colliders.push(makeRotatedBoxCollider(`clb-forum-s-col-${k++}`, x, z, frameRot, 0, 0, 0.9, 0.9, base, slab));
+        colPts.push([x, z]);
+      }
+    }
+    // (first pad wins: the walkway before the base level under it)
+    terrain.addGroundPads?.(southPts.reverse());
+  }
+
   // ---------------- Soffit light panels ----------------
   {
     const pts: P2[] = [];
+    const lit = [region, ...(south ? [south.hall] : [])];
     for (let u = Math.ceil(u0 / 3.6) * 3.6 + 1.8; u <= u1; u += 3.6) {
-      for (let v = Math.ceil(v0 / 4.8) * 4.8 + 2.4; v <= v1; v += 4.8) {
+      for (let v = Math.ceil(v0 / 4.8) * 4.8 + 2.4; v <= southV1; v += 4.8) {
         const [x, z] = WA(u, v);
-        if (!pointInPoly(x, z, region) || distToEdges(x, z, region) < 2.6) continue;
+        if (!lit.some((r) => pointInPoly(x, z, r) && distToEdges(x, z, r) >= 2.6)) continue;
         if (colPts.some(([cx, cz]) => Math.hypot(cx - x, cz - z) < 1.4)) continue;
         pts.push([x, z]);
       }

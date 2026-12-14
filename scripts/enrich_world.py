@@ -454,6 +454,13 @@ def apply_building_overrides(world: dict) -> None:
         if by_id and isinstance(by_id.get("polyPatch"), dict):
             patch_poly(b, by_id["polyPatch"])
     print(f"[buildings] {hit} exact overrides, {pat_hit} pattern defaults")
+    # ids.<id>.remove: OSM ways tagged building=* that are not separate building masses (e.g.
+    # the indoor bleachers under the Central Library), sourced in the override entry
+    gone = {k for k, v in ids.items() if v.get("remove") is True}
+    if gone:
+        before = len(world["buildings"])
+        world["buildings"] = [b for b in world["buildings"] if b["id"] not in gone]
+        print(f"[buildings] removed {before - len(world['buildings'])} non-building ways: {sorted(gone)}")
 
 
 def patch_poly(b: dict, patch: dict) -> None:

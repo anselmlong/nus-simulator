@@ -653,7 +653,10 @@ export function buildCentralLandmarks(
         carve && carveKey === 'clb-l1'
           ? planCanteenCarve('clb-forum', poly, terrain, slabs, { minFloor: -Infinity, hostInset: 0, slabTop: carve.slabTop })
           : null;
-      const carves = [carve, forum];
+      // ... and its south part: bleachers, aisle steps and the flight up to the south face
+      const south = forum ? planCanteenCarve('clb-forum-s', poly, terrain, slabs, { minFloor: -Infinity, hostInset: 0, slabTop: carve!.slabTop }) : null;
+      const south2 = south ? planCanteenCarve('clb-forum-s2', poly, terrain, slabs, { minFloor: -Infinity, hostInset: 0, slabTop: carve!.slabTop }) : null;
+      const carves = [carve, forum, south, south2];
 
       addExtrudedPoly(root, poly, b.holes, foundBottom, wallBase, matPlinth, true, true);
       // Recessed glazed walls behind the corridor/slab-edge line
@@ -668,7 +671,7 @@ export function buildCentralLandmarks(
         }
         // (the forum builds its own deck, steps and retaining walls: no walls on its open sides)
         addFacadeWalls(root, recessed, wallBase, carve.floorY, matPlinth, 3.6, true, true, (_nx, _nz, mx, mz) => inHall(mx, mz));
-        for (const piece of outsideCarves(forum, recessed)) {
+        for (const piece of outsideCarves([forum, south, south2], recessed)) {
           addFacadeWalls(root, piece, wallBase, carve.floorY, matClbFacade, 3.6, true, true, (_nx, _nz, mx, mz) => !inHall(mx, mz) && !onCut(mx, mz));
         }
         for (const piece of outsideCarves(carves, recessed)) {
@@ -711,10 +714,10 @@ export function buildCentralLandmarks(
         // the facade columns standing in the open colonnade strip need colliders now
         cols.forEach(([x, z], i) => {
           if (inAnyCarve(carve, x, z)) colliders.push(makeRotatedBoxCollider(`${id}-col-${i}`, x, z, 0, 0, 0, 1.1, 1.1, carve.floorY, carve.slabTop));
-          else if (forum && inAnyCarve(forum, x, z)) colliders.push(makeRotatedBoxCollider(`${id}-col-${i}`, x, z, 0, 0, 0, 1.1, 1.1, forum.floorY, forum.slabTop));
+          else if (forum && inAnyCarve([forum, south, south2], x, z)) colliders.push(makeRotatedBoxCollider(`${id}-col-${i}`, x, z, 0, 0, 0, 1.1, 1.1, forum.floorY, forum.slabTop));
         });
         // (forum first: its deck is a ground pad the Level 1 doors read)
-        if (forum) buildClbForum(root, forum, carve, terrain, colliders, glowTargets, cols, datumY);
+        if (forum) buildClbForum(root, forum, carve, terrain, colliders, glowTargets, cols, datumY, south, south2);
         buildClbInterior(root, carve, world, terrain, colliders, glowTargets, cols, forum);
       }
     };
