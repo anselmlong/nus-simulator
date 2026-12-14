@@ -22,10 +22,12 @@ import { addExtrudedPoly, cleanPoly, clipPolyHalfPlane, createExtrudedPolygonGeo
  *    them; the RBR-side gantry stays across the corridor to the north lobe.
  *  - The v = 125 wall is glazed onto the open CL Forum (buildClbForum below) with the "Library
  *    Main Entrance (facing CL Forum)" door at the OSM entrance=main node (-361, 9).
- *  - Not built yet: the "facing park" entrance (DTM ~3.7 m above the floor there: level unknown).
- *    The CL map's CALR (CLB-01-05A/B, 40 seats per nus.libcal.com/space/53051), NUS Co-op and the
- *    open floor north of the east arm lie in the Chinese Library block (w140087374), whose Level 1
- *    the map draws as one floor with this hall; Anna's x Union sits outside its east side.
+ *  - North of the east arm the floor runs on into the Chinese Library block (w140087374, merged
+ *    into the host in central.ts; its part north of v 69 is carve 'clb-l1-ne'), as the map draws
+ *    it: open floor, the CALR's two rooms (CLB-01-05A/B, 40 seats + 4 TVs per nus.libcal.com/space/
+ *    53051) in the north-west corner beside the RBR, NUS Co-op opening off the floor on the east.
+ *  - Not built yet: the "facing park" entrance (DTM ~3.7 m above the floor there: level unknown);
+ *    Anna's x Union (outside the block's east side).
  * Look from Commons interior photos (references/clb-forum/ref_02-04, 2024): carpeted open
  * study floor with square white columns banded at desk height, long rectangular ceiling light
  * panels, dark tables with blue and maroon tub chairs; green steel shelving with timber end
@@ -61,7 +63,26 @@ const OSM_VEND_SNACK: P2 = [-388.87, 15.61]; // n5936531504 vending=drinks;food;
 const OSM_VEND_KIT: P2 = [-375.27, 20.03]; // n9326540667 vending=covid-19_test_kit
 const OSM_VEND_SANDWICH: P2 = [-371.09, 21.2]; // n9326540668 vending=sandwich
 const OSM_PHOTO_BOOTH: P2 = [-356.9, 5.69]; // n3445966846 amenity=photo_booth (inside the L1 glass wall)
-const ATLAS_H = 1536;
+const ATLAS_H = 1792;
+/**
+ * Frame v of the east arm's old north wall (the Chinese Library block's south wall, v 96.3, plus
+ * the 1.6 m colonnade inset): the Service Desk stays against this line.
+ */
+const EAST_ARM_NORTH_V = 97.9;
+/** Frame u of the west lobe's old east wall (the Chinese Library block's west wall, inset). */
+const RBR_EAST_U = -351.5;
+/**
+ * North-east part (Chinese Library block), CL map 2024 Level 1 (schematic, low confidence):
+ * the CALR fills the north-west corner beside the RBR (two rooms CLB-01-05A/B, 40 seats and
+ * 4 TVs per nus.libcal.com/space/53051), NUS Co-op opens off the floor on the east side.
+ */
+const CALR_V1 = 58.5;
+const CALR_SPLIT_U = -339.7;
+const CALR_DOORS: [number, number][] = [[-348.4, -347.0], [-338.4, -337.0]];
+const COOP_U = -329.5;
+const COOP_V0 = 60;
+const COOP_V1 = 94;
+const COOP_DOOR: [number, number] = [77, 86];
 
 interface Frame {
   ox: number;
@@ -297,6 +318,19 @@ function makeAtlas(): LibAtlas {
     g.textBaseline = 'middle';
     g.fillText('BOOK DROP  ·  AVAILABLE 24/7', w / 2, h * 0.52);
   });
+  hanging('calr', 1540, 'CALR', 'Collaborative & Active Learning Room  ·  CLB-01-05A / 05B');
+  // Shop fascia: plain lettering (no logo)
+  sign('coop', 1650, 100, (w, h) => {
+    g.fillStyle = '#003d7c';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#ef7c00';
+    g.fillRect(0, h - 10, w, 10);
+    g.fillStyle = '#ffffff';
+    g.font = `700 58px ${FONT}`;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('NUS CO-OP', w / 2, h * 0.46);
+  });
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -380,9 +414,11 @@ export function buildClbInterior(
   colliders: ColliderBox[],
   glowTargets: GlowTarget[],
   facadeColumns: P2[],
-  forum: CanteenCarve | null = null
+  forum: CanteenCarve | null = null,
+  ne: CanteenCarve | null = null
 ): void {
   const hall = carve.hall;
+  const neHall = ne && ne.hall.length >= 3 ? ne.hall : null;
   const fy = carve.floorY;
   const ceilY = Math.min(carve.ceilY, fy + 3.9);
   const gh = (x: number, z: number): number => terrain.getGroundHeight(x, z);
@@ -390,7 +426,7 @@ export function buildClbInterior(
   group.name = 'clb-l1-interior';
   root.add(group);
 
-  const F = dominantFrame(carve.hostPoly);
+  const F = dominantFrame(carve.framePoly ?? carve.hostPoly);
   const vx = -F.uz;
   const vz = F.ux;
   const toL = (x: number, z: number): P2 => [(x - F.ox) * F.ux + (z - F.oz) * F.uz, (x - F.ox) * vx + (z - F.oz) * vz];
@@ -411,7 +447,52 @@ export function buildClbInterior(
     minV = Math.min(minV, v);
     maxV = Math.max(maxV, v);
   }
-  const inside = (x: number, z: number, margin: number): boolean => pointInPoly(x, z, hall) && distToEdges(x, z, hall) >= margin;
+  // (hall-only extent: the RBR shelves and the table grid's phase are laid out from it)
+  const h1MinV = minV;
+  const h1MaxV = maxV;
+  for (const [x, z] of neHall ?? []) {
+    const [u, v] = toL(x, z);
+    minU = Math.min(minU, u);
+    maxU = Math.max(maxU, u);
+    minV = Math.min(minV, v);
+    maxV = Math.max(maxV, v);
+  }
+  // The seam between this hall and the north-east part (ne cut 0, east of ne cut 1) is open floor:
+  // edges along it are no walls. Returns the part of edge a-b that is a real wall (or null).
+  const sdc = (c: { px: number; pz: number; nx: number; nz: number }, p: P2): number => (p[0] - c.px) * c.nx + (p[1] - c.pz) * c.nz;
+  const wallPart = (a: P2, b: P2, isNe: boolean): [P2, P2] | null => {
+    if (!neHall || !ne) return [a, b];
+    const [s0, s1] = ne.cuts;
+    if (Math.abs(sdc(s0, a)) > 0.05 || Math.abs(sdc(s0, b)) > 0.05) return [a, b];
+    if (isNe) return null;
+    const da = sdc(s1, a);
+    const db = sdc(s1, b);
+    if (da >= -0.05 && db >= -0.05) return null;
+    if (da <= 0 && db <= 0) return [a, b];
+    const t = da / (da - db);
+    const m: P2 = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    return da < 0 ? [a, m] : [m, b];
+  };
+  const wallSegs: [P2, P2][] = [];
+  for (const [h, isNe] of [[hall, false], ...(neHall ? [[neHall, true]] : [])] as [P2[], boolean][]) {
+    h.forEach((a, i) => {
+      const seg = wallPart(a, h[(i + 1) % h.length], isNe);
+      if (seg) wallSegs.push(seg);
+    });
+  }
+  const distToWalls = (x: number, z: number): number => {
+    let best = Infinity;
+    for (const [[ax, az], [bx, bz]] of wallSegs) {
+      const dx = bx - ax;
+      const dz = bz - az;
+      const l2 = dx * dx + dz * dz || 1e-9;
+      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2));
+      best = Math.min(best, Math.hypot(ax + dx * t - x, az + dz * t - z));
+    }
+    return best;
+  };
+  const inside = (x: number, z: number, margin: number): boolean =>
+    (pointInPoly(x, z, hall) || (!!neHall && pointInPoly(x, z, neHall))) && (margin <= 0 || distToWalls(x, z) >= margin);
 
   const atlas = makeAtlas();
   const matAtlas = new THREE.MeshStandardMaterial({ map: atlas.tex, roughness: 0.7, metalness: 0.05 });
@@ -486,8 +567,10 @@ export function buildClbInterior(
   const inKeepout = (x: number, z: number): boolean => keepouts.some((k) => pointInPoly(x, z, k));
   const rectW = (u0: number, v0: number, u1: number, v1: number): P2[] => [toW(u0, v0), toW(u1, v0), toW(u1, v1), toW(u0, v1)];
 
-  addSurface(floorB, hall, () => fy + 0.012, true, new THREE.Color(0xffffff), 1 / 2.4);
-  addSurface(ceilB, hall, () => ceilY, false, new THREE.Color(0xf2f1ec), 0);
+  for (const h of neHall ? [hall, neHall] : [hall]) {
+    addSurface(floorB, h, () => fy + 0.012, true, new THREE.Color(0xffffff), 1 / 2.4);
+    addSurface(ceilB, h, () => ceilY, false, new THREE.Color(0xf2f1ec), 0);
+  }
 
   // ---------------- Glazed outer walls, doors and steps (Kent Ridge Crescent side) ----------------
   const sign = signedAreaXZ(hall) >= 0 ? 1 : -1;
@@ -499,7 +582,7 @@ export function buildClbInterior(
     .filter((b) => b.height >= 5 && b.id !== 'w54583490')
     .map((b) => b.poly as P2[])
     .filter((bp) => bp.some(([x, z]) => Math.abs(x - F.ox) < 140 && Math.abs(z - F.oz) < 140));
-  interface Edge { a: P2; b: P2; len: number; nx: number; nz: number; ext: boolean }
+  interface Edge { a: P2; b: P2; len: number; nx: number; nz: number; ext: boolean; ne?: boolean }
   const edges: Edge[] = hall.map((a, i) => {
     const b = hall[(i + 1) % hall.length];
     const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -507,6 +590,20 @@ export function buildClbInterior(
     const nz = len > 1e-6 ? (-sign * (b[0] - a[0])) / len : 0;
     return { a, b, len, nx, nz, ext: len > 0.3 && (!(onCut(a) && onCut(b)) || (onForumWall(a) && onForumWall(b))) };
   });
+  // North-east part (Chinese Library block): its outer walls are dug into the hill (retaining
+  // walls from the same code below); its cut edges are inner partitions except on the seam.
+  const neEdges: Edge[] = [];
+  if (neHall && ne) {
+    const sgnN = signedAreaXZ(neHall) >= 0 ? 1 : -1;
+    const onNeCut = (p: P2): boolean => ne.cuts.some((c) => Math.abs(sdc(c, p)) < 0.05);
+    neHall.forEach((a, i) => {
+      const b = neHall[(i + 1) % neHall.length];
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const nx = len > 1e-6 ? (sgnN * (b[1] - a[1])) / len : 0;
+      const nz = len > 1e-6 ? (-sgnN * (b[0] - a[0])) / len : 0;
+      neEdges.push({ a, b, len, nx, nz, ext: len > 0.3 && !(onNeCut(a) && onNeCut(b)), ne: true });
+    });
+  }
   interface Door { e: number; t: number; x: number; z: number; nx: number; nz: number; drop: number }
   const cands: Door[] = [];
   edges.forEach((ed, i) => {
@@ -567,9 +664,13 @@ export function buildClbInterior(
   }
   const DOOR_W = 3.0;
   const glassTop = ceilY;
-  edges.forEach((ed, i) => {
-    if (!ed.ext) {
+  [...edges, ...neEdges].forEach((ed0, i) => {
+    if (!ed0.ext) {
       // Inner partition (cut line): a painted wall facing into the hall, lit with the fixtures
+      // (none on the open seam with the north-east part)
+      const wp = wallPart(ed0.a, ed0.b, !!ed0.ne);
+      if (!wp) return;
+      const ed = { ...ed0, a: wp[0], b: wp[1], len: Math.hypot(wp[1][0] - wp[0][0], wp[1][1] - wp[0][1]) };
       if (ed.len < 0.3) return;
       const p = [
         new THREE.Vector3(ed.a[0] - ed.nx * 0.03, fy, ed.a[1] - ed.nz * 0.03),
@@ -582,6 +683,7 @@ export function buildClbInterior(
       else fixB.addQuad(p[1], p[0], p[3], p[2], [0, 0, 0, 0], 0xe9e6df);
       return;
     }
+    const ed = ed0;
     const gaps = doors
       .filter((d) => d.e === i)
       .map((d) => [d.t * ed.len - DOOR_W / 2, d.t * ed.len + DOOR_W / 2])
@@ -875,7 +977,9 @@ export function buildClbInterior(
   {
     let southV = -Infinity;
     let northV = Infinity;
-    for (let v = 140; v > 60; v -= 0.2) {
+    // (north of EAST_ARM_NORTH_V the floor runs on into the Chinese Library part: the desk still
+    // stands where the east arm's north wall was)
+    for (let v = 140; v > EAST_ARM_NORTH_V; v -= 0.2) {
       if (!inside(...WA(GANTRY_U, v), 0.05)) {
         if (southV > -Infinity) break;
         continue;
@@ -948,6 +1052,79 @@ export function buildClbInterior(
       }
       solidA(u0, v0 - 1.4, u1 + 1.4, v1);
     }
+  }
+  // ---------------- North-east part: Chinese Library block (CL map 2024, schematic) ----------------
+  // Walls are laid out in frame coords and clipped to the floor by scanning (the block's outer
+  // walls are dug into the hill: nothing may poke out into the colonnade).
+  const scanEnd = (fixed: number, from: number, dir: 1 | -1, alongU: boolean, limit: number): number => {
+    let last = from;
+    for (let t = from; dir > 0 ? t <= limit : t >= limit; t += 0.1 * dir) {
+      const [x, z] = alongU ? WA(t, fixed) : WA(fixed, t);
+      if (!inside(x, z, 0)) break;
+      last = t;
+    }
+    return last;
+  };
+  const neWalls: { u0: number; v0: number; u1: number; v1: number }[] = [];
+  let coopEastU = COOP_U;
+  if (neHall) {
+    const WALL = 0xe9e6df;
+    const wall = (u0: number, v0: number, u1: number, v1: number, id: string, y0 = fy, y1 = ceilY, col = true): void => {
+      if (u1 - u0 < 0.05 || v1 - v0 < 0.05) return;
+      boxA(u0, v0, u1, v1, y0, y1, WALL, col ? id : undefined);
+      if (y0 <= fy + 0.01) solidA(u0 - 0.4, v0 - 0.4, u1 + 0.4, v1 + 0.4);
+    };
+    // RBR lobe partition (the Chinese Library's west wall line, open north of v 84 as the link
+    // between the west lobe and the north-east floor; low confidence)
+    wall(RBR_EAST_U - 0.1, 69 - 0.3, RBR_EAST_U + 0.1, 84, 'clb-l1-ne-rbrwall');
+    // CALR: south front (glazed between solid sill and head) with a door per room
+    const calrW = -349.9;
+    const spans: [number, number][] = [];
+    let cur = calrW;
+    for (const [d0, d1] of CALR_DOORS) {
+      spans.push([cur, d0]);
+      cur = d1;
+    }
+    spans.push([cur, COOP_U]);
+    spans.forEach(([a, b], k) => {
+      boxA(a, CALR_V1 - 0.1, b, CALR_V1 + 0.1, fy, ceilY, WALL, `clb-l1-calr-front-${k}`);
+      solidA(a, CALR_V1 - 0.5, b, CALR_V1 + 0.5);
+    });
+    for (const [d0, d1] of CALR_DOORS) {
+      boxA(d0, CALR_V1 - 0.1, d1, CALR_V1 + 0.1, fy + 2.2, ceilY, WALL);
+      for (const du of [d0 - 0.05, d1 + 0.05]) boxA(du - 0.06, CALR_V1 - 0.13, du + 0.06, CALR_V1 + 0.13, fy, fy + 2.2, 0x30363c);
+    }
+    // glass vision band over the front (drawn on the sill/head boxes' outer face)
+    for (const [a, b] of spans) {
+      if (b - a < 0.6) continue;
+      const [ax, az] = WA(a + 0.1, CALR_V1 + 0.11);
+      const [bx, bz] = WA(b - 0.1, CALR_V1 + 0.11);
+      glassB.addQuad(new THREE.Vector3(ax, fy + 0.95, az), new THREE.Vector3(bx, fy + 0.95, bz), new THREE.Vector3(bx, fy + 2.45, bz), new THREE.Vector3(ax, fy + 2.45, az), [0, 0, 1, 1]);
+      for (const [y0, y1] of [[fy + 0.9, fy + 0.95], [fy + 2.45, fy + 2.5]]) boxA(a, CALR_V1 + 0.1, b, CALR_V1 + 0.14, y0, y1, 0x30363c);
+    }
+    neWalls.push({ u0: calrW, v0: 40, u1: COOP_U, v1: CALR_V1 + 0.1 });
+    // partition between rooms A and B
+    const splitN = scanEnd(CALR_SPLIT_U, CALR_V1, -1, false, 40);
+    wall(CALR_SPLIT_U - 0.1, splitN, CALR_SPLIT_U + 0.1, CALR_V1, 'clb-l1-calr-split');
+    // NUS Co-op: shop front on the floor's east side with a wide open entrance (map: the logo sits
+    // in the gap), its north wall closing off the back of house beyond the CALR.
+    const coopN = scanEnd(COOP_U, CALR_V1, -1, false, 40);
+    wall(COOP_U - 0.1, coopN, COOP_U + 0.1, COOP_DOOR[0], 'clb-l1-coop-w0');
+    wall(COOP_U - 0.1, COOP_DOOR[1], COOP_U + 0.1, COOP_V1 + 0.1, 'clb-l1-coop-w1');
+    boxA(COOP_U - 0.1, COOP_DOOR[0], COOP_U + 0.1, COOP_DOOR[1], fy + 2.7, ceilY, WALL);
+    for (const dv of [COOP_DOOR[0] + 0.05, COOP_DOOR[1] - 0.05]) boxA(COOP_U - 0.14, dv - 0.06, COOP_U + 0.14, dv + 0.06, fy, fy + 2.7, 0x30363c);
+    wallSign('coop', COOP_U - 0.1, (COOP_DOOR[0] + COOP_DOOR[1]) / 2, 'u-', 4.6, fy + 3.25);
+    coopEastU = Math.max(scanEnd(COOP_V0, COOP_U, 1, true, -290), scanEnd(COOP_V1, COOP_U, 1, true, -290));
+    wall(COOP_U, COOP_V0 - 0.1, scanEnd(COOP_V0, COOP_U, 1, true, -290), COOP_V0 + 0.1, 'clb-l1-coop-n');
+    wall(COOP_U, COOP_V1 - 0.1, scanEnd(COOP_V1, COOP_U, 1, true, -290), COOP_V1 + 0.1, 'clb-l1-coop-s');
+    neWalls.push({ u0: COOP_U, v0: 40, u1: coopEastU + 1, v1: COOP_V1 + 0.1 });
+    // CALR sign hanging in front of the rooms
+    const [hx, hz] = WA(CALR_SPLIT_U, CALR_V1 + 1.4);
+    hang('calr', hx, hz, frameRot, 4.6);
+    // keep the open-floor tables out of the rooms and the shop (and off the shop entrance)
+    for (const w of neWalls) keepouts.push([WA(w.u0, w.v0), WA(w.u1, w.v0), WA(w.u1, w.v1), WA(w.u0, w.v1)]);
+    keepouts.push([WA(COOP_U - 4, COOP_DOOR[0] - 1), WA(COOP_U, COOP_DOOR[0] - 1), WA(COOP_U, COOP_DOOR[1] + 1), WA(COOP_U - 4, COOP_DOOR[1] + 1)]);
+    for (const [d0, d1] of CALR_DOORS) keepouts.push([WA(d0 - 1, CALR_V1), WA(d1 + 1, CALR_V1), WA(d1 + 1, CALR_V1 + 3), WA(d0 - 1, CALR_V1 + 3)]);
   }
   // The foyer (door, lifts, stair, art space, piano) stays clear of study tables
   {
@@ -1041,15 +1218,17 @@ export function buildClbInterior(
   const shelfUnits: { x: number; z: number }[] = [];
   {
     // pick the lowest-v third of the hall (the arm toward Kent Ridge Crescent's south bend)
-    const vCut = minV + (maxV - minV) * 0.3;
+    const vCut = h1MinV + (h1MaxV - h1MinV) * 0.3;
     const unitW = 1.0;
     const depth = 0.6;
     const pitch = 2.0; // range spacing
     let rbrCentre: P2 | null = null;
     let nUnits = 0;
     for (let u = minU + 2.5; u <= maxU - 2.5; u += pitch) {
-      for (let v = minV + 2.5; v <= vCut; v += unitW) {
+      for (let v = h1MinV + 2.5; v <= vCut; v += unitW) {
         const [x, z] = toW(u, v);
+        // (the RBR stays in the west lobe, behind its old east wall line)
+        if (A(x, z)[0] > RBR_EAST_U - 1.4 - depth / 2) continue;
         const corners = [toW(u - depth / 2 - 0.2, v - 0.7), toW(u + depth / 2 + 0.2, v - 0.7), toW(u - depth / 2 - 0.2, v + 0.7), toW(u + depth / 2 + 0.2, v + 0.7)];
         if (!corners.every(([cx, cz]) => inside(cx, cz, 1.4))) continue;
         if (nearCol(x, z, 1.3) || inKeepout(x, z)) continue;
@@ -1127,12 +1306,70 @@ export function buildClbInterior(
     }
   }
 
+  // ---------------- North-east part furnishings: CALR rooms, NUS Co-op shop ----------------
+  const calrSets: { x: number; z: number; maroon: boolean }[] = [];
+  if (neHall) {
+    // CALR: 40 seats = 10 four-seat tables (5 per room), 4 wall TVs (2 per room); layout generic
+    const rooms: [number, number][] = [[-349.9, CALR_SPLIT_U], [CALR_SPLIT_U, COOP_U]];
+    rooms.forEach(([ru0, ru1], r) => {
+      let n = 0;
+      for (let v = CALR_V1 - 2.0; v > 40 && n < 5; v -= 3.0) {
+        for (let u = ru0 + 1.9; u <= ru1 - 2.2 && n < 5; u += 2.7) {
+          const [x, z] = WA(u, v);
+          const corners = [WA(u - 1.1, v - 1.4), WA(u + 1.1, v - 1.4), WA(u - 1.1, v + 1.4), WA(u + 1.1, v + 1.4)];
+          if (!corners.every(([cx, cz]) => inside(cx, cz, 0.3))) continue;
+          if (nearCol(x, z, 1.9)) continue;
+          calrSets.push({ x, z, maroon: r === 1 });
+          n++;
+        }
+      }
+      // two wall-mounted TVs on the room's east wall, facing in (-u)
+      const tvU = ru1 - 0.1;
+      const tvN = scanEnd(tvU - 0.2, CALR_V1, -1, false, 40);
+      for (const f of [0.3, 0.7]) {
+        const v = tvN + (CALR_V1 - tvN) * f;
+        if (!inside(...WA(tvU - 0.3, v), 0.9)) continue;
+        boxA(tvU - 0.09, v - 0.78, tvU, v + 0.78, fy + 1.2, fy + 2.1, 0x141619);
+        boxA(tvU - 0.1, v - 0.72, tvU - 0.09, v + 0.72, fy + 1.25, fy + 2.05, 0x2a3a4c);
+      }
+    });
+    // NUS Co-op (no interior source: generic shop fit-out, low confidence): wall shelving on the
+    // north wall, three gondola runs across the shop and a counter by the entrance.
+    const shelfCols = [0xd9d2c0, 0x1d3d73, 0xef7c00, 0x7a1f24, 0x3b6e8f, 0xf0c94a, 0x2c2c2c];
+    let gk = 0;
+    const gondola = (u0: number, u1: number, vc: number, d: number, h: number, id: string): void => {
+      // split into 1.2 m modules that dodge the columns
+      for (let u = u0; u + 1.2 <= u1 + 0.01; u += 1.2) {
+        const [x, z] = WA(u + 0.6, vc);
+        if (nearCol(x, z, 1.15) || !inside(x, z, 0.3)) continue;
+        boxA(u + 0.02, vc - d / 2, u + 1.18, vc + d / 2, fy, fy + h, 0xe6e8ea, `${id}-${u.toFixed(1)}`);
+        for (let sh = 0; sh < 3; sh++) {
+          const y = fy + 0.35 + sh * ((h - 0.5) / 3);
+          boxA(u + 0.06, vc - d / 2 - 0.03, u + 1.14, vc + d / 2 + 0.03, y, y + 0.22, shelfCols[gk++ % shelfCols.length]);
+        }
+      }
+    };
+    gondola(COOP_U + 0.6, coopEastU - 0.6, COOP_V0 + 0.45, 0.5, 2.1, 'clb-l1-coop-wallshelf');
+    for (const vc of [66.5, 71.5, 76.5]) gondola(COOP_U + 3.2, coopEastU - 3.0, vc, 0.9, 1.5, `clb-l1-coop-g${vc}`);
+    {
+      const u0 = COOP_U + 2.0;
+      const u1 = u0 + 0.9;
+      const v0 = COOP_DOOR[1] + 0.8;
+      const v1 = Math.min(COOP_V1 - 0.6, v0 + 3.6);
+      boxA(u0, v0, u1, v1, fy, fy + 1.05, 0xf2f1ed, 'clb-l1-coop-counter');
+      boxA(u0 - 0.05, v0 - 0.05, u1 + 0.05, v1 + 0.05, fy + 1.05, fy + 1.1, 0x003d7c);
+      boxA(u0 + 0.2, v0 + 0.6, u0 + 0.55, v0 + 1.0, fy + 1.1, fy + 1.4, 0x1d2024); // till
+    }
+  }
+
   // ---------------- Collaborative study tables (blue / maroon tub chairs) ----------------
   {
-    const sets: { x: number; z: number; maroon: boolean }[] = [];
+    const sets: { x: number; z: number; maroon: boolean }[] = [...calrSets];
     let k = 0;
+    // (grid phase from the hall's own extent, so the north-east part doesn't shift the hall's tables)
+    const v0Grid = h1MinV + 2.8 - Math.ceil((h1MinV - minV) / 3.4) * 3.4;
     for (let u = minU + 2.6; u <= maxU - 2.6; u += 3.6) {
-      for (let v = minV + 2.8; v <= maxV - 2.8; v += 3.4) {
+      for (let v = v0Grid; v <= maxV - 2.8; v += 3.4) {
         const [x, z] = toW(u, v);
         k++;
         const corners = [toW(u - 1.1, v - 1.4), toW(u + 1.1, v - 1.4), toW(u - 1.1, v + 1.4), toW(u + 1.1, v + 1.4)];
@@ -1246,7 +1483,7 @@ export function buildClbForum(
   group.name = 'clb-forum';
   root.add(group);
 
-  const F = dominantFrame(forum.hostPoly);
+  const F = dominantFrame(forum.framePoly ?? forum.hostPoly);
   const vx = -F.uz;
   const vz = F.ux;
   const toW = (u: number, v: number): P2 => [F.ox + F.ux * u + vx * v, F.oz + F.uz * u + vz * v];

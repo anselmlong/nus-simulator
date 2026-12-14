@@ -102,6 +102,12 @@ export interface CanteenCarve {
   hostInset: number;
   /** The host's outer footprint. */
   hostPoly: P2[];
+  /**
+   * Footprint whose wall frame / centroid the interior builders lay out in (default hostPoly):
+   * the CLB host is the main block merged with the Chinese Library, but its Level 1 layout keeps
+   * the main block's frame so the column grid etc. stay put.
+   */
+  framePoly?: P2[];
   inside(poly: P2[]): P2[];
   outside(poly: P2[]): P2[][];
 }
@@ -195,6 +201,20 @@ const CARVE_DEFS: Record<
     floorAt: 'min',
     minArea: 12,
   },
+  // ... and Level 1 north of the east arm, in the Chinese Library block (w140087374, merged into
+  // the CLB host in central.ts): the CL map 2024 draws it as one floor with the hall above, with
+  // the CALR in its north-west corner beside the RBR and NUS Co-op on its east side. Here: the part
+  // north of the 'clb-l1' line v = 69 (that hall already takes v 69-96 of the block), east of the
+  // block's west wall u = -349.9 (the RBR north lobe beyond stays solid). The DTM is 6-8 m above
+  // the Level 1 floor there, so the floor is forced to the 'clb-l1' level (central.ts) and the
+  // ground above is cut away.
+  'clb-l1-ne': {
+    cuts: [
+      { px: -362.87, pz: -51.84, nx: 0.3252, nz: -0.9456 },
+      { px: -350.28, pz: -57.01, nx: 0.9456, nz: 0.3252 },
+    ],
+    cutTerrain: true,
+  },
   // Not a canteen: COM1 Level 1 lobby (src/landmarks/com1.ts). A 25 x 15 m strip behind the
   // Computing Drive (south-west) face, t = 8..33 m along it from vertex (-301.09, 199.57).
   'com1-l1': {
@@ -232,7 +252,7 @@ export function planCanteenCarve(
   hostPoly: P2[],
   terrain: TerrainQuery,
   slabs: number[],
-  opts: { minFloor: number; hostInset?: number; slabTop?: number }
+  opts: { minFloor: number; hostInset?: number; slabTop?: number; floorY?: number }
 ): CanteenCarve | null {
   const def = CARVE_DEFS[key];
   if (!def) return null;
@@ -265,7 +285,7 @@ export function planCanteenCarve(
       minT = Math.min(minT, t);
     }
   }
-  const floorY = def.floorAt === 'min' ? minT - 0.3 : Math.max(opts.minFloor, maxT + 0.05);
+  const floorY = opts.floorY ?? (def.floorAt === 'min' ? minT - 0.3 : Math.max(opts.minFloor, maxT + 0.05));
   const minClear = def.minClear ?? 3.4;
   let slabTop = opts.slabTop ?? NaN;
   if (!Number.isFinite(slabTop)) for (const sl of [...slabs].sort((a, b) => a - b)) {

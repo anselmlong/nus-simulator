@@ -60,12 +60,13 @@ discover at the end of the relevant section. Keep items small enough for one run
       lifts and the second flight from OSM. (done 2026-12-14; west path, lifts, levels split out below)
 - [x] CL Forum details from OSM nodes: place the vending machines / ATM / photo booth exactly from an
       OSM API pull (done 2026-12-14; no benches / notice boards are mapped in the forum)
-- [ ] CLB L1 north-east: the CL map 2024 draws Level 1 continuing north of the east arm into the
+- [x] CLB L1 north-east: the CL map 2024 draws Level 1 continuing north of the east arm into the
       Chinese Library block (w140087374, a generic building now): open floor, NUS Co-op on its east side
       (opening off the floor), and the Collaborative & Active Learning Room (CALR, rooms CLB-01-05A/B,
       40 seats, 4 TVs per nus.libcal.com/space/53051) in its north-west part beside the RBR gantry.
       Needs a landmark host for w140087374 with a carve joined to 'clb-l1' (DTM there is ~6-8 m above
-      the 44.3 m floor: terrain cut; check the 6-cut / 96-vertex budget). (in progress 2026-12-14, scheduled run)
+      the 44.3 m floor: terrain cut; check the 6-cut / 96-vertex budget). (done 2026-12-14;
+      Co-op interior / gating / RBR room walls split out below)
 - [ ] Anna's x Union (CL map 2024 L1: cafe outside the CLB/Chinese Library east side, near the park
       entrance; replaced MAXX Coffee at 12 Kent Ridge Crescent?): find its exact spot (OSM amenity=cafe
       node, photos) and build the kiosk + seating once sourced. (2026-12-14: OSM node n8415404623
@@ -156,6 +157,15 @@ discover at the end of the relevant section. Keep items small enough for one run
       add `remove` entries (building_overrides.json ids.<id>.remove) for any other such ways.
 - [ ] CLB main block: the 4 carves (L1 hall, forum, forum south x2) split the host mass into many
       extruded pieces (+15 draw calls with the forum south part). Merge the host pieces into one geometry.
+- [ ] NUS Co-op @ CLB: size, shopfront and fit-out are generic (the CL map 2024 only shows the logo by
+      a gap in the floor's east wall). Find photos / the NUS Co-op store page for its real extent and look,
+      and whether it also opens to the outside (park side / Anna's x Union).
+- [ ] CLB L1 gating: with the Chinese Library part open, the floor north of the Service Desk connects the
+      foyer and the east arm around the main gantry line. Re-read the CL map 2024 L1 (curved wall around
+      Staircase 6 / lift lobby, which side is inside the gantries) and add the missing partitions/glass.
+- [ ] CLB L1 RBR: the map draws RBR as a walled room (entrance via the corridor + gantry beside the CALR);
+      ours is open shelving in the west lobe behind one partition (u -351.5, v 69-84). Wall it in, and
+      consider digging the north lobe (v < 69, the map's RBR reaches the north wall) with a terrain cut.
 
 ## Gameplay
 - [ ] ISB timetable: K has no Sun/PH service, R1/R2 weekdays 07:40-19:30 only, all end 23:00
@@ -171,6 +181,17 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [ ] South-facing walls read bluish under the hemisphere light.
 
 ## Done log
+- 2026-12-14: CLB Level 1 runs on north of the east arm into the Chinese Library block (w140087374), as
+  the CL map 2024 L1 page draws it: central.ts merges that block into the CLB main host (shared-edge
+  union; both 6 storeys / 24 m in OSM, main block's datum + frame kept), the 'clb-l1' hall now takes in
+  v 69-96 of it and new carve 'clb-l1-ne' the rest (floor forced to the L1 level, terrain cut; 4 of 6
+  cuts used). library.ts: open floor with columns/panels/study tables, CALR (2 rooms CLB-01-05A/B,
+  glazed front, a door each, 10 four-seat tables = 40 seats, 4 wall TVs, hanging sign) in the north-west
+  corner beside the RBR lobe, NUS Co-op on the east side (shop wall with a 9 m open entrance, fascia,
+  generic gondolas + counter), partition keeping the RBR shelves in the west lobe; Service Desk stays at
+  the old east-arm wall line. Walk-tested in headless Chrome (CALR doors pass / front blocks, Co-op
+  entrance passes / wall blocks, seam walkable, floor 44.54 throughout). Draw calls unchanged (+1).
+  Positions/sizes off the schematic map (low confidence). Left: Co-op look, gating, RBR room (new items).
 - 2026-12-14: CL Forum amenities placed at their OSM nodes (fresh API pull, src/landmarks/library.ts): POSB
   ATM n1534859239, drinks/food/books vending n5936531504, covid-19 test kit vending n9326540667 (mapped
   2021, may be gone) and sandwich vending n9326540668 now stand on their own nodes in a line at frame

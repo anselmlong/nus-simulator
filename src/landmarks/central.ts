@@ -39,6 +39,8 @@ import { collidersAroundCarve, extrudeAroundCarve, inAnyCarve, onAnyCarveCut, ou
 import { buildClbForum, buildClbInterior, perimeterSlots } from './library';
 import { buildCom1Lobby } from './com1';
 
+type P2 = [number, number];
+
 // ---------------------------------------------------------------------------
 // Specialty high-res signage & curved architectural geometries
 // ---------------------------------------------------------------------------
@@ -637,8 +639,16 @@ export function buildCentralLandmarks(
 
     const buildClbBlock = (b: BuildingDef, levels: number, id: string, carveKey?: string): void => {
       replacedIds.add(b.id);
-      const poly = cleanPoly(b.poly);
-      const elev = sampleFootprintElevation(poly, b.cx, b.cz, terrain);
+      const poly0 = cleanPoly(b.poly);
+      // The Chinese Library block (w140087374, 6 storeys / 24 m like the main block in OSM) shares
+      // its west and south walls with the main block, and the CL map 2024 draws its Level 1 as one
+      // floor with the main block's (CALR, NUS Co-op): build both as one host so that floor can run
+      // through. The block datum / levels stay the main block's.
+      const chinese = carveKey === 'clb-l1' ? findById('w140087374') : undefined;
+      const merged = chinese ? stitchSharedEdgeUnion(b.poly as P2[], chinese.poly as P2[]) : null;
+      if (chinese && merged) replacedIds.add(chinese.id);
+      const poly = merged ? cleanPoly(merged) : poly0;
+      const elev = sampleFootprintElevation(poly0, b.cx, b.cz, terrain);
       const datumY = elev.midY + 0.2;
       const foundBottom = elev.minY - 6.0;
       const roofY = datumY + levels * clbFloorH;
@@ -648,6 +658,11 @@ export function buildCentralLandmarks(
       // Level 1 interior (library.ts): a hall carved out of the block behind the colonnade
       const slabs = Array.from({ length: levels }, (_, i) => datumY + (i + 1) * clbFloorH);
       const carve = carveKey ? planCanteenCarve(carveKey, poly, terrain, slabs, { minFloor: -Infinity, hostInset: inset }) : null;
+      // Level 1 north of the east arm, in the Chinese Library part (same floor + slab as the hall)
+      const ne =
+        carve && merged
+          ? planCanteenCarve('clb-l1-ne', poly, terrain, slabs, { minFloor: -Infinity, hostInset: inset, slabTop: carve.slabTop, floorY: carve.floorY })
+          : null;
       // The open CL Forum under the block, south of the Level 1 glass wall (same slab above)
       const forum =
         carve && carveKey === 'clb-l1'
@@ -656,7 +671,8 @@ export function buildCentralLandmarks(
       // ... and its south part: bleachers, aisle steps and the flight up to the south face
       const south = forum ? planCanteenCarve('clb-forum-s', poly, terrain, slabs, { minFloor: -Infinity, hostInset: 0, slabTop: carve!.slabTop }) : null;
       const south2 = south ? planCanteenCarve('clb-forum-s2', poly, terrain, slabs, { minFloor: -Infinity, hostInset: 0, slabTop: carve!.slabTop }) : null;
-      const carves = [carve, forum, south, south2];
+      const carves = [carve, ne, forum, south, south2];
+      for (const c of carves) if (c) c.framePoly = poly0;
 
       addExtrudedPoly(root, poly, b.holes, foundBottom, wallBase, matPlinth, true, true);
       // Recessed glazed walls behind the corridor/slab-edge line
@@ -664,9 +680,9 @@ export function buildCentralLandmarks(
         addFacadeWalls(root, recessed, wallBase, roofY, matClbFacade, 3.6);
       } else {
         const onCut = (mx: number, mz: number): boolean => onAnyCarveCut(carves, mx, mz);
-        const inHall = (mx: number, mz: number): boolean => inAnyCarve(carve, mx, mz);
+        const inHall = (mx: number, mz: number): boolean => inAnyCarve([carve, ne], mx, mz);
         // Solid podium under the hall + colonnade strip, up to the Level 1 floor
-        for (const piece of [carve.inside(poly)]) {
+        for (const piece of [carve.inside(poly), ...(ne ? [ne.inside(poly)] : [])]) {
           if (piece.length >= 3) addExtrudedPoly(root, piece, undefined, wallBase - 0.1, carve.floorY, matPlinth, true, true);
         }
         // (the forum builds its own deck, steps and retaining walls: no walls on its open sides)
@@ -713,12 +729,12 @@ export function buildCentralLandmarks(
         const cols = perimeterSlots(poly, 7.2, 6.0, 0.2);
         // the facade columns standing in the open colonnade strip need colliders now
         cols.forEach(([x, z], i) => {
-          if (inAnyCarve(carve, x, z)) colliders.push(makeRotatedBoxCollider(`${id}-col-${i}`, x, z, 0, 0, 0, 1.1, 1.1, carve.floorY, carve.slabTop));
+          if (inAnyCarve([carve, ne], x, z)) colliders.push(makeRotatedBoxCollider(`${id}-col-${i}`, x, z, 0, 0, 0, 1.1, 1.1, carve.floorY, carve.slabTop));
           else if (forum && inAnyCarve([forum, south, south2], x, z)) colliders.push(makeRotatedBoxCollider(`${id}-col-${i}`, x, z, 0, 0, 0, 1.1, 1.1, forum.floorY, forum.slabTop));
         });
         // (forum first: its deck is a ground pad the Level 1 doors read)
         if (forum) buildClbForum(root, forum, carve, terrain, colliders, glowTargets, cols, datumY, south, south2);
-        buildClbInterior(root, carve, world, terrain, colliders, glowTargets, cols, forum);
+        buildClbInterior(root, carve, world, terrain, colliders, glowTargets, cols, forum, ne);
       }
     };
 
@@ -1980,4 +1996,43 @@ export function buildCentralLandmarks(
   }
 
   return { replacedIds, colliders, update };
+}
+
+/**
+ * Union of two footprints that share one contiguous run of vertices (adjoining blocks mapped as
+ * separate OSM ways, e.g. the CLB main block and the Chinese Library). Null when they don't.
+ */
+function stitchSharedEdgeUnion(a: P2[], b: P2[]): P2[] | null {
+  const same = (p: P2, q: P2): boolean => Math.abs(p[0] - q[0]) < 0.05 && Math.abs(p[1] - q[1]) < 0.05;
+  const idxIn = (p: P2, poly: P2[]): number => poly.findIndex((q) => same(p, q));
+  const n = a.length;
+  const m = b.length;
+  const shared = a.map((p) => idxIn(p, b) >= 0);
+  const count = shared.filter(Boolean).length;
+  if (count < 2) return null;
+  let start = -1;
+  for (let i = 0; i < n; i++) if (shared[i] && !shared[(i - 1 + n) % n]) start = i;
+  if (start < 0) return null;
+  let end = start;
+  let run = 1;
+  while (shared[(end + 1) % n] && run < n) {
+    end = (end + 1) % n;
+    run++;
+  }
+  if (run !== count) return null; // shared vertices not one contiguous run
+  const out: P2[] = [];
+  for (let i = end; ; i = (i + 1) % n) {
+    out.push(a[i]);
+    if (i === start) break;
+  }
+  const jS = idxIn(a[start], b);
+  const jE = idxIn(a[end], b);
+  const bShared = (j: number): boolean => idxIn(b[j], a) >= 0;
+  const d = !bShared((jS + 1) % m) ? 1 : !bShared((jS - 1 + m) % m) ? -1 : 0;
+  if (!d) return null;
+  for (let j = (jS + d + m) % m, k = 0; j !== jE && k < m; j = (j + d + m) % m, k++) {
+    if (bShared(j)) return null;
+    out.push(b[j]);
+  }
+  return out;
 }
