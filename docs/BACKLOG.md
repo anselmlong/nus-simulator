@@ -56,7 +56,7 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [x] CLB L1 adds one box collider per shelf unit, column, glass span and step; merge each shelf range
       into one collider. (done 2026-12-13: 79 shelf colliders -> 8; columns/glass spans are already one
       each, steps stay per tread so the player can climb them)
-- [ ] CL Forum south part (frame v 150-178 under the CLB main block, still solid): OSM draws two
+- [ ] (in progress 2026-12-14, scheduled run) CL Forum south part (frame v 150-178 under the CLB main block, still solid): OSM draws two
       flights of steps inside the footprint (w1201226902 (-366, 48)->(-363, 39) and w1201226905
       (-370, 59)->(-368, 52), footway w1201226906 between them) running south from the forum toward
       the footway at (-371, 64), and the covered walkway w876473740 along the west edge. Find the
