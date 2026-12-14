@@ -65,7 +65,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       (opening off the floor), and the Collaborative & Active Learning Room (CALR, rooms CLB-01-05A/B,
       40 seats, 4 TVs per nus.libcal.com/space/53051) in its north-west part beside the RBR gantry.
       Needs a landmark host for w140087374 with a carve joined to 'clb-l1' (DTM there is ~6-8 m above
-      the 44.3 m floor: terrain cut; check the 6-cut / 96-vertex budget).
+      the 44.3 m floor: terrain cut; check the 6-cut / 96-vertex budget). (in progress 2026-12-14, scheduled run)
 - [ ] Anna's x Union (CL map 2024 L1: cafe outside the CLB/Chinese Library east side, near the park
       entrance; replaced MAXX Coffee at 12 Kent Ridge Crescent?): find its exact spot (OSM amenity=cafe
       node, photos) and build the kiosk + seating once sourced. (2026-12-14: OSM node n8415404623
