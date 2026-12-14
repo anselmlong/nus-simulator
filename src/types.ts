@@ -56,6 +56,8 @@ export interface RoadDef {
   width: number;
   bridge?: boolean;
   tunnel?: boolean;
+  /** Drawn by a hand-built landmark (scripts/data/road_overrides.json): no generic linkway. */
+  landmark?: boolean;
 }
 
 export type LanduseKind =

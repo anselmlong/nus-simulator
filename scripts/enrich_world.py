@@ -28,6 +28,7 @@ OVERRIDES = ROOT / "scripts" / "data" / "building_overrides.json"
 DEFAULTS = ROOT / "scripts" / "data" / "facade_defaults.json"
 AREA_OVERRIDES = ROOT / "scripts" / "data" / "area_overrides.json"
 ISB_NETWORK = ROOT / "scripts" / "data" / "isb_network.json"
+ROAD_OVERRIDES = ROOT / "scripts" / "data" / "road_overrides.json"
 OUT_DIR = ROOT / "public" / "data"
 
 RES = 2.0  # metres per mask pixel
@@ -311,6 +312,26 @@ def enrich_shrubs(world: dict, rng: random.Random) -> None:
                     place(a[0] + dx * t / L + nx * o, a[1] + dz * t / L + nz * o, rng.uniform(0.6, 1.0),
                           0 if rng.random() < 0.6 else 2)
                 t += 1.8
+    # Drop planting along ways a hand-built landmark draws itself (road_overrides.json "landmark"),
+    # filtered afterwards so the random stream (and every other shrub) stays as it was
+    lm = [r for r in world["roads"] if r.get("landmark")]
+    if lm:
+        def near_lm(x, z):
+            for r in lm:
+                lim = r["width"] * 0.5 + 2.6
+                for a, c in zip(r["pts"], r["pts"][1:]):
+                    dx, dz = c[0] - a[0], c[1] - a[1]
+                    l2 = dx * dx + dz * dz or 1e-9
+                    t = max(0.0, min(1.0, ((x - a[0]) * dx + (z - a[1]) * dz) / l2))
+                    if math.hypot(a[0] + dx * t - x, a[1] + dz * t - z) < lim:
+                        return True
+            return False
+        kept = []
+        for i in range(0, len(out), 4):
+            if not near_lm(out[i], out[i + 1]):
+                kept.extend(out[i:i + 4])
+        print(f"[shrubs] {(len(out) - len(kept)) // 4} dropped along landmark ways")
+        out = kept
     world["shrubs"] = out
     print(f"[shrubs] {len(out) // 4}")
 
@@ -484,6 +505,23 @@ def patch_poly(b: dict, patch: dict) -> None:
     print(f"[buildings] WARNING footprint patch on {b['id']} did not match")
 
 
+def apply_road_overrides(world: dict) -> None:
+    """scripts/data/road_overrides.json ids.<way id>: "landmark": true marks a way a hand-built
+    landmark draws itself (src/landmarks/*), so the generic linkway/canopy builder skips it."""
+    if not ROAD_OVERRIDES.exists():
+        return
+    ids = json.loads(ROAD_OVERRIDES.read_text()).get("ids", {})
+    hit = 0
+    for r in world["roads"]:
+        src = ids.get(r["id"])
+        if not src:
+            continue
+        if src.get("landmark") is True:
+            r["landmark"] = True
+        hit += 1
+    print(f"[roads] {hit} overrides")
+
+
 def apply_area_overrides(world: dict) -> None:
     """Re-place zone labels from member buildings (OSM hall areas / name prefixes) instead of guessed lat/lon."""
     if not AREA_OVERRIDES.exists():
@@ -633,6 +671,7 @@ def main():
     fix_implausible_heights(world)
     apply_building_overrides(world)
     style_offcampus_residential(world, rng)
+    apply_road_overrides(world)
     apply_area_overrides(world)
     apply_isb_network(world)
     enrich_trees(world, rng)

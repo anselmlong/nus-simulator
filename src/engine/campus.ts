@@ -1799,7 +1799,7 @@ function buildCoveredWalkways(
 
   for (let rIdx = 0; rIdx < roads.length; rIdx++) {
     const road = roads[rIdx];
-    if (road.kind !== 'covered' || road.tunnel || road.pts.length < 2) continue;
+    if (road.kind !== 'covered' || road.tunnel || road.landmark || road.pts.length < 2) continue;
 
     const width = clamp(Math.max(road.width, 2.3), 2.3, 3.8);
     const colOff = width * 0.5 - 0.22;
@@ -2753,7 +2753,7 @@ function buildStreetlamps(
 
   for (let rIdx = 0; rIdx < roads.length && lamps.length < maxLamps; rIdx++) {
     const road = roads[rIdx];
-    if (road.tunnel || road.bridge) continue;
+    if (road.tunnel || road.bridge || road.landmark) continue;
     if (road.kind !== 'campus' && road.kind !== 'covered' && road.kind !== 'primary') {
       continue;
     }

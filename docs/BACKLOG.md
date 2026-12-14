@@ -67,14 +67,10 @@ discover at the end of the relevant section. Keep items small enough for one run
       Needs a landmark host for w140087374 with a carve joined to 'clb-l1' (DTM there is ~6-8 m above
       the 44.3 m floor: terrain cut; check the 6-cut / 96-vertex budget). (done 2026-12-14;
       Co-op interior / gating / RBR room walls split out below)
-- [ ] (in progress 2026-12-14, scheduled run) Anna's x Union (CL map 2024 L1: cafe outside the CLB/Chinese Library east side, near the park
-      entrance; replaced MAXX Coffee at 12 Kent Ridge Crescent?): find its exact spot (OSM amenity=cafe
-      node, photos) and build the kiosk + seating once sourced. (2026-12-14: OSM node n8415404623
-      "Anna's x Union The SoupSpoon", amenity=cafe, 12 Kent Ridge Crescent, air_conditioning=yes,
-      outdoor_seating=yes, Mo-Fr 08:30-18:00 Sa 08:30-17:00, at world (-335.05, 4.6), ~7 m north of the
-      "facing park" entrance node (-335.72, 11.73), i.e. inside the CLB east tip near the east arm: check
-      whether it is a shop unit in the block rather than a kiosk. Indoor (a/c) + outdoor seats; size/look
-      still unsourced.)
+- [x] Anna's x Union (CL map 2024 L1: cafe at the CLB east end; replaced MAXX Coffee): find its exact spot
+      and build it once sourced. (done 2026-12-14: OSM n8415404623 history = "Maxx Coffee" 2021 -> "Anna's x
+      Union The SoupSpoon" Dec 2024; it is the block's east tip behind the map's solid wall; seating strip
+      w1202236356; court levels low confidence, split out below)
 - [ ] CLB L1 "facing park" entrance (OSM (-336, 12), by Anna's x Union) at the east tip: the DTM there
       is ~3.7 m above the L1 floor, so the real level/steps are unknown; find a source (photos, OSM
       level/ele tags, NUS map) before building a door. (2026-12-13, blocked: CL map 2024 L1 page puts
@@ -82,6 +78,10 @@ discover at the end of the relevant section. Keep items small enough for one run
       hugs that south face and footway w1010906807 runs from it up the east face to Research Link
       (DTM 48.1 m at the node, 48.6 at the footway end, L1 floor 44.3 m); linus blog (Phase 1, 2020)
       says Co-op is reached via "the side entrance (near MAXX Coffee)". None gives the level.)
+      (2026-12-14: rendered the CL map L1 page (curl from the sandbox works): the library's park door is
+      drawn on the notch wall at frame u ~ -325 (v ~116-120), opening east into the notch beside Anna's x
+      Union; OSM n11145601670 (-336, 12) is the cafe's own door, now built onto the cafe's sunken court.
+      A library door on the notch wall could now open onto that court's west end at floor level.)
 - [ ] Night: vary lit windows per building/floor (currently uniform glow).
 - [ ] Fine Food is small (~300 m², 4 stalls vs 14 real) because the CREATE wing and Town
       Plaza footprints overlap in OSM; fix the overlap and enlarge the hall.
@@ -163,6 +163,14 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [ ] CLB L1 gating: with the Chinese Library part open, the floor north of the Service Desk connects the
       foyer and the east arm around the main gantry line. Re-read the CL map 2024 L1 (curved wall around
       Staircase 6 / lift lobby, which side is inside the gantries) and add the missing partitions/glass.
+- [ ] Anna's x Union court level: the seating strip (OSM w1202236356) + footway w1010906807 along the east
+      face are dug down to Level 1 (44.5 m) with ~37 steps up north along the face, because Co-op / toilets
+      next to it are OSM level=0 and UCI lists the cafe at "Forum", while the 23 m DTM puts the ground there
+      3.5-6 m higher. Find photos / OSM step tags of the cafe's outdoor seating and fix the levels; the
+      canopy (covered=yes) look is generic. Also the nook north of the tip (OSM toilets n11252779752, level=0,
+      footway w1010906807 entering the Chinese Library block at frame (-312, 84)) is not built.
+- [ ] Anna's x Union interior: counter/table layout and look are generic (no photos found: UCI page, OSM,
+      delivery listing only). Find photos (Google Maps / Instagram / NUS news on the Dec 2024 opening).
 - [ ] CLB L1 RBR: the map draws RBR as a walled room (entrance via the corridor + gantry beside the CALR);
       ours is open shelving in the west lobe behind one partition (u -351.5, v 69-84). Wall it in, and
       consider digging the north lobe (v < 69, the map's RBR reaches the north wall) with a terrain cut.
@@ -181,6 +189,18 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [ ] South-facing walls read bluish under the hemisphere light.
 
 ## Done log
+- 2026-12-14: Anna's x Union built at the CLB east tip (src/landmarks/library.ts, CAFE_*): OSM n8415404623
+  (amenity=cafe, a/c + outdoor seating; v1 2021 "Maxx Coffee", renamed Dec 2024) sits in the tip, which the
+  CL map 2024 L1 page (now rendered) walls off from the library floor on the footprint's notch line (frame
+  u -325.2): new partition, tiled floor, back counter (espresso machines, chiller), front counter + pastry
+  case, ANNA'S x UNION hanging sign + menu board (UCI hours, halal), 2-seat tables; glazed south shopfront
+  with its door at OSM entrance n11145601670 and the fascia over it. Outside, the covered seating strip
+  (w1202236356, note "for the cafe") is a sunken court at floor level (terrain cut 5 of 6) with tables under
+  a flat canopy, retaining walls + parapets, and steps up north along the east face (footway w1010906807).
+  New scripts/data/road_overrides.json ("landmark": true -> no generic linkway/lamps/shrubs along those 2
+  ways; enrich_world.py drops 10 shrubs without touching the random stream). Walk-tested in headless
+  Chrome: court -> door -> cafe floor 44.54, partition blocks, steps up to grade 50.5. +0 meshes (shared
+  batches). Levels/layout/look low confidence (new items).
 - 2026-12-14: CLB Level 1 runs on north of the east arm into the Chinese Library block (w140087374), as
   the CL map 2024 L1 page draws it: central.ts merges that block into the CLB main host (shared-edge
   union; both 6 storeys / 24 m in OSM, main block's datum + frame kept), the 'clb-l1' hall now takes in

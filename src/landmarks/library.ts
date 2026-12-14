@@ -26,8 +26,9 @@ import { addExtrudedPoly, cleanPoly, clipPolyHalfPlane, createExtrudedPolygonGeo
  *    into the host in central.ts; its part north of v 69 is carve 'clb-l1-ne'), as the map draws
  *    it: open floor, the CALR's two rooms (CLB-01-05A/B, 40 seats + 4 TVs per nus.libcal.com/space/
  *    53051) in the north-west corner beside the RBR, NUS Co-op opening off the floor on the east.
- *  - Not built yet: the "facing park" entrance (DTM ~3.7 m above the floor there: level unknown);
- *    Anna's x Union (outside the block's east side).
+ *  - Anna's x Union (the CL map 2024 L1 page draws it walled off from the library floor at the
+ *    block's east end; built below, see CAFE_*).
+ *  - Not built yet: the library's own "facing park" door (level unknown).
  * Look from Commons interior photos (references/clb-forum/ref_02-04, 2024): carpeted open
  * study floor with square white columns banded at desk height, long rectangular ceiling light
  * panels, dark tables with blue and maroon tub chairs; green steel shelving with timber end
@@ -63,7 +64,24 @@ const OSM_VEND_SNACK: P2 = [-388.87, 15.61]; // n5936531504 vending=drinks;food;
 const OSM_VEND_KIT: P2 = [-375.27, 20.03]; // n9326540667 vending=covid-19_test_kit
 const OSM_VEND_SANDWICH: P2 = [-371.09, 21.2]; // n9326540668 vending=sandwich
 const OSM_PHOTO_BOOTH: P2 = [-356.9, 5.69]; // n3445966846 amenity=photo_booth (inside the L1 glass wall)
-const ATLAS_H = 1792;
+const ATLAS_H = 1984;
+/**
+ * Anna's x Union (The Soup Spoon), the cafe at the block's east tip. Sourced: OSM node
+ * n8415404623 (amenity=cafe, air_conditioning=yes, outdoor_seating=yes; "Maxx Coffee" in v1 2021,
+ * renamed Dec 2024) at (-335.05, 4.6) = frame (-315.3, 113.3), inside the tip; OSM entrance node
+ * n11145601670 on the tip's south face; OSM way w1202236356 (covered=yes, leisure=outdoor_seating,
+ * note "for the cafe") along that face, frame u -323.8..-308.9, v 121.1..124.1; NUS Co-op (n10571950597)
+ * and toilets (n11252779752) next to it are tagged level=0 (= Level 1); the CL map 2024 L1 page
+ * draws "Anna's x Union" beyond a solid wall at the floor's east end (frame u ~ -325, the
+ * footprint's notch line); UCI lists it at "Forum", Mon-Fri 8.30am-6pm, halal certified.
+ * Low confidence: the counter / table layout, the look, and the sunken court: the 23 m DTM puts
+ * the ground outside ~3.5-5 m above Level 1, so the seating strip and the footway along the east
+ * face (OSM w1010906807, layer=-1) are dug down to the floor with steps up north along the face.
+ */
+const CAFE_WALL_U = -325.2;
+const CAFE_DOOR: P2 = [-335.72, 11.73]; // n11145601670 entrance=yes
+/** Seating strip (OSM w1202236356) + the strip of footway along the east face, frame coords. */
+const CAFE_COURT = { u0: -323.8, u1: -304.6, v0: 121.1, v1: 124.1, faceV: 118.6, notchU: -317.3, stairU: -307.7, stairV: 121.0 };
 /**
  * Frame v of the east arm's old north wall (the Chinese Library block's south wall, v 96.3, plus
  * the 1.6 m colonnade inset): the Service Desk stays against this line.
@@ -331,6 +349,32 @@ function makeAtlas(): LibAtlas {
     g.textBaseline = 'middle';
     g.fillText('NUS CO-OP', w / 2, h * 0.46);
   });
+  // Cafe fascia + menu board: plain lettering (no logos); name from OSM/UCI, menu sections from
+  // the outlet's delivery listing (soups, sandwiches, Anna's loaves, coffee & teas)
+  sign('annas', 1760, 100, (w, h) => {
+    g.fillStyle = '#1f1d1b';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#f3ead8';
+    g.font = `700 54px ${FONT}`;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText("ANNA'S  x  UNION", w / 2, h * 0.4);
+    g.fillStyle = '#c9b28a';
+    g.font = `500 24px ${FONT}`;
+    g.fillText('THE SOUP SPOON  ·  HALAL CERTIFIED', w / 2, h * 0.8);
+  });
+  sign('annasmenu', 1870, 100, (w, h) => {
+    g.fillStyle = '#2a2724';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#f3ead8';
+    g.font = `700 36px ${FONT}`;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('SOUPS  ·  SANDWICHES  ·  LOAVES  ·  COFFEE & TEA', w / 2, h * 0.4);
+    g.fillStyle = '#c9b28a';
+    g.font = `500 24px ${FONT}`;
+    g.fillText('MON - FRI  8.30AM - 6.00PM', w / 2, h * 0.78);
+  });
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -436,6 +480,47 @@ export function buildClbInterior(
   // carve cuts in canteens.ts are written in these (u = 'east', v = 'south' along the walls).
   const A = (x: number, z: number): P2 => [x * F.ux + z * F.uz, -x * F.uz + z * F.ux];
   const WA = (u: number, v: number): P2 => [u * F.ux - v * F.uz, u * F.uz + v * F.ux];
+  // Anna's x Union court (CAFE_COURT): register the dug-down ground first, since the glazing and
+  // door code below sample the ground outside the walls.
+  const CC = CAFE_COURT;
+  const cafeOn = pointInPoly(...WA(-312.5, 112), hall);
+  let cafeStairN = 0;
+  let cafeStairR = 0;
+  let cafeCourtUV: P2[] = [];
+  if (cafeOn) {
+    const su = (CC.stairU + CC.u1) / 2;
+    const riseAt = (n: number): number => gh(...WA(su, CC.stairV - n * 0.3 - 0.8)) - fy;
+    let n = 10;
+    for (let it = 0; it < 5; it++) n = Math.max(0, Math.min(40, Math.ceil(riseAt(n) / 0.165)));
+    if (riseAt(n) > 0.2 && n > 0) {
+      cafeStairN = n;
+      cafeStairR = riseAt(n) / n;
+    }
+    const vTop = CC.stairV - cafeStairN * 0.3;
+    cafeCourtUV = [
+      [CC.u0, CC.v1],
+      [CC.u0, CC.v0],
+      [CC.notchU, CC.v0],
+      [CC.notchU, CC.faceV],
+      [CC.stairU, CC.faceV],
+      [CC.stairU, vTop],
+      [CC.u1, vTop],
+      [CC.u1, CC.v1],
+    ];
+    terrain.addTerrainCuts?.([{ poly: cafeCourtUV.map(([u, v]) => WA(u, v)), y: fy - 0.04 }]);
+    // (the stair keeps the DTM under it: its treads carry the player)
+    const padUV: P2[] = [
+      [CC.u0, CC.v1],
+      [CC.u0, CC.v0],
+      [CC.notchU, CC.v0],
+      [CC.notchU, CC.faceV],
+      [CC.stairU, CC.faceV],
+      [CC.stairU, CC.stairV],
+      [CC.u1, CC.stairV],
+      [CC.u1, CC.v1],
+    ];
+    terrain.addGroundPads?.([{ poly: padUV.map(([u, v]) => WA(u, v)), y: fy }]);
+  }
   let minU = Infinity;
   let maxU = -Infinity;
   let minV = Infinity;
@@ -604,7 +689,7 @@ export function buildClbInterior(
       neEdges.push({ a, b, len, nx, nz, ext: len > 0.3 && !(onNeCut(a) && onNeCut(b)), ne: true });
     });
   }
-  interface Door { e: number; t: number; x: number; z: number; nx: number; nz: number; drop: number }
+  interface Door { e: number; t: number; x: number; z: number; nx: number; nz: number; drop: number; kind?: 'cafe' }
   const cands: Door[] = [];
   edges.forEach((ed, i) => {
     if (!ed.ext || ed.len < 4.5) return;
@@ -658,6 +743,26 @@ export function buildClbInterior(
       const dist = Math.hypot(x - MAIN_ENTRANCE[0], z - MAIN_ENTRANCE[1]);
       if (!best || dist < Math.hypot(best.x - MAIN_ENTRANCE[0], best.z - MAIN_ENTRANCE[1])) {
         best = { e: i, t: sc / ed.len, x, z, nx: ed.nx, nz: ed.nz, drop: 0 };
+      }
+    }
+    if (best) doors.push(best);
+  }
+  // Anna's x Union's own door (OSM n11145601670) in the tip's glazed south face, onto the court
+  if (cafeOn) {
+    let best: Door | null = null;
+    let bd = 3;
+    for (let i = 0; i < edges.length; i++) {
+      const ed = edges[i];
+      if (!ed.ext || ed.len < 3.1) continue;
+      const dx = (ed.b[0] - ed.a[0]) / ed.len;
+      const dz = (ed.b[1] - ed.a[1]) / ed.len;
+      const sc = Math.max(1.55, Math.min(ed.len - 1.55, (CAFE_DOOR[0] - ed.a[0]) * dx + (CAFE_DOOR[1] - ed.a[1]) * dz));
+      const x = ed.a[0] + dx * sc;
+      const z = ed.a[1] + dz * sc;
+      const dist = Math.hypot(x - CAFE_DOOR[0], z - CAFE_DOOR[1]);
+      if (dist < bd) {
+        bd = dist;
+        best = { e: i, t: sc / ed.len, x, z, nx: ed.nx, nz: ed.nz, drop: 0, kind: 'cafe' };
       }
     }
     if (best) doors.push(best);
@@ -799,17 +904,19 @@ export function buildClbInterior(
   for (const main of doors) {
     const ux = -main.nz;
     const uz = main.nx;
-    const hw = 3.2;
+    const cafe = main.kind === 'cafe';
+    const hw = cafe ? 2.6 : 3.2;
     const y0 = glassTop + 0.15;
-    const y1 = y0 + hw * 2 * (160 / 1024);
+    const y1 = y0 + hw * 2 * ((cafe ? 100 : 160) / 1024);
     const off = 0.08;
     const a = new THREE.Vector3(main.x - ux * hw + main.nx * off, y0, main.z - uz * hw + main.nz * off);
     const b = new THREE.Vector3(main.x + ux * hw + main.nx * off, y0, main.z + uz * hw + main.nz * off);
     const c = new THREE.Vector3(b.x, y1, b.z);
     const d = new THREE.Vector3(a.x, y1, a.z);
     const nrm = new THREE.Vector3().crossVectors(new THREE.Vector3().subVectors(b, a), new THREE.Vector3().subVectors(d, a));
-    if (nrm.x * main.nx + nrm.z * main.nz > 0) signB.addQuad(a, b, c, d, atlas.signs.entrance);
-    else signB.addQuad(b, a, d, c, atlas.signs.entrance);
+    const rect = atlas.signs[cafe ? 'annas' : 'entrance'];
+    if (nrm.x * main.nx + nrm.z * main.nz > 0) signB.addQuad(a, b, c, d, rect);
+    else signB.addQuad(b, a, d, c, rect);
   }
 
   // ---------------- Service desk + entry gantries just inside the main door ----------------
@@ -1126,6 +1233,114 @@ export function buildClbInterior(
     keepouts.push([WA(COOP_U - 4, COOP_DOOR[0] - 1), WA(COOP_U, COOP_DOOR[0] - 1), WA(COOP_U, COOP_DOOR[1] + 1), WA(COOP_U - 4, COOP_DOOR[1] + 1)]);
     for (const [d0, d1] of CALR_DOORS) keepouts.push([WA(d0 - 1, CALR_V1), WA(d1 + 1, CALR_V1), WA(d1 + 1, CALR_V1 + 3), WA(d0 - 1, CALR_V1 + 3)]);
   }
+  // ---------------- Anna's x Union (CAFE_*): walled off from the library floor at the east tip ----------------
+  const cafeV0 = neHall ? COOP_V1 + 0.1 : EAST_ARM_NORTH_V;
+  const cafeTables: P2[] = [];
+  let cafeSeatV = 0; // tables start south of the counters
+  if (cafeOn) {
+    const WALL = 0xe9e6df;
+    // Partition on the footprint's notch line (CL map: a solid wall, no door into the library)
+    const pS = scanEnd(CAFE_WALL_U, 110, 1, false, 126);
+    boxA(CAFE_WALL_U - 0.1, cafeV0 - 0.1, CAFE_WALL_U + 0.1, pS, fy, ceilY, WALL, 'clb-cafe-wall');
+    solidA(CAFE_WALL_U - 0.5, cafeV0 - 0.5, CAFE_WALL_U + 0.5, pS + 0.4);
+    // keep the library's study tables out of the cafe
+    keepouts.push([WA(CAFE_WALL_U - 0.4, cafeV0 - 1), WA(-290, cafeV0 - 1), WA(-290, 130), WA(CAFE_WALL_U - 0.4, 130)]);
+    // Tiled floor over the carpet (the scan keeps it on the hall floor)
+    const cafeEast = (v: number): number => scanEnd(v, CAFE_WALL_U + 0.2, 1, true, -300);
+    for (let v = cafeV0; v < pS; v += 1.0) {
+      const v1 = Math.min(pS, v + 1.0);
+      const e = Math.min(cafeEast(v + 0.05), cafeEast(v1 - 0.05));
+      if (e > CAFE_WALL_U + 0.5) boxA(CAFE_WALL_U + 0.1, v, e, v1, fy, fy + 0.07, 0xbdb6aa);
+    }
+    // Back counter (coffee machines, chiller) on the north wall, front counter with a pastry case
+    const bu0 = CAFE_WALL_U + 0.6;
+    const bu1 = Math.min(cafeEast(cafeV0 + 0.4), cafeEast(cafeV0 + 1.0)) - 0.4;
+    boxA(bu0, cafeV0, bu1, cafeV0 + 0.65, fy, fy + 0.92, 0x6b4a32, 'clb-cafe-backcounter');
+    boxA(bu0, cafeV0, bu1, cafeV0 + 0.68, fy + 0.92, fy + 0.96, 0xe9e4da);
+    for (const du of [1.0, 2.4]) {
+      boxA(bu0 + du, cafeV0 + 0.08, bu0 + du + 0.75, cafeV0 + 0.6, fy + 0.96, fy + 1.45, 0x9aa0a6); // espresso machines
+      boxA(bu0 + du + 0.05, cafeV0 + 0.55, bu0 + du + 0.7, cafeV0 + 0.62, fy + 1.15, fy + 1.4, 0x2b2f33);
+    }
+    boxA(bu1 - 1.4, cafeV0 + 0.05, bu1 - 0.1, cafeV0 + 0.7, fy, fy + 2.0, 0xd8dcdf, 'clb-cafe-chiller'); // drinks chiller
+    boxA(bu1 - 1.32, cafeV0 + 0.7, bu1 - 0.18, cafeV0 + 0.72, fy + 0.15, fy + 1.9, 0x8fb4c4);
+    wallSign('annasmenu', (bu0 + bu1 - 1.4) / 2, cafeV0, 'v+', Math.min(5.0, bu1 - bu0 - 1.8), fy + 2.45);
+    const fv = cafeV0 + 2.4;
+    const fu1 = bu1 - 1.6; // staff gap at the east end
+    boxA(bu0 + 0.4, fv, fu1, fv + 0.7, fy, fy + 1.0, 0x6b4a32, 'clb-cafe-frontcounter');
+    boxA(bu0 + 0.35, fv - 0.03, fu1 + 0.05, fv + 0.73, fy + 1.0, fy + 1.05, 0xe9e4da);
+    const pc0 = bu0 + 1.2;
+    const pc1 = Math.min(fu1 - 1.4, pc0 + 2.6);
+    if (pc1 > pc0 + 0.5) {
+      boxA(pc0, fv + 0.05, pc1, fv + 0.65, fy + 1.05, fy + 1.08, 0xc98a4a); // loaves / pastries
+      const [gx0, gz0] = WA(pc0, fv + 0.68);
+      const [gx1, gz1] = WA(pc1, fv + 0.68);
+      glassB.addQuad(new THREE.Vector3(gx0, fy + 1.05, gz0), new THREE.Vector3(gx1, fy + 1.05, gz1), new THREE.Vector3(gx1, fy + 1.5, gz1), new THREE.Vector3(gx0, fy + 1.5, gz0), [0, 0, 1, 1]);
+      boxA(pc0, fv + 0.05, pc1, fv + 0.68, fy + 1.5, fy + 1.53, 0x30363c);
+    }
+    boxA(fu1 - 0.9, fv + 0.15, fu1 - 0.5, fv + 0.5, fy + 1.05, fy + 1.3, 0x1d2024); // till
+    const [hx, hz] = WA((bu0 + fu1) / 2, fv + 1.6);
+    hang('annas', hx, hz, frameRot, 3.6);
+    cafeSeatV = fv + 2.2;
+
+    // ---- Court outside: paving, retaining walls (parapet above grade), steps up along the east face ----
+    const nC = cafeCourtUV.length;
+    const inCourt = (u: number, v: number): boolean => pointInPoly(u, v, cafeCourtUV);
+    boxA(CC.u0, CC.v0, CC.u1, CC.v1, fy - 0.2, fy + 0.02, 0xc9c4b8);
+    boxA(CC.notchU, CC.faceV, CC.stairU, CC.v0, fy - 0.2, fy + 0.02, 0xc9c4b8);
+    for (let i = 0; i < nC; i++) {
+      const [ua, va] = cafeCourtUV[i];
+      const [ub, vb] = cafeCourtUV[(i + 1) % nC];
+      const alongU = Math.abs(va - vb) < 1e-3;
+      const len = alongU ? Math.abs(ub - ua) : Math.abs(vb - va);
+      if (len < 0.2) continue;
+      // the building-side edge (the glazed shopfront) and the stair head stay open
+      if (alongU && Math.abs(va - CC.faceV) < 1e-3) continue;
+      if (alongU && cafeStairN > 0 && Math.abs(va - (CC.stairV - cafeStairN * 0.3)) < 1e-3) continue;
+      const mu = (ua + ub) / 2;
+      const mv = (va + vb) / 2;
+      // outward side in frame coords
+      let ou = 0;
+      let ov = 0;
+      if (alongU) ov = inCourt(mu, mv + 0.3) ? -1 : 1;
+      else ou = inCourt(mu + 0.3, mv) ? -1 : 1;
+      const segs = Math.max(1, Math.round(len / 1.5));
+      for (let k = 0; k < segs; k++) {
+        const s0 = k / segs;
+        const s1 = (k + 1) / segs;
+        const a: P2 = [ua + (ub - ua) * s0, va + (vb - va) * s0];
+        const b: P2 = [ua + (ub - ua) * s1, va + (vb - va) * s1];
+        const m: P2 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        const g = Math.max(...[a, m, b].map(([u, v]) => gh(...WA(u + ou * 0.9, v + ov * 0.9))));
+        const top = Math.max(g, fy) + 0.95; // retaining wall rising into a parapet
+        const t = 0.25;
+        const uu0 = Math.min(a[0], b[0]) + (ou > 0 ? 0 : ou < 0 ? -t : 0);
+        const uu1 = Math.max(a[0], b[0]) + (ou > 0 ? t : 0);
+        const vv0 = Math.min(a[1], b[1]) + (ov < 0 ? -t : 0);
+        const vv1 = Math.max(a[1], b[1]) + (ov > 0 ? t : 0);
+        boxA(uu0, vv0, uu1, vv1, fy - 0.2, top, 0xd9d4c8, `clb-cafe-court-wall-${i}-${k}`);
+        boxA(uu0 - 0.03, vv0 - 0.03, uu1 + 0.03, vv1 + 0.03, top, top + 0.06, 0xb9b4a8);
+      }
+    }
+    for (let k = 0; k < cafeStairN; k++) {
+      const v1 = CC.stairV - k * 0.3;
+      const v0 = v1 - 0.3;
+      const top = fy + (k + 1) * cafeStairR;
+      const [cx, cz] = WA((CC.stairU + CC.u1) / 2, (v0 + v1) / 2);
+      fixB.addGeo(UNIT_BOX, boxMatrix(cx, (fy - 0.2 + top) / 2, cz, frameRot, CC.u1 - CC.stairU, top - fy + 0.2, 0.3), k % 2 ? 0xc8c3b8 : 0xd2cdc2);
+      colliders.push(makeRotatedBoxCollider(`clb-cafe-step-${k}`, cx, cz, frameRot, 0, 0, CC.u1 - CC.stairU, 0.3, fy - 0.2, top, { isRoof: true }));
+    }
+    // The strip is covered=yes in OSM: a flat dark canopy over it at the shopfront's head height,
+    // resting on the court's south wall (look generic)
+    {
+      const cy = fy + 3.2;
+      boxA(CC.u0, CC.faceV, -308.9, CC.v1 + 0.25, cy, cy + 0.18, 0x4a4f55);
+      const [ccx, ccz] = WA((CC.u0 - 308.9) / 2, (CC.faceV + CC.v1) / 2);
+      colliders.push(makeRotatedBoxCollider('clb-cafe-canopy-top', ccx, ccz, frameRot, 0, 0, -308.9 - CC.u0, CC.v1 + 0.25 - CC.faceV, cy, cy + 0.18, { isRoof: true }));
+      for (let u = CC.u0 + 2.0; u < -309.5; u += 3.6) boxA(u - 0.5, CC.v0 - 0.2, u + 0.5, CC.v0 + 0.2, cy - 0.03, cy, 0xf4f2ea); // downlights
+    }
+    // Outdoor seating along the OSM seating strip (2-seat tables, generic)
+    for (let u = CC.u0 + 1.4; u <= -309.9; u += 2.5) cafeTables.push(WA(u, (CC.v0 + CC.v1) / 2 + 0.2));
+  }
   // The foyer (door, lifts, stair, art space, piano) stays clear of study tables
   {
     keepouts.push([WA(liftU - 6, GANTRY_V - 0.5), WA(hallEastU + 1, GANTRY_V - 0.5), WA(hallEastU + 1, liftV + 30), WA(liftU - 6, liftV + 30)]);
@@ -1185,6 +1400,36 @@ export function buildClbInterior(
     group.add(im);
   }
   const nearCol = (x: number, z: number, r: number): boolean => colPts.some(([cx, cz]) => Math.hypot(cx - x, cz - z) < r);
+
+  // Anna's x Union seating (generic 2-seat cafe tables, low confidence): inside on the tiled floor
+  // clear of the counters and the door, outside on the OSM seating strip
+  if (cafeOn) {
+    const inner: P2[] = [];
+    const door = doors.find((d) => d.kind === 'cafe');
+    for (let u = CAFE_WALL_U + 1.6; u < -309; u += 2.9) {
+      for (let v = cafeSeatV; v < 119; v += 2.7) {
+        const [x, z] = WA(u, v);
+        if (!inside(x, z, 0.9) || nearCol(x, z, 1.25)) continue;
+        if (door && Math.hypot(x - door.x, z - door.z) < 2.6) continue;
+        inner.push([x, z]);
+      }
+    }
+    // (keep the walk from the door to the steps clear)
+    const doorU = door ? A(door.x, door.z)[0] : 1e9;
+    const all = [...inner, ...cafeTables.filter(([x, z]) => Math.abs(A(x, z)[0] - doorU) > 1.9)];
+    all.forEach(([x, z], i) => {
+      const [u, v] = A(x, z);
+      boxA(u - 0.36, v - 0.36, u + 0.36, v + 0.36, fy + 0.72, fy + 0.76, 0x8a6a4a, `clb-cafe-table-${i}`);
+      boxA(u - 0.05, v - 0.05, u + 0.05, v + 0.05, fy, fy + 0.72, 0x222426);
+      boxA(u - 0.25, v - 0.25, u + 0.25, v + 0.25, fy, fy + 0.03, 0x222426);
+      for (const sd of [-1, 1]) {
+        const cu = u + sd * 0.62;
+        boxA(cu - 0.2, v - 0.21, cu + 0.2, v + 0.21, fy + 0.42, fy + 0.46, i < inner.length ? 0x5a4636 : 0x3a3d40);
+        boxA(cu + sd * 0.17, v - 0.21, cu + sd * 0.21, v + 0.21, fy + 0.46, fy + 0.86, i < inner.length ? 0x5a4636 : 0x3a3d40);
+        for (const lu of [-0.16, 0.16]) for (const lv of [-0.17, 0.17]) boxA(cu + lu - 0.02, v + lv - 0.02, cu + lu + 0.02, v + lv + 0.02, fy, fy + 0.42, 0x222426);
+      }
+    });
+  }
 
   // Photo booth (OSM n3445966846 amenity=photo_booth, just inside the Forum glass wall east of
   // the main entrance): a generic enclosed booth, curtain side facing the concourse (west, -u).

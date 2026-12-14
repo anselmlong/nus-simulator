@@ -1,0 +1,14 @@
+{
+  "ids": {
+    "w1202236356": {
+      "landmark": true,
+      "source": "OSM w1202236356 (covered=yes, highway=pedestrian, leisure=outdoor_seating, note 'for the cafe', 2026-12-14 API pull) is Anna's x Union's covered seating strip at the Central Library east tip; src/landmarks/library.ts builds it (seating + cover at the cafe's floor level) instead of the generic draped linkway.",
+      "confidence": "high"
+    },
+    "w1010906807": {
+      "landmark": true,
+      "source": "OSM w1010906807 (highway=footway, layer=-1, 2026-12-14 API pull) runs from Anna's x Union's seating strip north along the Central Library east tip's east face; src/landmarks/library.ts digs that stretch down to the cafe's floor with steps (low confidence on the levels), so no generic planting along it.",
+      "confidence": "medium"
+    }
+  }
+}
