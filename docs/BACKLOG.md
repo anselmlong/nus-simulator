@@ -58,14 +58,8 @@ discover at the end of the relevant section. Keep items small enough for one run
       each, steps stay per tread so the player can climb them)
 - [x] CL Forum south part (frame v 150-178 under the CLB main block): bleachers, aisle steps, top walkway,
       lifts and the second flight from OSM. (done 2026-12-14; west path, lifts, levels split out below)
-- [ ] CL Forum details from OSM nodes (in progress 2026-12-14, scheduled run): vending machines / ATM positions were taken from z ~16-21 only
-      (x unknown here: Overpass is unreachable from the sandbox, and the nodes are not in
-      world_osm_base.json). Add amenity=vending_machine/atm nodes to the OSM pull (build_world.py)
-      and place them exactly; same for any benches/notice boards in the forum. (2026-12-14: the OSM
-      API IS reachable from the sandbox: api.openstreetmap.org/api/0.6/map?bbox=... Nodes found: ATM
-      POSB n1534859239 (-384.17, 17.18); vending n5936531504 drinks;food;books (-388.87, 15.61),
-      n9326540667 covid-19 test kit (-375.27, 20.03), n9326540668 sandwich (-371.09, 21.2); photo booth
-      Photomatico n3445966846 (-356.9, 5.69) just inside the L1 glass wall.)
+- [x] CL Forum details from OSM nodes: place the vending machines / ATM / photo booth exactly from an
+      OSM API pull (done 2026-12-14; no benches / notice boards are mapped in the forum)
 - [ ] CLB L1 north-east: the CL map 2024 draws Level 1 continuing north of the east arm into the
       Chinese Library block (w140087374, a generic building now): open floor, NUS Co-op on its east side
       (opening off the floor), and the Collaborative & Active Learning Room (CALR, rooms CLB-01-05A/B,
@@ -74,7 +68,12 @@ discover at the end of the relevant section. Keep items small enough for one run
       the 44.3 m floor: terrain cut; check the 6-cut / 96-vertex budget).
 - [ ] Anna's x Union (CL map 2024 L1: cafe outside the CLB/Chinese Library east side, near the park
       entrance; replaced MAXX Coffee at 12 Kent Ridge Crescent?): find its exact spot (OSM amenity=cafe
-      node, photos) and build the kiosk + seating once sourced.
+      node, photos) and build the kiosk + seating once sourced. (2026-12-14: OSM node n8415404623
+      "Anna's x Union The SoupSpoon", amenity=cafe, 12 Kent Ridge Crescent, air_conditioning=yes,
+      outdoor_seating=yes, Mo-Fr 08:30-18:00 Sa 08:30-17:00, at world (-335.05, 4.6), ~7 m north of the
+      "facing park" entrance node (-335.72, 11.73), i.e. inside the CLB east tip near the east arm: check
+      whether it is a shop unit in the block rather than a kiosk. Indoor (a/c) + outdoor seats; size/look
+      still unsourced.)
 - [ ] CLB L1 "facing park" entrance (OSM (-336, 12), by Anna's x Union) at the east tip: the DTM there
       is ~3.7 m above the L1 floor, so the real level/steps are unknown; find a source (photos, OSM
       level/ele tags, NUS map) before building a door. (2026-12-13, blocked: CL map 2024 L1 page puts
@@ -172,6 +171,13 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [ ] South-facing walls read bluish under the hemisphere light.
 
 ## Done log
+- 2026-12-14: CL Forum amenities placed at their OSM nodes (fresh API pull, src/landmarks/library.ts): POSB
+  ATM n1534859239, drinks/food/books vending n5936531504, covid-19 test kit vending n9326540667 (mapped
+  2021, may be gone) and sandwich vending n9326540668 now stand on their own nodes in a line at frame
+  v ~141 facing the forum footway (was an invented 4+1 bank by the "Central Forum" node), with a column
+  nudge; Photomatico photo booth n3445966846 added inside the L1 glass wall east of the main entrance.
+  Looks/facing generic (low confidence). Collider check in headless Chrome: all 4 machines push the
+  player out. No benches / notice boards are mapped there. Anna's x Union node found (item updated).
 - 2026-12-14: CL Forum south part opened from a fresh OSM API pull of the forum (src/landmarks/library.ts
   buildClbForum, carves 'clb-forum-s' + 'clb-forum-s2' in canteens.ts): 6 seating tiers on the bleachers'
   footprint (w1202236080, leisure=bleachers, indoor) rising south beside the indoor aisle steps

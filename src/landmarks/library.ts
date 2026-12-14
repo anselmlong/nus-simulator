@@ -55,6 +55,12 @@ const GANTRY_U = -345;
 /** OSM entrance=main node "Library Main Entrance (facing CL Forum)". */
 const MAIN_ENTRANCE: P2 = [-361, 9];
 const DOOR_W_MAIN = 3.0;
+/** CL Forum / L1 amenity nodes (OSM API pull 2026-12-14). */
+const OSM_ATM: P2 = [-384.17, 17.18]; // n1534859239 amenity=atm operator=POSB
+const OSM_VEND_SNACK: P2 = [-388.87, 15.61]; // n5936531504 vending=drinks;food;books
+const OSM_VEND_KIT: P2 = [-375.27, 20.03]; // n9326540667 vending=covid-19_test_kit
+const OSM_VEND_SANDWICH: P2 = [-371.09, 21.2]; // n9326540668 vending=sandwich
+const OSM_PHOTO_BOOTH: P2 = [-356.9, 5.69]; // n3445966846 amenity=photo_booth (inside the L1 glass wall)
 const ATLAS_H = 1536;
 
 interface Frame {
@@ -1003,6 +1009,33 @@ export function buildClbInterior(
   }
   const nearCol = (x: number, z: number, r: number): boolean => colPts.some(([cx, cz]) => Math.hypot(cx - x, cz - z) < r);
 
+  // Photo booth (OSM n3445966846 amenity=photo_booth, just inside the Forum glass wall east of
+  // the main entrance): a generic enclosed booth, curtain side facing the concourse (west, -u).
+  // Size/look/facing low confidence (no photo).
+  {
+    let [pu, pv] = A(OSM_PHOTO_BOOTH[0], OSM_PHOTO_BOOTH[1]);
+    // nudge off a column (along u, away from it)
+    for (let tries = 0; tries < 4; tries++) {
+      const hit = colPts.find(([x, z]) => {
+        const [cu, cv] = A(x, z);
+        return Math.abs(cu - pu) < 0.55 + 0.6 && Math.abs(cv - pv) < 0.9 + 0.6;
+      });
+      if (!hit) break;
+      const cu = A(hit[0], hit[1])[0];
+      pu = cu + Math.sign(pu - cu || 1) * 1.2;
+    }
+    const u0 = pu - 0.55;
+    const u1 = pu + 0.55;
+    const v0 = pv - 0.9;
+    const v1 = pv + 0.9;
+    if ([WA(u0, v0), WA(u1, v0), WA(u0, v1), WA(u1, v1)].every(([x, z]) => inside(x, z, 0.1))) {
+      boxA(u0 + 0.05, v0, u1, v1, fy, fy + 2.1, 0x2a2d33, 'clb-l1-photobooth');
+      boxA(u0, v0 + 0.15, u0 + 0.05, v0 + 0.95, fy + 0.35, fy + 1.95, 0x8c1d2c); // curtain
+      boxA(u0, v0 + 1.05, u0 + 0.06, v1 - 0.1, fy + 1.1, fy + 1.6, 0xf2f2ee, undefined); // sample-print panel
+      boxA(u0 + 0.05, v0 - 0.02, u1, v1 + 0.02, fy + 2.1, fy + 2.3, 0xe9e7e2); // lit header
+      keepouts.push([WA(u0 - 1.2, v0 - 0.4), WA(u1 + 0.4, v0 - 0.4), WA(u1 + 0.4, v1 + 0.4), WA(u0 - 1.2, v1 + 0.4)]);
+    }
+  }
   // ---------------- Reserved Books & Readings: shelf ranges in the hall's southern lobe ----------------
   // Ranges run along v, 1.2 m apart aisles; each range = double-sided units 1.0 m wide.
   const shelfUnits: { x: number; z: number }[] = [];
@@ -1184,13 +1217,13 @@ function makePavingTexture(): THREE.CanvasTexture {
 /**
  * The CL Forum: the open ground floor under the CLB main block south of the Level 1 glass wall
  * (carve 'clb-forum' in canteens.ts). Sourced: OSM node "Central Forum" (-377, 13) and the
- * vending machines / ATM nodes inside the footprint (z ~16-21); the "Library Main Entrance
+ * vending machine / ATM nodes inside the footprint (placed at their nodes); the "Library Main Entrance
  * (facing CL Forum)" (OSM entrance=main) on the glass wall; the footway w611878399 that crosses
  * the forum west-east at v ~143 (so the forum is open on both sides there); open pilotis ground
  * floor under the block (references/clb-forum/ref_01).
  * Low confidence: the deck level (= Level 1 floor, since the main door is level with it), the
  * west steps down to Kent Ridge Crescent's side and east steps up to the footway (the 23 m DTM
- * falls ~3 m west / rises ~2.5 m east of the floor), column grid, vending/ATM placement, lights.
+ * falls ~3 m west / rises ~2.5 m east of the floor), column grid, vending/ATM facing and looks, lights.
  */
 export function buildClbForum(
   root: THREE.Object3D,
@@ -1481,24 +1514,57 @@ export function buildClbForum(
     }
   }
 
-  // ---------------- Vending machines + ATM (OSM nodes at z ~16-21 by the "Central Forum" node) ----------------
+  // ---------------- Vending machines + ATM at their OSM nodes (2026-12-14 API pull) ----------------
+  // All four stand in a line at frame v ~141, just north of the footway w611878399 that crosses
+  // the forum at v ~143, so they are drawn facing it (south, +v; facing is low confidence).
+  // Looks are generic (no photos): body colour / display per the node's vending tags only.
   {
-    const [cu] = A(-377, 13);
-    const bu1 = cu;
-    const bu0 = cu - 0.8;
-    const fronts = [0xb3202a, 0x1f4f9a, 0xe8e6e0, 0x2c7a3a];
-    for (let k = 0; k < 4; k++) {
-      const b0 = 137.8 + k * 1.05;
-      boxA(bu0, b0, bu1, b0 + 1.0, fy, fy + 1.85, fronts[k]);
-      boxA(bu1, b0 + 0.1, bu1 + 0.02, b0 + 0.6, fy + 0.85, fy + 1.7, 0xf2f2ee, screenB); // lit display
-      boxA(bu1, b0 + 0.68, bu1 + 0.03, b0 + 0.9, fy + 0.9, fy + 1.2, 0x30363c); // coin / card slot
+    type Mach = { id: string; node: P2; w: number; body: number; kind: 'atm' | 'snack' | 'kit' | 'sandwich' };
+    const machines: Mach[] = [
+      // amenity=atm, operator=POSB (operator not drawn: no sourced look)
+      { id: 'atm', node: OSM_ATM, w: 0.9, body: 0x5a626b, kind: 'atm' },
+      // amenity=vending_machine, vending=drinks;food;books, cash/coins
+      { id: 'vend-snack', node: OSM_VEND_SNACK, w: 1.1, body: 0xb3202a, kind: 'snack' },
+      // vending=covid-19_test_kit, credit cards (mapped 2021; may be gone since)
+      { id: 'vend-kit', node: OSM_VEND_KIT, w: 0.9, body: 0xe8e6e0, kind: 'kit' },
+      // vending=sandwich
+      { id: 'vend-sandwich', node: OSM_VEND_SANDWICH, w: 1.0, body: 0x2c7a3a, kind: 'sandwich' },
+    ];
+    const D = 0.8;
+    for (const m of machines) {
+      let [mu, mv] = A(m.node[0], m.node[1]);
+      // keep clear of a pilotis column / the west steps (nudge along the line, never across it)
+      for (let tries = 0; tries < 6; tries++) {
+        const hit = colPts.find(([x, z]) => {
+          const [cu, cv] = A(x, z);
+          return Math.abs(cu - mu) < m.w / 2 + 0.55 && Math.abs(cv - mv) < D / 2 + 0.55;
+        });
+        if (!hit) break;
+        const cu = A(hit[0], hit[1])[0];
+        mu = cu + Math.sign(mu - cu || 1) * (m.w / 2 + 0.6);
+      }
+      mu = Math.max(mu, uS + m.w / 2 + 0.2);
+      if (mu + m.w / 2 > uE - 0.2 && mv + D / 2 > vE0 - 0.3) mu = uE - 0.2 - m.w / 2;
+      const a0 = mu - m.w / 2;
+      const a1 = mu + m.w / 2;
+      const b0 = mv - D / 2;
+      const b1 = mv + D / 2; // front face
+      const h = m.kind === 'atm' ? 1.9 : 1.85;
+      boxA(a0, b0, a1, b1, fy, fy + h, m.body);
+      if (m.kind === 'atm') {
+        boxA(a0 + 0.2, b1, a1 - 0.2, b1 + 0.02, fy + 1.15, fy + 1.5, 0x9fd0ff, screenB); // screen
+        boxA(a0 + 0.15, b1, a1 - 0.15, b1 + 0.22, fy + 0.95, fy + 1.0, 0x30363c); // keypad shelf
+        boxA(a0 + 0.1, b1, a1 - 0.1, b1 + 0.04, fy + 1.62, fy + 1.82, 0x2b2f33); // hood
+      } else {
+        // glass display window (lit) + payment panel on the right
+        const pw = m.kind === 'kit' ? 0.3 : 0.24;
+        boxA(a0 + 0.08, b1, a1 - pw - 0.12, b1 + 0.02, fy + 0.7, fy + 1.72, 0xf2f2ee, screenB);
+        boxA(a1 - pw - 0.06, b1, a1 - 0.06, b1 + 0.03, fy + 0.95, fy + 1.35, 0x30363c);
+        boxA(a0 + 0.08, b1, a1 - pw - 0.12, b1 + 0.08, fy + 0.18, fy + 0.42, 0x23272b); // pickup bay
+        if (m.kind === 'kit') boxA(a0, b1, a1, b1 + 0.01, fy + 1.74, fy + 1.82, 0xc8323c); // header band
+      }
+      colA(`clb-forum-${m.id}`, a0, b0, a1, b1 + 0.1, fy, fy + h);
     }
-    // ATM: a grey kiosk at the end of the bank (generic look; operator not encoded)
-    const a0 = 137.8 + 4 * 1.05 + 0.15;
-    boxA(bu0, a0, bu1, a0 + 0.9, fy, fy + 1.9, 0x5a626b);
-    boxA(bu1, a0 + 0.2, bu1 + 0.02, a0 + 0.7, fy + 1.15, fy + 1.5, 0x9fd0ff, screenB);
-    boxA(bu1, a0 + 0.15, bu1 + 0.2, a0 + 0.75, fy + 0.95, fy + 1.0, 0x30363c);
-    colA('clb-forum-vending', bu0, 137.8, bu1 + 0.05, a0 + 0.9, fy, fy + 1.9);
   }
 
   // ---------------- South part: bleachers, aisle steps, top walkway, lifts, second flight ----------------
