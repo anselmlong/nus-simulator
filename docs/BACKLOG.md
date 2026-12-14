@@ -89,9 +89,17 @@ discover at the end of the relevant section. Keep items small enough for one run
       Plaza footprints overlap in OSM; fix the overlap and enlarge the hall. (done 2026-12-14: hall
       moved to the OSM food court polygon inside Create Tower, 609 m²; lobby door, 2nd stall row,
       rest of Town Plaza split out below)
-- [ ] Move Flavours/Fine Food Canteen Hop markers + totems to the new hall doors (15-25 m off). (in progress 2026-12-14, scheduled run)
+- [x] Move Flavours/Fine Food Canteen Hop markers + totems to the new hall doors (15-25 m off). (done 2026-12-14;
+      Flavours hall relocation split out below)
       (Fine Food's hall is now in Create Tower; its door is at (-293.7, -821.6) facing the covered
       Town Plaza; the marker (-317.2, -829.3) is inside the tower mass, the totem at (-309.9, -856.4).)
+- [ ] Flavours @ UTown is built in the wrong place: OSM maps the food court as w1187504674 (amenity=food_court,
+      level=1, level:ref=2, i.e. SRC Level 2) in the SRC's central bar, x -356..-444, z -844..-916, with stall
+      nodes n11026965729-32 / n11153264938-40 (chicken rice, Korean, mixed veg, western, noodles, YTF, mala) and
+      entrances n11260211023 (main, (-400.3, -864.1)) + n11260211022 ((-436.4, -890.8)); the game's hall sits in
+      the south-west lobe ~55 m west, at ground level. Rebuild it there on L2 (needs an upper-floor carve: the
+      canteen carve takes its floor from the ground), then move its marker in scripts/data/canteen_overrides.json
+      and the totem in central.ts. Also check the stall names in canteens.ts against those nodes.
 - [ ] Wandering NPCs can't climb The Deck stairs or enter raised indoor halls (terrain-height
       only); add simple floor-zone awareness so students sit in canteens. (2026-12-13: terraced
       canteen decks are now ground pads in getGroundHeight, so NPCs stand on them, but wanderers
@@ -218,6 +226,10 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [ ] South-facing walls read bluish under the hemisphere light.
 
 ## Done log
+- 2026-12-14: Canteen Hop markers moved to the hall doors via new scripts/data/canteen_overrides.json
+  (applied in enrich_world.py): Fine Food 4.5 m out of its OSM door on the covered Town Plaza (totem beside it,
+  against the Create Tower wall), Flavours at its College Ave West door (sign now on that door too); both
+  register in a headless Hop run. Found OSM puts Flavours in the SRC's central bar on L2 (new item above).
 - 2026-12-14: Fine Food rebuilt where OSM maps it (src/landmarks/utown.ts, canteens.ts): the food court way
   w1166270741 (level 0) lies inside Create Tower, not Town Plaza, so the 'fine-food' carve is now in the
   tower podium on that polygon's three inner walls (609 m², was ~300 in Town Plaza's NW arm), ~4.3 m

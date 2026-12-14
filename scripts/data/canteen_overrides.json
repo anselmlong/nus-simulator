@@ -1,0 +1,16 @@
+{
+  "_doc": "Canteen Hop marker / quest trigger points (world x = east, z = south, metres), applied by scripts/enrich_world.py over the guessed lat/lon in build_world.py. Each marker sits just outside the built hall's door so the beacon is visible and walking in through the door counts.",
+  "fine-food": {
+    "x": -290.8,
+    "z": -825.0,
+    "source": "OSM entrance n11026965718 (-292.6, -820.7) on the Fine Food food court w1166270741 (Create Tower, level 0); the hall door is built there (src/landmarks/canteens.ts) and the marker is 4.5 m out on the covered Town Plaza (r15314907).",
+    "confidence": "high"
+  },
+  "flavours": {
+    "x": -469.2,
+    "z": -864.5,
+    "source": "Door d1 of the built Flavours hall (auto-planned, not sourced) on the SRC's College Avenue West side, 4.5 m out on the footway side.",
+    "confidence": "low",
+    "notes": "OSM puts Flavours @UTown (w1187504674, level 1 / level:ref 2, stalls n11026965729-n11153264940, entrances n11260211023 main and n11260211022) in the SRC's central bar ~55 m east of the hall the game builds in the south-west lobe. Move this marker when the hall is rebuilt there (docs/BACKLOG.md)."
+  }
+}

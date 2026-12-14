@@ -553,7 +553,8 @@ const SPECS: CanteenSpec[] = [
     ceilH: 4.2,
     floorTint: 0xd2cdc4,
     stoolColor: 0x1f8a8a,
-    signToward: [-480, -860],
+    // name sign on the door facing the College Avenue West footway (Canteen Hop marker there)
+    signToward: [-470, -850],
   },
   {
     id: 'the-terrace',

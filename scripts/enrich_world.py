@@ -29,6 +29,7 @@ DEFAULTS = ROOT / "scripts" / "data" / "facade_defaults.json"
 AREA_OVERRIDES = ROOT / "scripts" / "data" / "area_overrides.json"
 ISB_NETWORK = ROOT / "scripts" / "data" / "isb_network.json"
 ROAD_OVERRIDES = ROOT / "scripts" / "data" / "road_overrides.json"
+CANTEEN_OVERRIDES = ROOT / "scripts" / "data" / "canteen_overrides.json"
 OUT_DIR = ROOT / "public" / "data"
 
 RES = 2.0  # metres per mask pixel
@@ -522,6 +523,20 @@ def apply_road_overrides(world: dict) -> None:
     print(f"[roads] {hit} overrides")
 
 
+def apply_canteen_overrides(world: dict) -> None:
+    """Move Canteen Hop markers (world.canteens x/z) to the sourced/built hall doors."""
+    if not CANTEEN_OVERRIDES.exists():
+        return
+    spec = json.loads(CANTEEN_OVERRIDES.read_text())
+    hit = 0
+    for c in world["canteens"]:
+        o = spec.get(c["id"])
+        if isinstance(o, dict) and "x" in o and "z" in o:
+            c["x"], c["z"] = round(float(o["x"]), 2), round(float(o["z"]), 2)
+            hit += 1
+    print(f"[canteens] {hit} marker overrides")
+
+
 def apply_area_overrides(world: dict) -> None:
     """Re-place zone labels from member buildings (OSM hall areas / name prefixes) instead of guessed lat/lon."""
     if not AREA_OVERRIDES.exists():
@@ -673,6 +688,7 @@ def main():
     style_offcampus_residential(world, rng)
     apply_road_overrides(world)
     apply_area_overrides(world)
+    apply_canteen_overrides(world)
     apply_isb_network(world)
     enrich_trees(world, rng)
     enrich_shrubs(world, rng)

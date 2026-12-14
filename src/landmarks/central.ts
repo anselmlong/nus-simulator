@@ -1786,8 +1786,11 @@ export function buildCentralLandmarks(
       'the-deck': [-445.6, 247.9, 0.4], // outside the walk-in hall, beside the road (old spot was inside it)
       'techno-edge': [-497.0, -153.8, 1.1], // just outside the open east side of the hall
       frontier: [459.4, 40.8, -0.8],
-      'fine-food': [-309.9, -856.4, -0.6],
-      flavours: [-414.5, -932.3, 0.75],
+      // on the covered Town Plaza beside Fine Food's door (OSM entrance n11026965718), back to the
+      // Create Tower wall, sign facing the plaza (the plaza roof is open ground here, see below)
+      'fine-food': [-300.5, -830.0, 2.57],
+      // beside the Flavours hall's door on the College Avenue West footway (canteen_overrides.json)
+      flavours: [-462.0, -864.0, -0.121],
       'the-terrace': [-247.9, 264.6, 2.1],
     };
 
@@ -1800,8 +1803,9 @@ export function buildCentralLandmarks(
       let pz = spot ? spot[1] : c.z;
       const rotY = spot ? spot[2] : (cIdx * 0.7) % (Math.PI * 2);
 
-      // Safety fallback check against any building polygon
-      if (activeBuildings.some((b) => pointInPoly(px, pz, b.poly))) {
+      // Safety fallback check against any building polygon (Town Plaza's covered west part is open
+      // ground under a roof, utown.ts 'town-plaza-open', so its roof outline doesn't count)
+      if (activeBuildings.some((b) => b.id !== 'r15314907_0' && pointInPoly(px, pz, b.poly))) {
         px = c.x;
         pz = c.z;
       }
