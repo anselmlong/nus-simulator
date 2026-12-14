@@ -58,7 +58,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       each, steps stay per tread so the player can climb them)
 - [x] CL Forum south part (frame v 150-178 under the CLB main block): bleachers, aisle steps, top walkway,
       lifts and the second flight from OSM. (done 2026-12-14; west path, lifts, levels split out below)
-- [ ] CL Forum details from OSM nodes: vending machines / ATM positions were taken from z ~16-21 only
+- [ ] CL Forum details from OSM nodes (in progress 2026-12-14, scheduled run): vending machines / ATM positions were taken from z ~16-21 only
       (x unknown here: Overpass is unreachable from the sandbox, and the nodes are not in
       world_osm_base.json). Add amenity=vending_machine/atm nodes to the OSM pull (build_world.py)
       and place them exactly; same for any benches/notice boards in the forum. (2026-12-14: the OSM
