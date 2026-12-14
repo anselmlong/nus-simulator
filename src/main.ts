@@ -688,7 +688,7 @@ async function boot() {
 
     // World & environment updates
     sky.update(dt, focusPos);
-    campus.update(dt, sky.state.nightFactor, camera.position);
+    campus.update(dt, sky.state.nightFactor, camera.position, sky.state.hour);
     landmarks.update(dt, sky.state.nightFactor);
     living.update(dt, focusPos, isRaining);
     gamePose.x = player.position.x;

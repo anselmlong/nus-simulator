@@ -11,7 +11,7 @@ import type { TerrainSystem } from './terrain';
 
 export interface CampusBuildResult {
   group: THREE.Group;
-  update(dt: number, nightFactor: number, camPos?: THREE.Vector3): void;
+  update(dt: number, nightFactor: number, camPos?: THREE.Vector3, hour?: number): void;
   colliders: ColliderBox[];
 }
 
@@ -364,7 +364,10 @@ class GeoBatch {
   uv: number[] = [];
   col: number[] = [];
   fac: number[] = [];
+  seed: number[] = [];
   idx: number[] = [];
+  /** Current per-vertex building seed in [0, 1) (night lit-window occupancy & room pattern) */
+  curSeed = 0;
   /** Current per-vertex facade override (accent rgb, pattern id or -1) applied by addVert */
   curFac: [number, number, number, number] = [0, 0, 0, -1];
 
@@ -391,6 +394,7 @@ class GeoBatch {
     this.uv.push(u, v);
     this.col.push(r, g, b);
     this.fac.push(this.curFac[0], this.curFac[1], this.curFac[2], this.curFac[3]);
+    this.seed.push(this.curSeed);
     return id;
   }
 
@@ -443,6 +447,7 @@ class GeoBatch {
     geo.setAttribute('normal', new THREE.Float32BufferAttribute(this.norm, 3));
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
     geo.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
+    geo.setAttribute('aBldgSeed', new THREE.Float32BufferAttribute(this.seed, 1));
     if (this.fac.some((v, i) => i % 4 === 3 && v >= 0)) {
       geo.setAttribute('aFacade', new THREE.Float32BufferAttribute(this.fac, 4));
     }
@@ -450,6 +455,37 @@ class GeoBatch {
     geo.computeBoundingSphere();
     return geo;
   }
+}
+
+/**
+ * Share of a style's evening lit-window probability that is still lit at a given SGT hour.
+ * Heuristic (no sourced occupancy data): teaching/office blocks empty out after ~21:00,
+ * halls/residential colleges stay busy past midnight, canteens go dark after dinner.
+ */
+function litHourFactor(style: BuildingStyle, hour: number): number {
+  const h = ((hour % 24) + 24) % 24;
+  // piecewise-linear curve through [hour, factor] knots starting at 17:00 (wraps past midnight)
+  const t = h < 12 ? h + 24 : h;
+  const curves: Record<string, number[][]> = {
+    office: [[17, 1.1], [19, 1.0], [21, 0.85], [23, 0.45], [25, 0.25], [28, 0.12], [30, 0.3], [31, 0.6], [36, 0.6]],
+    home: [[17, 0.8], [19, 1.15], [23, 1.35], [25, 1.05], [27, 0.45], [29, 0.3], [31, 0.75], [36, 0.75]],
+    food: [[17, 1.3], [20, 1.2], [21.5, 0.5], [23, 0.15], [30, 0.1], [31, 0.8], [36, 0.8]],
+  };
+  const c =
+    style === 'hall' || style === 'rc' || style === 'utown'
+      ? curves.home
+      : style === 'canteen'
+        ? curves.food
+        : curves.office;
+  if (t <= c[0][0]) return c[0][1];
+  for (let i = 1; i < c.length; i++) {
+    if (t <= c[i][0]) {
+      const [h0, f0] = c[i - 1];
+      const [h1, f1] = c[i];
+      return f0 + ((t - h0) / (h1 - h0)) * (f1 - f0);
+    }
+  }
+  return c[c.length - 1][1];
 }
 
 /** Facade pattern ids understood by the analytical facade shader */
@@ -489,6 +525,7 @@ uniform float uNightGlow;
 uniform float uEmissiveBoost;
 uniform float uLitProb;
 uniform float uWarmProb;
+varying float vBldgSeed;
 
 float facadeHash21(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
@@ -553,8 +590,9 @@ float microWave = 0.985 + 0.015 * sin(vWorldPos.x * 0.9 + vWorldPos.z * 0.7) * c
 // Room indices for per-room glass shimmer & stochastic night illumination
 float roomCol = floor(uScaled);
 float roomFloor = floor(yScaled);
-float bldgCell = floor(vWorldPos.x * 0.035) * 19.31 + floor(vWorldPos.z * 0.035) * 43.17;
-float rRand1 = facadeHash21(vec2(roomCol + bldgCell, roomFloor * 1.37 + bldgCell * 0.5));
+// Per-building seed (vertex attribute) keeps one room grid & occupancy per building instead of
+// re-rolling every 28 m world cell across a long facade.
+float bldgCell = floor(vBldgSeed * 997.0) * 1.731 + 3.17;
 float rRand2 = facadeHash21(vec2(roomCol * 2.13 - bldgCell, roomFloor * 3.71 + 7.1));
 float rRand3 = facadeHash21(vec2(roomCol * 0.71 + 11.4, roomFloor * 1.93 - bldgCell));
 
@@ -855,10 +893,19 @@ soffitBounce *= (1.0 - trimMask);
 // === REALISTIC NIGHT INTERIOR GLOW (tasteful warm tungsten / ivory, ~28-38% lit rooms) ===
 vec3 facadeEmissive = vec3(0.0);
 if (uNightGlow > 0.001) {
-  float isLit = step(1.0 - uLitProb, rRand1);
+  // Occupancy varies per building (some empty, some busy), per floor (whole dark floors, fully
+  // lit lab/corridor floors) and in runs of adjacent bays (one room spans 1-3 window bays).
+  float bOcc = mix(0.35, 1.7, facadeHash21(vec2(vBldgSeed * 71.3, 5.9)));
+  float runW = 1.0 + floor(facadeHash21(vec2(vBldgSeed * 13.7, 2.3)) * 3.0);
+  float fRand = facadeHash21(vec2(roomFloor * 2.37 + bldgCell, 9.4));
+  float floorOcc = fRand < 0.22 ? 0.12 : (fRand > 0.84 ? 2.4 : 1.0);
+  float runRand = facadeHash21(vec2(floor(roomCol / runW) + bldgCell, roomFloor * 1.37 + bldgCell * 0.5));
+  float litP = clamp(uLitProb * bOcc * floorOcc, 0.0, 0.97);
+  float isLit = step(1.0 - litP, runRand);
   // Subtle ceiling-downward interior brightness gradient
   float roomGrad = mix(0.68, 1.08, clamp((yFrac - 0.32) / 0.50, 0.0, 1.0));
-  float roomBright = (0.48 + 0.52 * rRand3) * roomGrad;
+  // Fully lit floors read as even corridor/lab lighting; scattered rooms vary more.
+  float roomBright = mix(0.48 + 0.52 * rRand3, 0.82 + 0.18 * rRand3, step(0.84, fRand)) * roomGrad;
   // Linear warm tungsten (#ffd59a) vs soft ivory (#fff2d6) vs occasional cool study lamp
   vec3 warmTungsten = vec3(1.0, 0.67, 0.31);
   vec3 softIvory = vec3(1.0, 0.88, 0.66);
@@ -877,7 +924,8 @@ diffuseColor.rgb = facadeAlbedo;
 function createFacadeMaterial(
   style: BuildingStyle,
   spec: StyleSpec,
-  sharedNightGlow: { value: number }
+  sharedNightGlow: { value: number },
+  litProb: { value: number }
 ): THREE.MeshStandardMaterial {
   const mat = new THREE.MeshStandardMaterial({
     color: '#ffffff',
@@ -904,7 +952,7 @@ function createFacadeMaterial(
     shader.uniforms.uGlassMetal = { value: spec.glassMetalness };
     shader.uniforms.uNightGlow = sharedNightGlow;
     shader.uniforms.uEmissiveBoost = { value: spec.emissiveBoost };
-    shader.uniforms.uLitProb = { value: spec.litProb };
+    shader.uniforms.uLitProb = litProb;
     shader.uniforms.uWarmProb = { value: spec.warmProb };
 
     shader.vertexShader = shader.vertexShader
@@ -915,6 +963,8 @@ varying vec3 vWorldPos;
 varying vec3 vWorldNormal;
 varying vec2 vWallMeta;
 varying vec4 vFacade;
+varying float vBldgSeed;
+attribute float aBldgSeed;
 #ifdef USE_FACADE_OVERRIDE
 attribute vec4 aFacade;
 #endif`
@@ -926,6 +976,7 @@ vec4 wpFacade = modelMatrix * vec4( transformed, 1.0 );
 vWorldPos = wpFacade.xyz;
 vWorldNormal = normalize( mat3( modelMatrix ) * objectNormal );
 vWallMeta = uv;
+vBldgSeed = aBldgSeed;
 #ifdef USE_FACADE_OVERRIDE
 vFacade = aFacade;
 #else
@@ -2982,6 +3033,7 @@ export function buildCampus(
     const style: BuildingStyle = STYLE_SPECS[b.style] ? b.style : 'generic';
     const spec = STYLE_SPECS[style];
     const wallBatch = getWallBatch(style);
+    wallBatch.curSeed = hashStr(b.id + '_lit');
 
     // Subtle deterministic per-building warmth & brightness variation + optional real OSM wallColour tint
     const hVal = hashStr(b.id);
@@ -3106,13 +3158,16 @@ export function buildCampus(
 
   // Create one batched wall Mesh per architectural style with analytical GLSL facade shader
   const sharedNightGlow = { value: 0 };
+  const litProbs: { style: BuildingStyle; u: { value: number } }[] = [];
 
   for (const [style, batch] of wallBatches.entries()) {
     const geo = batch.toBufferGeometry();
     if (!geo) continue;
 
     const spec = STYLE_SPECS[style];
-    const mat = createFacadeMaterial(style, spec, sharedNightGlow);
+    const litU = { value: spec.litProb };
+    litProbs.push({ style, u: litU });
+    const mat = createFacadeMaterial(style, spec, sharedNightGlow, litU);
     if (geo.getAttribute('aFacade')) mat.defines = { ...(mat.defines ?? {}), USE_FACADE_OVERRIDE: '' };
 
     const mesh = new THREE.Mesh(geo, mat);
@@ -3174,14 +3229,19 @@ export function buildCampus(
   scene.add(group);
 
   let currentGlow = -1;
+  let currentLitHour = -99;
 
   return {
     group,
     colliders,
-    update(_dt: number, nightFactor: number, camPos?: THREE.Vector3): void {
+    update(_dt: number, nightFactor: number, camPos?: THREE.Vector3, hour?: number): void {
       if (camPos) {
         treeLod.update(camPos.x, camPos.z);
         shrubLod.update(camPos.x, camPos.z);
+      }
+      if (typeof hour === 'number' && Math.abs(hour - currentLitHour) > 0.05) {
+        currentLitHour = hour;
+        for (const lp of litProbs) lp.u.value = STYLE_SPECS[lp.style].litProb * litHourFactor(lp.style, hour);
       }
       // Smooth dusk-to-night ramp for warm windows & streetlamps
       const glow = clamp((nightFactor - 0.16) / 0.58, 0, 1);

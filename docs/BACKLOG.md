@@ -83,7 +83,8 @@ discover at the end of the relevant section. Keep items small enough for one run
       Union; OSM n11145601670 (-336, 12) is the cafe's own door, now built onto the cafe's sunken court.
       A library door on the notch wall could now open onto that court's west end at floor level.)
       (done 2026-12-14: door built on the notch's west wall, notch dug down to the cafe court)
-- [ ] Night: vary lit windows per building/floor (currently uniform glow). (in progress 2026-12-14, scheduled run)
+- [x] Night: vary lit windows per building/floor (currently uniform glow). (done 2026-12-14 for the
+      OSM facade shader; hand-built landmark glass split out below)
 - [ ] Fine Food is small (~300 m², 4 stalls vs 14 real) because the CREATE wing and Town
       Plaza footprints overlap in OSM; fix the overlap and enlarge the hall.
 - [ ] Move Flavours/Fine Food Canteen Hop markers + totems to the new hall doors (15-25 m off).
@@ -182,6 +183,9 @@ discover at the end of the relevant section. Keep items small enough for one run
       notch is really open at floor level (vs. planters / steps) is unsourced; check photos of the
       "facing park" entrance when one turns up.
 
+- [ ] Night: hand-built landmark glazing (makeGlowGlass in src/landmarks/central.ts etc., e.g. COM3's
+      curtain wall) glows as one uniform sheet and ignores the hour; give it per-floor/bay variation
+      and the same litHourFactor curve as the facade shader (src/engine/campus.ts).
 ## Gameplay
 - [ ] ISB timetable: K has no Sun/PH service, R1/R2 weekdays 07:40-19:30 only, all end 23:00
       (hours in scripts/data/isb_network.json); park buses off-hours using the in-game SGT clock.
@@ -196,6 +200,11 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [ ] South-facing walls read bluish under the hemisphere light.
 
 ## Done log
+- 2026-12-14: Night windows vary per building/floor/hour (src/engine/campus.ts): per-building seed attribute
+  (aBldgSeed) replaces the 28 m world-cell hash, per-building occupancy x0.35-1.7, ~22% dark floors /
+  ~16% fully lit floors, lit runs of 1-3 bays, and litHourFactor() fades office blocks after 21:00 while
+  halls/RCs/UTown stay lit past midnight (heuristic curve, no sourced occupancy data). No new draw calls.
+  Landmark glazing still uniform (new item).
 - 2026-12-14: CLB L1 "Library Entrance (facing park)" built (src/landmarks/library.ts, NOTCH / PARK_DOOR_UV):
   re-rendered CL map 2024 p.2 shows it (Exit sign) in the east wall of the footprint's notch west of
   Anna's x Union, opening east; the 3 m door now sits on that inset L1 wall (frame u -326.8, v 116-119)
