@@ -89,7 +89,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       Plaza footprints overlap in OSM; fix the overlap and enlarge the hall. (done 2026-12-14: hall
       moved to the OSM food court polygon inside Create Tower, 609 m²; lobby door, 2nd stall row,
       rest of Town Plaza split out below)
-- [ ] Move Flavours/Fine Food Canteen Hop markers + totems to the new hall doors (15-25 m off).
+- [ ] Move Flavours/Fine Food Canteen Hop markers + totems to the new hall doors (15-25 m off). (in progress 2026-12-14, scheduled run)
       (Fine Food's hall is now in Create Tower; its door is at (-293.7, -821.6) facing the covered
       Town Plaza; the marker (-317.2, -829.3) is inside the tower mass, the totem at (-309.9, -856.4).)
 - [ ] Wandering NPCs can't climb The Deck stairs or enter raised indoor halls (terrain-height
