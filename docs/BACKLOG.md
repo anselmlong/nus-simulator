@@ -138,7 +138,7 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [x] Steps w439272336 (Town Green -> SRC east face, level 0;1) and the College Link Walkway steps w228622150
       render as draped ramps; build real stair flights (treads + one stepped collider set) where OSM tags steps.
       (done 2026-12-15 for all outdoor OSM steps incl. w228622150 (src/engine/stairs.ts); w439272336 split out below)
-- [ ] Steps w439272336 (Town Green -> SRC east face) lie 2/3 inside the OSM SRC footprint (w125774787), so they
+- [ ] (in progress 2026-12-15, scheduled run) Steps w439272336 (Town Green -> SRC east face) lie 2/3 inside the OSM SRC footprint (w125774787), so they
       count as indoor and stay hidden in the SRC mass; the hall's east passage floor (11.0 m) is reached only by
       grade. Find whether the SRC east face overhangs an outdoor stair (photo / OSM building:part / min_level) and
       carve a recess for the flight if so.
