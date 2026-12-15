@@ -174,7 +174,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       ground patch per flight: a ground pad ramp/plinth in getGroundHeight plus a fine terrain-mesh patch or
       cut (cuts are capped at 10 and full), with incline deciding which end is low. Check each against
       photos before trusting step_count x 0.15 m.
-- [ ] Escalators: 10 OSM steps ways are conveying=yes (e.g. w439837569 level 0;-1, 39 m, covered, near
+- [ ] Escalators (in progress 2026-12-15, scheduled run): 10 OSM steps ways are conveying=yes (e.g. w439837569 level 0;-1, 39 m, covered, near
       UTown; w1555149658/60 level -1;-3). They now get no treads (drawn as the flat ribbon); build an
       escalator model (truss, balustrade, steps) where they are outdoors, skip indoor ones.
 - [ ] Covered steps: 57 OSM steps ways are covered=yes (now carried in world.json as covered) but the flights
