@@ -132,8 +132,12 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [ ] Flavours east passage: confirm or move it. No OSM entrance node / photo backs the opening (only bridges
       w1317516794 + w1136122284 ending at both corners of the SRC east face, n4369032386 / n10591242272); check
       the OAM UTown virtual tour (nus.edu.sg/oam/virtual-tour/utown) or Mapillary for the real doors and width.
+      (2026-12-15, blocked: the OAM tour page is a 360 viewer with a hotspot menu only ("2. Stephen Riady
+      Centre", "13. Food Court", "19. Pickup Point at Level 1", "Walkway at Level 2"); no text, scene data
+      not exposed to a fetch. Mapillary needs an API token. Needs someone to view the panoramas.)
 - [ ] Steps w439272336 (Town Green -> SRC east face, level 0;1) and the College Link Walkway steps w228622150
       render as draped ramps; build real stair flights (treads + one stepped collider set) where OSM tags steps.
+      (in progress 2026-12-15, scheduled run)
 - [ ] Flavours stalls: chicken rice, yong tau foo and western (OSM n11026965729 / n11153264939 / n11026965732)
       stand 5-10 m off the inner wall in a short row square to it, just SW of the main entrance; they are on
       the wall row for now. Build that island row (indoor canteen rows only support one wall row).
