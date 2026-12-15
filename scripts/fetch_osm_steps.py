@@ -4,7 +4,8 @@ stair builder uses to scripts/data/osm_steps.json (applied by enrich_world.py).
 
 Kept per way: incline (normalised to "up"/"down" along the way's node order, which the base
 world keeps: its simplification always keeps the first and last node), step_count, handrail,
-conveying (escalators), covered. Source: OSM API 0.6 /ways (ODbL, (c) OpenStreetMap contributors).
+conveying (escalators), covered, indoor (indoor=yes) and underground (every level < 0 or
+tunnel=yes: drawn nowhere on the surface). Source: OSM API 0.6 /ways (ODbL, (c) OpenStreetMap contributors).
 
 Usage: python3 scripts/fetch_osm_steps.py
 Then re-run scripts/audit_osm_steps.py: this rewrites the file without its "_audit" section.
@@ -22,7 +23,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 BASE = ROOT / "scripts" / "data" / "world_osm_base.json.gz"
 OUT = ROOT / "scripts" / "data" / "osm_steps.json"
-KEEP = ("incline", "step_count", "handrail", "conveying", "covered")
+KEEP = ("incline", "step_count", "handrail", "conveying", "covered", "indoor", "level", "tunnel")
 
 
 def norm_incline(v: str | None) -> str | None:
@@ -37,6 +38,21 @@ def norm_incline(v: str | None) -> str | None:
     except ValueError:
         return None
     return "up" if n > 0 else "down" if n < 0 else None
+
+
+def is_underground(tags: dict) -> bool:
+    """Every OSM level below 0 (e.g. "-1;-3", an MRT station flight) or tunnel=yes. layer < 0 alone is
+    not enough: it is relative (a flight under a bridge is layer=-1 on the surface)."""
+    if tags.get("tunnel") == "yes":
+        return True
+    lv = tags.get("level", "").replace(",", ";")
+    vals = []
+    for part in lv.split(";"):
+        try:
+            vals.append(float(part))
+        except ValueError:
+            return False
+    return bool(vals) and all(v < 0 for v in vals)
 
 
 def main() -> None:
@@ -65,6 +81,10 @@ def main() -> None:
                 rec["conveying"] = True
             if tags.get("covered") in ("yes", "roof", "arcade"):
                 rec["covered"] = True
+            if tags.get("indoor") in ("yes", "corridor", "room", "area"):
+                rec["indoor"] = True
+            if is_underground(tags):
+                rec["underground"] = True
             if rec:
                 ways["w" + w.get("id")] = rec
         time.sleep(1)

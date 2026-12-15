@@ -68,6 +68,10 @@ export interface RoadDef {
   conveying?: boolean;
   /** highway=steps only: covered=yes */
   covered?: boolean;
+  /** highway=steps only: OSM indoor=yes (inside a structure the base footprints may miss) */
+  indoor?: boolean;
+  /** highway=steps only: every OSM level < 0 or tunnel=yes (e.g. MRT station flights) */
+  underground?: boolean;
 }
 
 export type LanduseKind =

@@ -174,9 +174,32 @@ discover at the end of the relevant section. Keep items small enough for one run
       ground patch per flight: a ground pad ramp/plinth in getGroundHeight plus a fine terrain-mesh patch or
       cut (cuts are capped at 10 and full), with incline deciding which end is low. Check each against
       photos before trusting step_count x 0.15 m.
-- [ ] Escalators (in progress 2026-12-15, scheduled run): 10 OSM steps ways are conveying=yes (e.g. w439837569 level 0;-1, 39 m, covered, near
+      (2026-12-15: skipped as too large / unsourced for one run, split below. OSM context pulled: w1181979592
+      runs between two covered footways (w34898497, w1181979591) with both ends on the Multi-Purpose Fields
+      grass edge (w174774798), ramp:bicycle=yes, 24 steps over 8.9 m (0.37 m going); w438518209 joins footways
+      w847835823 / w883110556, 46 steps over 13.9 m = 0.30 m going, so step_count is internally consistent
+      and the real rise is ~7 m where the DTM has 0.74 m.)
+- [ ] Ground shaping, part 1 (mechanism): a local fine height patch (getGroundHeight override + small
+      subdivided terrain-mesh patch that replaces the base mesh inside a quad) so one flight's ends can sit
+      on sourced levels; no new terrain cut. Try it on w438518209 (rise from step_count, incline=down).
+- [ ] Ground shaping, part 2: the 2 step_count flights (w1181979592, w438518209) and the countMismatch way
+      w1301023319 (22 steps on 6.6 m of DTM: likely two flights with a ramp, ramp=yes) once photos or
+      survey levels give the ends; then the 15 "opposite" incline ways.
+- [ ] Ground shaping, part 3: the 21 "flat" incline-only flights (no rise source at all): decide per way
+      (photos) or leave draped.
+- [x] Escalators: 10 OSM steps ways are conveying=yes (e.g. w439837569 level 0;-1, 39 m, covered, near
       UTown; w1555149658/60 level -1;-3). They now get no treads (drawn as the flat ribbon); build an
       escalator model (truss, balustrade, steps) where they are outdoors, skip indoor ones.
+      (done 2026-12-15: none is outdoors (tunnel / level < 0 / indoor=yes / inside a footprint); the model
+      (planEscalators + buildEscalatorMesh) is in place for when OSM maps one; indoor / underground steps
+      no longer drawn on the surface)
+- [ ] KR MRT / NUH: OSM building w167631174 (building=train_station, layer=1, at ~(950, 449)) is drawn as a
+      16 m 4-storey block, and the covered escalator w439837569 (level 0;-1) runs through it down to the
+      layer -1 tunnel footway w439837572. It is probably an MRT/NUH entrance canopy over the escalator, not a
+      4-storey block: find its real form (photos, LTA / NUH wayfinding) and set height / remove in
+      building_overrides.json; then the escalator model could show under it.
+- [ ] Conveying motion: escalator steps are static ground (stairGrid); carry the player along the incline
+      direction when standing on one (only matters once an outdoor escalator exists).
 - [ ] Covered steps: 57 OSM steps ways are covered=yes (now carried in world.json as covered) but the flights
       have no roof; reuse the covered-linkway roof along the flight, stepping with the treads.
 - [ ] Flavours stalls: chicken rice, yong tau foo and western (OSM n11026965729 / n11153264939 / n11026965732)
@@ -312,6 +335,14 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [ ] South-facing walls read bluish under the hemisphere light.
 
 ## Done log
+- 2026-12-15: Escalators: fresh OSM pull of all 271 steps ways now also keeps indoor=yes and underground (every
+  level < 0 or tunnel=yes; layer < 0 alone is not trusted) in scripts/data/osm_steps.json -> world.json (11 indoor,
+  6 underground); such flights are no longer built as treads or drawn as surface ribbons (e.g. the KR MRT station
+  escalators w1555149658/60, level -1;-3; NUH escalator w1430409291, indoor=yes, was a ribbon on open ground).
+  None of the 10 escalators is outdoors, so the new escalator model (src/engine/stairs.ts planEscalators +
+  terrain.ts buildEscalatorMesh: steps with yellow nosings, skirts, glass balustrade, black handrails, newels;
+  their steps are ground) builds nothing today (0 draw calls; checked visually by forcing the station units on).
+  Ground shaping split into 3 parts (OSM context noted). Left: w167631174 station block form, conveyor motion.
 - 2026-12-15: OSM steps vs DTM audit: new scripts/audit_osm_steps.py samples the 96 x 96 DTM at both ends of the
   194 outdoor steps ways (same indoor/bridge/escalator rules as stairs.ts) and records in osm_steps.json "_audit"
   the 15 whose incline runs opposite the DTM, the 21 tagged ways on < 0.3 m DTM rise and the 2 whose step_count

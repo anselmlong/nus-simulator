@@ -1,5 +1,15 @@
 import * as THREE from 'three';
-import { planStairFlights, planStairRails, type StairFlight, type StairTread } from './stairs';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import {
+  ESC_HALF_W,
+  ESC_LANDING,
+  planEscalators,
+  planStairFlights,
+  planStairRails,
+  type Escalator,
+  type StairFlight,
+  type StairTread,
+} from './stairs';
 import type {
   ColliderBox,
   LanduseDef,
@@ -330,6 +340,8 @@ export class TerrainSystem implements TerrainQuery {
   /** OSM steps built as tread flights (src/engine/stairs.ts), indexed for ground lookups */
   readonly stairFlights: StairFlight[];
   private readonly stairIds = new Set<string>();
+  /** outdoor OSM escalators (conveying steps), drawn as a model; their steps are ground too */
+  readonly escalators: Escalator[];
   private readonly stairGrid = new Map<number, StairTread[]>();
 
   constructor(world: WorldData) {
@@ -371,7 +383,10 @@ export class TerrainSystem implements TerrainQuery {
       (x, z) => Math.max(this.getNaturalHeight(x, z), this.getMeshHeight(x, z)) + 0.05,
       (x, z) => Math.min(this.getNaturalHeight(x, z), this.getMeshHeight(x, z))
     );
+    this.escalators = planEscalators(world, (x, z) => Math.max(this.getNaturalHeight(x, z), this.getMeshHeight(x, z)) + 0.05);
     this.indexStairs();
+    const escMesh = this.buildEscalatorMesh();
+    if (escMesh) this.mesh.add(escMesh);
     const stairMesh = this.buildStairMesh();
     if (stairMesh) this.mesh.add(stairMesh);
     const railMesh = this.buildStairRailMesh();
@@ -460,7 +475,7 @@ export class TerrainSystem implements TerrainQuery {
   }
 
   private indexStairs(): void {
-    for (const f of this.stairFlights) {
+    for (const f of [...this.stairFlights, ...this.escalators]) {
       this.stairIds.add(f.id);
       for (const t of f.treads) {
         const ex = Math.abs(t.dx) * t.hl + Math.abs(t.dz) * t.hw;
@@ -528,6 +543,127 @@ export class TerrainSystem implements TerrainQuery {
     mesh.receiveShadow = true;
     mesh.computeBoundingSphere();
     return mesh;
+  }
+
+  /**
+   * Outdoor escalators as one opaque merged mesh (dark steps with yellow nosings, stainless
+   * skirts and landing plates, grey cladding, black handrails) plus one glass balustrade mesh.
+   * Generic NUS/LTA-style unit; geometry low confidence (OSM gives only the line).
+   */
+  private buildEscalatorMesh(): THREE.Group | null {
+    if (!this.escalators.length) return null;
+    const opaque: THREE.BufferGeometry[] = [];
+    const glass: THREE.BufferGeometry[] = [];
+    const col = new THREE.Color();
+    const box = (
+      list: THREE.BufferGeometry[],
+      hex: number,
+      cx: number,
+      cy: number,
+      cz: number,
+      lu: number,
+      h: number,
+      wv: number,
+      yaw: number,
+      pitch: number
+    ): void => {
+      const g = new THREE.BoxGeometry(lu, h, wv);
+      g.rotateZ(pitch);
+      g.rotateY(yaw);
+      g.translate(cx, cy, cz);
+      col.setHex(hex);
+      const n = g.attributes.position.count;
+      const c = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) {
+        c[i * 3] = col.r;
+        c[i * 3 + 1] = col.g;
+        c[i * 3 + 2] = col.b;
+      }
+      g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+      g.deleteAttribute('uv');
+      list.push(g);
+    };
+    const STEEL = 0xb9bec3;
+    const CLAD = 0x8b9096;
+    const RUBBER = 0x17181a;
+    for (const e of this.escalators) {
+      this.stairIds.add(e.id);
+      const len = Math.hypot(e.bx - e.ax, e.bz - e.az);
+      const dx = (e.bx - e.ax) / len;
+      const dz = (e.bz - e.az) / len;
+      const yaw = Math.atan2(-dz, dx);
+      const at = (s: number, v: number): [number, number] => [e.ax + dx * s - dz * v, e.az + dz * s + dx * v];
+      // steps and landing plates
+      const last = e.treads.length - 1;
+      e.treads.forEach((t, i) => {
+        const land = i === 0 || i === last;
+        box(opaque, land ? STEEL : 0x3b3e43, t.cx, t.y - 0.15, t.cz, t.hl * 2 + 0.005, 0.3, ESC_HALF_W * 2, yaw, 0);
+        if (!land) {
+          // yellow demarcation along the step nosing (the edge facing down the incline)
+          const s = (t.cx - e.ax) * dx + (t.cz - e.az) * dz + (e.ay > e.by ? t.hl : -t.hl) - (e.ay > e.by ? 0.03 : -0.03);
+          const [nx, nz] = at(s, 0);
+          box(opaque, 0xe8c21c, nx, t.y + 0.003, nz, 0.06, 0.012, ESC_HALF_W * 2 - 0.02, yaw, 0);
+        }
+      });
+      // three straight segments: landing, incline, landing
+      const run = len - ESC_LANDING * 2;
+      const segs: [number, number, number, number][] = [
+        [0, ESC_LANDING, e.ay, e.ay],
+        [ESC_LANDING, len - ESC_LANDING, e.ay, e.by],
+        [len - ESC_LANDING, len, e.by, e.by],
+      ];
+      const yBase = Math.min(e.ay, e.by) - 0.6;
+      for (const [s0, s1, y0, y1] of segs) {
+        const l = s1 - s0;
+        const pitch = Math.atan2(y1 - y0, l);
+        const sl = Math.hypot(l, y1 - y0) + (s1 - s0 === run ? 0.02 : 0);
+        const ym = (y0 + y1) / 2;
+        for (const side of [-1, 1]) {
+          const v = side * ESC_HALF_W;
+          let [x, z] = at((s0 + s1) / 2, v + side * 0.06);
+          box(opaque, STEEL, x, ym + 0.06, z, sl, 0.24, 0.12, yaw, pitch); // skirt
+          [x, z] = at((s0 + s1) / 2, v + side * 0.17);
+          // cladding down into the ground (deck - 0.9 at the low end)
+          box(opaque, CLAD, x, ym - 0.35, z, sl, 1.1, 0.1, yaw, pitch);
+          [x, z] = at((s0 + s1) / 2, v + side * 0.16);
+          box(glass, 0xffffff, x, ym + 0.58, z, sl, 0.8, 0.02, yaw, pitch); // balustrade glass
+          box(opaque, RUBBER, x, ym + 1.0, z, sl, 0.06, 0.09, yaw, pitch); // handrail
+          box(opaque, STEEL, x, ym + 0.96, z, sl, 0.03, 0.05, yaw, pitch); // handrail guide
+        }
+      }
+      // newel ends: the handrail turns down at each end into a stainless end cap
+      for (const [s, y, o] of [
+        [0, e.ay, -1],
+        [len, e.by, 1],
+      ] as [number, number, number][]) {
+        for (const side of [-1, 1]) {
+          const [x, z] = at(s + o * 0.05, side * (ESC_HALF_W + 0.16));
+          box(opaque, RUBBER, x, y + 0.55, z, 0.1, 0.95, 0.09, yaw, 0);
+        }
+        // comb plate / floor plate continuing onto the ground
+        const [x, z] = at(s + o * 0.4, 0);
+        box(opaque, STEEL, x, y - 0.02, z, 0.8, 0.06, ESC_HALF_W * 2 + 0.4, yaw, 0);
+      }
+      // plinth under the landings so nothing floats where the ground falls away across the unit
+      const [px, pz] = at(len / 2, 0);
+      box(opaque, CLAD, px, yBase + 0.2, pz, len, 0.4, ESC_HALF_W * 2 + 0.44, yaw, 0);
+    }
+    const group = new THREE.Group();
+    group.name = 'nus-osm-escalators';
+    const om = new THREE.Mesh(
+      mergeGeometries(opaque, false),
+      new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.45 })
+    );
+    om.castShadow = true;
+    om.receiveShadow = true;
+    const gm = new THREE.Mesh(
+      mergeGeometries(glass, false),
+      new THREE.MeshStandardMaterial({ color: 0xcfe6e8, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.28, depthWrite: false })
+    );
+    gm.renderOrder = 9;
+    group.add(om, gm);
+    for (const g of [...opaque, ...glass]) g.dispose();
+    return group;
   }
 
   /** Handrails (rails + posts) of the stair flights: two instanced meshes, galvanised grey. */
@@ -2204,6 +2340,7 @@ roughnessFactor = clamp(0.89 - wearMask * 0.14 - (paintMask + yellowMask) * 0.12
       if (r.tunnel || r.bridge || r.pts.length < 2) continue;
       if (r.kind === 'steps' && this.stairIds.has(r.id)) continue; // drawn as tread flights
       if (r.kind === 'steps' && r.landmark) continue; // a landmark builds this flight itself
+      if (r.kind === 'steps' && (r.indoor || r.underground)) continue; // OSM: inside / below ground
       if (pathSpec[r.kind]) paths.push(r);
     }
     if (paths.length === 0) return null;

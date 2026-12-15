@@ -2,7 +2,7 @@
 """Audit OSM highway=steps tags against the game's DTM and record the mismatches in
 scripts/data/osm_steps.json under "_audit" (input for local terrain shaping per flight).
 
-For every outdoor steps way (not a bridge / tunnel / landmark / escalator, and not mostly inside a
+For every outdoor steps way (not a bridge / tunnel / landmark / escalator / OSM indoor or underground way, and not mostly inside a
 building footprint, the same rules as src/engine/stairs.ts) this samples the bilinear 96 x 96 DTM
 at both ends and compares the end-to-end rise along the way's node order with the OSM tags:
 
@@ -95,6 +95,8 @@ def main() -> None:
     n_out = 0
     for r in world["roads"]:
         if r["kind"] != "steps" or r.get("bridge") or r.get("tunnel") or r.get("landmark") or r.get("conveying"):
+            continue
+        if r.get("indoor") or r.get("underground"):
             continue
         pts = r["pts"]
         if len(pts) < 2:

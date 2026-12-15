@@ -12,7 +12,8 @@ import type { WorldData } from '../types';
  * plausible riser, the flight gets exactly that many risers; otherwise the count is the DTM rise
  * over a 0.16 m target riser (low confidence). conveying=* ways are escalators: no treads.
  * Handrails: OSM handrail=yes, or untagged flights standing > 0.5 m proud of the slope
- * (inferred, low confidence); handrail=no gets none.
+ * (inferred, low confidence); handrail=no gets none. OSM indoor=yes and underground (every
+ * level < 0) steps are not drawn on the surface at all.
  */
 
 export interface StairTread {
@@ -109,6 +110,7 @@ export function planStairFlights(
   const flights: StairFlight[] = [];
   for (const r of world.roads) {
     if (r.kind !== 'steps' || r.bridge || r.tunnel || r.landmark || r.conveying || r.pts.length < 2) continue;
+    if (r.indoor || r.underground) continue; // OSM says it is inside / below ground
     const pts = r.pts;
     // cumulative arc length
     const segLen: number[] = [];
@@ -267,4 +269,75 @@ export function planStairRails(flights: StairFlight[]): { rails: StairRail[]; po
     }
   }
   return { rails, posts };
+}
+
+/** An outdoor escalator (OSM highway=steps + conveying), one straight inclined unit per way. */
+export interface Escalator {
+  id: string;
+  /** polyline ends (x, z) and deck heights there */
+  ax: number;
+  az: number;
+  ay: number;
+  bx: number;
+  bz: number;
+  by: number;
+  covered: boolean;
+  /** step treads along the deck (for ground lookups and the step mesh) */
+  treads: StairTread[];
+}
+
+/** step depth along the deck, half the step-band width, flat landing plate at each end */
+export const ESC_STEP = 0.4;
+export const ESC_HALF_W = 0.5;
+export const ESC_LANDING = 1.2;
+
+/**
+ * Outdoor escalators: conveying steps ways that are not indoor / underground / bridges / tunnels and
+ * not mostly inside a footprint. OSM gives only the line, level and incline, so each is one
+ * straight unit from end to end with the deck on the ground at both ends (the DTM rise; low
+ * confidence: the real unit may be steeper with longer landings, or a twin unit).
+ * As of the 2026-12-15 OSM pull none of the 10 conveying ways qualifies (all are tunnel / level < 0 /
+ * indoor=yes or inside a footprint: KR MRT station under the Medical Centre, the station entrance
+ * w167631174, ...), so this returns [] and costs no draw calls until OSM maps an outdoor one.
+ */
+export function planEscalators(world: WorldData, height: (x: number, z: number) => number): Escalator[] {
+  const fps = world.buildings.filter((b) => b.height >= 2.5 && b.poly.length >= 3).map((b) => b.poly as [number, number][]);
+  const out: Escalator[] = [];
+  for (const r of world.roads) {
+    if (r.kind !== 'steps' || !r.conveying || r.bridge || r.tunnel || r.landmark || r.indoor || r.underground) continue;
+    if (r.pts.length < 2) continue;
+    const [ax, az] = r.pts[0];
+    const [bx, bz] = r.pts[r.pts.length - 1];
+    const len = Math.hypot(bx - ax, bz - az);
+    if (len < ESC_LANDING * 2 + 1) continue;
+    const mx = (ax + bx) / 2;
+    const mz = (az + bz) / 2;
+    if (fps.some((p) => pip(mx, mz, p))) continue;
+    const ay = height(ax, az);
+    const by = height(bx, bz);
+    const dx = (bx - ax) / len;
+    const dz = (bz - az) / len;
+    const treads: StairTread[] = [];
+    // landings at both ends, steps between on the straight incline
+    const run = len - ESC_LANDING * 2;
+    const n = Math.max(1, Math.round(run / ESC_STEP));
+    const step = run / n;
+    const lo = Math.min(ay, by);
+    const pushT = (s0: number, s1: number, y: number, k: number): void => {
+      const c = (s0 + s1) / 2;
+      treads.push({ cx: ax + dx * c, cz: az + dz * c, dx, dz, hl: (s1 - s0) / 2, hw: ESC_HALF_W + 0.1, y, yBot: lo - 0.6, k });
+    };
+    pushT(0, ESC_LANDING, ay, 0);
+    for (let i = 0; i < n; i++) {
+      const s0 = ESC_LANDING + i * step;
+      // each step sits at the incline height of its upper edge so it never dips under the line
+      const t0 = (s0 - ESC_LANDING) / run;
+      const t1 = (s0 + step - ESC_LANDING) / run;
+      const y = ay + (by - ay) * (ay > by ? t0 : t1);
+      pushT(s0, s0 + step, y, i + 1);
+    }
+    pushT(len - ESC_LANDING, len, by, n + 1);
+    out.push({ id: r.id, ax, az, ay, bx, bz, by, covered: !!r.covered, treads });
+  }
+  return out;
 }

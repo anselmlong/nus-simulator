@@ -12,10 +12,12 @@
    "handrail": true
   },
   "w1118506755": {
-   "conveying": true
+   "conveying": true,
+   "indoor": true
   },
   "w1118506757": {
-   "conveying": true
+   "conveying": true,
+   "indoor": true
   },
   "w1118506762": {
    "incline": "up",
@@ -117,10 +119,15 @@
    "covered": true
   },
   "w1201226902": {
-   "incline": "down"
+   "incline": "down",
+   "indoor": true
   },
   "w1201226905": {
-   "incline": "down"
+   "incline": "down",
+   "indoor": true
+  },
+  "w1202236076": {
+   "indoor": true
   },
   "w1203132428": {
    "incline": "up",
@@ -267,11 +274,16 @@
   "w1429049928": {
    "incline": "down"
   },
+  "w1429049932": {
+   "indoor": true
+  },
   "w1429049934": {
-   "incline": "down"
+   "incline": "down",
+   "indoor": true
   },
   "w1429049936": {
-   "incline": "down"
+   "incline": "down",
+   "indoor": true
   },
   "w1429049938": {
    "incline": "up"
@@ -282,7 +294,8 @@
   "w1430409291": {
    "incline": "up",
    "conveying": true,
-   "covered": true
+   "covered": true,
+   "indoor": true
   },
   "w146920388": {
    "incline": "up"
@@ -311,11 +324,13 @@
   },
   "w1555149658": {
    "incline": "up",
-   "conveying": true
+   "conveying": true,
+   "underground": true
   },
   "w1555149660": {
    "incline": "down",
-   "conveying": true
+   "conveying": true,
+   "underground": true
   },
   "w1561302418": {
    "incline": "down",
@@ -476,10 +491,12 @@
   },
   "w439837570": {
    "incline": "up",
-   "conveying": true
+   "conveying": true,
+   "underground": true
   },
   "w439837571": {
-   "incline": "up"
+   "incline": "up",
+   "underground": true
   },
   "w439895323": {
    "conveying": true
@@ -544,10 +561,12 @@
    "covered": true
   },
   "w683302078": {
-   "conveying": true
+   "conveying": true,
+   "underground": true
   },
   "w683302083": {
-   "conveying": true
+   "conveying": true,
+   "underground": true
   },
   "w685556123": {
    "incline": "down",
@@ -566,6 +585,12 @@
   "w82031452": {
    "incline": "up",
    "handrail": true
+  },
+  "w84517487": {
+   "indoor": true
+  },
+  "w84517493": {
+   "indoor": true
   },
   "w874064171": {
    "covered": true

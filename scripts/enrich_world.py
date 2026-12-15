@@ -541,7 +541,7 @@ def apply_road_overrides(world: dict) -> None:
 
 def apply_osm_steps(world: dict) -> None:
     """scripts/data/osm_steps.json (scripts/fetch_osm_steps.py): OSM step_count / incline /
-    handrail / conveying / covered tags on highway=steps ways, for the stair builder
+    handrail / conveying / covered / indoor / underground tags on highway=steps ways, for the stair builder
     (src/engine/stairs.ts)."""
     if not OSM_STEPS.exists():
         return
@@ -551,7 +551,7 @@ def apply_osm_steps(world: dict) -> None:
         src = ways.get(r["id"]) if r["kind"] == "steps" else None
         if not src:
             continue
-        for k in ("incline", "stepCount", "handrail", "conveying", "covered"):
+        for k in ("incline", "stepCount", "handrail", "conveying", "covered", "indoor", "underground"):
             if k in src:
                 r[k] = src[k]
         hit += 1
