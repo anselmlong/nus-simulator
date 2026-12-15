@@ -246,7 +246,7 @@ discover at the end of the relevant section. Keep items small enough for one run
 - 2026-12-15: Flavours @UTown rebuilt where OSM maps it (src/landmarks/canteens.ts 'flavours' + 'flavours-entry',
   utown.ts): fresh OSM API pull of food court w1187504674 (level 1, stalls level:ref 2) in the SRC's central bar
   over the level-0 Town Green shops; the hall is that polygon (3 inner walls as cuts, the SRC's Town Green wall
-  glazed), ~1,450 m2, floor at the north notch's grade (11.0 m; Town Green 5.5-7.5 m below; one 4.6 m storey,
+  glazed), ~2,480 m2 (OSM polygon), floor at the north notch's grade (11.0 m; Town Green 5.5-7.5 m below; one 4.6 m storey,
   low confidence), terrain cut (MAX_CUTS 6 -> 8). Entered from the SRC's open north notch off College Avenue
   West through a 2.3 m passage where OSM corridor w438349837 runs (notch paved, its 26 generic shrubs cleared via
   new road_overrides.json shrubClear), FLAVOURS @ UTOWN sign in the passage mouth. Stalls along the inner wall
