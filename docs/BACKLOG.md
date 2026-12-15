@@ -146,7 +146,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       photo references/utown-create-plaza/ref_04.jpg shows a curved white wall rising round the SRC's east tip
       from Town Green, so the flight is outdoor: 'src-east-stair' recess under the overhanging upper storeys
       with the flight, top landing (replaces bridge w1317516794) and a white parapet; follow-ups below)
-- [ ] SRC east-tip stair: check against a closer photo / the OAM UTown tour: the real flight likely curves with the
+- [ ] (in progress 2026-12-15, scheduled run) SRC east-tip stair: check against a closer photo / the OAM UTown tour: the real flight likely curves with the
       white wall (built straight along the OSM way), may have an intermediate landing, and may be open to the sky
       (built under the overhanging storeys, 3.2 m clear at the top). Riser count is from the DTM end grades
       (8.6 -> 11.4 m, 18 risers, 0.71 m treads): Town Green there is probably lower (the level-0 shops sit at
