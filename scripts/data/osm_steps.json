@@ -1,0 +1,607 @@
+{
+ "_source": "OSM API 0.6 /ways, (c) OpenStreetMap contributors, ODbL",
+ "_fetched": "2026-12-15",
+ "_note": "incline is along the way's node order (OSM convention). Written by scripts/fetch_osm_steps.py.",
+ "ways": {
+  "w1084192574": {
+   "incline": "up",
+   "covered": true
+  },
+  "w1087894374": {
+   "incline": "up",
+   "handrail": true
+  },
+  "w1118506755": {
+   "conveying": true
+  },
+  "w1118506757": {
+   "conveying": true
+  },
+  "w1118506762": {
+   "incline": "up",
+   "handrail": true
+  },
+  "w1134215327": {
+   "incline": "down"
+  },
+  "w1134215329": {
+   "incline": "down"
+  },
+  "w1134215330": {
+   "incline": "down"
+  },
+  "w1148565265": {
+   "handrail": true
+  },
+  "w1150428568": {
+   "incline": "down",
+   "handrail": true,
+   "covered": true
+  },
+  "w1151101059": {
+   "incline": "up"
+  },
+  "w1158481786": {
+   "incline": "up",
+   "handrail": true
+  },
+  "w1160112257": {
+   "incline": "up",
+   "handrail": true
+  },
+  "w1162462973": {
+   "incline": "down",
+   "stepCount": 7,
+   "handrail": true
+  },
+  "w1166292707": {
+   "incline": "up",
+   "handrail": true
+  },
+  "w1173229009": {
+   "covered": true
+  },
+  "w1180608907": {
+   "incline": "up",
+   "handrail": true
+  },
+  "w1180608908": {
+   "incline": "down",
+   "handrail": true
+  },
+  "w1180608910": {
+   "handrail": true,
+   "covered": true
+  },
+  "w1181979590": {
+   "incline": "down",
+   "handrail": true
+  },
+  "w1181979592": {
+   "incline": "up",
+   "stepCount": 24,
+   "handrail": true,
+   "covered": true
+  },
+  "w1186360123": {
+   "covered": true
+  },
+  "w1186508981": {
+   "covered": true
+  },
+  "w1186508984": {
+   "covered": true
+  },
+  "w1187324339": {
+   "covered": true
+  },
+  "w1201226097": {
+   "covered": true
+  },
+  "w1201226099": {
+   "incline": "up",
+   "covered": true
+  },
+  "w1201226100": {
+   "incline": "up",
+   "covered": true
+  },
+  "w1201226101": {
+   "incline": "down",
+   "handrail": true,
+   "covered": true
+  },
+  "w1201226103": {
+   "incline": "up",
+   "handrail": true,
+   "covered": true
+  },
+  "w1201226902": {
+   "incline": "down"
+  },
+  "w1201226905": {
+   "incline": "down"
+  },
+  "w1203132428": {
+   "incline": "up",
+   "handrail": true
+  },
+  "w1203478925": {
+   "incline": "down",
+   "handrail": true
+  },
+  "w1210527481": {
+   "covered": true
+  },
+  "w1213628216": {
+   "covered": true
+  },
+  "w1214527767": {
+   "incline": "down",
+   "handrail": true
+  },
+  "w1214527768": {
+   "incline": "down",
+   "handrail": true
+  },
+  "w1216796097": {
+   "covered": true
+  },
+  "w1217103988": {
+   "incline": "down"
+  },
+  "w1217103989": {
+   "incline": "down"
+  },
+  "w1217103990": {
+   "incline": "down"
+  },
+  "w1238323690": {
+   "incline": "down",
+   "handrail": true
+  },
+  "w1238323691": {
+   "incline": "down",
+   "handrail": true
+  },
+  "w1238323693": {
+   "incline": "down",
+   "handrail": true
+  },
+  "w1238323695": {
+   "incline": "down"
+  },
+  "w1238323698": {
+   "incline": "down",
+   "handrail": false
+  },
+  "w1238323700": {
+   "incline": "down",
+   "handrail": false
+  },
+  "w1238323703": {
+   "incline": "down",
+   "handrail": true
+  },
+  "w1238323706": {
+   "incline": "up",
+   "handrail": false
+  },
+  "w1238323712": {
+   "incline": "up"
+  },
+  "w1301023319": {
+   "incline": "up",
+   "stepCount": 22,
+   "handrail": false
+  },
+  "w1301023321": {
+   "incline": "up",
+   "handrail": false
+  },
+  "w1308256613": {
+   "incline": "down",
+   "handrail": true
+  },
+  "w1308256619": {
+   "incline": "up",
+   "stepCount": 20,
+   "handrail": true
+  },
+  "w1310581360": {
+   "incline": "up",
+   "stepCount": 47,
+   "handrail": true
+  },
+  "w1311315791": {
+   "incline": "up",
+   "covered": true
+  },
+  "w1315971817": {
+   "incline": "up",
+   "stepCount": 21,
+   "handrail": true
+  },
+  "w1315971822": {
+   "incline": "up",
+   "stepCount": 21,
+   "handrail": true
+  },
+  "w1315971827": {
+   "incline": "down",
+   "stepCount": 11,
+   "handrail": true
+  },
+  "w1315975135": {
+   "covered": true
+  },
+  "w1318166791": {
+   "covered": true
+  },
+  "w1318166794": {
+   "covered": true
+  },
+  "w1318591523": {
+   "covered": true
+  },
+  "w142077392": {
+   "incline": "up",
+   "handrail": true,
+   "covered": true
+  },
+  "w142077396": {
+   "handrail": true,
+   "covered": true
+  },
+  "w142089937": {
+   "incline": "down",
+   "handrail": true,
+   "covered": true
+  },
+  "w1427443381": {
+   "incline": "down"
+  },
+  "w1429049927": {
+   "incline": "up"
+  },
+  "w1429049928": {
+   "incline": "down"
+  },
+  "w1429049934": {
+   "incline": "down"
+  },
+  "w1429049936": {
+   "incline": "down"
+  },
+  "w1429049938": {
+   "incline": "up"
+  },
+  "w1429049940": {
+   "incline": "up"
+  },
+  "w1430409291": {
+   "incline": "up",
+   "conveying": true,
+   "covered": true
+  },
+  "w146920388": {
+   "incline": "up"
+  },
+  "w146920393": {
+   "incline": "up"
+  },
+  "w1488826876": {
+   "incline": "down",
+   "handrail": true
+  },
+  "w152598685": {
+   "incline": "down",
+   "handrail": true
+  },
+  "w152598688": {
+   "incline": "down",
+   "handrail": true
+  },
+  "w1552906218": {
+   "incline": "down",
+   "covered": true
+  },
+  "w1552906220": {
+   "incline": "up"
+  },
+  "w1555149658": {
+   "incline": "up",
+   "conveying": true
+  },
+  "w1555149660": {
+   "incline": "down",
+   "conveying": true
+  },
+  "w1561302418": {
+   "incline": "down",
+   "covered": true
+  },
+  "w1561302427": {
+   "incline": "up",
+   "covered": true
+  },
+  "w1561302429": {
+   "incline": "up",
+   "covered": true
+  },
+  "w1561302461": {
+   "incline": "up",
+   "covered": true
+  },
+  "w1561302492": {
+   "incline": "up"
+  },
+  "w1561302495": {
+   "incline": "down",
+   "covered": true
+  },
+  "w1561302497": {
+   "incline": "down",
+   "covered": true
+  },
+  "w1561302511": {
+   "incline": "up",
+   "covered": true
+  },
+  "w1561302514": {
+   "incline": "up",
+   "covered": true
+  },
+  "w157966994": {
+   "covered": true
+  },
+  "w157966995": {
+   "covered": true
+  },
+  "w1590592599": {
+   "incline": "down"
+  },
+  "w159146268": {
+   "incline": "down",
+   "handrail": false
+  },
+  "w162903556": {
+   "incline": "down"
+  },
+  "w162903558": {
+   "incline": "down",
+   "handrail": true
+  },
+  "w173552230": {
+   "incline": "down",
+   "handrail": true,
+   "covered": true
+  },
+  "w173552259": {
+   "incline": "up",
+   "handrail": true,
+   "covered": true
+  },
+  "w174774034": {
+   "incline": "down"
+  },
+  "w174886245": {
+   "incline": "down",
+   "handrail": true,
+   "covered": true
+  },
+  "w174886264": {
+   "covered": true
+  },
+  "w174886393": {
+   "covered": true
+  },
+  "w206489348": {
+   "covered": true
+  },
+  "w241265452": {
+   "incline": "down",
+   "handrail": false
+  },
+  "w309983111": {
+   "incline": "down",
+   "handrail": true
+  },
+  "w34898496": {
+   "incline": "up",
+   "handrail": true
+  },
+  "w34898498": {
+   "handrail": true
+  },
+  "w390178793": {
+   "handrail": true
+  },
+  "w438383143": {
+   "incline": "down"
+  },
+  "w438383144": {
+   "incline": "down"
+  },
+  "w438383145": {
+   "incline": "up"
+  },
+  "w438415309": {
+   "incline": "down"
+  },
+  "w438518209": {
+   "incline": "down",
+   "stepCount": 46,
+   "handrail": true
+  },
+  "w438519961": {
+   "incline": "down"
+  },
+  "w438739759": {
+   "incline": "up",
+   "handrail": true
+  },
+  "w438739760": {
+   "incline": "down"
+  },
+  "w438739761": {
+   "incline": "down"
+  },
+  "w439015410": {
+   "incline": "up"
+  },
+  "w439162080": {
+   "incline": "up"
+  },
+  "w439272336": {
+   "incline": "up"
+  },
+  "w439519693": {
+   "incline": "down",
+   "handrail": true
+  },
+  "w439740105": {
+   "incline": "up"
+  },
+  "w439740110": {
+   "incline": "down"
+  },
+  "w439740111": {
+   "incline": "up"
+  },
+  "w439837569": {
+   "incline": "down",
+   "conveying": true,
+   "covered": true
+  },
+  "w439837570": {
+   "incline": "up",
+   "conveying": true
+  },
+  "w439837571": {
+   "incline": "up"
+  },
+  "w439895323": {
+   "conveying": true
+  },
+  "w440207144": {
+   "incline": "down"
+  },
+  "w491082901": {
+   "incline": "down"
+  },
+  "w493693212": {
+   "incline": "down",
+   "handrail": true
+  },
+  "w493693300": {
+   "incline": "up",
+   "handrail": true
+  },
+  "w512870307": {
+   "handrail": true,
+   "covered": true
+  },
+  "w512870309": {
+   "incline": "down",
+   "handrail": true
+  },
+  "w546209519": {
+   "incline": "down",
+   "handrail": true
+  },
+  "w546382550": {
+   "covered": true
+  },
+  "w597137342": {
+   "incline": "down",
+   "covered": true
+  },
+  "w624227264": {
+   "incline": "up"
+  },
+  "w624227267": {
+   "incline": "down"
+  },
+  "w626174681": {
+   "incline": "down",
+   "handrail": true
+  },
+  "w628773905": {
+   "incline": "up"
+  },
+  "w628774811": {
+   "covered": true
+  },
+  "w661633689": {
+   "incline": "up",
+   "handrail": true
+  },
+  "w664298167": {
+   "handrail": true
+  },
+  "w681756135": {
+   "covered": true
+  },
+  "w683302078": {
+   "conveying": true
+  },
+  "w683302083": {
+   "conveying": true
+  },
+  "w685556123": {
+   "incline": "down",
+   "handrail": true
+  },
+  "w766244973": {
+   "incline": "up",
+   "covered": true
+  },
+  "w778590323": {
+   "covered": true
+  },
+  "w778590325": {
+   "covered": true
+  },
+  "w82031452": {
+   "incline": "up",
+   "handrail": true
+  },
+  "w874064171": {
+   "covered": true
+  },
+  "w876477000": {
+   "incline": "down",
+   "handrail": true,
+   "covered": true
+  },
+  "w933277800": {
+   "incline": "down",
+   "handrail": true
+  },
+  "w96687007": {
+   "incline": "down"
+  },
+  "w991613500": {
+   "incline": "down",
+   "handrail": true,
+   "covered": true
+  },
+  "w992589285": {
+   "incline": "down"
+  },
+  "w992589289": {
+   "incline": "down",
+   "covered": true
+  },
+  "w992589528": {
+   "incline": "down",
+   "covered": true
+  },
+  "w995154408": {
+   "incline": "up",
+   "stepCount": 93,
+   "handrail": true
+  }
+ }
+}

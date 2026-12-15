@@ -7,8 +7,12 @@ import type { WorldData } from '../types';
  * whose DTM profile rises at least two risers is split into level treads: tread k covers the
  * stretch of the way where the ground lies between level k-1 and level k, so the tread tops
  * never sit below the ramp (ceil quantisation) and the top tread meets the upper ground.
- * Shallow stretches become long landings. The rise comes from the 96 x 96 DTM (~23 m cells),
- * so riser counts are approximate (low confidence); OSM only says that the way is steps.
+ * Shallow stretches become long landings. The rise comes from the 96 x 96 DTM (~23 m cells).
+ * Where OSM gives step_count (scripts/data/osm_steps.json) and it fits the DTM rise with a
+ * plausible riser, the flight gets exactly that many risers; otherwise the count is the DTM rise
+ * over a 0.16 m target riser (low confidence). conveying=* ways are escalators: no treads.
+ * Handrails: OSM handrail=yes, or untagged flights standing > 0.5 m proud of the slope
+ * (inferred, low confidence); handrail=no gets none.
  */
 
 export interface StairTread {
@@ -32,10 +36,41 @@ export interface StairTread {
 export interface StairFlight {
   id: string;
   treads: StairTread[];
+  /** riser count taken from OSM step_count */
+  calibrated: boolean;
+  /** draw handrails on both sides */
+  rails: boolean;
+}
+
+/** A straight handrail piece (world coords, rail top line). */
+export interface StairRail {
+  ax: number;
+  ay: number;
+  az: number;
+  bx: number;
+  by: number;
+  bz: number;
+}
+
+/** A handrail post from the tread top up to the rail. */
+export interface StairPost {
+  x: number;
+  z: number;
+  y0: number;
+  y1: number;
 }
 
 const TARGET_RISE = 0.16;
 const SAMPLE = 0.05;
+/** OSM step_count is used when it gives a riser within this range on the DTM rise */
+const MIN_COUNTED_RISE = 0.05;
+const MAX_COUNTED_RISE = 0.25;
+/** handrail top above the tread, inset from the tread edge, post spacing */
+const RAIL_H = 0.9;
+const RAIL_INSET = 0.12;
+const POST_GAP = 1.6;
+/** untagged flights get rails when a tread top stands this far above the lowest ground under it */
+const PROUD = 0.5;
 
 function pip(px: number, pz: number, poly: [number, number][]): boolean {
   let inside = false;
@@ -73,7 +108,7 @@ export function planStairFlights(
 
   const flights: StairFlight[] = [];
   for (const r of world.roads) {
-    if (r.kind !== 'steps' || r.bridge || r.tunnel || r.landmark || r.pts.length < 2) continue;
+    if (r.kind !== 'steps' || r.bridge || r.tunnel || r.landmark || r.conveying || r.pts.length < 2) continue;
     const pts = r.pts;
     // cumulative arc length
     const segLen: number[] = [];
@@ -110,7 +145,15 @@ export function planStairFlights(
     const h0 = samples[0].h;
     const h1 = samples[samples.length - 1].h;
     const rise = Math.abs(h1 - h0);
-    const nRisers = Math.round(rise / TARGET_RISE);
+    let nRisers = Math.round(rise / TARGET_RISE);
+    let calibrated = false;
+    if (r.stepCount && r.stepCount >= 2) {
+      const rr = rise / r.stepCount;
+      if (rr >= MIN_COUNTED_RISE && rr <= MAX_COUNTED_RISE) {
+        nRisers = r.stepCount;
+        calibrated = true;
+      }
+    }
     if (nRisers < 2) continue;
     const riser = rise / nRisers;
     // Quantise from the lower end so the level at the low end is the ground itself.
@@ -162,7 +205,66 @@ export function planStairFlights(
       }
     }
     flush(runStart, samples.length - 1);
-    if (treads.length) flights.push({ id: r.id, treads });
+    if (!treads.length) continue;
+    let proud = 0;
+    for (const t of treads) proud = Math.max(proud, t.y - (t.yBot + 0.35));
+    const rails = r.handrail ?? proud > PROUD;
+    flights.push({ id: r.id, treads, calibrated, rails });
   }
   return flights;
+}
+
+/**
+ * Handrails along both sides of each flight that has them: the rail runs through the tread
+ * midpoints RAIL_H above the tread (so it slopes with the flight and crosses landings), from the
+ * first tread's outer end to the last tread's far end; a gap between treads breaks it.
+ */
+export function planStairRails(flights: StairFlight[]): { rails: StairRail[]; posts: StairPost[] } {
+  const rails: StairRail[] = [];
+  const posts: StairPost[] = [];
+  for (const f of flights) {
+    if (!f.rails || f.treads.length < 2) continue;
+    for (const side of [-1, 1]) {
+      type P = { x: number; z: number; y: number };
+      let run: P[] = [];
+      const flushRun = (): void => {
+        if (run.length >= 2) {
+          let acc = POST_GAP; // post at the start
+          for (let i = 0; i < run.length; i++) {
+            const p = run[i];
+            if (i > 0) {
+              const q = run[i - 1];
+              rails.push({ ax: q.x, ay: q.y + RAIL_H, az: q.z, bx: p.x, by: p.y + RAIL_H, bz: p.z });
+              acc += Math.hypot(p.x - q.x, p.z - q.z);
+            }
+            if (acc >= POST_GAP || i === run.length - 1) {
+              posts.push({ x: p.x, z: p.z, y0: p.y, y1: p.y + RAIL_H });
+              acc = 0;
+            }
+          }
+        }
+        run = [];
+      };
+      // far end of the previous tread (centre line) and its rail point
+      let prevEnd: { x: number; z: number; rail: P } | null = null;
+      for (const t of f.treads) {
+        const ox = -t.dz * (t.hw - RAIL_INSET) * side;
+        const oz = t.dx * (t.hw - RAIL_INSET) * side;
+        const sx = t.cx - t.dx * t.hl;
+        const sz = t.cz - t.dz * t.hl;
+        if (prevEnd && Math.hypot(sx - prevEnd.x, sz - prevEnd.z) > 0.5) {
+          run.push(prevEnd.rail);
+          flushRun();
+        }
+        if (run.length === 0) run.push({ x: sx + ox, z: sz + oz, y: t.y });
+        run.push({ x: t.cx + ox, z: t.cz + oz, y: t.y });
+        const ex = t.cx + t.dx * t.hl;
+        const ez = t.cz + t.dz * t.hl;
+        prevEnd = { x: ex, z: ez, rail: { x: ex + ox, z: ez + oz, y: t.y } };
+      }
+      if (prevEnd) run.push(prevEnd.rail);
+      flushRun();
+    }
+  }
+  return { rails, posts };
 }

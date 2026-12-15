@@ -30,6 +30,7 @@ AREA_OVERRIDES = ROOT / "scripts" / "data" / "area_overrides.json"
 ISB_NETWORK = ROOT / "scripts" / "data" / "isb_network.json"
 ROAD_OVERRIDES = ROOT / "scripts" / "data" / "road_overrides.json"
 CANTEEN_OVERRIDES = ROOT / "scripts" / "data" / "canteen_overrides.json"
+OSM_STEPS = ROOT / "scripts" / "data" / "osm_steps.json"
 OUT_DIR = ROOT / "public" / "data"
 
 RES = 2.0  # metres per mask pixel
@@ -538,6 +539,25 @@ def apply_road_overrides(world: dict) -> None:
     print(f"[roads] {hit} overrides")
 
 
+def apply_osm_steps(world: dict) -> None:
+    """scripts/data/osm_steps.json (scripts/fetch_osm_steps.py): OSM step_count / incline /
+    handrail / conveying / covered tags on highway=steps ways, for the stair builder
+    (src/engine/stairs.ts)."""
+    if not OSM_STEPS.exists():
+        return
+    ways = json.loads(OSM_STEPS.read_text()).get("ways", {})
+    hit = 0
+    for r in world["roads"]:
+        src = ways.get(r["id"]) if r["kind"] == "steps" else None
+        if not src:
+            continue
+        for k in ("incline", "stepCount", "handrail", "conveying", "covered"):
+            if k in src:
+                r[k] = src[k]
+        hit += 1
+    print(f"[steps] OSM tags on {hit} steps ways")
+
+
 def apply_canteen_overrides(world: dict) -> None:
     """Move Canteen Hop markers (world.canteens x/z) to the sourced/built hall doors."""
     if not CANTEEN_OVERRIDES.exists():
@@ -702,6 +722,7 @@ def main():
     apply_building_overrides(world)
     style_offcampus_residential(world, rng)
     apply_road_overrides(world)
+    apply_osm_steps(world)
     apply_area_overrides(world)
     apply_canteen_overrides(world)
     apply_isb_network(world)

@@ -58,6 +58,16 @@ export interface RoadDef {
   tunnel?: boolean;
   /** Drawn by a hand-built landmark (scripts/data/road_overrides.json): no generic linkway. */
   landmark?: boolean;
+  /** highway=steps only, from OSM (scripts/data/osm_steps.json): direction along pts */
+  incline?: 'up' | 'down';
+  /** highway=steps only: OSM step_count (risers) */
+  stepCount?: number;
+  /** highway=steps only: OSM handrail=yes/no */
+  handrail?: boolean;
+  /** highway=steps only: conveying=* (an escalator, not a stair) */
+  conveying?: boolean;
+  /** highway=steps only: covered=yes */
+  covered?: boolean;
 }
 
 export type LanduseKind =

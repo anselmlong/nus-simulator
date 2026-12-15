@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { planStairFlights, type StairFlight, type StairTread } from './stairs';
+import { planStairFlights, planStairRails, type StairFlight, type StairTread } from './stairs';
 import type {
   ColliderBox,
   LanduseDef,
@@ -374,6 +374,8 @@ export class TerrainSystem implements TerrainQuery {
     this.indexStairs();
     const stairMesh = this.buildStairMesh();
     if (stairMesh) this.mesh.add(stairMesh);
+    const railMesh = this.buildStairRailMesh();
+    if (railMesh) this.mesh.add(railMesh);
 
     // 5. Razor-sharp 3D vector pedestrian footpaths, covered linkways, cycleways & steps (order 7)
     const pathsMesh = this.buildVectorPathsMesh();
@@ -526,6 +528,54 @@ export class TerrainSystem implements TerrainQuery {
     mesh.receiveShadow = true;
     mesh.computeBoundingSphere();
     return mesh;
+  }
+
+  /** Handrails (rails + posts) of the stair flights: two instanced meshes, galvanised grey. */
+  private buildStairRailMesh(): THREE.Group | null {
+    const { rails, posts } = planStairRails(this.stairFlights);
+    if (rails.length === 0) return null;
+    const mat = new THREE.MeshStandardMaterial({ color: 0x9da3a8, roughness: 0.45, metalness: 0.6 });
+    mat.customProgramCacheKey = () => 'nus-osm-stair-rails-v1';
+    mat.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vStairWorld;')
+        .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvStairWorld = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;');
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vStairWorld;');
+      applyTerrainCut(shader, 'vStairWorld');
+    };
+    const group = new THREE.Group();
+    group.name = 'nus-osm-stair-rails';
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const pos = new THREE.Vector3();
+    const scl = new THREE.Vector3();
+    const dir = new THREE.Vector3();
+    const xAxis = new THREE.Vector3(1, 0, 0);
+    const railMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.025, 0.025, 1, 6).rotateZ(Math.PI / 2), mat, rails.length);
+    rails.forEach((r, i) => {
+      dir.set(r.bx - r.ax, r.by - r.ay, r.bz - r.az);
+      const len = dir.length();
+      q.setFromUnitVectors(xAxis, dir.normalize());
+      pos.set((r.ax + r.bx) / 2, (r.ay + r.by) / 2, (r.az + r.bz) / 2);
+      scl.set(len + 0.02, 1, 1);
+      m.compose(pos, q, scl);
+      railMesh.setMatrixAt(i, m);
+    });
+    const postMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.022, 0.022, 1, 6), mat, posts.length);
+    q.identity();
+    posts.forEach((p, i) => {
+      pos.set(p.x, (p.y0 + p.y1) / 2, p.z);
+      scl.set(1, p.y1 - p.y0, 1);
+      m.compose(pos, q, scl);
+      postMesh.setMatrixAt(i, m);
+    });
+    for (const im of [railMesh, postMesh]) {
+      im.instanceMatrix.needsUpdate = true;
+      im.castShadow = true;
+      im.computeBoundingSphere();
+      group.add(im);
+    }
+    return group;
   }
 
   /**

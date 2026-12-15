@@ -151,11 +151,22 @@ discover at the end of the relevant section. Keep items small enough for one run
       (built under the overhanging storeys, 3.2 m clear at the top). Riser count is from the DTM end grades
       (8.6 -> 11.4 m, 18 risers, 0.71 m treads): Town Green there is probably lower (the level-0 shops sit at
       DTM 5.5-7.5), so the real flight is likely taller with normal ~0.3 m treads.
-- [ ] OSM stair flights: riser counts come from the 96 x 96 DTM (~23 m cells), so many flights are long stepped
+- [x] OSM stair flights: riser counts come from the 96 x 96 DTM (~23 m cells), so many flights are long stepped
       ramps (treads ~1 m) and ~120 steps ways with < 0.3 m DTM rise stay draped. Pull OSM step_count / incline
       tags (fresh API pull) to calibrate tread depth and direction per way; add handrails / cheek walls where a
       flight stands > 0.5 m proud of the slope.
-      (in progress 2026-12-15, scheduled run)
+      (done 2026-12-15: only 10 of 271 ways carry step_count (4 fit the DTM rise and are calibrated); incline
+      on 128, handrail on 67; rails on 51 flights; follow-ups split out below)
+- [ ] OSM steps vs DTM: of the 98 incline-tagged ways with > 0.3 m DTM rise, 22 run the opposite way to the
+      DTM, and 30 tagged ways (plus step_count ways like w1181979592 = 24 steps, w438518209 = 46 steps) sit on
+      < 0.3 m of DTM rise, so they stay draped or get too few risers. Needs local terrain shaping (a pad /
+      ramp per flight, like the canteen terraces) driven by step_count x ~0.15 m and incline; list in
+      scripts/data/osm_steps.json.
+- [ ] Escalators: 10 OSM steps ways are conveying=yes (e.g. w439837569 level 0;-1, 39 m, covered, near
+      UTown; w1555149658/60 level -1;-3). They now get no treads (drawn as the flat ribbon); build an
+      escalator model (truss, balustrade, steps) where they are outdoors, skip indoor ones.
+- [ ] Covered steps: 57 OSM steps ways are covered=yes (now carried in world.json as covered) but the flights
+      have no roof; reuse the covered-linkway roof along the flight, stepping with the treads.
 - [ ] Flavours stalls: chicken rice, yong tau foo and western (OSM n11026965729 / n11153264939 / n11026965732)
       stand 5-10 m off the inner wall in a short row square to it, just SW of the main entrance; they are on
       the wall row for now. Build that island row (indoor canteen rows only support one wall row).
@@ -289,6 +300,13 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [ ] South-facing walls read bluish under the hemisphere light.
 
 ## Done log
+- 2026-12-15: OSM stair calibration: scripts/fetch_osm_steps.py pulls step_count / incline / handrail /
+  conveying / covered for all 271 steps ways (fresh OSM API pull) into scripts/data/osm_steps.json, applied by
+  enrich_world.py (164 ways tagged). stairs.ts uses step_count as the riser count when it gives a 0.05-0.25 m
+  riser on the DTM rise (4 flights, e.g. w995154408 = 93 steps), skips conveying ways (escalators), and adds
+  handrails (instanced rails + posts, +2 draw calls) on handrail=yes or untagged flights > 0.5 m proud (51
+  flights, 1,832 rail pieces, 1,063 posts; inferred ones low confidence). Left: DTM/incline mismatches,
+  escalators, covered-step roofs (new items).
 - 2026-12-15: SRC east-tip stair (OSM steps w439272336 + bridge w1317516794, both road_overrides "landmark"):
   'src-east-stair' carve (canteens.ts) opens the SRC plinth at the east tip from the lowest ground to the datum;
   utown.ts builds an 18-riser flight from Town Green (8.6 m) to the tip grade (11.4 m), a landing over the rest of
