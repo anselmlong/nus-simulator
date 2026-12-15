@@ -155,6 +155,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       ramps (treads ~1 m) and ~120 steps ways with < 0.3 m DTM rise stay draped. Pull OSM step_count / incline
       tags (fresh API pull) to calibrate tread depth and direction per way; add handrails / cheek walls where a
       flight stands > 0.5 m proud of the slope.
+      (in progress 2026-12-15, scheduled run)
 - [ ] Flavours stalls: chicken rice, yong tau foo and western (OSM n11026965729 / n11153264939 / n11026965732)
       stand 5-10 m off the inner wall in a short row square to it, just SW of the main entrance; they are on
       the wall row for now. Build that island row (indoor canteen rows only support one wall row).
