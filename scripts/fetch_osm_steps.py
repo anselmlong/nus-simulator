@@ -7,6 +7,7 @@ world keeps: its simplification always keeps the first and last node), step_coun
 conveying (escalators), covered. Source: OSM API 0.6 /ways (ODbL, (c) OpenStreetMap contributors).
 
 Usage: python3 scripts/fetch_osm_steps.py
+Then re-run scripts/audit_osm_steps.py: this rewrites the file without its "_audit" section.
 """
 from __future__ import annotations
 

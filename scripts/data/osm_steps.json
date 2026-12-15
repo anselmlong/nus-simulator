@@ -603,5 +603,404 @@
    "stepCount": 93,
    "handrail": true
   }
+ },
+ "_audit": {
+  "_note": "Written by scripts/audit_osm_steps.py: outdoor steps ways whose OSM incline / step_count disagree with the 96 x 96 DTM (rise along node order, m). osmRise = step_count x 0.15 m (low confidence).",
+  "_generated": "2026-12-15",
+  "outdoorWays": 194,
+  "opposite": [
+   {
+    "id": "w1150428568",
+    "len": 10.9,
+    "dtm": [
+     15.43,
+     15.97
+    ],
+    "dtmRise": 0.55,
+    "incline": "down"
+   },
+   {
+    "id": "w1162462973",
+    "len": 4.5,
+    "dtm": [
+     10.26,
+     10.69
+    ],
+    "dtmRise": 0.43,
+    "incline": "down",
+    "stepCount": 7,
+    "osmRise": 1.05
+   },
+   {
+    "id": "w1180608907",
+    "len": 29.6,
+    "dtm": [
+     20.92,
+     20.6
+    ],
+    "dtmRise": -0.32,
+    "incline": "up"
+   },
+   {
+    "id": "w1181979590",
+    "len": 15.1,
+    "dtm": [
+     11.84,
+     12.76
+    ],
+    "dtmRise": 0.92,
+    "incline": "down"
+   },
+   {
+    "id": "w1217103988",
+    "len": 13.9,
+    "dtm": [
+     39.81,
+     40.84
+    ],
+    "dtmRise": 1.03,
+    "incline": "down"
+   },
+   {
+    "id": "w1238323698",
+    "len": 8.3,
+    "dtm": [
+     16.96,
+     17.92
+    ],
+    "dtmRise": 0.96,
+    "incline": "down"
+   },
+   {
+    "id": "w1238323706",
+    "len": 4.9,
+    "dtm": [
+     18.25,
+     17.75
+    ],
+    "dtmRise": -0.5,
+    "incline": "up"
+   },
+   {
+    "id": "w142089937",
+    "len": 17.9,
+    "dtm": [
+     12.65,
+     13.09
+    ],
+    "dtmRise": 0.44,
+    "incline": "down"
+   },
+   {
+    "id": "w1561302497",
+    "len": 5.7,
+    "dtm": [
+     23.57,
+     24.17
+    ],
+    "dtmRise": 0.61,
+    "incline": "down"
+   },
+   {
+    "id": "w241265452",
+    "len": 9.0,
+    "dtm": [
+     15.39,
+     16.6
+    ],
+    "dtmRise": 1.22,
+    "incline": "down"
+   },
+   {
+    "id": "w493693212",
+    "len": 15.3,
+    "dtm": [
+     25.57,
+     26.26
+    ],
+    "dtmRise": 0.68,
+    "incline": "down"
+   },
+   {
+    "id": "w597137342",
+    "len": 15.4,
+    "dtm": [
+     20.33,
+     22.6
+    ],
+    "dtmRise": 2.27,
+    "incline": "down"
+   },
+   {
+    "id": "w628773905",
+    "len": 25.4,
+    "dtm": [
+     45.26,
+     43.97
+    ],
+    "dtmRise": -1.29,
+    "incline": "up"
+   },
+   {
+    "id": "w685556123",
+    "len": 29.6,
+    "dtm": [
+     27.81,
+     30.37
+    ],
+    "dtmRise": 2.56,
+    "incline": "down"
+   },
+   {
+    "id": "w933277800",
+    "len": 13.8,
+    "dtm": [
+     26.66,
+     27.26
+    ],
+    "dtmRise": 0.6,
+    "incline": "down"
+   }
+  ],
+  "flat": [
+   {
+    "id": "w1087894374",
+    "len": 6.9,
+    "dtm": [
+     30.58,
+     30.62
+    ],
+    "dtmRise": 0.03,
+    "incline": "up"
+   },
+   {
+    "id": "w1180608908",
+    "len": 5.3,
+    "dtm": [
+     19.92,
+     19.79
+    ],
+    "dtmRise": -0.13,
+    "incline": "down"
+   },
+   {
+    "id": "w1181979592",
+    "len": 8.9,
+    "dtm": [
+     17.5,
+     17.51
+    ],
+    "dtmRise": 0.01,
+    "incline": "up",
+    "stepCount": 24,
+    "osmRise": 3.6
+   },
+   {
+    "id": "w1201226100",
+    "len": 9.7,
+    "dtm": [
+     52.34,
+     52.5
+    ],
+    "dtmRise": 0.16,
+    "incline": "up"
+   },
+   {
+    "id": "w1203132428",
+    "len": 2.3,
+    "dtm": [
+     21.66,
+     21.82
+    ],
+    "dtmRise": 0.16,
+    "incline": "up"
+   },
+   {
+    "id": "w1203478925",
+    "len": 6.3,
+    "dtm": [
+     6.26,
+     6.24
+    ],
+    "dtmRise": -0.01,
+    "incline": "down"
+   },
+   {
+    "id": "w1238323691",
+    "len": 6.8,
+    "dtm": [
+     25.23,
+     25.3
+    ],
+    "dtmRise": 0.08,
+    "incline": "down"
+   },
+   {
+    "id": "w1238323693",
+    "len": 28.6,
+    "dtm": [
+     9.33,
+     9.55
+    ],
+    "dtmRise": 0.22,
+    "incline": "down"
+   },
+   {
+    "id": "w1238323695",
+    "len": 8.6,
+    "dtm": [
+     9.49,
+     9.71
+    ],
+    "dtmRise": 0.22,
+    "incline": "down"
+   },
+   {
+    "id": "w1488826876",
+    "len": 4.7,
+    "dtm": [
+     25.41,
+     25.57
+    ],
+    "dtmRise": 0.17,
+    "incline": "down"
+   },
+   {
+    "id": "w152598685",
+    "len": 16.2,
+    "dtm": [
+     23.62,
+     23.81
+    ],
+    "dtmRise": 0.19,
+    "incline": "down"
+   },
+   {
+    "id": "w152598688",
+    "len": 16.4,
+    "dtm": [
+     23.57,
+     23.5
+    ],
+    "dtmRise": -0.07,
+    "incline": "down"
+   },
+   {
+    "id": "w1561302418",
+    "len": 10.1,
+    "dtm": [
+     41.54,
+     41.35
+    ],
+    "dtmRise": -0.19,
+    "incline": "down"
+   },
+   {
+    "id": "w1561302427",
+    "len": 5.0,
+    "dtm": [
+     25.03,
+     24.88
+    ],
+    "dtmRise": -0.15,
+    "incline": "up"
+   },
+   {
+    "id": "w1561302429",
+    "len": 4.6,
+    "dtm": [
+     25.07,
+     25.03
+    ],
+    "dtmRise": -0.04,
+    "incline": "up"
+   },
+   {
+    "id": "w173552230",
+    "len": 11.5,
+    "dtm": [
+     5.06,
+     4.81
+    ],
+    "dtmRise": -0.25,
+    "incline": "down"
+   },
+   {
+    "id": "w173552259",
+    "len": 24.9,
+    "dtm": [
+     6.1,
+     5.98
+    ],
+    "dtmRise": -0.12,
+    "incline": "up"
+   },
+   {
+    "id": "w174886245",
+    "len": 13.0,
+    "dtm": [
+     5.98,
+     6.11
+    ],
+    "dtmRise": 0.12,
+    "incline": "down"
+   },
+   {
+    "id": "w439015410",
+    "len": 6.6,
+    "dtm": [
+     18.52,
+     18.79
+    ],
+    "dtmRise": 0.26,
+    "incline": "up"
+   },
+   {
+    "id": "w439740105",
+    "len": 5.2,
+    "dtm": [
+     12.29,
+     12.51
+    ],
+    "dtmRise": 0.22,
+    "incline": "up"
+   },
+   {
+    "id": "w512870309",
+    "len": 24.9,
+    "dtm": [
+     11.77,
+     11.47
+    ],
+    "dtmRise": -0.29,
+    "incline": "down"
+   }
+  ],
+  "countMismatch": [
+   {
+    "id": "w1301023319",
+    "len": 48.9,
+    "dtm": [
+     26.72,
+     33.34
+    ],
+    "dtmRise": 6.61,
+    "incline": "up",
+    "stepCount": 22,
+    "osmRise": 3.3
+   },
+   {
+    "id": "w438518209",
+    "len": 13.9,
+    "dtm": [
+     27.38,
+     26.64
+    ],
+    "dtmRise": -0.74,
+    "incline": "down",
+    "stepCount": 46,
+    "osmRise": 6.9
+   }
+  ]
  }
 }

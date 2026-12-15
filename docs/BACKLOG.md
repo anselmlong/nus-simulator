@@ -146,22 +146,34 @@ discover at the end of the relevant section. Keep items small enough for one run
       photo references/utown-create-plaza/ref_04.jpg shows a curved white wall rising round the SRC's east tip
       from Town Green, so the flight is outdoor: 'src-east-stair' recess under the overhanging upper storeys
       with the flight, top landing (replaces bridge w1317516794) and a white parapet; follow-ups below)
-- [ ] (in progress 2026-12-15, scheduled run) SRC east-tip stair: check against a closer photo / the OAM UTown tour: the real flight likely curves with the
+- [ ] SRC east-tip stair: check against a closer photo / the OAM UTown tour: the real flight likely curves with the
       white wall (built straight along the OSM way), may have an intermediate landing, and may be open to the sky
       (built under the overhanging storeys, 3.2 m clear at the top). Riser count is from the DTM end grades
       (8.6 -> 11.4 m, 18 risers, 0.71 m treads): Town Green there is probably lower (the level-0 shops sit at
       DTM 5.5-7.5), so the real flight is likely taller with normal ~0.3 m treads.
+      (2026-12-15, blocked: Archello (DP Architects text: "dual system of stacked pedestrian walkways" for the
+      slope up from the low south side) and The Ridge 2013 ("Level 1: Restaurants, Convenience Stores ...;
+      Level 2: Food court and Gymnasium; Level 3: Swimming Pool") say nothing of the east-tip stair; Architizer
+      refuses fetches; the OAM tour has no text. Needs someone to view the 360 tour / a closer photo.)
 - [x] OSM stair flights: riser counts come from the 96 x 96 DTM (~23 m cells), so many flights are long stepped
       ramps (treads ~1 m) and ~120 steps ways with < 0.3 m DTM rise stay draped. Pull OSM step_count / incline
       tags (fresh API pull) to calibrate tread depth and direction per way; add handrails / cheek walls where a
       flight stands > 0.5 m proud of the slope.
       (done 2026-12-15: only 10 of 271 ways carry step_count (4 fit the DTM rise and are calibrated); incline
       on 128, handrail on 67; rails on 51 flights; follow-ups split out below)
-- [ ] OSM steps vs DTM: of the 98 incline-tagged ways with > 0.3 m DTM rise, 22 run the opposite way to the
+- [x] OSM steps vs DTM: of the 98 incline-tagged ways with > 0.3 m DTM rise, 22 run the opposite way to the
       DTM, and 30 tagged ways (plus step_count ways like w1181979592 = 24 steps, w438518209 = 46 steps) sit on
       < 0.3 m of DTM rise, so they stay draped or get too few risers. Needs local terrain shaping (a pad /
       ramp per flight, like the canteen terraces) driven by step_count x ~0.15 m and incline; list in
       scripts/data/osm_steps.json.
+      (done 2026-12-15 for the list: scripts/audit_osm_steps.py writes "_audit" into osm_steps.json; outdoor
+      ways only: 15 opposite, 21 flat, 2 step_count mismatches of 194; the shaping is split out below)
+- [ ] Shape the ground under the audited flights (scripts/data/osm_steps.json "_audit", 36 outdoor ways):
+      e.g. w1181979592 (24 steps, covered, handrail, (412.7, -213.4)) is drawn as a flat ribbon on 0.01 m of
+      DTM rise, w438518209 (46 steps over 13.9 m, (857.5, 277.7)) gets ~4 treads on 0.74 m. Needs a local
+      ground patch per flight: a ground pad ramp/plinth in getGroundHeight plus a fine terrain-mesh patch or
+      cut (cuts are capped at 10 and full), with incline deciding which end is low. Check each against
+      photos before trusting step_count x 0.15 m.
 - [ ] Escalators: 10 OSM steps ways are conveying=yes (e.g. w439837569 level 0;-1, 39 m, covered, near
       UTown; w1555149658/60 level -1;-3). They now get no treads (drawn as the flat ribbon); build an
       escalator model (truss, balustrade, steps) where they are outdoors, skip indoor ones.
@@ -300,6 +312,11 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [ ] South-facing walls read bluish under the hemisphere light.
 
 ## Done log
+- 2026-12-15: OSM steps vs DTM audit: new scripts/audit_osm_steps.py samples the 96 x 96 DTM at both ends of the
+  194 outdoor steps ways (same indoor/bridge/escalator rules as stairs.ts) and records in osm_steps.json "_audit"
+  the 15 whose incline runs opposite the DTM, the 21 tagged ways on < 0.3 m DTM rise and the 2 whose step_count
+  gives an implausible riser (w1301023319: 22 steps on 6.6 m; w438518209: 46 steps on 0.74 m). Data only, world.json
+  unchanged. SRC east-tip stair blocked (no source describes it). Left: ground shaping per flight (new item).
 - 2026-12-15: OSM stair calibration: scripts/fetch_osm_steps.py pulls step_count / incline / handrail /
   conveying / covered for all 271 steps ways (fresh OSM API pull) into scripts/data/osm_steps.json, applied by
   enrich_world.py (164 ways tagged). stairs.ts uses step_count as the riser count when it gives a 0.05-0.25 m
