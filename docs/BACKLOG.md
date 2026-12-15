@@ -108,7 +108,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       plan) and carve that lobby so both doors open; the passage from the north notch is the only way in now.
       (done 2026-12-15: no SRC floor plan found (UCI PDFs list rooms only); built a 4 m lobby band along the
       wall joining both doors and the notch passage, low confidence; porch / Auditorium 2 split out below)
-- [ ] SRC level-1 west lobby: OSM puts a covered drop-off on the SRC's College Avenue West face (roof w1136122283
+- [ ] SRC level-1 west lobby (in progress 2026-12-15, scheduled run): OSM puts a covered drop-off on the SRC's College Avenue West face (roof w1136122283
       over the facade at (-441, -846), taxi stand n1396660243, map board n10591242270, bench, SOS phone n1396660396)
       and level-1 rooms between it and the Flavours lobby (toilets n8071633688 level 1 at (-436.8, -862.2), UTown
       Auditorium 2 n5870572392 = UT25-01-19 at (-434.4, -866.2), ATM n1396652467 at (-422.5, -852.0)). Join the
