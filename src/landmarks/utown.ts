@@ -32,7 +32,7 @@ import {
   type GlowTarget,
   type WaterTarget,
 } from './geom';
-import { addSurface, Batch, boxMatrix, collidersAroundCarve, extrudeAroundCarve, onAnyCarveCut, planCanteenCarve, UNIT_BOX } from './canteens';
+import { addSurface, Batch, boxMatrix, collidersAroundCarve, extrudeAroundCarve, inAnyCarve, onAnyCarveCut, planCanteenCarve, UNIT_BOX } from './canteens';
 
 // ---------------------------------------------------------------------------
 // Main UTown 1:1 Architectural Landmarks Builder
@@ -453,7 +453,11 @@ export function buildUtownLandmarks(
         terrain.addTerrainCuts?.([{ poly: band, y: flavoursFloor - 0.04 }]);
         terrain.addGroundPads?.([{ poly: band, y: flavoursFloor }]);
       }
-      const srcCarves = [flavoursCarve, flavoursEntry, flavoursLobby, ...flavoursDoors, flavoursEast];
+      // The outdoor stair round the east tip (canteens.ts 'src-east-stair'): the plinth is opened
+      // from the lowest ground up to the datum, so the storeys above overhang it (3.2 m clear over
+      // the top landing; whether it is covered is unknown, low confidence)
+      const eastStair = planCanteenCarve('src-east-stair', poly, terrain, [], { minFloor: -Infinity, slabTop: datumY });
+      const srcCarves = [flavoursCarve, flavoursEntry, flavoursLobby, ...flavoursDoors, flavoursEast, eastStair];
 
       // Deep retaining concrete foundation on exact SRC OSM polygon
       extrudeAroundCarve(root, poly, src.holes, foundBottom, datumY, matPlinth, srcCarves, true, true);
@@ -562,7 +566,78 @@ export function buildUtownLandmarks(
         root.add(pave);
       }
 
-      // Neutral aluminum mullions hugging SRC's curved perimeter
+      if (eastStair) {
+        // OSM steps w439272336 from Town Green at A up to n4369032387, then bridge w1317516794 east to
+        // the tip (n4369032386): one straight flight (frame s along the steps, c toward the interior)
+        // and a level landing over the rest of the recess. Riser count from the two end grades (DTM,
+        // low confidence: OSM has no step_count); the curved white wall in the 2014 photo becomes a
+        // white parapet on the outer side.
+        const SD: [number, number] = [0.2872, 0.9579];
+        const SM: [number, number] = [-0.9579, 0.2872];
+        const S = (s: number, c: number): [number, number] => [-353.26 + SD[0] * s + SM[0] * c, -870.12 + SD[1] * s + SM[1] * c];
+        const rotS = Math.atan2(SD[0], SD[1]);
+        const L = 12.85;
+        const C0 = -1.4; // outer edge (OSM width 2.8 about the way)
+        const C1 = 1.6; // inner wall of the recess
+        const grade = (x: number, z: number): number => Math.max(terrain.getGroundHeight(x, z), terrain.getMeshHeight?.(x, z) ?? -Infinity) + 0.05;
+        const yBot = grade(...S(0, 0));
+        const yTop = grade(-345.98, -855.72);
+        const n = Math.max(2, Math.round((yTop - yBot) / 0.16));
+        const riser = (yTop - yBot) / n;
+        const run = L / n;
+        const base = eastStair.floorY;
+        const stairB = new Batch();
+        const pads: { poly: [number, number][]; y: number }[] = [];
+        const treadY = (s: number): number => yBot + Math.min(n, Math.floor(s / run) + 1) * riser;
+        for (let k = 1; k <= n; k++) {
+          const s0 = (k - 1) * run;
+          const s1 = k * run;
+          const y = yBot + k * riser;
+          const [x, z] = S((s0 + s1) / 2, (C0 + C1) / 2);
+          stairB.addGeo(UNIT_BOX, boxMatrix(x, (y + base) / 2, z, rotS, C1 - C0, y - base, run + 0.01), k % 2 ? 0xb9b6ae : 0xc4c1b9);
+          pads.push({ poly: [S(s0, C0), S(s1, C0), S(s1, C1), S(s0, C1)], y });
+        }
+        // Landing: the recess beyond the top step and beside the flight's upper part
+        const beyond = clipPolyHalfPlane(eastStair.hall, ...S(L, 0), SD[0], SD[1]);
+        const beside = clipPolyHalfPlane(clipPolyHalfPlane(eastStair.hall, ...S(0, C0), -SM[0], -SM[1]), ...S(L, 0), -SD[0], -SD[1]);
+        for (const land of [beyond, beside]) {
+          if (land.length < 3) continue;
+          addExtrudedPoly(root, land, undefined, base, yTop, matPassageFloor, false, true);
+          pads.push({ poly: land, y: yTop });
+        }
+        terrain.addGroundPads?.(pads);
+        // White parapet on the outer side up to where the flight opens onto the landing: one wall
+        // whose top follows the flight's pitch line 1 m up (a sheared box; its sloping underside
+        // stays buried), plus plaster lining on the inner wall
+        const P_END = 10.4;
+        {
+          const P0 = 0.4;
+          const k = (riser / run) as number;
+          const len = P_END - P0;
+          const topMid = yBot + ((P0 + P_END) / 2) * k + riser / 2 + 1.0;
+          const h = topMid - (base - 3.0);
+          const [x, z] = S((P0 + P_END) / 2, C0 - 0.1);
+          const m = boxMatrix(x, topMid - h / 2, z, rotS, 1, 1, 1)
+            .multiply(new THREE.Matrix4().makeShear(0, 0, 0, 0, 0, k))
+            .multiply(new THREE.Matrix4().makeScale(0.2, h, len));
+          stairB.addGeo(UNIT_BOX, m, 0xf2f1ec);
+        }
+        {
+          const [x, z] = S((2.0 + 15.2) / 2, C1 - 0.03);
+          stairB.addGeo(UNIT_BOX, boxMatrix(x, (base + eastStair.ceilY) / 2, z, rotS, 0.06, eastStair.ceilY - base, 13.2), 0xe4dfd6);
+        }
+        const stairMesh = new THREE.Mesh(stairB.build(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }));
+        stairMesh.castShadow = true;
+        stairMesh.receiveShadow = true;
+        root.add(stairMesh);
+        // Parapet colliders in three runs (top = the run's highest tread + 1 m)
+        for (const [s0, s1] of [[0.4, 3.7], [3.7, 7.0], [7.0, P_END]] as [number, number][]) {
+          const [x, z] = S((s0 + s1) / 2, C0 - 0.1);
+          colliders.push(makeRotatedBoxCollider(`src-east-stair-parapet-${s0}`, x, z, rotS, 0, 0, 0.2, s1 - s0, base, treadY(s1 - 0.01) + 1.0));
+        }
+      }
+
+      // Neutral aluminum mullions hugging SRC's curved perimeter (none across the east-tip stair)
       addPerimeterInstances(
         root,
         poly,
@@ -571,7 +646,7 @@ export function buildUtownLandmarks(
         datumY + (roofY - datumY) * 0.5,
         0.16,
         matNeutralAlum,
-        { minEdgeLen: 2.2 }
+        { minEdgeLen: 2.2, normalFilter: (_nx, _nz, mx, mz) => !inAnyCarve(eastStair, mx, mz) }
       );
 
       // Crisp white cantilevered floor slab bands & warm timber soffits

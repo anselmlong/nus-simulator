@@ -2153,6 +2153,7 @@ roughnessFactor = clamp(0.89 - wearMask * 0.14 - (paintMask + yellowMask) * 0.12
       const r = this.world.roads[i];
       if (r.tunnel || r.bridge || r.pts.length < 2) continue;
       if (r.kind === 'steps' && this.stairIds.has(r.id)) continue; // drawn as tread flights
+      if (r.kind === 'steps' && r.landmark) continue; // a landmark builds this flight itself
       if (pathSpec[r.kind]) paths.push(r);
     }
     if (paths.length === 0) return null;

@@ -138,10 +138,19 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [x] Steps w439272336 (Town Green -> SRC east face, level 0;1) and the College Link Walkway steps w228622150
       render as draped ramps; build real stair flights (treads + one stepped collider set) where OSM tags steps.
       (done 2026-12-15 for all outdoor OSM steps incl. w228622150 (src/engine/stairs.ts); w439272336 split out below)
-- [ ] (in progress 2026-12-15, scheduled run) Steps w439272336 (Town Green -> SRC east face) lie 2/3 inside the OSM SRC footprint (w125774787), so they
+- [x] Steps w439272336 (Town Green -> SRC east face) lie 2/3 inside the OSM SRC footprint (w125774787), so they
       count as indoor and stay hidden in the SRC mass; the hall's east passage floor (11.0 m) is reached only by
       grade. Find whether the SRC east face overhangs an outdoor stair (photo / OSM building:part / min_level) and
       carve a recess for the flight if so.
+      (done 2026-12-15: fresh OSM pull has no building:part / min_level / indoor tags there; the 2014 Commons
+      photo references/utown-create-plaza/ref_04.jpg shows a curved white wall rising round the SRC's east tip
+      from Town Green, so the flight is outdoor: 'src-east-stair' recess under the overhanging upper storeys
+      with the flight, top landing (replaces bridge w1317516794) and a white parapet; follow-ups below)
+- [ ] SRC east-tip stair: check against a closer photo / the OAM UTown tour: the real flight likely curves with the
+      white wall (built straight along the OSM way), may have an intermediate landing, and may be open to the sky
+      (built under the overhanging storeys, 3.2 m clear at the top). Riser count is from the DTM end grades
+      (8.6 -> 11.4 m, 18 risers, 0.71 m treads): Town Green there is probably lower (the level-0 shops sit at
+      DTM 5.5-7.5), so the real flight is likely taller with normal ~0.3 m treads.
 - [ ] OSM stair flights: riser counts come from the 96 x 96 DTM (~23 m cells), so many flights are long stepped
       ramps (treads ~1 m) and ~120 steps ways with < 0.3 m DTM rise stay draped. Pull OSM step_count / incline
       tags (fresh API pull) to calibrate tread depth and direction per way; add handrails / cheek walls where a
@@ -279,6 +288,11 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [ ] South-facing walls read bluish under the hemisphere light.
 
 ## Done log
+- 2026-12-15: SRC east-tip stair (OSM steps w439272336 + bridge w1317516794, both road_overrides "landmark"):
+  'src-east-stair' carve (canteens.ts) opens the SRC plinth at the east tip from the lowest ground to the datum;
+  utown.ts builds an 18-riser flight from Town Green (8.6 m) to the tip grade (11.4 m), a landing over the rest of
+  the recess, a sheared white parapet (3 colliders) and lining; treads/landing are ground pads (played up/down and
+  into the parapet headless). Outdoor reading from the 2014 Commons photo; shape/riser count low confidence.
 - 2026-12-15: OSM highway=steps are now real stair flights (src/engine/stairs.ts): 147 outdoor ways with >= 2
   risers of DTM rise -> 2,050 level treads (~0.16 m risers, ceil-quantised so tops never dip under the slope,
   shallow stretches become landings) in one instanced mesh (+1 draw call), honouring terrain cuts; the treads are

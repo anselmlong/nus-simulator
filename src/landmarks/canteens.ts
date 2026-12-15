@@ -246,6 +246,22 @@ const CARVE_DEFS: Record<
     ],
     minArea: 20,
   },
+  // Not a canteen: the outdoor stair round the SRC's east tip (utown.ts). OSM steps w439272336
+  // (level 0;1) climb from Town Green at A (-353.26, -870.12) along the south-east face to
+  // (-349.57, -857.81), where bridge w1317516794 crosses to the east tip; 2/3 of the flight lies
+  // inside the SRC outline. A 2014 Commons photo (references/utown-create-plaza/ref_04.jpg) shows a
+  // curved white wall rising round that tip, so the outline takes in an outdoor stair. Frame: s
+  // along the steps from A (d = (0.2872, 0.9579)), c across toward the interior (m = (-0.9579,
+  // 0.2872)); open for c <= 1.6 (the stair's 2.8 m plus a margin) and s <= 15.2 (past the top
+  // landing, short of the Flavours east passage). Opened down to the lowest ground.
+  'src-east-stair': {
+    cuts: [
+      { px: -354.793, pz: -869.66, nx: 0.9579, nz: -0.2872 },
+      { px: -348.895, pz: -855.559, nx: -0.2872, nz: -0.9579 },
+    ],
+    floorAt: 'min',
+    minArea: 10,
+  },
   // COM3 (r15780831_0), the south wing toward COM2
   'the-terrace': { cuts: [{ px: 0, pz: 245, nx: 0, nz: 1 }] },
   // Techno Edge enclosed block (w730959512, rebuilt here): 10 m strip along the open hall

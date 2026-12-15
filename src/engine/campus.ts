@@ -1685,7 +1685,7 @@ function buildBridges(
 
   for (let rIdx = 0; rIdx < roads.length; rIdx++) {
     const road = roads[rIdx];
-    if (!road.bridge || road.tunnel || road.pts.length < 2) continue;
+    if (!road.bridge || road.tunnel || road.landmark || road.pts.length < 2) continue;
 
     const halfW = Math.max(road.width * 0.5, 1.4);
     const deckThick = 0.55;

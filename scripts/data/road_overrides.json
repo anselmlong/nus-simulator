@@ -9,6 +9,16 @@
       "landmark": true,
       "source": "OSM w1010906807 (highway=footway, layer=-1, 2026-12-14 API pull) runs from Anna's x Union's seating strip north along the Central Library east tip's east face; src/landmarks/library.ts digs that stretch down to the cafe's floor with steps (low confidence on the levels), so no generic planting along it.",
       "confidence": "medium"
+    },
+    "w439272336": {
+      "landmark": true,
+      "source": "OSM w439272336 (highway=steps, incline=up, level=0;1; 2026-12-15 API pull) runs from Town Green (n1396660284, also the end of footway w1239813271) up the SRC's south-east face to n4369032387, where the level-1 bridge w1317516794 crosses to the SRC east tip (n4369032386). Two-thirds of it lie inside the SRC outline w125774787 (no building:part / min_level / indoor tags there). Commons photo 'CREATE Tower, University Town, National University of Singapore - 20140920.jpg' (references/utown-create-plaza/ref_04.jpg) shows a curved white wall rising diagonally round the SRC's east tip from Town Green grade, i.e. an outdoor stair the outline takes in. src/landmarks/utown.ts opens a recess ('src-east-stair') and builds the flight there; riser count / covering are inferred.",
+      "confidence": "low"
+    },
+    "w1317516794": {
+      "landmark": true,
+      "source": "OSM w1317516794 (bridge=yes, footway, level 1) joins the top of steps w439272336 to the SRC east tip n4369032386, inside the SRC outline; src/landmarks/utown.ts builds it as the stair's top landing instead of a generic bridge deck.",
+      "confidence": "low"
     }
   },
   "shrubClear": [
