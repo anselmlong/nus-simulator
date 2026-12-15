@@ -102,7 +102,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       and the totem in central.ts. Also check the stall names in canteens.ts against those nodes.
       (done 2026-12-15: rebuilt on OSM level 1 at the north-notch grade; main
       entrance lobby, east L1 bridge access, island stalls split out below)
-- [ ] Flavours main entrance: OSM n11260211023 (main, wheelchair, door=no, (-400.3, -864.1)) and door n11260211022
+- [ ] (in progress 2026-12-15, scheduled run) Flavours main entrance: OSM n11260211023 (main, wheelchair, door=no, (-400.3, -864.1)) and door n11260211022
       ((-436.4, -890.8)) sit on the hall's inner wall and open into SRC level-1 space west of it that isn't built
       (solid host mass). Find what is there (OSM indoor corridor w438349838, elevators n?, UCI / NUS OSA SRC floor
       plan) and carve that lobby so both doors open; the passage from the north notch is the only way in now.
