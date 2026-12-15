@@ -102,10 +102,18 @@ discover at the end of the relevant section. Keep items small enough for one run
       and the totem in central.ts. Also check the stall names in canteens.ts against those nodes.
       (done 2026-12-15: rebuilt on OSM level 1 at the north-notch grade; main
       entrance lobby, east L1 bridge access, island stalls split out below)
-- [ ] (in progress 2026-12-15, scheduled run) Flavours main entrance: OSM n11260211023 (main, wheelchair, door=no, (-400.3, -864.1)) and door n11260211022
+- [x] Flavours main entrance: OSM n11260211023 (main, wheelchair, door=no, (-400.3, -864.1)) and door n11260211022
       ((-436.4, -890.8)) sit on the hall's inner wall and open into SRC level-1 space west of it that isn't built
       (solid host mass). Find what is there (OSM indoor corridor w438349838, elevators n?, UCI / NUS OSA SRC floor
       plan) and carve that lobby so both doors open; the passage from the north notch is the only way in now.
+      (done 2026-12-15: no SRC floor plan found (UCI PDFs list rooms only); built a 4 m lobby band along the
+      wall joining both doors and the notch passage, low confidence; porch / Auditorium 2 split out below)
+- [ ] SRC level-1 west lobby: OSM puts a covered drop-off on the SRC's College Avenue West face (roof w1136122283
+      over the facade at (-441, -846), taxi stand n1396660243, map board n10591242270, bench, SOS phone n1396660396)
+      and level-1 rooms between it and the Flavours lobby (toilets n8071633688 level 1 at (-436.8, -862.2), UTown
+      Auditorium 2 n5870572392 = UT25-01-19 at (-434.4, -866.2), ATM n1396652467 at (-422.5, -852.0)). Join the
+      Flavours lobby (src/landmarks/utown.ts, ends u 80.5) to that porch once a source gives the route; the DTM
+      there is ~14.5 m vs the 11.0 m Flavours floor, so the real L1 level(s) are unknown (needs ramp/steps source).
 - [ ] Flavours east access: OSM steps w439272336 (level 0;1, incline up) rise from Town Green level at the SRC's
       east tip (-353.3, -870.1) to the level-1 bridges w1317516794 / w1136122284 toward Create Tower / College
       Link (footway level 2 w439272338). The hall's NE end is right there (vertex A (-356.4, -867.4)); build the
@@ -243,6 +251,15 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [ ] South-facing walls read bluish under the hemisphere light.
 
 ## Done log
+- 2026-12-15: Flavours main entrance + west door open (canteens.ts 'flavours-lobby' / 'flavours-door-main' /
+  'flavours-door-west', utown.ts): fresh OSM API pull of the SRC bbox; no SRC floor plan found (UCI facility /
+  auditorium / seminar-room PDFs list rooms only: Auditorium 2 = UT25-01-19 on level 1). Built the smallest space
+  that joins OSM's two hall entrances to the notch passage: a 4 m x 67 m lobby band along the hall's inner wall
+  (low confidence), plaster lining, lit soffit (also fixes the passage's dark green-looking soffit), 12 light
+  panels, one extra terrain cut + ground pad; main entrance a 2.4 m open gap (door=no) between the Korean and
+  chicken rice stalls, west door framed (door=yes) on n11260211022. +2 draw calls. Walk-tested headless: notch ->
+  passage -> lobby -> main entrance -> hall -> lobby -> west door -> hall -> back out. Left: lobby link to the
+  College Ave West drop-off porch (new item).
 - 2026-12-15: Flavours @UTown rebuilt where OSM maps it (src/landmarks/canteens.ts 'flavours' + 'flavours-entry',
   utown.ts): fresh OSM API pull of food court w1187504674 (level 1, stalls level:ref 2) in the SRC's central bar
   over the level-0 Town Green shops; the hall is that polygon (3 inner walls as cuts, the SRC's Town Green wall

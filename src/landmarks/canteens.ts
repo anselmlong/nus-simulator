@@ -195,6 +195,42 @@ const CARVE_DEFS: Record<
     cutTerrain: true,
     minArea: 12,
   },
+  // ... and the SRC level-1 space on the far side of the hall's inner wall, where OSM puts both hall
+  // entrances on that wall (main n11260211023, door=no, wheelchair=yes, at 33.4 m along it from B; door
+  // n11260211022 at 78.3 m) and level-1 rooms beyond (toilets n8071633688 level 1, UTown Auditorium 2
+  // n5870572392 = UT25-01-19 per UCI's auditorium list, ATM n1396652467). No floor plan was found, so the
+  // lobby is the smallest space that joins both doors to the passage: a 4 m band along the wall (frame
+  // u along B->E, n into the hall; 0.3 m of wall kept), u 13.4-80.5 (low confidence). The terrain cut
+  // and ground pad are added by utown.ts (one polygon for the band and both openings).
+  'flavours-lobby': {
+    cuts: [
+      { px: -376.03, pz: -840.77, nx: 0.598, nz: -0.8015 },
+      { px: -373.64, pz: -843.98, nx: -0.598, nz: 0.8015 },
+      { px: -384.2, pz: -852.23, nx: -0.8015, nz: -0.598 },
+      { px: -437.98, pz: -892.36, nx: 0.8015, nz: 0.598 },
+    ],
+  },
+  // The two openings through that 0.3 m wall (n -0.5..0.6): the main entrance is an open 2.4 m gap
+  // centred 0.1 m short of the node (u 32.1-34.5) so it stays clear of the chicken rice stall's back;
+  // the west door is centred on n11260211022 (u 77.1-79.5).
+  'flavours-door-main': {
+    cuts: [
+      { px: -373.76, pz: -843.82, nx: 0.598, nz: -0.8015 },
+      { px: -373.1, pz: -844.7, nx: -0.598, nz: 0.8015 },
+      { px: -399.19, pz: -863.42, nx: -0.8015, nz: -0.598 },
+      { px: -401.11, pz: -864.85, nx: 0.8015, nz: 0.598 },
+    ],
+    minArea: 1,
+  },
+  'flavours-door-west': {
+    cuts: [
+      { px: -373.76, pz: -843.82, nx: 0.598, nz: -0.8015 },
+      { px: -373.1, pz: -844.7, nx: -0.598, nz: 0.8015 },
+      { px: -435.26, pz: -890.33, nx: -0.8015, nz: -0.598 },
+      { px: -437.18, pz: -891.76, nx: 0.8015, nz: 0.598 },
+    ],
+    minArea: 1,
+  },
   // COM3 (r15780831_0), the south wing toward COM2
   'the-terrace': { cuts: [{ px: 0, pz: 245, nx: 0, nz: 1 }] },
   // Techno Edge enclosed block (w730959512, rebuilt here): 10 m strip along the open hall

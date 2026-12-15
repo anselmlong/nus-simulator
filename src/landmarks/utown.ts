@@ -32,7 +32,7 @@ import {
   type GlowTarget,
   type WaterTarget,
 } from './geom';
-import { addSurface, Batch, collidersAroundCarve, extrudeAroundCarve, onAnyCarveCut, planCanteenCarve } from './canteens';
+import { addSurface, Batch, boxMatrix, collidersAroundCarve, extrudeAroundCarve, onAnyCarveCut, planCanteenCarve, UNIT_BOX } from './canteens';
 
 // ---------------------------------------------------------------------------
 // Main UTown 1:1 Architectural Landmarks Builder
@@ -173,7 +173,9 @@ export function buildUtownLandmarks(
 
   const matWarmGlass = makeGlowGlass(0x466b88, 0xffd084, 1.02, 0.3);
   const matPassageFloor = new THREE.MeshStandardMaterial({ color: 0xc9c4ba, roughness: 0.85 });
-  const matPassageSoffit = new THREE.MeshStandardMaterial({ color: 0xeeebe4, roughness: 0.9 });
+  const matLobbyLight = new THREE.MeshStandardMaterial({ vertexColors: true, emissive: 0xfff6e6, emissiveIntensity: 0.9 });
+  // Indoor soffit: lit like the canteen ceilings (the sky light alone leaves a downward face dark)
+  const matLobbySoffit = new THREE.MeshStandardMaterial({ color: 0xeeebe4, roughness: 0.9, emissive: 0xc9c6bf, emissiveIntensity: 0.3 });
   const matCreateWarmGlass = makeGlowGlass(0x52738f, 0xffd796, 1.05, 2.9);
   const matPlazaGlass = makeGlowGlass(0x4a6c82, 0xffd699, 1.15, 0.9);
   const matSoffitLight = makeWarmLight(0xffe1a8, 1.7);
@@ -427,7 +429,21 @@ export function buildUtownLandmarks(
       const flavoursOpts = { minFloor: flavoursFloor, floorY: flavoursFloor, slabTop: flavoursFloor + floorH };
       const flavoursCarve = planCanteenCarve('flavours', poly, terrain, [], flavoursOpts);
       const flavoursEntry = planCanteenCarve('flavours-entry', poly, terrain, [], flavoursOpts);
-      const srcCarves = [flavoursCarve, flavoursEntry];
+      // The level-1 lobby behind the hall's inner wall and the two openings into the hall (canteens.ts)
+      const flavoursLobby = planCanteenCarve('flavours-lobby', poly, terrain, [], flavoursOpts);
+      const flavoursDoors = [
+        planCanteenCarve('flavours-door-main', poly, terrain, [], flavoursOpts),
+        planCanteenCarve('flavours-door-west', poly, terrain, [], flavoursOpts),
+      ];
+      if (flavoursLobby) {
+        // One terrain cut + ground pad for the band and both openings (frame u along the wall from
+        // B (-373.46, -844.22) toward E, n into the hall): u 13.4-80.5, n -4.3..0.6
+        const W = (u: number, n: number): [number, number] => [-373.46 - 0.8015 * u + 0.598 * n, -844.22 - 0.598 * u - 0.8015 * n];
+        const band = [W(13.4, -4.3), W(80.5, -4.3), W(80.5, 0.6), W(13.4, 0.6)];
+        terrain.addTerrainCuts?.([{ poly: band, y: flavoursFloor - 0.04 }]);
+        terrain.addGroundPads?.([{ poly: band, y: flavoursFloor }]);
+      }
+      const srcCarves = [flavoursCarve, flavoursEntry, flavoursLobby, ...flavoursDoors];
 
       // Deep retaining concrete foundation on exact SRC OSM polygon
       extrudeAroundCarve(root, poly, src.holes, foundBottom, datumY, matPlinth, srcCarves, true, true);
@@ -439,7 +455,54 @@ export function buildUtownLandmarks(
       if (flavoursEntry) {
         const fy = flavoursEntry.floorY;
         addExtrudedPoly(root, flavoursEntry.hall, undefined, fy - 0.3, fy + 0.02, matPassageFloor, false, true);
-        addExtrudedPoly(root, flavoursEntry.hall, undefined, flavoursEntry.ceilY, flavoursEntry.slabTop, matPassageSoffit, false, true);
+        addExtrudedPoly(root, flavoursEntry.hall, undefined, flavoursEntry.ceilY, flavoursEntry.slabTop, matLobbySoffit, false, true);
+      }
+      // The lobby and the openings: same paving and plain soffit, a row of ceiling light panels
+      for (const c of [flavoursLobby, ...flavoursDoors]) {
+        if (!c) continue;
+        addExtrudedPoly(root, c.hall, undefined, c.floorY - 0.3, c.floorY + 0.02, matPassageFloor, false, true);
+        addExtrudedPoly(root, c.hall, undefined, c.ceilY, c.slabTop, matLobbySoffit, false, true);
+      }
+      if (flavoursLobby) {
+        // Plaster lining on the lobby walls (the host mass behind it is the SRC's glass shell) and
+        // a row of ceiling light panels; frame u along the wall from B toward E, n into the hall
+        const fy = flavoursLobby.floorY;
+        const cy = flavoursLobby.ceilY;
+        const rot = Math.atan2(-0.8015, -0.598);
+        const at = (u: number, n: number): [number, number] => [-373.46 - 0.8015 * u + 0.598 * n, -844.22 - 0.598 * u - 0.8015 * n];
+        const wallB = new Batch();
+        const lightB = new Batch();
+        const run = (n: number, spans: [number, number][]): void => {
+          for (const [u0, u1] of spans) {
+            const [x, z] = at((u0 + u1) / 2, n);
+            wallB.addGeo(UNIT_BOX, boxMatrix(x, (fy + cy) / 2, z, rot, 0.06, cy - fy, u1 - u0), 0xe4dfd6);
+            wallB.addGeo(UNIT_BOX, boxMatrix(x, fy + 0.07, z, rot, 0.1, 0.14, u1 - u0), 0x6f6a62);
+          }
+        };
+        run(-4.27, [[15.94, 80.5]]); // far wall (the passage continues north at u 13.4-15.9)
+        run(-0.33, [[15.94, 32.1], [34.5, 77.1], [79.5, 80.5]]); // hall's back wall, both openings left open
+        {
+          const [x, z] = at(80.47, -2.3);
+          wallB.addGeo(UNIT_BOX, boxMatrix(x, (fy + cy) / 2, z, rot, 3.94, cy - fy, 0.06), 0xe4dfd6);
+        }
+        {
+          // The west opening is a door (OSM door=yes/manual): dark frame and a wall panel over a
+          // 2.6 m head; the main entrance (door=no) stays a full-height opening
+          const [x, z] = at(78.3, -0.15);
+          wallB.addGeo(UNIT_BOX, boxMatrix(x, (fy + 2.6 + cy) / 2, z, rot, 0.36, cy - fy - 2.6, 2.4), 0xe4dfd6);
+          wallB.addGeo(UNIT_BOX, boxMatrix(x, fy + 2.6, z, rot, 0.42, 0.16, 2.5), 0x3d434a);
+          for (const du of [-1.17, 1.17]) {
+            const [jx, jz] = at(78.3 + du, -0.15);
+            wallB.addGeo(UNIT_BOX, boxMatrix(jx, fy + 1.3, jz, rot, 0.42, 2.6, 0.1), 0x3d434a);
+          }
+        }
+        for (let k = 0; k < 12; k++) {
+          const [x, z] = at(17.5 + k * 5.6, -2.3);
+          lightB.addGeo(UNIT_BOX, boxMatrix(x, cy - 0.03, z, rot, 0.6, 0.05, 2.4), 0xffffff);
+        }
+        const walls = new THREE.Mesh(wallB.build(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }));
+        walls.receiveShadow = true;
+        root.add(walls, new THREE.Mesh(lightB.build(), matLobbyLight));
       }
       // The open north notch itself (SRC outline between (-402.93, -823.76) and (-408.8, -827.68)) is
       // the walkway down to that passage: paved, draped on the ground (shrubs cleared in
