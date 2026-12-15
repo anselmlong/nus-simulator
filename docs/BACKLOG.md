@@ -100,6 +100,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       the south-west lobe ~55 m west, at ground level. Rebuild it there on L2 (needs an upper-floor carve: the
       canteen carve takes its floor from the ground), then move its marker in scripts/data/canteen_overrides.json
       and the totem in central.ts. Also check the stall names in canteens.ts against those nodes.
+      (in progress 2026-12-15, scheduled run)
 - [ ] Wandering NPCs can't climb The Deck stairs or enter raised indoor halls (terrain-height
       only); add simple floor-zone awareness so students sit in canteens. (2026-12-13: terraced
       canteen decks are now ground pads in getGroundHeight, so NPCs stand on them, but wanderers
