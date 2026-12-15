@@ -135,9 +135,17 @@ discover at the end of the relevant section. Keep items small enough for one run
       (2026-12-15, blocked: the OAM tour page is a 360 viewer with a hotspot menu only ("2. Stephen Riady
       Centre", "13. Food Court", "19. Pickup Point at Level 1", "Walkway at Level 2"); no text, scene data
       not exposed to a fetch. Mapillary needs an API token. Needs someone to view the panoramas.)
-- [ ] Steps w439272336 (Town Green -> SRC east face, level 0;1) and the College Link Walkway steps w228622150
+- [x] Steps w439272336 (Town Green -> SRC east face, level 0;1) and the College Link Walkway steps w228622150
       render as draped ramps; build real stair flights (treads + one stepped collider set) where OSM tags steps.
-      (in progress 2026-12-15, scheduled run)
+      (done 2026-12-15 for all outdoor OSM steps incl. w228622150 (src/engine/stairs.ts); w439272336 split out below)
+- [ ] Steps w439272336 (Town Green -> SRC east face) lie 2/3 inside the OSM SRC footprint (w125774787), so they
+      count as indoor and stay hidden in the SRC mass; the hall's east passage floor (11.0 m) is reached only by
+      grade. Find whether the SRC east face overhangs an outdoor stair (photo / OSM building:part / min_level) and
+      carve a recess for the flight if so.
+- [ ] OSM stair flights: riser counts come from the 96 x 96 DTM (~23 m cells), so many flights are long stepped
+      ramps (treads ~1 m) and ~120 steps ways with < 0.3 m DTM rise stay draped. Pull OSM step_count / incline
+      tags (fresh API pull) to calibrate tread depth and direction per way; add handrails / cheek walls where a
+      flight stands > 0.5 m proud of the slope.
 - [ ] Flavours stalls: chicken rice, yong tau foo and western (OSM n11026965729 / n11153264939 / n11026965732)
       stand 5-10 m off the inner wall in a short row square to it, just SW of the main entrance; they are on
       the wall row for now. Build that island row (indoor canteen rows only support one wall row).
@@ -271,6 +279,12 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [ ] South-facing walls read bluish under the hemisphere light.
 
 ## Done log
+- 2026-12-15: OSM highway=steps are now real stair flights (src/engine/stairs.ts): 147 outdoor ways with >= 2
+  risers of DTM rise -> 2,050 level treads (~0.16 m risers, ceil-quantised so tops never dip under the slope,
+  shallow stretches become landings) in one instanced mesh (+1 draw call), honouring terrain cuts; the treads are
+  ground in TerrainSystem.getGroundHeight (8 m grid lookup, no colliders), so players/NPCs step up them (played up
+  College Link Walkway w228622150 headless). Steps inside building footprints (indoor) and bridges stay as before.
+  Flavours east passage blocked (OAM 360 tour has no text). Tread depth is DTM-derived, low confidence.
 - 2026-12-15: SRC level-1 west lobby blocked (no source gives the porch-to-lobby route or level; notes in the item).
   Flavours east access ('flavours-east' carve in canteens.ts, utown.ts): fresh OSM API pull: the level-1 bridge from
   the Town Green steps (w1317516794) and the one from Create Tower (w1136122284) both end on the SRC's 12 m east face,

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { planStairFlights, type StairFlight, type StairTread } from './stairs';
 import type {
   ColliderBox,
   LanduseDef,
@@ -69,6 +70,8 @@ function applyTerrainCut(shader: THREE.WebGLProgramParametersWithUniforms, world
     .replace('#include <common>', `#include <common>\n${GLSL_TERRAIN_CUT}`)
     .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\nif (nusTerrainCut(${worldPosVarying})) discard;`);
 }
+
+const STAIR_CELL = 8;
 
 function clamp(v: number, lo: number, hi: number): number {
   return v < lo ? lo : v > hi ? hi : v;
@@ -324,6 +327,10 @@ export class TerrainSystem implements TerrainQuery {
   private queryStamp = 0;
   private readonly pads: { poly: [number, number][]; y: number; minX: number; maxX: number; minZ: number; maxZ: number }[] = [];
   private readonly scratchColliders: IndexedCollider[] = [];
+  /** OSM steps built as tread flights (src/engine/stairs.ts), indexed for ground lookups */
+  readonly stairFlights: StairFlight[];
+  private readonly stairIds = new Set<string>();
+  private readonly stairGrid = new Map<number, StairTread[]>();
 
   constructor(world: WorldData) {
     this.world = world;
@@ -356,6 +363,17 @@ export class TerrainSystem implements TerrainQuery {
     // 4. Translucent turquoise/teal shimmering water & swimming pools (order 6)
     const waterMesh = this.buildWaterPoolsMesh();
     if (waterMesh) this.mesh.add(waterMesh);
+
+    // 4b. OSM steps with a real rise on the DTM become tread flights (drawn instead of a ribbon)
+    // The 192-seg terrain mesh can sit a few dm above the bilinear DTM: plan on the higher one.
+    this.stairFlights = planStairFlights(
+      world,
+      (x, z) => Math.max(this.getNaturalHeight(x, z), this.getMeshHeight(x, z)) + 0.05,
+      (x, z) => Math.min(this.getNaturalHeight(x, z), this.getMeshHeight(x, z))
+    );
+    this.indexStairs();
+    const stairMesh = this.buildStairMesh();
+    if (stairMesh) this.mesh.add(stairMesh);
 
     // 5. Razor-sharp 3D vector pedestrian footpaths, covered linkways, cycleways & steps (order 7)
     const pathsMesh = this.buildVectorPathsMesh();
@@ -421,7 +439,93 @@ export class TerrainSystem implements TerrainQuery {
       if (x < p.minX || x > p.maxX || z < p.minZ || z > p.maxZ) continue;
       if (pointInPoly(x, z, p.poly)) return p.y;
     }
+    if (this.stairGrid.size) {
+      const bucket = this.stairGrid.get(hashCellKey(Math.floor(x / STAIR_CELL), Math.floor(z / STAIR_CELL)));
+      if (bucket) {
+        for (let i = 0; i < bucket.length; i++) {
+          const t = bucket[i];
+          const rx = x - t.cx;
+          const rz = z - t.cz;
+          const a = rx * t.dx + rz * t.dz;
+          if (a < -t.hl || a > t.hl) continue;
+          const c = rx * t.dz - rz * t.dx;
+          if (c < -t.hw || c > t.hw) continue;
+          return t.y;
+        }
+      }
+    }
     return this.getNaturalHeight(x, z);
+  }
+
+  private indexStairs(): void {
+    for (const f of this.stairFlights) {
+      this.stairIds.add(f.id);
+      for (const t of f.treads) {
+        const ex = Math.abs(t.dx) * t.hl + Math.abs(t.dz) * t.hw;
+        const ez = Math.abs(t.dz) * t.hl + Math.abs(t.dx) * t.hw;
+        for (let cx = Math.floor((t.cx - ex) / STAIR_CELL); cx <= Math.floor((t.cx + ex) / STAIR_CELL); cx++) {
+          for (let cz = Math.floor((t.cz - ez) / STAIR_CELL); cz <= Math.floor((t.cz + ez) / STAIR_CELL); cz++) {
+            const key = hashCellKey(cx, cz);
+            let b = this.stairGrid.get(key);
+            if (!b) this.stairGrid.set(key, (b = []));
+            b.push(t);
+          }
+        }
+      }
+    }
+  }
+
+  /** All stair treads as one instanced box mesh (granite-grey treads, alternating shade). */
+  private buildStairMesh(): THREE.InstancedMesh | null {
+    let n = 0;
+    for (const f of this.stairFlights) n += f.treads.length;
+    if (n === 0) return null;
+    // Pulled forward past the draped ground layers (landuse/paths use offsets down to -8/-13),
+    // whose 10 m subdivided triangles can sit a few cm above the treads' low ends.
+    const mat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.9,
+      metalness: 0,
+      polygonOffset: true,
+      polygonOffsetFactor: -9,
+      polygonOffsetUnits: -16,
+    });
+    mat.customProgramCacheKey = () => 'nus-osm-stairs-v1';
+    mat.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vStairWorld;')
+        .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvStairWorld = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;');
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vStairWorld;');
+      applyTerrainCut(shader, 'vStairWorld');
+    };
+    const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat, n);
+    mesh.name = 'nus-osm-stairs';
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const up = new THREE.Vector3(0, 1, 0);
+    const pos = new THREE.Vector3();
+    const scl = new THREE.Vector3();
+    const colA = new THREE.Color(0xc9c4b8);
+    const colB = new THREE.Color(0xd6d1c6);
+    let i = 0;
+    for (const f of this.stairFlights) {
+      for (const t of f.treads) {
+        // local x runs along the way
+        q.setFromAxisAngle(up, Math.atan2(-t.dz, t.dx));
+        pos.set(t.cx, (t.y + t.yBot) / 2, t.cz);
+        scl.set(t.hl * 2 + 0.01, t.y - t.yBot, t.hw * 2);
+        m.compose(pos, q, scl);
+        mesh.setMatrixAt(i, m);
+        mesh.setColorAt(i, t.k % 2 ? colA : colB);
+        i++;
+      }
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.computeBoundingSphere();
+    return mesh;
   }
 
   /**
@@ -2048,6 +2152,7 @@ roughnessFactor = clamp(0.89 - wearMask * 0.14 - (paintMask + yellowMask) * 0.12
     for (let i = 0; i < this.world.roads.length; i++) {
       const r = this.world.roads[i];
       if (r.tunnel || r.bridge || r.pts.length < 2) continue;
+      if (r.kind === 'steps' && this.stairIds.has(r.id)) continue; // drawn as tread flights
       if (pathSpec[r.kind]) paths.push(r);
     }
     if (paths.length === 0) return null;
