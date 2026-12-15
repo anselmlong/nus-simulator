@@ -108,13 +108,22 @@ discover at the end of the relevant section. Keep items small enough for one run
       plan) and carve that lobby so both doors open; the passage from the north notch is the only way in now.
       (done 2026-12-15: no SRC floor plan found (UCI PDFs list rooms only); built a 4 m lobby band along the
       wall joining both doors and the notch passage, low confidence; porch / Auditorium 2 split out below)
-- [ ] SRC level-1 west lobby (in progress 2026-12-15, scheduled run): OSM puts a covered drop-off on the SRC's College Avenue West face (roof w1136122283
+- [ ] SRC level-1 west lobby: OSM puts a covered drop-off on the SRC's College Avenue West face (roof w1136122283
       over the facade at (-441, -846), taxi stand n1396660243, map board n10591242270, bench, SOS phone n1396660396)
       and level-1 rooms between it and the Flavours lobby (toilets n8071633688 level 1 at (-436.8, -862.2), UTown
       Auditorium 2 n5870572392 = UT25-01-19 at (-434.4, -866.2), ATM n1396652467 at (-422.5, -852.0)). Join the
       Flavours lobby (src/landmarks/utown.ts, ends u 80.5) to that porch once a source gives the route; the DTM
       there is ~14.5 m vs the 11.0 m Flavours floor, so the real L1 level(s) are unknown (needs ramp/steps source).
-- [ ] Flavours east access: OSM steps w439272336 (level 0;1, incline up) rise from Town Green level at the SRC's
+      (2026-12-15, blocked: fresh OSM API pull: porch roof w1136122283 sits on the SRC's NNE wall between
+      (-437.5, -844.8) and (-444.4, -849.0) (lobby frame u ~53-58, n ~-38), no entrance node there, no indoor
+      ways, no level/ele tags; ATM (u 44, n -23), SOS phone (u 50, n -33), toilets (u 61.5, n -23.5) and
+      Auditorium 2 (u 62, n -19) are the only hints. CELC "Directions to UTown" (2025), UCI Auditoriums/SRC
+      facilities PDFs and the UTR residents guide (Jul 2026) give no drop-off route or level: only "lift from
+      SRC car park (orange lobby) to Level 1 ... turn left ... UTA2", "orange lift beside the gym to level 1"
+      and "turn right into the Stephen Riady building ... take the stairs down ... Octobox" (L0). nus.edu.sg
+      PDFs sit behind Incapsula for curl; the OAM UTown virtual tour (nus.edu.sg/oam/virtual-tour/utown) is
+      the best remaining source.)
+- [ ] Flavours east access (in progress 2026-12-15, scheduled run): OSM steps w439272336 (level 0;1, incline up) rise from Town Green level at the SRC's
       east tip (-353.3, -870.1) to the level-1 bridges w1317516794 / w1136122284 toward Create Tower / College
       Link (footway level 2 w439272338). The hall's NE end is right there (vertex A (-356.4, -867.4)); build the
       steps + bridge landing and a door in the hall's NE wall if a photo / OSM door node confirms one.
