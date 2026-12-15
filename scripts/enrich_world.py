@@ -333,6 +333,21 @@ def enrich_shrubs(world: dict, rng: random.Random) -> None:
                 kept.extend(out[i:i + 4])
         print(f"[shrubs] {(len(out) - len(kept)) // 4} dropped along landmark ways")
         out = kept
+    # Drop planting inside walkways a landmark paves (road_overrides.json "shrubClear" polygons)
+    clear = json.loads(ROAD_OVERRIDES.read_text()).get("shrubClear", []) if ROAD_OVERRIDES.exists() else []
+    if clear:
+        def in_poly(x, z, poly):
+            c = False
+            for (x1, z1), (x2, z2) in zip(poly, poly[1:] + poly[:1]):
+                if (z1 > z) != (z2 > z) and x < (x2 - x1) * (z - z1) / (z2 - z1) + x1:
+                    c = not c
+            return c
+        kept = []
+        for i in range(0, len(out), 4):
+            if not any(in_poly(out[i], out[i + 1], c["poly"]) for c in clear):
+                kept.extend(out[i:i + 4])
+        print(f"[shrubs] {(len(out) - len(kept)) // 4} dropped in shrubClear zones")
+        out = kept
     world["shrubs"] = out
     print(f"[shrubs] {len(out) // 4}")
 

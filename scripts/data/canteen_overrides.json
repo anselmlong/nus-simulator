@@ -7,10 +7,10 @@
     "confidence": "high"
   },
   "flavours": {
-    "x": -469.2,
-    "z": -864.5,
-    "source": "Door d1 of the built Flavours hall (auto-planned, not sourced) on the SRC's College Avenue West side, 4.5 m out on the footway side.",
-    "confidence": "low",
-    "notes": "OSM puts Flavours @UTown (w1187504674, level 1 / level:ref 2, stalls n11026965729-n11153264940, entrances n11260211023 main and n11260211022) in the SRC's central bar ~55 m east of the hall the game builds in the south-west lobe. Move this marker when the hall is rebuilt there (docs/BACKLOG.md)."
+    "x": -390.5,
+    "z": -845.8,
+    "source": "Tip of the Stephen Riady Centre's open north notch off College Avenue West, 2.9 m out of the passage into Flavours @UTown (OSM food court w1187504674, level 1 / stalls level:ref 2), where OSM's indoor corridor w438349837 runs from the notch into the food court. The hall is built there on that level (src/landmarks/canteens.ts 'flavours' + 'flavours-entry', floor set in utown.ts).",
+    "confidence": "medium",
+    "notes": "OSM's main entrance n11260211023 (-400.3, -864.1) and door n11260211022 (-436.4, -890.8) are on the hall's inner wall and open into SRC interior space that is not built; the passage follows the corridor instead."
   }
 }

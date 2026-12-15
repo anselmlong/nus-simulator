@@ -79,7 +79,16 @@ interface CanteenSpec {
    * `doorsAt`: sourced entrance points (e.g. OSM entrance nodes); each becomes a door on the
    * nearest outer wall of the hall instead of the automatic door plan.
    */
-  indoor?: { carveKey: string; doorsAt?: P2[] };
+  indoor?: {
+    carveKey: string;
+    doorsAt?: P2[];
+    /** No doors in the hall's outer walls (it is entered through another carve, e.g. a passage). */
+    noOuterDoors?: boolean;
+    /** Name sign over an opening that isn't a planned door: point on the wall + outward normal. */
+    signAt?: { x: number; z: number; nx: number; nz: number; len?: number };
+  };
+  /** Only these row slots get stalls (explicit rows); the last one is the tray return. */
+  slots?: number[];
 }
 
 // ---------------------------------------------------------------------------
@@ -157,13 +166,34 @@ const CARVE_DEFS: Record<
   // west of x = -284: its north-west arm, the spine in front of Fine Food and the notch by the
   // Create Tower entrance are an open covered plaza on the ground (utown.ts), not a closed L1.
   'town-plaza-open': { cuts: [{ px: -284, pz: 0, nx: -1, nz: 0 }], floorAt: 'min' },
-  // Stephen Riady Centre (w125774787), the wing south-west of the forum disc; its outer
-  // wall faces the slope down to the road, where the DTM is within ~1 m of the hall floor
+  // Flavours @UTown: OSM food court w1187504674 (amenity=food_court, level=1; its stall nodes carry
+  // level:ref=2, i.e. SRC Level 2) in the Stephen Riady Centre's central bar, above the level-0
+  // shops facing Town Green (Super Snacks w438349841, Bookhaven, Hair Destination...). Three inner
+  // walls are its edges (NE end A-B, the long inner wall B-C-D-E, straight to 0.35 m, SW end E-F);
+  // the fourth side is the SRC's own outer wall facing Town Green. The floor is forced by utown.ts
+  // (level 1 is at the grade of College Avenue West / the north notch, not the ground under it).
   flavours: {
     cuts: [
-      { px: -421.59, pz: -940.09, nx: 0.383, nz: 0.924 },
-      { px: -430.86, pz: -934.74, nx: -0.924, nz: -0.383 },
+      { px: -356.37, pz: -867.44, nx: -0.8054, nz: -0.5928 },
+      { px: -373.46, pz: -844.22, nx: 0.598, nz: -0.8015 },
+      { px: -443.62, pz: -896.56, nx: 0.6414, nz: 0.7672 },
     ],
+    cutTerrain: true,
+  },
+  // ... and the passage into it from the tip of the SRC's open north notch (off College Avenue West),
+  // where OSM's indoor corridor w438349837 runs from the notch into the food court: 2.3 m wide (the
+  // notch's own width at its tip, (-388.11, -847.06)-(-390.03, -848.67); a wider band would take in
+  // host strips either side of the concave notch, which the half-plane clipper can't split),
+  // square to the hall's inner wall, from that tip line to 0.6 m into the hall.
+  'flavours-entry': {
+    cuts: [
+      { px: -389.99, pz: -848.56, nx: 0.8015, nz: 0.598 },
+      { px: -388.15, pz: -847.18, nx: -0.8015, nz: -0.598 },
+      { px: -389.07, pz: -847.87, nx: 0.598, nz: -0.8015 },
+      { px: -373.1, pz: -844.7, nx: -0.598, nz: 0.8015 },
+    ],
+    cutTerrain: true,
+    minArea: 12,
   },
   // COM3 (r15780831_0), the south wing toward COM2
   'the-terrace': { cuts: [{ px: 0, pz: 245, nx: 0, nz: 1 }] },
@@ -548,13 +578,26 @@ const SPECS: CanteenSpec[] = [
     id: 'flavours',
     title: 'FLAVOURS @ UTOWN',
     replaceIds: [],
-    indoor: { carveKey: 'flavours' },
-    fill: ['Mala Xiang Guo', 'Korean', 'Chicken Rice', 'Western', 'Japanese', 'Indian', 'Malay', 'Mixed Veg Rice', 'Yong Tau Foo', 'Drinks', 'Vegetarian'],
+    // Entered from the north notch through the 'flavours-entry' passage (OSM corridor w438349837);
+    // the sign hangs in the top of the passage's mouth at the notch tip, facing out along the notch.
+    indoor: { carveKey: 'flavours', noOuterDoors: true, signAt: { x: -389.07, z: -847.87, nx: -0.598, nz: 0.8015, len: 2.8 } },
+    // Stalls back onto the long inner wall (frame: +x along it from vertex B (-373.46, -844.22)
+    // toward E, +z into the hall), at OSM's stall nodes' positions along it: mixed veg 11.1 m,
+    // [passage 13.5-15.8], mala 19.5, noodles 23.6, Korean 29.4, [main entrance n11260211023
+    // 33.4, left free], chicken rice 35.3, yong tau foo 34.8, western 34.5 (those three stand
+    // 5-10 m off the wall in OSM, an island here put on along the wall: low confidence).
+    row: {
+      ox: -372.43,
+      oz: -847.44,
+      rotY: Math.atan2(0.598, -0.8015),
+      named: { 3: 'Mixed Veg Rice', 6: 'Mala Xiang Guo', 7: 'Noodles', 8: 'Korean', 11: 'Chicken Rice', 12: 'Yong Tau Foo', 13: 'Western' },
+      fill: [],
+    },
+    slots: [3, 6, 7, 8, 11, 12, 13, 14],
     ceilH: 4.2,
     floorTint: 0xd2cdc4,
     stoolColor: 0x1f8a8a,
-    // name sign on the door facing the College Avenue West footway (Canteen Hop marker there)
-    signToward: [-470, -850],
+    signToward: [-395, -835],
   },
   {
     id: 'the-terrace',
@@ -631,6 +674,11 @@ const STALL_STYLES: Record<string, StallStyle> = {
     sub: 'Bibimbap · Kimchi Stew',
     bg: '#2d4f9c', fg: '#ffffff', accent: '#e8423b',
     menu: [['Bibimbap', '5.80'], ['Kimchi Jjigae', '6.00'], ['Spicy Pork Rice', '6.20'], ['Add Cheese', '1.00']],
+  },
+  Noodles: {
+    sub: 'Fishball Noodles · Laksa',
+    bg: '#8a2f1c', fg: '#fff3dc', accent: '#f2b33d',
+    menu: [['Fishball Noodles', '4.00'], ['Laksa', '4.80'], ['Wanton Mee', '4.50'], ['Add Noodles', '0.50']],
   },
   'Ban Mian': {
     sub: 'Handmade Noodles · Fish Soup',
@@ -1401,7 +1449,7 @@ export function buildCanteenLandmarks(scene: THREE.Scene, world: WorldData, terr
         }
         if (best) chosen.push(best);
       }
-      for (const c of forced.length ? [] : cands) {
+      for (const c of forced.length || spec.indoor?.noOuterDoors ? [] : cands) {
         if (chosen.length >= 4) break;
         if (chosen.some((o) => Math.hypot(o.x - c.x, o.z - c.z) < 9)) continue;
         chosen.push(c);
@@ -1679,6 +1727,7 @@ export function buildCanteenLandmarks(scene: THREE.Scene, world: WorldData, terr
     if (spec.row) {
       // NPC-anchored rows: keep the contiguous run through slot 0 (plus other zones' runs)
       run = run.filter((k) => slotZone.get(k) !== undefined);
+      if (spec.slots) run = run.filter((k) => spec.slots!.includes(k));
     } else {
       // Indoor: centre the run on the partition, one slot per named stall + tray return
       const cap = Math.min(12, (RF.fill?.length ?? 6) + 1);
@@ -1845,7 +1894,10 @@ export function buildCanteenLandmarks(scene: THREE.Scene, world: WorldData, terr
     // ---------------- Canteen name sign ----------------
     {
       let mount: { x: number; z: number; nx: number; nz: number; len: number; y: number } | null = null;
-      if (carve && doors.length) {
+      if (carve && spec.indoor?.signAt) {
+        const sa = spec.indoor.signAt;
+        mount = { x: sa.x, z: sa.z, nx: sa.nx, nz: sa.nz, len: sa.len ?? 8, y: carve.floorY + 2.85 };
+      } else if (carve && doors.length) {
         let best = -Infinity;
         for (const d of doors) {
           const tx = spec.signToward[0] - d.x;

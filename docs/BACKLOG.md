@@ -93,14 +93,30 @@ discover at the end of the relevant section. Keep items small enough for one run
       Flavours hall relocation split out below)
       (Fine Food's hall is now in Create Tower; its door is at (-293.7, -821.6) facing the covered
       Town Plaza; the marker (-317.2, -829.3) is inside the tower mass, the totem at (-309.9, -856.4).)
-- [ ] Flavours @ UTown is built in the wrong place: OSM maps the food court as w1187504674 (amenity=food_court,
+- [x] Flavours @ UTown is built in the wrong place: OSM maps the food court as w1187504674 (amenity=food_court,
       level=1, level:ref=2, i.e. SRC Level 2) in the SRC's central bar, x -356..-444, z -844..-916, with stall
       nodes n11026965729-32 / n11153264938-40 (chicken rice, Korean, mixed veg, western, noodles, YTF, mala) and
       entrances n11260211023 (main, (-400.3, -864.1)) + n11260211022 ((-436.4, -890.8)); the game's hall sits in
       the south-west lobe ~55 m west, at ground level. Rebuild it there on L2 (needs an upper-floor carve: the
       canteen carve takes its floor from the ground), then move its marker in scripts/data/canteen_overrides.json
       and the totem in central.ts. Also check the stall names in canteens.ts against those nodes.
-      (in progress 2026-12-15, scheduled run)
+      (done 2026-12-15: rebuilt on OSM level 1 at the north-notch grade; main
+      entrance lobby, east L1 bridge access, island stalls split out below)
+- [ ] Flavours main entrance: OSM n11260211023 (main, wheelchair, door=no, (-400.3, -864.1)) and door n11260211022
+      ((-436.4, -890.8)) sit on the hall's inner wall and open into SRC level-1 space west of it that isn't built
+      (solid host mass). Find what is there (OSM indoor corridor w438349838, elevators n?, UCI / NUS OSA SRC floor
+      plan) and carve that lobby so both doors open; the passage from the north notch is the only way in now.
+- [ ] Flavours east access: OSM steps w439272336 (level 0;1, incline up) rise from Town Green level at the SRC's
+      east tip (-353.3, -870.1) to the level-1 bridges w1317516794 / w1136122284 toward Create Tower / College
+      Link (footway level 2 w439272338). The hall's NE end is right there (vertex A (-356.4, -867.4)); build the
+      steps + bridge landing and a door in the hall's NE wall if a photo / OSM door node confirms one.
+- [ ] Flavours stalls: chicken rice, yong tau foo and western (OSM n11026965729 / n11153264939 / n11026965732)
+      stand 5-10 m off the inner wall in a short row square to it, just SW of the main entrance; they are on
+      the wall row for now. Build that island row (indoor canteen rows only support one wall row).
+- [ ] SRC level 0 along Town Green (Super Snacks w438349841, Bookhaven w438349840, Hair Destination, Skosk,
+      Waa Cow, FairPrice Xpress node, FRANK by OCBC) is a solid plinth under Flavours; the game's SRC datum
+      (14.6 m) sits above all the ground on this side, so the Town Green face is a 5-9 m blank plinth. Rebuild the
+      SRC's levels from OSM (L0 at Town Green grade, L1 at College Avenue West grade) and open the L0 shopfronts.
 - [ ] Wandering NPCs can't climb The Deck stairs or enter raised indoor halls (terrain-height
       only); add simple floor-zone awareness so students sit in canteens. (2026-12-13: terraced
       canteen decks are now ground pads in getGroundHeight, so NPCs stand on them, but wanderers
@@ -227,6 +243,18 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [ ] South-facing walls read bluish under the hemisphere light.
 
 ## Done log
+- 2026-12-15: Flavours @UTown rebuilt where OSM maps it (src/landmarks/canteens.ts 'flavours' + 'flavours-entry',
+  utown.ts): fresh OSM API pull of food court w1187504674 (level 1, stalls level:ref 2) in the SRC's central bar
+  over the level-0 Town Green shops; the hall is that polygon (3 inner walls as cuts, the SRC's Town Green wall
+  glazed), ~1,450 m2, floor at the north notch's grade (11.0 m; Town Green 5.5-7.5 m below; one 4.6 m storey,
+  low confidence), terrain cut (MAX_CUTS 6 -> 8). Entered from the SRC's open north notch off College Avenue
+  West through a 2.3 m passage where OSM corridor w438349837 runs (notch paved, its 26 generic shrubs cleared via
+  new road_overrides.json shrubClear), FLAVOURS @ UTOWN sign in the passage mouth. Stalls along the inner wall
+  at OSM's stall-node positions with OSM's 7 names (new generic 'Noodles' style), main-entrance slot left free.
+  Old SW-lobe hall removed (lobe solid again). Hop marker moved to the notch tip, totem to the notch mouth.
+  New canteen options: indoor.noOuterDoors / signAt, row slots. Walk-tested in headless Chrome: notch -> passage
+  -> hall floor 11.00 -> back out. Draw calls unchanged. Left: main entrance lobby, east L1 access, island stalls,
+  SRC levels (new items).
 - 2026-12-14: Canteen Hop markers moved to the hall doors via new scripts/data/canteen_overrides.json
   (applied in enrich_world.py): Fine Food 4.5 m out of its OSM door on the covered Town Plaza (totem beside it,
   against the Create Tower wall), Flavours at its College Ave West door (sign now on that door too); both

@@ -1789,8 +1789,9 @@ export function buildCentralLandmarks(
       // on the covered Town Plaza beside Fine Food's door (OSM entrance n11026965718), back to the
       // Create Tower wall, sign facing the plaza (the plaza roof is open ground here, see below)
       'fine-food': [-300.5, -830.0, 2.57],
-      // beside the Flavours hall's door on the College Avenue West footway (canteen_overrides.json)
-      flavours: [-462.0, -864.0, -0.121],
+      // in the mouth of the SRC's north notch (off College Avenue West) that leads to the Flavours
+      // passage, against its west wall, sign facing across the notch (canteen_overrides.json)
+      flavours: [-404.6, -830.2, 0.922],
       'the-terrace': [-247.9, 264.6, 2.1],
     };
 

@@ -172,6 +172,8 @@ export function buildUtownLandmarks(
   };
 
   const matWarmGlass = makeGlowGlass(0x466b88, 0xffd084, 1.02, 0.3);
+  const matPassageFloor = new THREE.MeshStandardMaterial({ color: 0xc9c4ba, roughness: 0.85 });
+  const matPassageSoffit = new THREE.MeshStandardMaterial({ color: 0xeeebe4, roughness: 0.9 });
   const matCreateWarmGlass = makeGlowGlass(0x52738f, 0xffd796, 1.05, 2.9);
   const matPlazaGlass = makeGlowGlass(0x4a6c82, 0xffd699, 1.15, 0.9);
   const matSoffitLight = makeWarmLight(0xffe1a8, 1.7);
@@ -416,16 +418,47 @@ export function buildUtownLandmarks(
       const floorH = 4.6;
       const roofY = datumY + levels * floorH; // ~13.8m + 0.7m roof fascia = 14.5m
 
-      // Deep retaining concrete foundation on exact SRC OSM polygon
-      addExtrudedPoly(root, poly, src.holes, foundBottom, datumY, matPlinth, true, true);
+      // Flavours @ UTown (canteens.ts 'flavours'): OSM level 1 (level:ref 2) of the central bar, over
+      // the level-0 shops facing Town Green. Its floor is the grade at the tip of the open north notch
+      // off College Avenue West (OSM corridor w438349837 runs from there into the food court, DTM
+      // 11.0-11.9 along it), ~4-6 m above Town Green (DTM 5.5-7.5) where the level-0 shops open.
+      // One 4.6 m storey high (the SRC's storey height here; low confidence).
+      const flavoursFloor = terrain.getGroundHeight(-388.7, -848.2) + 0.15;
+      const flavoursOpts = { minFloor: flavoursFloor, floorY: flavoursFloor, slabTop: flavoursFloor + floorH };
+      const flavoursCarve = planCanteenCarve('flavours', poly, terrain, [], flavoursOpts);
+      const flavoursEntry = planCanteenCarve('flavours-entry', poly, terrain, [], flavoursOpts);
+      const srcCarves = [flavoursCarve, flavoursEntry];
 
-      // Flavours @ UTown food court occupies the lobe beside the forum disc (canteens.ts)
-      const flavoursCarve = planCanteenCarve('flavours', poly, terrain, [datumY + floorH, datumY + 2 * floorH, roofY], {
-        minFloor: datumY,
-      });
+      // Deep retaining concrete foundation on exact SRC OSM polygon
+      extrudeAroundCarve(root, poly, src.holes, foundBottom, datumY, matPlinth, srcCarves, true, true);
 
       // 3-storey glazed curtain wall core on exact 71-pt OSM footprint
-      extrudeAroundCarve(root, poly, src.holes, datumY, roofY, matWarmGlass, flavoursCarve, true, false);
+      extrudeAroundCarve(root, poly, src.holes, datumY, roofY, matWarmGlass, srcCarves, true, false);
+
+      // The passage from the notch: paved floor, plain soffit (the hall builds its own)
+      if (flavoursEntry) {
+        const fy = flavoursEntry.floorY;
+        addExtrudedPoly(root, flavoursEntry.hall, undefined, fy - 0.3, fy + 0.02, matPassageFloor, false, true);
+        addExtrudedPoly(root, flavoursEntry.hall, undefined, flavoursEntry.ceilY, flavoursEntry.slabTop, matPassageSoffit, false, true);
+      }
+      // The open north notch itself (SRC outline between (-402.93, -823.76) and (-408.8, -827.68)) is
+      // the walkway down to that passage: paved, draped on the ground (shrubs cleared in
+      // road_overrides.json shrubClear)
+      {
+        const notch: [number, number][] = [
+          [-402.93, -823.76], [-388.11, -847.06], [-387.92, -848.98], [-390.03, -848.67], [-400.08, -837.22], [-408.8, -827.68],
+        ];
+        const paveB = new Batch();
+        const top = (x: number, z: number): number =>
+          Math.max(terrain.getGroundHeight(x, z), terrain.getMeshHeight?.(x, z) ?? -Infinity) + 0.05;
+        addSurface(paveB, notch, top, true, new THREE.Color(0xc9c4ba), 0.25);
+        const pave = new THREE.Mesh(
+          paveB.build(),
+          new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })
+        );
+        pave.receiveShadow = true;
+        root.add(pave);
+      }
 
       // Neutral aluminum mullions hugging SRC's curved perimeter
       addPerimeterInstances(
@@ -481,7 +514,7 @@ export function buildUtownLandmarks(
       mountFacadeSign(root, srcMount, roofY + 0.28, 17, 2.3, 1.22, srcSignMat);
 
       colliders.push(
-        ...collidersAroundCarve('utown-src-main', poly, foundBottom, roofY + 0.28, flavoursCarve, {
+        ...collidersAroundCarve('utown-src-main', poly, foundBottom, roofY + 0.28, srcCarves, {
           isRoof: true,
           isClimbable: true,
         })

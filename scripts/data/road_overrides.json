@@ -10,5 +10,37 @@
       "source": "OSM w1010906807 (highway=footway, layer=-1, 2026-12-14 API pull) runs from Anna's x Union's seating strip north along the Central Library east tip's east face; src/landmarks/library.ts digs that stretch down to the cafe's floor with steps (low confidence on the levels), so no generic planting along it.",
       "confidence": "medium"
     }
-  }
+  },
+  "shrubClear": [
+    {
+      "poly": [
+        [
+          -402.93,
+          -823.76
+        ],
+        [
+          -388.11,
+          -847.06
+        ],
+        [
+          -387.92,
+          -848.98
+        ],
+        [
+          -390.03,
+          -848.67
+        ],
+        [
+          -400.08,
+          -837.22
+        ],
+        [
+          -408.8,
+          -827.68
+        ]
+      ],
+      "source": "Open north notch of the Stephen Riady Centre (w125774787 outline, between its vertices (-402.93, -823.76) and (-408.8, -827.68) on College Avenue West): OSM's indoor corridor w438349837 runs down it into Flavours @UTown, so src/landmarks/utown.ts paves it as a walkway; no generic planting there.",
+      "confidence": "medium"
+    }
+  ]
 }
