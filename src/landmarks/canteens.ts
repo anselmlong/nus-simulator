@@ -231,6 +231,21 @@ const CARVE_DEFS: Record<
     ],
     minArea: 1,
   },
+  // ... and the east access: OSM's two level-1 footways from the east end both end on the SRC's east
+  // face (n4369032386 (-345.98, -855.72), bridge w1317516794 from the top of steps w439272336, level
+  // 0;1, up from Town Green; n10591242272 (-353.13, -845.85), bridge w1136122284 from Create Tower).
+  // That face runs parallel to the hall's NE end A-B, 15.35 m out. No entrance / door node and no
+  // indoor ways are mapped there, so the way in is inferred: a 4 m passage square to A-B (frame t
+  // along A->B, m out from the hall), t 7.4-11.4 (centred on the face), from 0.6 m into the hall
+  // out through the face (low confidence; utown.ts adds the cut, pad, lining and steps).
+  'flavours-east': {
+    cuts: [
+      { px: -360.757, pz: -861.48, nx: -0.5928, nz: 0.8054 },
+      { px: -363.128, pz: -858.258, nx: 0.5928, nz: -0.8054 },
+      { px: -356.853, pz: -867.796, nx: 0.8054, nz: 0.5928 },
+    ],
+    minArea: 20,
+  },
   // COM3 (r15780831_0), the south wing toward COM2
   'the-terrace': { cuts: [{ px: 0, pz: 245, nx: 0, nz: 1 }] },
   // Techno Edge enclosed block (w730959512, rebuilt here): 10 m strip along the open hall
@@ -1883,7 +1898,7 @@ export function buildCanteenLandmarks(scene: THREE.Scene, world: WorldData, terr
             const t = s0 + (L2 * k) / nm;
             shellB.addGeo(UNIT_BOX, boxMatrix(ed.a[0] + ux * t, (fy + cy) / 2, ed.a[1] + uz * t, rot, 0.08, cy - fy, 0.12), 0x5b6168);
           }
-          shellB.addGeo(UNIT_BOX, boxMatrix(mx, fy + 0.05, mz, rot, 0.12, 0.1, L2).premultiply(new THREE.Matrix4()), 0x5b6168);
+          shellB.addGeo(UNIT_BOX, boxMatrix(mx, fy + 0.05, mz, rot, L2, 0.1, 0.12), 0x5b6168);
         }
         // Door frames, lintel glass and outside steps
         for (const c of chosen.filter((d) => d.e === i)) {

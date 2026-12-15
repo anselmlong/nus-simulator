@@ -443,7 +443,17 @@ export function buildUtownLandmarks(
         terrain.addTerrainCuts?.([{ poly: band, y: flavoursFloor - 0.04 }]);
         terrain.addGroundPads?.([{ poly: band, y: flavoursFloor }]);
       }
-      const srcCarves = [flavoursCarve, flavoursEntry, flavoursLobby, ...flavoursDoors];
+      // The east access passage (canteens.ts 'flavours-east'): frame t along the hall's NE end from A
+      // (-356.37, -867.44) toward B, m out from the hall toward the SRC's east face (m 15.35)
+      const flavoursEast = planCanteenCarve('flavours-east', poly, terrain, [], flavoursOpts);
+      const EF = (t: number, m: number): [number, number] => [-356.37 - 0.5928 * t + 0.8054 * m, -867.44 + 0.8054 * t + 0.5928 * m];
+      const EAST_FACE = 15.35;
+      if (flavoursEast) {
+        const band = [EF(7.4, -0.6), EF(7.4, EAST_FACE), EF(11.4, EAST_FACE), EF(11.4, -0.6)];
+        terrain.addTerrainCuts?.([{ poly: band, y: flavoursFloor - 0.04 }]);
+        terrain.addGroundPads?.([{ poly: band, y: flavoursFloor }]);
+      }
+      const srcCarves = [flavoursCarve, flavoursEntry, flavoursLobby, ...flavoursDoors, flavoursEast];
 
       // Deep retaining concrete foundation on exact SRC OSM polygon
       extrudeAroundCarve(root, poly, src.holes, foundBottom, datumY, matPlinth, srcCarves, true, true);
@@ -458,7 +468,7 @@ export function buildUtownLandmarks(
         addExtrudedPoly(root, flavoursEntry.hall, undefined, flavoursEntry.ceilY, flavoursEntry.slabTop, matLobbySoffit, false, true);
       }
       // The lobby and the openings: same paving and plain soffit, a row of ceiling light panels
-      for (const c of [flavoursLobby, ...flavoursDoors]) {
+      for (const c of [flavoursLobby, ...flavoursDoors, flavoursEast]) {
         if (!c) continue;
         addExtrudedPoly(root, c.hall, undefined, c.floorY - 0.3, c.floorY + 0.02, matPassageFloor, false, true);
         addExtrudedPoly(root, c.hall, undefined, c.ceilY, c.slabTop, matLobbySoffit, false, true);
@@ -499,6 +509,35 @@ export function buildUtownLandmarks(
         for (let k = 0; k < 12; k++) {
           const [x, z] = at(17.5 + k * 5.6, -2.3);
           lightB.addGeo(UNIT_BOX, boxMatrix(x, cy - 0.03, z, rot, 0.6, 0.05, 2.4), 0xffffff);
+        }
+        if (flavoursEast) {
+          // East passage: the same plaster lining down both sides, light panels, and two risers just
+          // inside the face up to the outside grade (DTM 11.5-11.7 along the face vs the 11.0 floor)
+          const rotM = Math.atan2(0.8054, 0.5928);
+          for (const t of [7.43, 11.37]) {
+            const [x, z] = EF(t, EAST_FACE / 2);
+            wallB.addGeo(UNIT_BOX, boxMatrix(x, (fy + cy) / 2, z, rotM, 0.06, cy - fy, EAST_FACE), 0xe4dfd6);
+            wallB.addGeo(UNIT_BOX, boxMatrix(x, fy + 0.07, z, rotM, 0.1, 0.14, EAST_FACE), 0x6f6a62);
+          }
+          for (let k = 0; k < 3; k++) {
+            const [x, z] = EF(9.4, 2.5 + k * 4.6);
+            lightB.addGeo(UNIT_BOX, boxMatrix(x, cy - 0.03, z, rotM, 2.4, 0.05, 0.6), 0xffffff);
+          }
+          const treads: [number, number, number][] = [[13.7, 14.5, 0.2], [14.5, EAST_FACE, 0.4]];
+          for (const [m0, m1, h] of treads) {
+            const [x, z] = EF(9.4, (m0 + m1) / 2);
+            wallB.addGeo(UNIT_BOX, boxMatrix(x, fy + h / 2 - 0.15, z, rotM, 4.0, h + 0.3, m1 - m0), h > 0.3 ? 0xc9c4b8 : 0xd3cec3);
+            colliders.push(makeRotatedBoxCollider(`flavours-east-step-${h}`, x, z, rotM, 0, 0, 4.0, m1 - m0, fy - 0.3, fy + h, { isRoof: true }));
+          }
+          {
+            // Dark frame round the opening in the face (no door is mapped: left open)
+            const [x, z] = EF(9.4, EAST_FACE - 0.1);
+            wallB.addGeo(UNIT_BOX, boxMatrix(x, cy - 0.1, z, rotM, 4.2, 0.2, 0.3), 0x3d434a);
+            for (const dt of [-2.05, 2.05]) {
+              const [jx, jz] = EF(9.4 + dt, EAST_FACE - 0.1);
+              wallB.addGeo(UNIT_BOX, boxMatrix(jx, (fy + cy) / 2, jz, rotM, 0.12, cy - fy, 0.3), 0x3d434a);
+            }
+          }
         }
         const walls = new THREE.Mesh(wallB.build(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }));
         walls.receiveShadow = true;

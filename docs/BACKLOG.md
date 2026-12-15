@@ -123,10 +123,17 @@ discover at the end of the relevant section. Keep items small enough for one run
       and "turn right into the Stephen Riady building ... take the stairs down ... Octobox" (L0). nus.edu.sg
       PDFs sit behind Incapsula for curl; the OAM UTown virtual tour (nus.edu.sg/oam/virtual-tour/utown) is
       the best remaining source.)
-- [ ] Flavours east access (in progress 2026-12-15, scheduled run): OSM steps w439272336 (level 0;1, incline up) rise from Town Green level at the SRC's
+- [x] Flavours east access: OSM steps w439272336 (level 0;1, incline up) rise from Town Green level at the SRC's
       east tip (-353.3, -870.1) to the level-1 bridges w1317516794 / w1136122284 toward Create Tower / College
       Link (footway level 2 w439272338). The hall's NE end is right there (vertex A (-356.4, -867.4)); build the
       steps + bridge landing and a door in the hall's NE wall if a photo / OSM door node confirms one.
+      (done 2026-12-15: 4 m passage from the SRC's east face into the hall's NE end, inferred from the two
+      level-1 footways ending on that face; no door node, low confidence; follow-ups split out below)
+- [ ] Flavours east passage: confirm or move it. No OSM entrance node / photo backs the opening (only bridges
+      w1317516794 + w1136122284 ending at both corners of the SRC east face, n4369032386 / n10591242272); check
+      the OAM UTown virtual tour (nus.edu.sg/oam/virtual-tour/utown) or Mapillary for the real doors and width.
+- [ ] Steps w439272336 (Town Green -> SRC east face, level 0;1) and the College Link Walkway steps w228622150
+      render as draped ramps; build real stair flights (treads + one stepped collider set) where OSM tags steps.
 - [ ] Flavours stalls: chicken rice, yong tau foo and western (OSM n11026965729 / n11153264939 / n11026965732)
       stand 5-10 m off the inner wall in a short row square to it, just SW of the main entrance; they are on
       the wall row for now. Build that island row (indoor canteen rows only support one wall row).
@@ -260,6 +267,13 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [ ] South-facing walls read bluish under the hemisphere light.
 
 ## Done log
+- 2026-12-15: SRC level-1 west lobby blocked (no source gives the porch-to-lobby route or level; notes in the item).
+  Flavours east access ('flavours-east' carve in canteens.ts, utown.ts): fresh OSM API pull: the level-1 bridge from
+  the Town Green steps (w1317516794) and the one from Create Tower (w1136122284) both end on the SRC's 12 m east face,
+  parallel to the hall's NE end 15.35 m out; built a 4 m passage square to it (lining, 3 light panels, framed open
+  front, two 0.2 m risers up to the outside grade), low confidence (no door node). Terrain MAX_CUTS 8 -> 10 (it was
+  full). Also fixed canteen glass-wall sills being drawn across the wall instead of along it. +2 draw calls.
+  Walk-tested headless: outside -> passage -> hall and back out. Left: confirm the opening, real stair flights.
 - 2026-12-15: Flavours main entrance + west door open (canteens.ts 'flavours-lobby' / 'flavours-door-main' /
   'flavours-door-west', utown.ts): fresh OSM API pull of the SRC bbox; no SRC floor plan found (UCI facility /
   auditorium / seminar-room PDFs list rooms only: Auditorium 2 = UT25-01-19 on level 1). Built the smallest space

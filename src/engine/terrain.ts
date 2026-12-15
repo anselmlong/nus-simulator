@@ -23,7 +23,7 @@ const ROAD_SUBDIV_M = 6.0;
 // ------------------------------------------------------------------ terrain cuts
 // Level floors dug into the slope (e.g. Central Library Level 1) hide the draped ground layers
 // above their floor inside their polygon: the base mesh (~11.6 m cells) can't follow a cut.
-const MAX_CUTS = 8;
+const MAX_CUTS = 10;
 const MAX_CUT_VERTS = 96;
 const cutUniforms = {
   uNusCutVerts: { value: Array.from({ length: MAX_CUT_VERTS }, () => new THREE.Vector2()) },
