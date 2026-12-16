@@ -24,6 +24,47 @@
       "side": 2.4,
       "sideFalloff": 6,
       "anchorNote": "mid: both ends join covered footways along the east edge of the Multi-Purpose Fields (w34898497 north, w1181979591 south) and the 96 x 96 DTM is flat here (17.5 m at both ends, local crest), so no end is known to keep the DTM height; the change is split and the footways blend back over 12 m. Real field / Carpark 10 levels unknown (FoS access-route map 2025 text layer has none)"
+    },
+    {
+      "way": "w1162462973",
+      "rise": 1.05,
+      "riseSource": "OSM step_count=7 x 0.15 m assumed riser (no survey level); incline=down along the way (first node, east, is the top), the 96 x 96 DTM has it 0.43 m the other way; handrail=yes, ramp=no",
+      "confidence": "low",
+      "anchor": "mid",
+      "plateau": 1.5,
+      "falloff": 6,
+      "side": 2.4,
+      "sideFalloff": 4,
+      "anchorNote": "mid: both ends join plain footways (w1308256608 top, w1162462972 bottom) south-west of the Institute of Microelectronics (Science Park edge), no building entrance or level on either end"
     }
-  ]
+  ],
+  "_oppositeReview": {
+    "_note": "2026-12-16 review of the 15 osm_steps.json \"_audit\".opposite ways (OSM incline against the DTM) from a fresh OSM API pull of each way, its end-node ways and a ~90 m map bbox. Only ways with a sourced rise get a patch; the rest are left draped.",
+    "patched": {
+      "w1162462973": "step_count=7 -> 1.05 m (patch above)"
+    },
+    "bridgeDeck": {
+      "_why": "the high end is an elevated deck (layer=1 bridge / LTA lift), so the flight climbs to the deck, not to higher ground: the fix is a real bridge deck height (campus.ts buildBridges puts decks at ground + 0.35 m), not ground shaping; deck heights are unsourced",
+      "w1150428568": "Multi-Purpose Fields north: top end joins covered bridge w142089938 (layer 1) and steps w34898496 (layer 1)",
+      "w142089937": "same bridge w142089938, other end; bottom joins covered footway w726601734",
+      "w597137342": "top end joins covered bridge w142086687 (layer 1), bottom covered path w389214432",
+      "w1561302497": "top end joins covered bridge w1561302498 (layer 1, level 1), bottom footway w1561302496 (level 0): one storey, height unsourced",
+      "w1180608907": "top end is an LTA lift (level 1;2) at overhead bridge w174886364 (layer 1)"
+    },
+    "buildingEntrance": {
+      "_why": "one end meets a building but no entrance level / ele is mapped",
+      "w685556123": "top end (first node) on the SDE4 footprint w628774809; SDE4 entrance level unsourced",
+      "w628773905": "top end (last node) on building w142079254 by the Central Library; no entrance level"
+    },
+    "noSource": {
+      "_why": "plain footways / grass at both ends, no step_count, ele or level: left draped",
+      "w493693212": "chain with steps w1488826876 (also down, no step_count) down to Clementi Road",
+      "w1217103988": "chain by AS1 with footway w1217103987 (note 'steps along the way') and steps w1217103989/90, none counted",
+      "w1181979590": "Multi-Purpose Fields grass edge (field terrace)",
+      "w1238323698": "Multi-Purpose Fields grass edge, handrail=no",
+      "w241265452": "Multi-Purpose Fields grass edge, handrail=no",
+      "w1238323706": "between footways w1238323705 / w241265451 west of University Health Centre",
+      "w933277800": "footways w933277799 / w933277801 east of the campus, above the Circle Line tunnel"
+    }
+  }
 }

@@ -192,13 +192,25 @@ discover at the end of the relevant section. Keep items small enough for one run
       FoS access-route map 2025 has no heights); w1301023319 left as is: ramp:stroller=yes and 22 steps over
       48.9 m (2.2 m per step) mean several short flights on a sloped path, so the DTM's 6.6 m is plausible
       and a patch would be wrong; needs a photo to place the flights. "Opposite" ways split out below)
-- [ ] Ground shaping, part 2b (in progress 2026-12-16, scheduled run): the 15 "opposite" incline ways (osm_steps.json "_audit".opposite): OSM incline
+- [x] Ground shaping, part 2b: the 15 "opposite" incline ways (osm_steps.json "_audit".opposite): OSM incline
       says the flight climbs the other way from the DTM. No step_count on any, so the rise is unknown; check each
       (photos, adjoining building entrances / levels) and patch only where a rise can be sourced, else leave.
+      (done 2026-12-16: fresh OSM API pull of each way, its end-node ways and a ~90 m bbox; only w1162462973
+      (step_count=7, Science Park edge) has a rise source -> patched 1.05 m, anchor=mid, low confidence; per-way
+      verdicts in ground_patches.json "_oppositeReview": 5 climb to layer=1 bridge decks, 2 end on buildings
+      with no entrance level, 7 have no source and stay draped; follow-ups below)
 - [ ] Covered steps w1181979592 (Multi-Purpose Fields east edge, covered=yes, shelter=yes) joins two covered
       footways but has no roof (see "Covered steps" item); also its Carpark 10 / field levels are unsourced.
 - [ ] Ground shaping, part 3: the 21 "flat" incline-only flights (no rise source at all): decide per way
       (photos) or leave draped.
+- [ ] Bridge decks sit at ground + 0.35 m (src/engine/campus.ts buildBridges), so steps that climb to a layer=1
+      bridge (w1150428568 + w142089937 to bridge w142089938 by the Multi-Purpose Fields, w597137342 to w142086687,
+      w1561302497 to level-1 bridge w1561302498, w1180608907 to the LTA lift at overhead bridge w174886364) run
+      against the slope and end on a deck at grade. Find deck heights (OSM level / layer + a photo, LTA overhead
+      bridge headroom from a text source) and lift the decks + extend those flights up to them.
+- [ ] Steps w685556123 (top end on SDE4 w628774809) and w628773905 (top end on building w142079254 by the Central
+      Library) climb to a building the DTM puts lower; find each entrance level (OSM entrance level / photos)
+      and add a ground patch if sourced (see ground_patches.json "_oppositeReview").
 - [x] Escalators: 10 OSM steps ways are conveying=yes (e.g. w439837569 level 0;-1, 39 m, covered, near
       UTown; w1555149658/60 level -1;-3). They now get no treads (drawn as the flat ribbon); build an
       escalator model (truss, balustrade, steps) where they are outdoors, skip indoor ones.
@@ -359,8 +371,15 @@ discover at the end of the relevant section. Keep items small enough for one run
 ## Known issues
 - [ ] Interiors are dark at night apart from emissive signs (no real lights).
 - [ ] South-facing walls read bluish under the hemisphere light.
+- [ ] Ground patches (terrain.ts patchDelta) aim the flight ends using getDtmHeight, but ground lookups add the delta
+      to the mesh height, so a patched end can miss its target by ~0.2-0.3 m (w1162462973 top: 11.25 vs 11.0).
 
 ## Done log
+- 2026-12-16: Ground shaping part 2b: reviewed the 15 OSM-vs-DTM "opposite" steps ways from a fresh OSM pull;
+  patched w1162462973 (7 steps, 1.05 m from step_count, anchor=mid, low confidence: now a 7-tread railed flight
+  rising the OSM way); verdicts per way in ground_patches.json "_oppositeReview". Left: bridge-deck heights
+  (5 ways) and two building-entrance levels (new items); top tread sits ~0.2 m over the path (patch targets use
+  the DTM, ground uses the mesh height).
 - 2026-12-16: Ground shaping part 2: patch for steps w1181979592 (Multi-Purpose Fields east edge, 24 steps,
   rise 3.6 m from step_count, anchor=mid, low confidence): now a calibrated 24-tread flight from the low north
   footway up to a raised south end (was a flat ribbon). w1301023319 left (DTM rise plausible, steps + ramp).
