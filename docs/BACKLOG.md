@@ -224,7 +224,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       Design Criteria E/GD/09/106/A1 cl. 9.4.1(a): "A minimum headroom clearance of 5.4m shall be maintained across
       all roads for all structures"), level decks on piers, and the 18 steps ways landing on them climb to the
       deck; real decks may be higher (low confidence). Remaining parts split out below.)
-- [ ] Bridge decks part 2: link bridges over campus / service roads are still at grade + 0.35 m: NUH / Medical
+- [ ] (in progress 2026-12-16, scheduled run) Bridge decks part 2: link bridges over campus / service roads are still at grade + 0.35 m: NUH / Medical
       Drive (w109013194, w109013195, w883108098, w1561302413, w1561302422, w1561302424, level-1 w1561302498 with
       steps w1561302497), Kent Ridge Crescent w146928003, Lower Kent Ridge Road w142075144 / w142076344 /
       w1208965354, w142086194 (Hon Sui Sen Drive), Science Park w159814824 / w159814825. Most join building
