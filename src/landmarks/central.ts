@@ -45,8 +45,8 @@ type P2 = [number, number];
 // Specialty high-res signage & curved architectural geometries
 // ---------------------------------------------------------------------------
 
-function createMrtSignTexture(): THREE.CanvasTexture {
-  // Kent Ridge Exit A overhead sign (references/kr-mrt/ref_02)
+function createMrtSignTexture(exit = 'A'): THREE.CanvasTexture {
+  // Kent Ridge Exit A overhead sign (references/kr-mrt/ref_02); Exit B reuses the layout
   const w = 1024;
   const h = 144;
   const canvas = document.createElement('canvas');
@@ -101,7 +101,7 @@ function createMrtSignTexture(): THREE.CanvasTexture {
   ctx.fillStyle = '#1d232b';
   ctx.textAlign = 'center';
   ctx.font = '900 80px "Inter", "Helvetica Neue", Arial, sans-serif';
-  ctx.fillText('A', w - 78, 76);
+  ctx.fillText(exit, w - 78, 76);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -1774,6 +1774,77 @@ export function buildCentralLandmarks(
         isRoof: true,
       })
     );
+
+    // ---- Exit B (OSM w167631174, building=train_station layer=1) on South Buona Vista Road ----
+    // OSM: the footprint (~34 x 15 m) holds subway_entrance ref=B (n1840733419) and the top of the
+    // covered escalator w439837569 (level 0;-1, incline down, 39 m) that runs NE along its long axis
+    // down to the B1 tunnel footway w439837572; covered footway w664293452 from the Exit B bus stop
+    // (LTA 15139) reaches it on the NW face near the west corner. landtransportguru.net: Exit B
+    // "lead[s] to street level" and is not barrier-free (no lift). So it is a single-storey escalator
+    // enclosure, not the 16 m generic block the default height gave. Its look (height 4.2 m, grey
+    // granite walls like Exit A's, flat roof, opening on the NW face) is a guess: no photo found.
+    const exitB = findById('w167631174');
+    if (exitB) {
+      replacedIds.add(exitB.id);
+      const bPoly = cleanPoly(exitB.poly);
+      const bEl = sampleFootprintElevation(bPoly, exitB.cx, exitB.cz, terrain);
+      // Entrance: the face nearest the covered footway's end (931.3, 457.4)
+      const ax = 931.3;
+      const az = 457.4;
+      let best = 0;
+      let bestD = Infinity;
+      for (let i = 0; i < bPoly.length; i++) {
+        const [x1, z1] = bPoly[i];
+        const [x2, z2] = bPoly[(i + 1) % bPoly.length];
+        const dx = x2 - x1;
+        const dz = z2 - z1;
+        const t = Math.max(0, Math.min(1, ((ax - x1) * dx + (az - z1) * dz) / (dx * dx + dz * dz)));
+        const d = Math.hypot(x1 + dx * t - ax, z1 + dz * t - az);
+        if (d < bestD) {
+          bestD = d;
+          best = i;
+        }
+      }
+      const [e1x, e1z] = bPoly[best];
+      const [e2x, e2z] = bPoly[(best + 1) % bPoly.length];
+      const eLen = Math.hypot(e2x - e1x, e2z - e1z);
+      const ux = (e2x - e1x) / eLen;
+      const uz = (e2z - e1z) / eLen;
+      // outward normal: away from the footprint centre
+      let nx = -uz;
+      let nz = ux;
+      if ((exitB.cx - e1x) * nx + (exitB.cz - e1z) * nz > 0) {
+        nx = -nx;
+        nz = -nz;
+      }
+      const tA = Math.max(3.5, Math.min(eLen - 3.5, (ax - e1x) * ux + (az - e1z) * uz));
+      const ox = e1x + ux * tA;
+      const oz = e1z + uz * tA;
+      const bDatum = terrain.getGroundHeight(ox + nx * 1.5, oz + nz * 1.5) + 0.12;
+      const bTop = bDatum + 4.2;
+      addExtrudedPoly(root, bPoly, undefined, bEl.minY - 3, bTop, matGraniteGrey, true, true);
+      addExtrudedPoly(root, offsetPoly(bPoly, 0.45), undefined, bTop, bTop + 0.35, matCanopyEdge, true, true);
+      const gB = new THREE.Group();
+      gB.position.set(ox, bDatum, oz);
+      gB.rotation.y = Math.atan2(nx, nz); // local +Z = outward, +X along the face
+      root.add(gB);
+      // Dark escalator mouth, a paved apron and the "MRT | CC24 | Kent Ridge | B" sign over it
+      addBox(gB, 5.0, 3.0, 0.3, 0, 1.5, 0.08, matVoid, false, false);
+      addBox(gB, 6.4, 0.12, 2.4, 0, 0.0, 1.2, matPaving, false, true);
+      const bTex = createMrtSignTexture('B');
+      const bSignMat = new THREE.MeshStandardMaterial({
+        map: bTex,
+        roughness: 0.35,
+        emissive: new THREE.Color(0xffffff),
+        emissiveMap: bTex,
+        emissiveIntensity: 0.1,
+      });
+      glowTargets.push({ material: bSignMat, dayEmissive: 0.08, nightEmissive: 0.9 });
+      addBox(gB, 5.6, 0.78, 0.16, 0, 3.55, 0.12, bSignMat, false, false);
+      colliders.push(
+        makePolygonCollider('kr-mrt-exit-b', bPoly, bEl.minY - 3, bTop + 0.35, { isRoof: true, isClimbable: true })
+      );
+    }
   }
 
   // =========================================================================

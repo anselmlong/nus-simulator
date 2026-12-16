@@ -196,11 +196,18 @@ discover at the end of the relevant section. Keep items small enough for one run
       (done 2026-12-15: none is outdoors (tunnel / level < 0 / indoor=yes / inside a footprint); the model
       (planEscalators + buildEscalatorMesh) is in place for when OSM maps one; indoor / underground steps
       no longer drawn on the surface)
-- [ ] (in progress 2026-12-16, scheduled run) KR MRT / NUH: OSM building w167631174 (building=train_station, layer=1, at ~(950, 449)) is drawn as a
+- [x] KR MRT / NUH: OSM building w167631174 (building=train_station, layer=1, at ~(950, 449)) is drawn as a
       16 m 4-storey block, and the covered escalator w439837569 (level 0;-1) runs through it down to the
       layer -1 tunnel footway w439837572. It is probably an MRT/NUH entrance canopy over the escalator, not a
       4-storey block: find its real form (photos, LTA / NUH wayfinding) and set height / remove in
       building_overrides.json; then the escalator model could show under it.
+      (done 2026-12-16: it is Kent Ridge MRT Exit B (OSM subway_entrance ref=B n1840733419 inside it, Exit B
+      bus stop 15139 beside it; LTG: Exit B "lead[s] to street level", not barrier-free); rebuilt as a 4.2 m
+      single-storey escalator enclosure with the Exit B sign over a mouth on the NW face where covered footway
+      w664293452 arrives; escalator ribbon hidden (it descends to B1). Look is low confidence, photo split out)
+- [ ] KR MRT Exit B look: the enclosure (src/landmarks/central.ts, "Exit B") is a guessed grey box with a flat
+      roof (no photo: Commons "Kent Ridge MRT Station" has Exit A only; LTG has no Exit B photo). Find a photo
+      (Mapillary, Google Street View-free sources, SMRT / LTA pages) and fix height, roof, cladding, door side.
 - [ ] Conveying motion: escalator steps are static ground (stairGrid); carry the player along the incline
       direction when standing on one (only matters once an outdoor escalator exists).
 - [ ] Covered steps: 57 OSM steps ways are covered=yes (now carried in world.json as covered) but the flights
@@ -345,6 +352,10 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [ ] South-facing walls read bluish under the hemisphere light.
 
 ## Done log
+- 2026-12-16: KR MRT Exit B: OSM w167631174 (was a 16 m 4-storey generic block) identified as Kent Ridge MRT Exit B
+  from OSM (subway_entrance B, escalator top, bus stop 15139) + landtransportguru.net; rebuilt as a single-storey
+  escalator enclosure with a "MRT | CC24 | Kent Ridge | B" sign on the face the covered footway reaches; the
+  escalator's surface ribbon (road_overrides.json landmark) is gone. Enclosure look is a guess (photo item added).
 - 2026-12-16: Ground shaping mechanism: scripts/data/ground_patches.json (enrich_world.py -> world.groundPatches)
   gives a steps flight a rise, an anchor end and plateau / falloff widths; terrain.ts adds the smooth delta to
   every ground lookup (physics, stairs, buildings, NPCs), redraws the covered base-mesh cells as a 1.2 m

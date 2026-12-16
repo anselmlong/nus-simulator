@@ -19,6 +19,11 @@
       "landmark": true,
       "source": "OSM w1317516794 (bridge=yes, footway, level 1) joins the top of steps w439272336 to the SRC east tip n4369032386, inside the SRC outline; src/landmarks/utown.ts builds it as the stair's top landing instead of a generic bridge deck.",
       "confidence": "low"
+    },
+    "w439837569": {
+      "landmark": true,
+      "source": "OSM w439837569 (highway=steps, conveying=yes, covered=yes, incline=down, level=0;-1; 2026-12-16 API pull) is the Kent Ridge MRT Exit B escalator: its top (n4375159014) is inside the Exit B enclosure w167631174 and it descends NE to the B1 tunnel footway w439837572 (layer -1, tunnel=yes), so its far end is below ground. src/landmarks/central.ts builds the enclosure over it; no surface ribbon.",
+      "confidence": "medium"
     }
   },
   "shrubClear": [
