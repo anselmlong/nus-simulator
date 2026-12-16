@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { BRIDGE_DECK_THICK } from './bridges';
 import { buildCampusSigns } from './signs';
 import type {
   BuildingDef,
@@ -1680,6 +1681,26 @@ function buildBridges(
   const deckBatch = new GeoBatch();
   const railBatch = new GeoBatch();
 
+  // Piers under lifted footbridge decks: at the ends and every ~14 m, never on a carriageway
+  const piers: { x: number; z: number; y0: number; y1: number }[] = [];
+  const carriageways = roads.filter((r) => (r.kind === 'primary' || r.kind === 'secondary' || r.kind === 'expressway') && !r.bridge && !r.tunnel);
+  const onCarriageway = (x: number, z: number): boolean => {
+    for (const r of carriageways) {
+      const lim = r.width / 2 + 1.2;
+      for (let j = 0; j + 1 < r.pts.length; j++) {
+        const [ax, az] = r.pts[j];
+        const [bx, bz] = r.pts[j + 1];
+        if (Math.min(ax, bx) - lim > x || Math.max(ax, bx) + lim < x || Math.min(az, bz) - lim > z || Math.max(az, bz) + lim < z) continue;
+        const dx = bx - ax;
+        const dz = bz - az;
+        const l2 = dx * dx + dz * dz || 1;
+        const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2));
+        if (Math.hypot(x - ax - dx * t, z - az - dz * t) < lim) return true;
+      }
+    }
+    return false;
+  };
+
   const deckCol = new THREE.Color('#5e646d');
   const sideCol = new THREE.Color('#d4cfc5');
   const railCol = new THREE.Color('#e8e4da');
@@ -1689,21 +1710,41 @@ function buildBridges(
     if (!road.bridge || road.tunnel || road.landmark || road.pts.length < 2) continue;
 
     const halfW = Math.max(road.width * 0.5, 1.4);
-    const deckThick = 0.55;
+    const deckThick = BRIDGE_DECK_THICK;
     const railH = 0.95;
 
-    // Interpolate bridge elevation smoothly between endpoints while staying >= ground + 0.35m
-    const pts = road.pts;
-    const ys: number[] = new Array(pts.length);
-    const startY = terrain.getGroundHeight(pts[0][0], pts[0][1]) + 0.35;
-    const endY = terrain.getGroundHeight(pts[pts.length - 1][0], pts[pts.length - 1][1]) + 0.35;
-    const totalSegs = Math.max(pts.length - 1, 1);
+    const lifted = terrain.bridgePlan.decks.get(road.id);
+    let pts = road.pts;
+    let ys: number[] = new Array(pts.length);
+    if (lifted) {
+      // Footbridge over a public road: LTA 5.4 m headroom deck (bridges.ts), on piers
+      pts = lifted.pts;
+      ys = lifted.ys;
+      let lastPier = -Infinity;
+      let acc = 0;
+      for (let i = 0; i < pts.length; i++) {
+        if (i > 0) acc += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+        const end = i === 0 || i === pts.length - 1;
+        if (!end && acc - lastPier < 14) continue;
+        const [px, pz] = pts[i];
+        const gY = terrain.getGroundHeight(px, pz);
+        if (ys[i] - deckThick - gY < 1.2) continue;
+        if (onCarriageway(px, pz)) continue;
+        lastPier = acc;
+        piers.push({ x: px, z: pz, y0: gY - 0.3, y1: ys[i] - deckThick });
+      }
+    } else {
+      // Interpolate bridge elevation smoothly between endpoints while staying >= ground + 0.35m
+      const startY = terrain.getGroundHeight(pts[0][0], pts[0][1]) + 0.35;
+      const endY = terrain.getGroundHeight(pts[pts.length - 1][0], pts[pts.length - 1][1]) + 0.35;
+      const totalSegs = Math.max(pts.length - 1, 1);
 
-    for (let i = 0; i < pts.length; i++) {
-      const t = i / totalSegs;
-      const gY = terrain.getGroundHeight(pts[i][0], pts[i][1]);
-      const arch = Math.sin(t * Math.PI) * 0.45;
-      ys[i] = Math.max(gY + 0.35, startY + (endY - startY) * t + arch);
+      for (let i = 0; i < pts.length; i++) {
+        const t = i / totalSegs;
+        const gY = terrain.getGroundHeight(pts[i][0], pts[i][1]);
+        const arch = Math.sin(t * Math.PI) * 0.45;
+        ys[i] = Math.max(gY + 0.35, startY + (endY - startY) * t + arch);
+      }
     }
 
     for (let i = 0; i < pts.length - 1; i++) {
@@ -1789,6 +1830,39 @@ function buildBridges(
     }
   }
 
+  // Square concrete piers (0.8 m), merged into the deck batch
+  const PH = 0.4;
+  for (const p of piers) {
+    const c = sideCol;
+    const faces: [number, number, number, number][] = [
+      [1, 0, 1, -1],
+      [-1, 0, -1, 1],
+      [0, 1, 1, 1],
+      [0, -1, -1, -1],
+    ];
+    for (const [nx, nz] of faces) {
+      // corners of the face, counter-clockwise seen from outside
+      const ox = nx * PH;
+      const oz = nz * PH;
+      const tx = -nz * PH;
+      const tz = nx * PH;
+      const v0 = deckBatch.addVert(p.x + ox - tx, p.y0, p.z + oz - tz, nx, 0, nz, 0, 0, c.r, c.g, c.b);
+      const v1 = deckBatch.addVert(p.x + ox + tx, p.y0, p.z + oz + tz, nx, 0, nz, 1, 0, c.r, c.g, c.b);
+      const v2 = deckBatch.addVert(p.x + ox + tx, p.y1, p.z + oz + tz, nx, 0, nz, 1, 1, c.r, c.g, c.b);
+      const v3 = deckBatch.addVert(p.x + ox - tx, p.y1, p.z + oz - tz, nx, 0, nz, 0, 1, c.r, c.g, c.b);
+      deckBatch.addQuad(v0, v3, v2, v1);
+    }
+    colliders.push({
+      id: `bridge_pier_${p.x.toFixed(1)}_${p.z.toFixed(1)}`,
+      minX: p.x - PH,
+      maxX: p.x + PH,
+      minY: p.y0,
+      maxY: p.y1 - 0.05,
+      minZ: p.z - PH,
+      maxZ: p.z + PH,
+    });
+  }
+
   const deckGeo = deckBatch.toBufferGeometry();
   if (deckGeo) {
     const deckMat = new THREE.MeshStandardMaterial({
@@ -1856,6 +1930,31 @@ function buildCoveredWalkways(
 
     const width = clamp(Math.max(road.width, 2.3), 2.3, 3.8);
     const colOff = width * 0.5 - 0.22;
+    // Lifted footbridge (bridges.ts): the roof rides the deck, columns stand on it
+    const deck = terrain.bridgePlan.decks.get(road.id);
+    const deckAt = (x: number, z: number): number | null => {
+      if (!deck) return null;
+      let best = Infinity;
+      let y = 0;
+      for (let j = 0; j + 1 < deck.pts.length; j++) {
+        const [ax, az] = deck.pts[j];
+        const [bx, bz] = deck.pts[j + 1];
+        const dx = bx - ax;
+        const dz = bz - az;
+        const l2 = dx * dx + dz * dz || 1;
+        const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2));
+        const d = Math.hypot(x - ax - dx * t, z - az - dz * t);
+        if (d < best) {
+          best = d;
+          y = deck.ys[j] + (deck.ys[j + 1] - deck.ys[j]) * t;
+        }
+      }
+      return y;
+    };
+    const baseY = (x: number, z: number): number => {
+      const d = deckAt(x, z);
+      return d === null ? terrain.getGroundHeight(x, z) : d - 0.35;
+    };
 
     for (let i = 0; i < road.pts.length - 1; i++) {
       const a = road.pts[i];
@@ -1878,8 +1977,8 @@ function buildCoveredWalkways(
         const xm = a[0] + dx * tm;
         const zm = a[1] + dz * tm;
 
-        const y0 = terrain.getGroundHeight(a[0] + dx * t0, a[1] + dz * t0);
-        const y1 = terrain.getGroundHeight(a[0] + dx * t1, a[1] + dz * t1);
+        const y0 = baseY(a[0] + dx * t0, a[1] + dz * t0);
+        const y1 = baseY(a[0] + dx * t1, a[1] + dz * t1);
         const ym = (y0 + y1) * 0.5;
         const pitch = Math.atan2(y1 - y0, pieceLen);
         const roofY = ym + clearance;
@@ -1890,7 +1989,7 @@ function buildCoveredWalkways(
         for (let side = -1; side <= 1; side += 2) {
           const px = xm + nx * colOff * side;
           const pz = zm + nz * colOff * side;
-          const pgY = terrain.getGroundHeight(px, pz) - 0.3;
+          const pgY = deck ? ym + 0.3 : terrain.getGroundHeight(px, pz) - 0.3;
           pillars.push({ x: px, y: pgY, z: pz, height: roofY - pgY });
         }
       }

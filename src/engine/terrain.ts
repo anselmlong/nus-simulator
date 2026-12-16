@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { planBridgeDecks, type BridgePlan } from './bridges';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {
   ESC_HALF_W,
@@ -370,6 +371,7 @@ export class TerrainSystem implements TerrainQuery {
   private readonly scratchColliders: IndexedCollider[] = [];
   /** OSM steps built as tread flights (src/engine/stairs.ts), indexed for ground lookups */
   readonly stairFlights: StairFlight[];
+  readonly bridgePlan: BridgePlan;
   private readonly stairIds = new Set<string>();
   /** outdoor OSM escalators (conveying steps), drawn as a model; their steps are ground too */
   readonly escalators: Escalator[];
@@ -412,10 +414,14 @@ export class TerrainSystem implements TerrainQuery {
 
     // 4b. OSM steps with a real rise on the DTM become tread flights (drawn instead of a ribbon)
     // The 192-seg terrain mesh can sit a few dm above the bilinear DTM: plan on the higher one.
+    // Footbridges over public roads are lifted to LTA's 5.4 m headroom (bridges.ts); steps
+    // landing on a lifted deck climb to it.
+    this.bridgePlan = planBridgeDecks(world, (x, z) => Math.max(this.getNaturalHeight(x, z), this.getMeshHeight(x, z)));
     this.stairFlights = planStairFlights(
       world,
       (x, z) => Math.max(this.getNaturalHeight(x, z), this.getMeshHeight(x, z)) + 0.05,
-      (x, z) => Math.min(this.getNaturalHeight(x, z), this.getMeshHeight(x, z))
+      (x, z) => Math.min(this.getNaturalHeight(x, z), this.getMeshHeight(x, z)),
+      this.bridgePlan.stepTargets
     );
     this.escalators = planEscalators(world, (x, z) => Math.max(this.getNaturalHeight(x, z), this.getMeshHeight(x, z)) + 0.05);
     this.indexStairs();

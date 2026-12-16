@@ -209,7 +209,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       ele or a level height and no photos were reachable, so all 20 unpatched ways stay draped; per-way verdicts
       in ground_patches.json "_flatReview": 8 climb to layer=1 bridge decks (added to the bridge item below),
       2 are level 0 -> 1 with no storey height, 10 have no source)
-- [ ] (in progress 2026-12-16, scheduled run) Bridge decks sit at ground + 0.35 m (src/engine/campus.ts buildBridges), so steps that climb to a layer=1
+- [x] Bridge decks sit at ground + 0.35 m (src/engine/campus.ts buildBridges), so steps that climb to a layer=1
       bridge (w1150428568 + w142089937 to bridge w142089938 by the Multi-Purpose Fields, w597137342 to w142086687,
       w1561302497 to level-1 bridge w1561302498, w1180608907 to the LTA lift at overhead bridge w174886364) run
       against the slope and end on a deck at grade. Find deck heights (OSM level / layer + a photo, LTA overhead
@@ -219,6 +219,28 @@ discover at the end of the relevant section. Keep items small enough for one run
       w173552230, w173552259, w174886245, w1561302427). Headless shots show road overbridges (e.g. w152598687, and
       the one at (-766, -153) by Clementi Road) as slabs lying on the carriageway: the most visible case; LTA's
       minimum vertical clearance for structures over roads is a citable text source for those decks.
+      (done 2026-12-16 for footbridges over public roads, part 1: src/engine/bridges.ts lifts the 12 footway /
+      covered / cycleway bridges that cross a primary road or expressway to LTA's 5.4 m minimum headroom (Civil
+      Design Criteria E/GD/09/106/A1 cl. 9.4.1(a): "A minimum headroom clearance of 5.4m shall be maintained across
+      all roads for all structures"), level decks on piers, and the 18 steps ways landing on them climb to the
+      deck; real decks may be higher (low confidence). Remaining parts split out below.)
+- [ ] Bridge decks part 2: link bridges over campus / service roads are still at grade + 0.35 m: NUH / Medical
+      Drive (w109013194, w109013195, w883108098, w1561302413, w1561302422, w1561302424, level-1 w1561302498 with
+      steps w1561302497), Kent Ridge Crescent w146928003, Lower Kent Ridge Road w142075144 / w142076344 /
+      w1208965354, w142086194 (Hon Sui Sen Drive), Science Park w159814824 / w159814825. Most join building
+      floors: find each one's level (OSM level / building entrance levels) or apply the 5.4 m rule where the
+      road is a public street, and lift (planBridgeDecks only takes primary / secondary / expressway now).
+- [ ] Bridge decks part 3: pedestrian ways alongside a vehicle bridge are that bridge's footpath and are not
+      lifted (bridges.ts besideRoadBridge): College Link walkway w125843598 + cycleway w438517415 beside landmark
+      road bridge w174771671 (src/landmarks/utown.ts builds its own promenade at the hump height), and footways
+      w770654010 / w851414559 beside Clementi Road over the AYE. They still draw at grade + 0.35 m across the AYE
+      under the real deck: ride the vehicle bridge's profile, or hide them where a landmark deck carries them.
+- [ ] Footbridge stairs: the flights up to lifted decks are straight solid plinths along each OSM steps way
+      (src/engine/stairs.ts targets), riser count from the rise; real stair towers usually switch back with
+      landings and open soffits, and some POBs have lifts (w174886364 has an LTA lift). Check photos per bridge.
+      w142086687 (Clementi Road at (-708, -452)) sits on 10 m of DTM fall across 50 m, so its west flight
+      w597137342 climbs ~10 m: check the real ground levels there. Steps w1488826876, w173552230, w174886245,
+      w1561302427 (listed against layer=1 decks in "_flatReview") do not end on a lifted deck: check each.
 - [ ] Steps w685556123 (top end on SDE4 w628774809) and w628773905 (top end on building w142079254 by the Central
       Library) climb to a building the DTM puts lower; find each entrance level (OSM entrance level / photos)
       and add a ground patch if sourced (see ground_patches.json "_oppositeReview").
@@ -393,6 +415,10 @@ discover at the end of the relevant section. Keep items small enough for one run
       to the mesh height, so a patched end can miss its target by ~0.2-0.3 m (w1162462973 top: 11.25 vs 11.0).
 
 ## Done log
+- 2026-12-16: Footbridges over public roads lifted to LTA's 5.4 m headroom (new src/engine/bridges.ts: 12
+  level decks on piers, covered roofs ride the deck, 18 steps flights extended up to them; checked headless:
+  decks clear Clementi Rd / AYE / NBV Rd / West Coast Hwy, player lands on deck and treads). Campus-road link
+  bridges, road-bridge footpaths and stair-tower form split out as new items.
 - 2026-12-16: Ground shaping part 3: reviewed the 21 "flat" OSM steps ways from a fresh OSM pull; no rise source
   on any, all left draped; verdicts in ground_patches.json "_flatReview"; 8 bridge-deck flights added to the
   bridge-deck item (road overbridges render flat on the carriageway). World output unchanged.

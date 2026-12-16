@@ -127,7 +127,9 @@ export function mostlyInside(pts: [number, number][], inFootprint: (x: number, z
 export function planStairFlights(
   world: WorldData,
   height: (x: number, z: number) => number,
-  lowHeight: (x: number, z: number) => number = height
+  lowHeight: (x: number, z: number) => number = height,
+  /** steps way id -> heights its [start, end] must reach (lifted footbridge decks, bridges.ts) */
+  targets: Map<string, [number | null, number | null]> = new Map()
 ): StairFlight[] {
   const inFootprint = makeFootprintTest(world);
   const flights: StairFlight[] = [];
@@ -158,12 +160,21 @@ export function planStairFlights(
         samples.push({ x, z, h: height(x, z), seg: i });
       }
     }
+    // A flight landing on a lifted footbridge deck climbs straight from the ground at its other
+    // end to the deck (the real stair-tower layout is unsourced: low confidence).
+    const tgt = targets.get(r.id);
+    if (tgt) {
+      const yA = tgt[0] ?? samples[0].h;
+      const yB = tgt[1] ?? samples[samples.length - 1].h;
+      const n = samples.length - 1;
+      for (let k = 0; k <= n; k++) samples[k].h = Math.max(samples[k].h, yA + ((yB - yA) * k) / n);
+    }
     const h0 = samples[0].h;
     const h1 = samples[samples.length - 1].h;
     const rise = Math.abs(h1 - h0);
     let nRisers = Math.round(rise / TARGET_RISE);
     let calibrated = false;
-    if (r.stepCount && r.stepCount >= 2) {
+    if (!tgt && r.stepCount && r.stepCount >= 2) {
       const rr = rise / r.stepCount;
       if (rr >= MIN_COUNTED_RISE && rr <= MAX_COUNTED_RISE) {
         nRisers = r.stepCount;
