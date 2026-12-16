@@ -196,7 +196,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       (done 2026-12-15: none is outdoors (tunnel / level < 0 / indoor=yes / inside a footprint); the model
       (planEscalators + buildEscalatorMesh) is in place for when OSM maps one; indoor / underground steps
       no longer drawn on the surface)
-- [ ] KR MRT / NUH: OSM building w167631174 (building=train_station, layer=1, at ~(950, 449)) is drawn as a
+- [ ] (in progress 2026-12-16, scheduled run) KR MRT / NUH: OSM building w167631174 (building=train_station, layer=1, at ~(950, 449)) is drawn as a
       16 m 4-storey block, and the covered escalator w439837569 (level 0;-1) runs through it down to the
       layer -1 tunnel footway w439837572. It is probably an MRT/NUH entrance canopy over the escalator, not a
       4-storey block: find its real form (photos, LTA / NUH wayfinding) and set height / remove in
