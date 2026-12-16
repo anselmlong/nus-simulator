@@ -185,7 +185,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       (done 2026-12-16: scripts/data/ground_patches.json -> world.groundPatches; terrain.ts patchDelta
       in every ground lookup, fine 1.2 m sub-grid replacing the base-mesh cells, draped layers refined
       to 1.2 m in patch zones; w438518209 shaped with anchor=high, low confidence)
-- [ ] Ground shaping, part 2: the 2 step_count flights (w1181979592, w438518209) and the countMismatch way
+- [ ] Ground shaping, part 2 (in progress 2026-12-16, scheduled run): the 2 step_count flights (w1181979592, w438518209) and the countMismatch way
       w1301023319 (22 steps on 6.6 m of DTM: likely two flights with a ramp, ramp=yes) once photos or
       survey levels give the ends; then the 15 "opposite" incline ways.
 - [ ] Ground shaping, part 3: the 21 "flat" incline-only flights (no rise source at all): decide per way
