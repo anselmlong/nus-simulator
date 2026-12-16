@@ -203,7 +203,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       footways but has no roof (see "Covered steps" item); also its Carpark 10 / field levels are unsourced.
       (done 2026-12-16: roofed with the generic covered-steps roof below; levels still unsourced, see new item)
 - [ ] Ground shaping, part 3: the 21 "flat" incline-only flights (no rise source at all): decide per way
-      (photos) or leave draped.
+      (photos) or leave draped. (in progress 2026-12-16, scheduled run)
 - [ ] Bridge decks sit at ground + 0.35 m (src/engine/campus.ts buildBridges), so steps that climb to a layer=1
       bridge (w1150428568 + w142089937 to bridge w142089938 by the Multi-Purpose Fields, w597137342 to w142086687,
       w1561302497 to level-1 bridge w1561302498, w1180608907 to the LTA lift at overhead bridge w174886364) run
