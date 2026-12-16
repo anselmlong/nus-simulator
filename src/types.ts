@@ -58,6 +58,8 @@ export interface RoadDef {
   tunnel?: boolean;
   /** Drawn by a hand-built landmark (scripts/data/road_overrides.json): no generic linkway. */
   landmark?: boolean;
+  /** OSM maxheight (m) on a road under a bridge (scripts/data/road_overrides.json): deck soffit clearance */
+  maxheight?: number;
   /** highway=steps only, from OSM (scripts/data/osm_steps.json): direction along pts */
   incline?: 'up' | 'down';
   /** highway=steps only: OSM step_count (risers) */

@@ -525,7 +525,8 @@ def patch_poly(b: dict, patch: dict) -> None:
 
 def apply_road_overrides(world: dict) -> None:
     """scripts/data/road_overrides.json ids.<way id>: "landmark": true marks a way a hand-built
-    landmark draws itself (src/landmarks/*), so the generic linkway/canopy builder skips it."""
+    landmark draws itself (src/landmarks/*), so the generic linkway/canopy builder skips it;
+    "maxheight": metres is OSM's signed height limit on a road under a bridge (src/engine/bridges.ts)."""
     if not ROAD_OVERRIDES.exists():
         return
     ids = json.loads(ROAD_OVERRIDES.read_text()).get("ids", {})
@@ -536,6 +537,8 @@ def apply_road_overrides(world: dict) -> None:
             continue
         if src.get("landmark") is True:
             r["landmark"] = True
+        if isinstance(src.get("maxheight"), (int, float)) and 2 <= src["maxheight"] <= 12:
+            r["maxheight"] = src["maxheight"]
         hit += 1
     print(f"[roads] {hit} overrides")
 

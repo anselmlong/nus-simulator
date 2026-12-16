@@ -14,8 +14,13 @@ import type { RoadDef, WorldData } from '../types';
  * ramp limit; the real approach profiles are unsourced), carried on into bridge ways chained at
  * their ends. A lifted way with an OSM steps way at an end is a stair-tower footbridge: its deck
  * is kept level over its whole length, and planStairFlights extends that steps flight up to the
- * deck (stepTargets). Campus / service road crossings (link bridges between buildings) are not
- * lifted yet: see docs/BACKLOG.md.
+ * deck (stepTargets).
+ *
+ * Campus roads: where OSM tags the road under a link bridge with maxheight (the signed height
+ * limit, e.g. Kent Ridge Crescent under Engineering Bridge = 7.5 m; scripts/data/road_overrides.json),
+ * the soffit is held that far over the road. Such a bridge usually joins two buildings at a floor,
+ * so when an end touches a building footprint the deck is kept level too. Service-road crossings
+ * with no maxheight stay at grade: see docs/BACKLOG.md.
  */
 
 export const BRIDGE_DECK_THICK = 0.55;
@@ -74,9 +79,29 @@ function densify(pts: P[]): { pts: P[]; s: number[]; vs: number[] } {
 
 export function planBridgeDecks(world: WorldData, ground: (x: number, z: number) => number): BridgePlan {
   const roads = world.roads;
-  const carriageways = roads.filter((r) => PUBLIC_ROADS.has(r.kind) && !r.bridge && !r.tunnel && r.pts.length >= 2);
+  const carriageways = roads.filter((r) => (PUBLIC_ROADS.has(r.kind) || r.maxheight !== undefined) && !r.bridge && !r.tunnel && r.pts.length >= 2);
   const steps = roads.filter((r) => r.kind === 'steps' && !r.bridge && !r.tunnel && !r.conveying && r.pts.length >= 2);
   const near = (p: P, q: P): boolean => Math.hypot(p[0] - q[0], p[1] - q[1]) < JOIN;
+  const inBuilding = (p: P): boolean =>
+    world.buildings.some((b) => {
+      const poly = b.poly;
+      let inside = false;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const [xi, zi] = poly[i];
+        const [xj, zj] = poly[j];
+        if (zi > p[1] !== zj > p[1] && p[0] < ((xj - xi) * (p[1] - zi)) / (zj - zi) + xi) inside = !inside;
+      }
+      if (inside) return true;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const [ax, az] = poly[j];
+        const [bx, bz] = poly[i];
+        const dx = bx - ax;
+        const dz = bz - az;
+        const t = Math.max(0, Math.min(1, ((p[0] - ax) * dx + (p[1] - az) * dz) / (dx * dx + dz * dz || 1)));
+        if (Math.hypot(p[0] - ax - dx * t, p[1] - az - dz * t) < 2) return true;
+      }
+      return false;
+    });
 
   interface W {
     road: RoadDef;
@@ -124,6 +149,7 @@ export function planBridgeDecks(world: WorldData, ground: (x: number, z: number)
     if ((w.side = besideRoadBridge(w))) continue;
     const total = w.s[w.s.length - 1];
     const reqs: { s0: number; s1: number; y: number }[] = [];
+    let signed = false;
     const orig = w.road.pts;
     let acc = 0;
     for (let i = 0; i + 1 < orig.length; i++) {
@@ -145,7 +171,8 @@ export function planBridgeDecks(world: WorldData, ground: (x: number, z: number)
           const cx = a[0] + (b[0] - a[0]) * t;
           const cz = a[1] + (b[1] - a[1]) * t;
           top = Math.max(top, ground(cx, cz));
-          reqs.push({ s0: sc - half, s1: sc + half, y: top + ROAD_CLEARANCE + BRIDGE_DECK_THICK });
+          if (rd.maxheight !== undefined) signed = true;
+          reqs.push({ s0: sc - half, s1: sc + half, y: top + (rd.maxheight ?? ROAD_CLEARANCE) + BRIDGE_DECK_THICK });
         }
       }
       acc += l;
@@ -158,7 +185,7 @@ export function planBridgeDecks(world: WorldData, ground: (x: number, z: number)
       const e0 = st.pts[0];
       const e1 = st.pts[st.pts.length - 1];
       return near(e0, a) || near(e1, a) || near(e0, b) || near(e1, b);
-    });
+    }) || (signed && (inBuilding(a) || inBuilding(b)));
     if (w.level) {
       const y = Math.max(...reqs.map((r) => r.y));
       reqs.length = 0;

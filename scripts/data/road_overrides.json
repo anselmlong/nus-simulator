@@ -24,6 +24,41 @@
       "landmark": true,
       "source": "OSM w439837569 (highway=steps, conveying=yes, covered=yes, incline=down, level=0;-1; 2026-12-16 API pull) is the Kent Ridge MRT Exit B escalator: its top (n4375159014) is inside the Exit B enclosure w167631174 and it descends NE to the B1 tunnel footway w439837572 (layer -1, tunnel=yes), so its far end is below ground. src/landmarks/central.ts builds the enclosure over it; no surface ribbon.",
       "confidence": "medium"
+    },
+    "w479363928": {
+      "maxheight": 7.5,
+      "source": "OSM w479363928 maxheight=7.5 (2026-12-16 API pull): Kent Ridge Crescent under Engineering Bridge w146928003. src/engine/bridges.ts holds the bridge deck soffit this far over the road (signed limit, so the real clearance may be a little more).",
+      "confidence": "medium"
+    },
+    "w479363931": {
+      "maxheight": 7.5,
+      "source": "OSM w479363931 maxheight=7.5 (2026-12-16 API pull): Kent Ridge Crescent under Engineering Bridge w146928003. src/engine/bridges.ts holds the bridge deck soffit this far over the road (signed limit, so the real clearance may be a little more).",
+      "confidence": "medium"
+    },
+    "w647087598": {
+      "maxheight": 7.0,
+      "source": "OSM w647087598 maxheight=7 (2026-12-16 API pull): Lower Kent Ridge Road under covered bridge w142075144. src/engine/bridges.ts holds the bridge deck soffit this far over the road (signed limit, so the real clearance may be a little more).",
+      "confidence": "medium"
+    },
+    "w666705227": {
+      "maxheight": 7.0,
+      "source": "OSM w666705227 maxheight=7 (2026-12-16 API pull): Lower Kent Ridge Road under covered bridge w142075144. src/engine/bridges.ts holds the bridge deck soffit this far over the road (signed limit, so the real clearance may be a little more).",
+      "confidence": "medium"
+    },
+    "w664251193": {
+      "maxheight": 4.5,
+      "source": "OSM w664251193 maxheight=4.5 (2026-12-16 API pull): Lower Kent Ridge Road under covered bridge w142076344. src/engine/bridges.ts holds the bridge deck soffit this far over the road (signed limit, so the real clearance may be a little more).",
+      "confidence": "medium"
+    },
+    "w688475482": {
+      "maxheight": 4.5,
+      "source": "OSM w688475482 maxheight=4.5 (2026-12-16 API pull): Lower Kent Ridge Road slip under covered bridge w1208965354. src/engine/bridges.ts holds the bridge deck soffit this far over the road (signed limit, so the real clearance may be a little more).",
+      "confidence": "medium"
+    },
+    "w690616811": {
+      "maxheight": 4.5,
+      "source": "OSM w690616811 maxheight=4.5 (2026-12-16 API pull): Lower Kent Ridge Road under covered bridge w1208965354. src/engine/bridges.ts holds the bridge deck soffit this far over the road (signed limit, so the real clearance may be a little more).",
+      "confidence": "medium"
     }
   },
   "shrubClear": [

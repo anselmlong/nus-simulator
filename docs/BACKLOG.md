@@ -224,12 +224,23 @@ discover at the end of the relevant section. Keep items small enough for one run
       Design Criteria E/GD/09/106/A1 cl. 9.4.1(a): "A minimum headroom clearance of 5.4m shall be maintained across
       all roads for all structures"), level decks on piers, and the 18 steps ways landing on them climb to the
       deck; real decks may be higher (low confidence). Remaining parts split out below.)
-- [ ] (in progress 2026-12-16, scheduled run) Bridge decks part 2: link bridges over campus / service roads are still at grade + 0.35 m: NUH / Medical
+- [x] Bridge decks part 2: link bridges over campus / service roads are still at grade + 0.35 m: NUH / Medical
       Drive (w109013194, w109013195, w883108098, w1561302413, w1561302422, w1561302424, level-1 w1561302498 with
       steps w1561302497), Kent Ridge Crescent w146928003, Lower Kent Ridge Road w142075144 / w142076344 /
       w1208965354, w142086194 (Hon Sui Sen Drive), Science Park w159814824 / w159814825. Most join building
       floors: find each one's level (OSM level / building entrance levels) or apply the 5.4 m rule where the
       road is a public street, and lift (planBridgeDecks only takes primary / secondary / expressway now).
+      (done 2026-12-16 for the crossings OSM signs: fresh API pull gives maxheight on the roads under 4 of them:
+      Kent Ridge Crescent 7.5 m under Engineering Bridge w146928003, Lower Kent Ridge Road 7 m under w142075144,
+      4.5 m under w142076344 and under w1208965354 (+ w1561302498 / steps w1561302497 now climb with it). Stored in
+      road_overrides.json "maxheight", carried into world.json; bridges.ts holds the soffit that far over the road
+      and keeps such a deck level when an end touches a building. Service-road crossings split out below.)
+- [ ] Bridge decks part 2b: link bridges over service roads with no OSM maxheight are still at grade + 0.35 m:
+      NUH / Medical Drive (w109013194, w109013195, w883108098 level=1, w1561302413, w1561302422, w1561302424),
+      Hon Sui Sen Drive w142086194 (indoor=yes), Science Park car-park aisles w159814824 / w159814825, and
+      w142221859, w1150608646 (over a layer -1 driveway: probably needs no lift), w1167145239 (level:ref 1).
+      Find each joined building's level-1 height (OSM level / entrance ele, NUH wayfinding) or a signed height
+      limit (Mapillary / photos) before lifting; don't guess a clearance.
 - [ ] Bridge decks part 3: pedestrian ways alongside a vehicle bridge are that bridge's footpath and are not
       lifted (bridges.ts besideRoadBridge): College Link walkway w125843598 + cycleway w438517415 beside landmark
       road bridge w174771671 (src/landmarks/utown.ts builds its own promenade at the hump height), and footways
@@ -415,6 +426,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       to the mesh height, so a patched end can miss its target by ~0.2-0.3 m (w1162462973 top: 11.25 vs 11.0).
 
 ## Done log
+- 2026-12-16: Bridge decks part 2: 4 link bridges over Kent Ridge Crescent / Lower Kent Ridge Road lifted to the OSM maxheight signed on the road under them (7.5 / 7 / 4.5 m, road_overrides.json); service-road crossings without a sourced height left at grade (part 2b).
 - 2026-12-16: Footbridges over public roads lifted to LTA's 5.4 m headroom (new src/engine/bridges.ts: 12
   level decks on piers, covered roofs ride the deck, 18 steps flights extended up to them; checked headless:
   decks clear Clementi Rd / AYE / NBV Rd / West Coast Hwy, player lands on deck and treads). Campus-road link
