@@ -153,7 +153,32 @@ export interface DtmGrid {
   elevs: number[];
 }
 
+/**
+ * Local ground shaping under an OSM steps flight the coarse DTM smooths away
+ * (scripts/data/ground_patches.json via enrich_world.py; applied in src/engine/terrain.ts).
+ */
+export interface GroundPatchDef {
+  /** OSM steps way */
+  id: string;
+  /** low and high end of the flight [x, z] */
+  a: [number, number];
+  b: [number, number];
+  /** metres from a up to b */
+  rise: number;
+  /** which end keeps the DTM height ('mid' splits the change between both) */
+  anchor: 'low' | 'high' | 'mid';
+  /** metres the end levels hold beyond the flight, then blend back to the DTM */
+  plateau: number;
+  falloff: number;
+  /** flat half-width across the flight, then blend width */
+  side: number;
+  sideFalloff: number;
+  confidence?: string;
+}
+
 export interface WorldData {
+  /** local ground shaping under steps flights (enrich_world.py) */
+  groundPatches?: GroundPatchDef[];
   /** Flat [x, z, size, kind]* planter shrubs & hedges (enrich_world.py) */
   shrubs?: number[];
   /** NUS wayfinding pylons (enrich_world.py) */

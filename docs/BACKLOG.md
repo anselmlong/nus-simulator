@@ -179,9 +179,12 @@ discover at the end of the relevant section. Keep items small enough for one run
       grass edge (w174774798), ramp:bicycle=yes, 24 steps over 8.9 m (0.37 m going); w438518209 joins footways
       w847835823 / w883110556, 46 steps over 13.9 m = 0.30 m going, so step_count is internally consistent
       and the real rise is ~7 m where the DTM has 0.74 m.)
-- [ ] (in progress 2026-12-16, scheduled run) Ground shaping, part 1 (mechanism): a local fine height patch (getGroundHeight override + small
+- [x] Ground shaping, part 1 (mechanism): a local fine height patch (getGroundHeight override + small
       subdivided terrain-mesh patch that replaces the base mesh inside a quad) so one flight's ends can sit
       on sourced levels; no new terrain cut. Try it on w438518209 (rise from step_count, incline=down).
+      (done 2026-12-16: scripts/data/ground_patches.json -> world.groundPatches; terrain.ts patchDelta
+      in every ground lookup, fine 1.2 m sub-grid replacing the base-mesh cells, draped layers refined
+      to 1.2 m in patch zones; w438518209 shaped with anchor=high, low confidence)
 - [ ] Ground shaping, part 2: the 2 step_count flights (w1181979592, w438518209) and the countMismatch way
       w1301023319 (22 steps on 6.6 m of DTM: likely two flights with a ramp, ramp=yes) once photos or
       survey levels give the ends; then the 15 "opposite" incline ways.
@@ -321,6 +324,13 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [ ] Generic covered linkway w228622149 now runs ~32 m under the open Town Plaza roof (two roofs
       stacked); clip the generic canopy where a covered way runs under a landmark roof.
 
+- [ ] Ground patch w438518209 (NUH, 46 steps): the 6.9 m rise (step_count x 0.15 m) and anchor=high (top
+      kept at the service-road loop w526849477, bottom dug ~6.2 m) are guesses. Check NUH photos / wayfinding
+      for whether the Mr. Bean / covered-linkway court (w438518518, w883110556) really sits a storey below the
+      road; if so, widen the patch into a level lower court (the covered linkway bays now dip into the gully).
+- [ ] Ground patches: draped road ribbons have only edge vertices across their width, so a road crossing a
+      patch's cross-slope sags under the refined landuse (seen with anchor=mid at w438518209, where the patch
+      also bulged the road loop). Keep patches clear of roads or add centre-line vertices in patch zones.
 ## Gameplay
 - [ ] ISB timetable: K has no Sun/PH service, R1/R2 weekdays 07:40-19:30 only, all end 23:00
       (hours in scripts/data/isb_network.json); park buses off-hours using the in-game SGT clock.
@@ -335,6 +345,12 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [ ] South-facing walls read bluish under the hemisphere light.
 
 ## Done log
+- 2026-12-16: Ground shaping mechanism: scripts/data/ground_patches.json (enrich_world.py -> world.groundPatches)
+  gives a steps flight a rise, an anchor end and plateau / falloff widths; terrain.ts adds the smooth delta to
+  every ground lookup (physics, stairs, buildings, NPCs), redraws the covered base-mesh cells as a 1.2 m
+  sub-grid that meets the coarse mesh exactly, and refines landuse / roads / paths to 1.2 m there. Trial on
+  NUH w438518209: now a calibrated 46-tread flight down a ~6.9 m grassed cutting (was ~4 treads on 0.74 m);
+  rise and anchor are low confidence. Left: NUH levels check, road ribbons across patch slopes.
 - 2026-12-15: Escalators: fresh OSM pull of all 271 steps ways now also keeps indoor=yes and underground (every
   level < 0 or tunnel=yes; layer < 0 alone is not trusted) in scripts/data/osm_steps.json -> world.json (11 indoor,
   6 underground); such flights are no longer built as treads or drawn as surface ribbons (e.g. the KR MRT station

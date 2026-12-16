@@ -31,6 +31,7 @@ ISB_NETWORK = ROOT / "scripts" / "data" / "isb_network.json"
 ROAD_OVERRIDES = ROOT / "scripts" / "data" / "road_overrides.json"
 CANTEEN_OVERRIDES = ROOT / "scripts" / "data" / "canteen_overrides.json"
 OSM_STEPS = ROOT / "scripts" / "data" / "osm_steps.json"
+GROUND_PATCHES = ROOT / "scripts" / "data" / "ground_patches.json"
 OUT_DIR = ROOT / "public" / "data"
 
 RES = 2.0  # metres per mask pixel
@@ -710,6 +711,40 @@ def style_offcampus_residential(world: dict, rng: random.Random) -> None:
     print(f"[buildings] {n} off-campus residential towers styled")
 
 
+def apply_ground_patches(world: dict) -> None:
+    """scripts/data/ground_patches.json: local ground shaping under steps flights the coarse DTM
+    smooths away. Each patch is resolved to the way's low end a and high end b (OSM incline, else
+    node order = up) for src/engine/terrain.ts."""
+    if not GROUND_PATCHES.exists():
+        return
+    spec = json.loads(GROUND_PATCHES.read_text()).get("patches", [])
+    roads = {r["id"]: r for r in world["roads"]}
+    out = []
+    for p in spec:
+        r = roads.get(p["way"])
+        if not r or len(r["pts"]) < 2:
+            print(f"[ground] way {p['way']} not found, skipped")
+            continue
+        a, b = r["pts"][0], r["pts"][-1]
+        if r.get("incline") == "down":
+            a, b = b, a
+        half = max(r.get("width", 2.2), 2.2) / 2
+        out.append({
+            "id": p["way"],
+            "a": [round(a[0], 2), round(a[1], 2)],
+            "b": [round(b[0], 2), round(b[1], 2)],
+            "rise": p["rise"],
+            "anchor": p.get("anchor", "mid"),
+            "plateau": p.get("plateau", 2.0),
+            "falloff": p.get("falloff", 8.0),
+            "side": max(p.get("side", half + 1.0), half),
+            "sideFalloff": p.get("sideFalloff", 6.0),
+            "confidence": p.get("confidence", "low"),
+        })
+    world["groundPatches"] = out
+    print(f"[ground] {len(out)} ground patches")
+
+
 def hashlib_md5(s: str) -> str:
     import hashlib
     return hashlib.md5(s.encode()).hexdigest()
@@ -723,6 +758,7 @@ def main():
     style_offcampus_residential(world, rng)
     apply_road_overrides(world)
     apply_osm_steps(world)
+    apply_ground_patches(world)
     apply_area_overrides(world)
     apply_canteen_overrides(world)
     apply_isb_network(world)

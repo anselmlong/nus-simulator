@@ -1,0 +1,17 @@
+{
+  "_note": "Local ground shaping under OSM steps ways whose flight the 96 x 96 DTM (~23 m cells) smooths away (see osm_steps.json \"_audit\"). enrich_world.py writes world.groundPatches; src/engine/terrain.ts adds the height delta (ground lookups + a fine terrain-mesh patch). rise = metres from the low end to the high end of the way; anchor = which end keeps the DTM height (low | high | mid = split the change between both ends); plateau / falloff = metres the end levels hold beyond the flight and then blend back to the DTM; side / sideFalloff = flat half-width and blend width across it.",
+  "patches": [
+    {
+      "way": "w438518209",
+      "rise": 6.9,
+      "riseSource": "OSM step_count=46 x 0.15 m assumed riser (no survey level); incline=down along the way (first node is the top)",
+      "confidence": "low",
+      "anchor": "high",
+      "plateau": 2.0,
+      "falloff": 7,
+      "side": 2.4,
+      "sideFalloff": 5,
+      "anchorNote": "high: the top end meets the NUH service road loop (w526849477) and footway w847835823, so it keeps the DTM height; the low end is dug down"
+    }
+  ]
+}

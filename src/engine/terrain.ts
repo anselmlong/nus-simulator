@@ -30,6 +30,9 @@ const TERRAIN_SEGS = 192; // 192 x 192 smooth Kent Ridge elevation mesh
 const LANDUSE_SUBDIV_M = 10.0;
 const LANDUSE_MAX_SUBDIV_DEPTH = 14;
 const ROAD_SUBDIV_M = 6.0;
+/** draped layers and the base mesh are refined to this inside ground patches */
+const PATCH_SUBDIV_M = 1.2;
+const PATCH_MAX_SUBDIV_DEPTH = 26;
 
 // ------------------------------------------------------------------ terrain cuts
 // Level floors dug into the slope (e.g. Central Library Level 1) hide the draped ground layers
@@ -82,6 +85,34 @@ function applyTerrainCut(shader: THREE.WebGLProgramParametersWithUniforms, world
 }
 
 const STAIR_CELL = 8;
+
+/** A ground patch resolved for height lookups (see GroundPatchDef). */
+interface GroundPatch {
+  ax: number;
+  az: number;
+  /** unit direction low -> high end */
+  ux: number;
+  uz: number;
+  len: number;
+  /** height change at the low / high end */
+  dA: number;
+  dB: number;
+  plateau: number;
+  falloff: number;
+  side: number;
+  sideFalloff: number;
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+}
+
+/** 1 inside, smooth 0 at t >= 1 (zero slope at both ends) */
+function fallOff(t: number): number {
+  if (t <= 0) return 1;
+  if (t >= 1) return 0;
+  return 1 - t * t * (3 - 2 * t);
+}
 
 function clamp(v: number, lo: number, hi: number): number {
   return v < lo ? lo : v > hi ? hi : v;
@@ -343,6 +374,8 @@ export class TerrainSystem implements TerrainQuery {
   /** outdoor OSM escalators (conveying steps), drawn as a model; their steps are ground too */
   readonly escalators: Escalator[];
   private readonly stairGrid = new Map<number, StairTread[]>();
+  /** local ground shaping under steps flights (world.groundPatches) */
+  private readonly patches: GroundPatch[] = [];
 
   constructor(world: WorldData) {
     this.world = world;
@@ -356,6 +389,7 @@ export class TerrainSystem implements TerrainQuery {
     this.invSpanX = 1 / (this.maxX - this.minX);
     this.invSpanZ = 1 / (this.maxZ - this.minZ);
     this.elevs = Float32Array.from(dtm.elevs);
+    this.initGroundPatches();
 
     this.mesh = new THREE.Group();
     this.mesh.name = 'nus-terrain';
@@ -719,6 +753,11 @@ export class TerrainSystem implements TerrainQuery {
    * samples, so on curved slopes it can sit a few dm above the bilinear DTM). Ignores pads.
    */
   getMeshHeight(x: number, z: number): number {
+    return this.getRawMeshHeight(x, z) + this.patchDelta(x, z);
+  }
+
+  /** the base mesh linear interpolation of the unshaped DTM */
+  private getRawMeshHeight(x: number, z: number): number {
     const { bounds } = this.world;
     const segs = TERRAIN_SEGS;
     const fx = clamp((x - bounds.minX) / (bounds.maxX - bounds.minX), 0, 1) * segs;
@@ -729,18 +768,112 @@ export class TerrainSystem implements TerrainQuery {
     const tz = fz - r0;
     const vx = (c: number): number => bounds.minX + (c / segs) * (bounds.maxX - bounds.minX);
     const vz = (r: number): number => bounds.minZ + (r / segs) * (bounds.maxZ - bounds.minZ);
-    const h01 = this.getNaturalHeight(vx(c0), vz(r0 + 1));
-    const h10 = this.getNaturalHeight(vx(c0 + 1), vz(r0));
+    const h01 = this.getDtmHeight(vx(c0), vz(r0 + 1));
+    const h10 = this.getDtmHeight(vx(c0 + 1), vz(r0));
     // Triangles (i00, i01, i10) and (i10, i01, i11), split along the i10-i01 diagonal
     if (tx + tz <= 1) {
-      const h00 = this.getNaturalHeight(vx(c0), vz(r0));
+      const h00 = this.getDtmHeight(vx(c0), vz(r0));
       return h00 + (h10 - h00) * tx + (h01 - h00) * tz;
     }
-    const h11 = this.getNaturalHeight(vx(c0 + 1), vz(r0 + 1));
+    const h11 = this.getDtmHeight(vx(c0 + 1), vz(r0 + 1));
     return h11 + (h01 - h11) * (1 - tx) + (h10 - h11) * (1 - tz);
   }
 
   private getNaturalHeight(x: number, z: number): number {
+    return this.getDtmHeight(x, z) + this.patchDelta(x, z);
+  }
+
+  private initGroundPatches(): void {
+    for (const p of this.world.groundPatches ?? []) {
+      const [ax, az] = p.a;
+      const [bx, bz] = p.b;
+      const len = Math.hypot(bx - ax, bz - az);
+      if (len < 0.5 || !(p.rise > 0)) continue;
+      const hA = this.getDtmHeight(ax, az);
+      const hB = this.getDtmHeight(bx, bz);
+      let tA: number;
+      if (p.anchor === 'low') tA = hA;
+      else if (p.anchor === 'high') tA = hB - p.rise;
+      else tA = (hA + hB) / 2 - p.rise / 2;
+      const reachU = p.plateau + p.falloff;
+      const reachN = p.side + p.sideFalloff;
+      const ux = (bx - ax) / len;
+      const uz = (bz - az) / len;
+      // AABB of the oriented box [-reachU, len + reachU] x [-reachN, reachN]
+      const ex = Math.abs(ux) * (len / 2 + reachU) + Math.abs(uz) * reachN;
+      const ez = Math.abs(uz) * (len / 2 + reachU) + Math.abs(ux) * reachN;
+      const mx = (ax + bx) / 2;
+      const mz = (az + bz) / 2;
+      this.patches.push({
+        ax,
+        az,
+        ux,
+        uz,
+        len,
+        dA: tA - hA,
+        dB: tA + p.rise - hB,
+        plateau: p.plateau,
+        falloff: Math.max(0.5, p.falloff),
+        side: p.side,
+        sideFalloff: Math.max(0.5, p.sideFalloff),
+        minX: mx - ex,
+        maxX: mx + ex,
+        minZ: mz - ez,
+        maxZ: mz + ez,
+      });
+    }
+  }
+
+  /** Height change from the ground patches at (x, z) (0 outside them). */
+  private patchDelta(x: number, z: number): number {
+    const ps = this.patches;
+    let d = 0;
+    for (let i = 0; i < ps.length; i++) {
+      const p = ps[i];
+      if (x < p.minX || x > p.maxX || z < p.minZ || z > p.maxZ) continue;
+      const rx = x - p.ax;
+      const rz = z - p.az;
+      const s = rx * p.ux + rz * p.uz;
+      const c = Math.abs(rx * p.uz - rz * p.ux);
+      const w = fallOff((c - p.side) / p.sideFalloff);
+      if (w === 0) continue;
+      let along: number;
+      if (s <= 0) along = p.dA * fallOff((-s - p.plateau) / p.falloff);
+      else if (s >= p.len) along = p.dB * fallOff((s - p.len - p.plateau) / p.falloff);
+      else along = p.dA + ((p.dB - p.dA) * s) / p.len;
+      d += along * w;
+    }
+    return d;
+  }
+
+  /** True when the box overlaps a ground patch (draped layers refine there). */
+  private inPatchZone(minX: number, minZ: number, maxX: number, maxZ: number): boolean {
+    const ps = this.patches;
+    for (let i = 0; i < ps.length; i++) {
+      const p = ps[i];
+      if (maxX >= p.minX && minX <= p.maxX && maxZ >= p.minZ && minZ <= p.maxZ) return true;
+    }
+    return false;
+  }
+
+  /** Split polyline segments that cross a ground patch to PATCH_SUBDIV_M. */
+  private refineInPatches(pts: [number, number][]): [number, number][] {
+    if (!this.patches.length || pts.length < 2) return pts;
+    const out: [number, number][] = [pts[0]];
+    for (let i = 1; i < pts.length; i++) {
+      const [ax, az] = pts[i - 1];
+      const [bx, bz] = pts[i];
+      if (this.inPatchZone(Math.min(ax, bx), Math.min(az, bz), Math.max(ax, bx), Math.max(az, bz))) {
+        const n = Math.ceil(Math.hypot(bx - ax, bz - az) / PATCH_SUBDIV_M);
+        for (let k = 1; k < n; k++) out.push([ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n]);
+      }
+      out.push(pts[i]);
+    }
+    return out;
+  }
+
+  /** Bilinear 96 x 96 DTM, without the ground patches. */
+  private getDtmHeight(x: number, z: number): number {
     const u = clamp((x - this.minX) * this.invSpanX, 0, 1);
     const v = clamp((z - this.minZ) * this.invSpanZ, 0, 1);
     const fx = u * (this.dtmCols - 1);
@@ -1177,9 +1310,26 @@ export class TerrainSystem implements TerrainQuery {
       }
     }
 
+    // Cells under a ground patch are left out and redrawn as a fine sub-grid below.
+    const skip = new Uint8Array(segs * segs);
+    let nSkip = 0;
+    for (const p of this.patches) {
+      const c0 = clamp(Math.floor(((p.minX - x0) / dx) * segs), 0, segs - 1);
+      const c1 = clamp(Math.floor(((p.maxX - x0) / dx) * segs), 0, segs - 1);
+      const r0 = clamp(Math.floor(((p.minZ - z0) / dz) * segs), 0, segs - 1);
+      const r1 = clamp(Math.floor(((p.maxZ - z0) / dz) * segs), 0, segs - 1);
+      for (let r = r0; r <= r1; r++)
+        for (let c = c0; c <= c1; c++)
+          if (!skip[r * segs + c]) {
+            skip[r * segs + c] = 1;
+            nSkip++;
+          }
+    }
+
     let ptrI = 0;
     for (let rz = 0; rz < segs; rz++) {
       for (let cx = 0; cx < segs; cx++) {
+        if (skip[rz * segs + cx]) continue;
         const i00 = rz * vertsPerSide + cx;
         const i10 = i00 + 1;
         const i01 = i00 + vertsPerSide;
@@ -1196,10 +1346,70 @@ export class TerrainSystem implements TerrainQuery {
       }
     }
 
+    let allPos: Float32Array = positions;
+    let allNrm: Float32Array = normals;
+    let allIdx: Uint32Array = indices.subarray(0, ptrI);
+    if (nSkip > 0) {
+      // Fine sub-grid per skipped cell: the unshaped mesh surface (linear in each triangle) plus
+      // the patch delta, which is 0 with zero slope at the patch edge, so it meets the coarse cells.
+      const k = Math.max(2, Math.ceil(Math.max(dx, dz) / segs / PATCH_SUBDIV_M));
+      const vPer = (k + 1) * (k + 1);
+      const fPos = new Float32Array(nSkip * vPer * 3);
+      const fNrm = new Float32Array(nSkip * vPer * 3);
+      const fIdx = new Uint32Array(nSkip * k * k * 6);
+      let vp = 0;
+      let ip = 0;
+      let vBase = count;
+      for (let rz = 0; rz < segs; rz++) {
+        for (let cx = 0; cx < segs; cx++) {
+          if (!skip[rz * segs + cx]) continue;
+          for (let j = 0; j <= k; j++) {
+            const z = z0 + ((rz + j / k) / segs) * dz;
+            for (let i = 0; i <= k; i++) {
+              const x = x0 + ((cx + i / k) / segs) * dx;
+              this.getGroundNormal(x, z, tmpNormal);
+              fPos[vp] = x;
+              fPos[vp + 1] = this.getRawMeshHeight(x, z) + this.patchDelta(x, z);
+              fPos[vp + 2] = z;
+              fNrm[vp] = tmpNormal.x;
+              fNrm[vp + 1] = tmpNormal.y;
+              fNrm[vp + 2] = tmpNormal.z;
+              vp += 3;
+            }
+          }
+          for (let j = 0; j < k; j++) {
+            for (let i = 0; i < k; i++) {
+              const i00 = vBase + j * (k + 1) + i;
+              const i10 = i00 + 1;
+              const i01 = i00 + k + 1;
+              const i11 = i01 + 1;
+              fIdx[ip++] = i00;
+              fIdx[ip++] = i01;
+              fIdx[ip++] = i10;
+              fIdx[ip++] = i10;
+              fIdx[ip++] = i01;
+              fIdx[ip++] = i11;
+            }
+          }
+          vBase += vPer;
+        }
+      }
+      allPos = new Float32Array(positions.length + fPos.length);
+      allPos.set(positions);
+      allPos.set(fPos, positions.length);
+      allNrm = new Float32Array(normals.length + fNrm.length);
+      allNrm.set(normals);
+      allNrm.set(fNrm, normals.length);
+      const idx = new Uint32Array(ptrI + fIdx.length);
+      idx.set(indices.subarray(0, ptrI));
+      idx.set(fIdx, ptrI);
+      allIdx = idx;
+    }
+
     const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    geo.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
-    geo.setIndex(new THREE.BufferAttribute(indices, 1));
+    geo.setAttribute('position', new THREE.BufferAttribute(allPos, 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(allNrm, 3));
+    geo.setIndex(new THREE.BufferAttribute(allIdx, 1));
 
     const mat = this.createBaseTerrainMaterial();
     const mesh = new THREE.Mesh(geo, mat);
@@ -1471,7 +1681,13 @@ roughnessFactor = clamp(mix(0.88, 0.96, btSlopeMask) + (btMed - 0.5) * 0.08 + (b
       const dCA = Math.hypot(ax - cx, az - cz);
       const maxEdge = Math.max(dAB, dBC, dCA);
 
-      if (maxEdge > LANDUSE_SUBDIV_M && depth < LANDUSE_MAX_SUBDIV_DEPTH) {
+      const fine =
+        this.patches.length > 0 &&
+        this.inPatchZone(Math.min(ax, bx, cx), Math.min(az, bz, cz), Math.max(ax, bx, cx), Math.max(az, bz, cz));
+      if (
+        (maxEdge > LANDUSE_SUBDIV_M && depth < LANDUSE_MAX_SUBDIV_DEPTH) ||
+        (fine && maxEdge > PATCH_SUBDIV_M && depth < PATCH_MAX_SUBDIV_DEPTH)
+      ) {
         if (dAB >= dBC && dAB >= dCA) {
           const mx = (ax + bx) * 0.5;
           const mz = (az + bz) * 0.5;
@@ -1993,7 +2209,7 @@ luRoughOut = 0.81 + (bbGrain - 0.5) * 0.07 * luFineFade;`,
     indices: number[],
     tmpNormal: THREE.Vector3
   ): void {
-    const sub = subdividePolyline(pts, ROAD_SUBDIV_M);
+    const sub = this.refineInPatches(subdividePolyline(pts, ROAD_SUBDIV_M));
     if (sub.length < 2) return;
 
     const halfW = width * 0.5;
@@ -2558,7 +2774,13 @@ roughnessFactor = clamp(0.84 + (microGrain - 0.5) * 0.10 * detailFade, 0.68, 0.9
       const dCA = Math.hypot(ax - cx, az - cz);
       const maxEdge = Math.max(dAB, dBC, dCA);
 
-      if (maxEdge > LANDUSE_SUBDIV_M && depth < LANDUSE_MAX_SUBDIV_DEPTH) {
+      const fine =
+        this.patches.length > 0 &&
+        this.inPatchZone(Math.min(ax, bx, cx), Math.min(az, bz, cz), Math.max(ax, bx, cx), Math.max(az, bz, cz));
+      if (
+        (maxEdge > LANDUSE_SUBDIV_M && depth < LANDUSE_MAX_SUBDIV_DEPTH) ||
+        (fine && maxEdge > PATCH_SUBDIV_M && depth < PATCH_MAX_SUBDIV_DEPTH)
+      ) {
         if (dAB >= dBC && dAB >= dCA) {
           const mx = (ax + bx) * 0.5;
           const mz = (az + bz) * 0.5;
