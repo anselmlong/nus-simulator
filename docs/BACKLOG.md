@@ -199,7 +199,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       (step_count=7, Science Park edge) has a rise source -> patched 1.05 m, anchor=mid, low confidence; per-way
       verdicts in ground_patches.json "_oppositeReview": 5 climb to layer=1 bridge decks, 2 end on buildings
       with no entrance level, 7 have no source and stay draped; follow-ups below)
-- [ ] Covered steps w1181979592 (Multi-Purpose Fields east edge, covered=yes, shelter=yes) joins two covered
+- [ ] (in progress 2026-12-16, scheduled run) Covered steps w1181979592 (Multi-Purpose Fields east edge, covered=yes, shelter=yes) joins two covered
       footways but has no roof (see "Covered steps" item); also its Carpark 10 / field levels are unsourced.
 - [ ] Ground shaping, part 3: the 21 "flat" incline-only flights (no rise source at all): decide per way
       (photos) or leave draped.
