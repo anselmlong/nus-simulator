@@ -168,7 +168,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       scripts/data/osm_steps.json.
       (done 2026-12-15 for the list: scripts/audit_osm_steps.py writes "_audit" into osm_steps.json; outdoor
       ways only: 15 opposite, 21 flat, 2 step_count mismatches of 194; the shaping is split out below)
-- [ ] Shape the ground under the audited flights (scripts/data/osm_steps.json "_audit", 36 outdoor ways):
+- [x] Shape the ground under the audited flights (scripts/data/osm_steps.json "_audit", 36 outdoor ways):
       e.g. w1181979592 (24 steps, covered, handrail, (412.7, -213.4)) is drawn as a flat ribbon on 0.01 m of
       DTM rise, w438518209 (46 steps over 13.9 m, (857.5, 277.7)) gets ~4 treads on 0.74 m. Needs a local
       ground patch per flight: a ground pad ramp/plinth in getGroundHeight plus a fine terrain-mesh patch or
@@ -179,6 +179,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       grass edge (w174774798), ramp:bicycle=yes, 24 steps over 8.9 m (0.37 m going); w438518209 joins footways
       w847835823 / w883110556, 46 steps over 13.9 m = 0.30 m going, so step_count is internally consistent
       and the real rise is ~7 m where the DTM has 0.74 m.)
+      (done 2026-12-16 via parts 1, 2, 2b and 3 below; remaining follow-ups are their own items)
 - [x] Ground shaping, part 1 (mechanism): a local fine height patch (getGroundHeight override + small
       subdivided terrain-mesh patch that replaces the base mesh inside a quad) so one flight's ends can sit
       on sourced levels; no new terrain cut. Try it on w438518209 (rise from step_count, incline=down).
@@ -202,13 +203,22 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [x] Covered steps w1181979592 (Multi-Purpose Fields east edge, covered=yes, shelter=yes) joins two covered
       footways but has no roof (see "Covered steps" item); also its Carpark 10 / field levels are unsourced.
       (done 2026-12-16: roofed with the generic covered-steps roof below; levels still unsourced, see new item)
-- [ ] Ground shaping, part 3: the 21 "flat" incline-only flights (no rise source at all): decide per way
-      (photos) or leave draped. (in progress 2026-12-16, scheduled run)
+- [x] Ground shaping, part 3: the 21 "flat" incline-only flights (no rise source at all): decide per way
+      (photos) or leave draped.
+      (done 2026-12-16: fresh OSM API pull of each way, its nodes and both end-node ways; none has step_count,
+      ele or a level height and no photos were reachable, so all 20 unpatched ways stay draped; per-way verdicts
+      in ground_patches.json "_flatReview": 8 climb to layer=1 bridge decks (added to the bridge item below),
+      2 are level 0 -> 1 with no storey height, 10 have no source)
 - [ ] Bridge decks sit at ground + 0.35 m (src/engine/campus.ts buildBridges), so steps that climb to a layer=1
       bridge (w1150428568 + w142089937 to bridge w142089938 by the Multi-Purpose Fields, w597137342 to w142086687,
       w1561302497 to level-1 bridge w1561302498, w1180608907 to the LTA lift at overhead bridge w174886364) run
       against the slope and end on a deck at grade. Find deck heights (OSM level / layer + a photo, LTA overhead
       bridge headroom from a text source) and lift the decks + extend those flights up to them.
+      2026-12-16: 8 more flights climb to layer=1 decks (ground_patches.json "_flatReview".bridgeDeck: w152598685 /
+      w152598688 to footbridge w152598687 at (1010, -155), w512870309 on w512870308 at (-775, 156), w1488826876,
+      w173552230, w173552259, w174886245, w1561302427). Headless shots show road overbridges (e.g. w152598687, and
+      the one at (-766, -153) by Clementi Road) as slabs lying on the carriageway: the most visible case; LTA's
+      minimum vertical clearance for structures over roads is a citable text source for those decks.
 - [ ] Steps w685556123 (top end on SDE4 w628774809) and w628773905 (top end on building w142079254 by the Central
       Library) climb to a building the DTM puts lower; find each entrance level (OSM entrance level / photos)
       and add a ground patch if sourced (see ground_patches.json "_oppositeReview").
@@ -383,6 +393,9 @@ discover at the end of the relevant section. Keep items small enough for one run
       to the mesh height, so a patched end can miss its target by ~0.2-0.3 m (w1162462973 top: 11.25 vs 11.0).
 
 ## Done log
+- 2026-12-16: Ground shaping part 3: reviewed the 21 "flat" OSM steps ways from a fresh OSM pull; no rise source
+  on any, all left draped; verdicts in ground_patches.json "_flatReview"; 8 bridge-deck flights added to the
+  bridge-deck item (road overbridges render flat on the carriageway). World output unchanged.
 - 2026-12-16: Covered steps roofs: the 49 outdoor covered=yes OSM steps ways (incl. w1181979592) get the NUS
   linkway roof in level 2.4 m bays that each clear the highest tread by 2.75 m, with paired columns every other
   bay; same instanced meshes (no new draw calls). stairs.ts exports the footprint / mostly-inside test. Roof

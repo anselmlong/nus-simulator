@@ -66,5 +66,40 @@
       "w1238323706": "between footways w1238323705 / w241265451 west of University Health Centre",
       "w933277800": "footways w933277799 / w933277801 east of the campus, above the Circle Line tunnel"
     }
+  },
+  "_flatReview": {
+    "_note": "2026-12-16 review of the 21 osm_steps.json \"_audit\".flat ways (incline tagged, < 0.3 m of DTM rise) from a fresh OSM API pull of each way, its nodes and the ways at both end nodes. No way has step_count, ele or a sourced level height, and no photos were found (Commons 429s, Mapillary needs a token), so none gets a patch: all stay draped. Coordinates are the way midpoints in world metres (x east, z south).",
+    "patched": {
+      "w1181979592": "step_count=24 (patched in part 2, see patches)"
+    },
+    "bridgeDeck": {
+      "_why": "the high end (by incline) meets a layer=1 bridge deck or bridge steps: the flight climbs to the deck, so the fix is a real deck height (campus.ts buildBridges puts decks at ground + 0.35 m), not ground shaping",
+      "w1488826876": "(-766, -153) Clementi Road side: top joins bridge steps w82031452 (layer 1); bottom continues as steps w493693212 (see _oppositeReview.noSource)",
+      "w152598685": "(1027, -159) top joins footbridge w152598687 (layer 1); ramp=no",
+      "w152598688": "(994, -152) same footbridge w152598687, other end",
+      "w173552230": "(-754, -970) covered: top joins covered bridge w174886381 (layer 1)",
+      "w173552259": "(-790, -914) covered: top joins covered bridges w174886381 / w991613505 (layer 1)",
+      "w174886245": "(-775, -993) covered: top joins covered bridge steps w991613500 (layer 1)",
+      "w512870309": "(-775, 156) both end nodes lie on footbridge w512870308 (layer 1); tactile_paving=yes",
+      "w1561302427": "(885, 134) covered, level 1: top joins covered bridge w1561302428 (layer 1, level 1); bottom joins w1561302429"
+    },
+    "levelOnly": {
+      "_why": "OSM level tags say the flight climbs one storey (level 0 -> 1) but give no height; a storey is unsourced here",
+      "w1561302418": "(718, 391) covered, level 0;1, between covered footways w1561302417 (level 0) and w1561302419 (level 1)",
+      "w1561302429": "(885, 134) covered, level 0, lower half of the chain up to bridge w1561302428 with w1561302427"
+    },
+    "noSource": {
+      "_why": "plain footways at both ends, no step_count, ele, level or bridge: left draped",
+      "w1087894374": "(690, -156) footways w1087894375 / w545958003, handrail=yes",
+      "w1180608908": "(951, 58) covered footway w174886385 / footways w847361239, w1180608909, handrail=yes",
+      "w1201226100": "(-302, -152) covered, layer=2, top of the 93-step flight w995154408 (which the DTM already fits) and covered steps w1201226097; layer 2 with no bridge tag is ambiguous, no level",
+      "w1203132428": "(556, -42) footways w1203132427 / w1203132429, 2.3 m long",
+      "w1203478925": "(-315, 687) footways w849636836, w1203478926 / w162900848",
+      "w1238323691": "(154, -152) chain with steps w1238323690 (incline down, uncounted) to footway w241265444",
+      "w1238323693": "(135, -311) both ends on footway w1463688212 (a side flight beside the path)",
+      "w1238323695": "(137, -299) footway w1463688212 / w1238323696 (incline up)",
+      "w439015410": "(-270, -883) UTown: footways w439015408 (incline up) / w439015409 (incline down): a crest on a sloped path",
+      "w439740105": "(-454, -1169) UTown: footways w439740120, w439885238 (level 0), w439885240 (level 0;1) / w439885233 (layer 0)"
+    }
   }
 }
