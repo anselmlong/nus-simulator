@@ -192,7 +192,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       FoS access-route map 2025 has no heights); w1301023319 left as is: ramp:stroller=yes and 22 steps over
       48.9 m (2.2 m per step) mean several short flights on a sloped path, so the DTM's 6.6 m is plausible
       and a patch would be wrong; needs a photo to place the flights. "Opposite" ways split out below)
-- [ ] Ground shaping, part 2b: the 15 "opposite" incline ways (osm_steps.json "_audit".opposite): OSM incline
+- [ ] Ground shaping, part 2b (in progress 2026-12-16, scheduled run): the 15 "opposite" incline ways (osm_steps.json "_audit".opposite): OSM incline
       says the flight climbs the other way from the DTM. No step_count on any, so the rise is unknown; check each
       (photos, adjoining building entrances / levels) and patch only where a rise can be sourced, else leave.
 - [ ] Covered steps w1181979592 (Multi-Purpose Fields east edge, covered=yes, shelter=yes) joins two covered
