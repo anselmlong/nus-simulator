@@ -12,6 +12,18 @@
       "side": 2.4,
       "sideFalloff": 5,
       "anchorNote": "high: the top end meets the NUH service road loop (w526849477) and footway w847835823, so it keeps the DTM height; the low end is dug down"
+    },
+    {
+      "way": "w1181979592",
+      "rise": 3.6,
+      "riseSource": "OSM step_count=24 x 0.15 m assumed riser (no survey level); incline=up along the way (north end low, south end high); 8.9 m long = 0.37 m going, ramp:bicycle=yes",
+      "confidence": "low",
+      "anchor": "mid",
+      "plateau": 2.0,
+      "falloff": 12,
+      "side": 2.4,
+      "sideFalloff": 6,
+      "anchorNote": "mid: both ends join covered footways along the east edge of the Multi-Purpose Fields (w34898497 north, w1181979591 south) and the 96 x 96 DTM is flat here (17.5 m at both ends, local crest), so no end is known to keep the DTM height; the change is split and the footways blend back over 12 m. Real field / Carpark 10 levels unknown (FoS access-route map 2025 text layer has none)"
     }
   ]
 }

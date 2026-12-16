@@ -185,9 +185,18 @@ discover at the end of the relevant section. Keep items small enough for one run
       (done 2026-12-16: scripts/data/ground_patches.json -> world.groundPatches; terrain.ts patchDelta
       in every ground lookup, fine 1.2 m sub-grid replacing the base-mesh cells, draped layers refined
       to 1.2 m in patch zones; w438518209 shaped with anchor=high, low confidence)
-- [ ] Ground shaping, part 2 (in progress 2026-12-16, scheduled run): the 2 step_count flights (w1181979592, w438518209) and the countMismatch way
+- [x] Ground shaping, part 2: the 2 step_count flights (w1181979592, w438518209) and the countMismatch way
       w1301023319 (22 steps on 6.6 m of DTM: likely two flights with a ramp, ramp=yes) once photos or
       survey levels give the ends; then the 15 "opposite" incline ways.
+      (done 2026-12-16: w1181979592 shaped (rise 24 x 0.15 m, anchor=mid, low confidence; no photo or level:
+      FoS access-route map 2025 has no heights); w1301023319 left as is: ramp:stroller=yes and 22 steps over
+      48.9 m (2.2 m per step) mean several short flights on a sloped path, so the DTM's 6.6 m is plausible
+      and a patch would be wrong; needs a photo to place the flights. "Opposite" ways split out below)
+- [ ] Ground shaping, part 2b: the 15 "opposite" incline ways (osm_steps.json "_audit".opposite): OSM incline
+      says the flight climbs the other way from the DTM. No step_count on any, so the rise is unknown; check each
+      (photos, adjoining building entrances / levels) and patch only where a rise can be sourced, else leave.
+- [ ] Covered steps w1181979592 (Multi-Purpose Fields east edge, covered=yes, shelter=yes) joins two covered
+      footways but has no roof (see "Covered steps" item); also its Carpark 10 / field levels are unsourced.
 - [ ] Ground shaping, part 3: the 21 "flat" incline-only flights (no rise source at all): decide per way
       (photos) or leave draped.
 - [x] Escalators: 10 OSM steps ways are conveying=yes (e.g. w439837569 level 0;-1, 39 m, covered, near
@@ -352,6 +361,10 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [ ] South-facing walls read bluish under the hemisphere light.
 
 ## Done log
+- 2026-12-16: Ground shaping part 2: patch for steps w1181979592 (Multi-Purpose Fields east edge, 24 steps,
+  rise 3.6 m from step_count, anchor=mid, low confidence): now a calibrated 24-tread flight from the low north
+  footway up to a raised south end (was a flat ribbon). w1301023319 left (DTM rise plausible, steps + ramp).
+  Left: 15 "opposite" incline ways (new item), roofs over covered steps.
 - 2026-12-16: KR MRT Exit B: OSM w167631174 (was a 16 m 4-storey generic block) identified as Kent Ridge MRT Exit B
   from OSM (subway_entrance B, escalator top, bus stop 15139) + landtransportguru.net; rebuilt as a single-storey
   escalator enclosure with a "MRT | CC24 | Kent Ridge | B" sign on the face the covered footway reaches; the
