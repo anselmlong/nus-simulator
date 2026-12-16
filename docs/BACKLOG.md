@@ -209,7 +209,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       ele or a level height and no photos were reachable, so all 20 unpatched ways stay draped; per-way verdicts
       in ground_patches.json "_flatReview": 8 climb to layer=1 bridge decks (added to the bridge item below),
       2 are level 0 -> 1 with no storey height, 10 have no source)
-- [ ] Bridge decks sit at ground + 0.35 m (src/engine/campus.ts buildBridges), so steps that climb to a layer=1
+- [ ] (in progress 2026-12-16, scheduled run) Bridge decks sit at ground + 0.35 m (src/engine/campus.ts buildBridges), so steps that climb to a layer=1
       bridge (w1150428568 + w142089937 to bridge w142089938 by the Multi-Purpose Fields, w597137342 to w142086687,
       w1561302497 to level-1 bridge w1561302498, w1180608907 to the LTA lift at overhead bridge w174886364) run
       against the slope and end on a deck at grade. Find deck heights (OSM level / layer + a photo, LTA overhead
