@@ -179,7 +179,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       grass edge (w174774798), ramp:bicycle=yes, 24 steps over 8.9 m (0.37 m going); w438518209 joins footways
       w847835823 / w883110556, 46 steps over 13.9 m = 0.30 m going, so step_count is internally consistent
       and the real rise is ~7 m where the DTM has 0.74 m.)
-- [ ] Ground shaping, part 1 (mechanism): a local fine height patch (getGroundHeight override + small
+- [ ] (in progress 2026-12-16, scheduled run) Ground shaping, part 1 (mechanism): a local fine height patch (getGroundHeight override + small
       subdivided terrain-mesh patch that replaces the base mesh inside a quad) so one flight's ends can sit
       on sourced levels; no new terrain cut. Try it on w438518209 (rise from step_count, incline=down).
 - [ ] Ground shaping, part 2: the 2 step_count flights (w1181979592, w438518209) and the countMismatch way
