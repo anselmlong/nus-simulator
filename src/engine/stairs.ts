@@ -83,12 +83,8 @@ function pip(px: number, pz: number, poly: [number, number][]): boolean {
   return inside;
 }
 
-export function planStairFlights(
-  world: WorldData,
-  height: (x: number, z: number) => number,
-  lowHeight: (x: number, z: number) => number = height
-): StairFlight[] {
-  // Footprints of real buildings: steps mapped inside them are indoor stairs (skip).
+/** Point-in-footprint test over real buildings (>= 2.5 m): steps mapped inside them are indoor stairs. */
+export function makeFootprintTest(world: WorldData): (x: number, z: number) => boolean {
   const fps = world.buildings
     .filter((b) => b.height >= 2.5 && b.poly.length >= 3)
     .map((b) => {
@@ -104,9 +100,36 @@ export function planStairFlights(
       }
       return { poly: b.poly as [number, number][], minX, maxX, minZ, maxZ };
     });
-  const indoor = (x: number, z: number): boolean =>
-    fps.some((f) => x >= f.minX && x <= f.maxX && z >= f.minZ && z <= f.maxZ && pip(x, z, f.poly));
+  return (x, z) => fps.some((f) => x >= f.minX && x <= f.maxX && z >= f.minZ && z <= f.maxZ && pip(x, z, f.poly));
+}
 
+/** True when at least 2 of the points at 1/4, 1/2, 3/4 along the polyline are inside a footprint. */
+export function mostlyInside(pts: [number, number][], inFootprint: (x: number, z: number) => boolean): boolean {
+  const segLen: number[] = [];
+  let total = 0;
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const l = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
+    segLen.push(l);
+    total += l;
+  }
+  if (total <= 0) return false;
+  let inside = 0;
+  for (const f of [0.25, 0.5, 0.75]) {
+    let s = f * total;
+    let i = 0;
+    while (i < segLen.length - 1 && s > segLen[i]) s -= segLen[i++];
+    const t = segLen[i] > 0 ? s / segLen[i] : 0;
+    if (inFootprint(pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t)) inside++;
+  }
+  return inside >= 2;
+}
+
+export function planStairFlights(
+  world: WorldData,
+  height: (x: number, z: number) => number,
+  lowHeight: (x: number, z: number) => number = height
+): StairFlight[] {
+  const inFootprint = makeFootprintTest(world);
   const flights: StairFlight[] = [];
   for (const r of world.roads) {
     if (r.kind !== 'steps' || r.bridge || r.tunnel || r.landmark || r.conveying || r.pts.length < 2) continue;
@@ -121,16 +144,7 @@ export function planStairFlights(
       total += l;
     }
     if (total < 1) continue;
-    // indoor test at a few points along the way
-    let inside = 0;
-    for (const f of [0.25, 0.5, 0.75]) {
-      let s = f * total;
-      let i = 0;
-      while (i < segLen.length - 1 && s > segLen[i]) s -= segLen[i++];
-      const t = segLen[i] > 0 ? s / segLen[i] : 0;
-      if (indoor(pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t)) inside++;
-    }
-    if (inside >= 2) continue;
+    if (mostlyInside(pts, inFootprint)) continue;
 
     // Sample the ground profile
     type S = { x: number; z: number; h: number; seg: number };

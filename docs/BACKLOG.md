@@ -199,8 +199,9 @@ discover at the end of the relevant section. Keep items small enough for one run
       (step_count=7, Science Park edge) has a rise source -> patched 1.05 m, anchor=mid, low confidence; per-way
       verdicts in ground_patches.json "_oppositeReview": 5 climb to layer=1 bridge decks, 2 end on buildings
       with no entrance level, 7 have no source and stay draped; follow-ups below)
-- [ ] (in progress 2026-12-16, scheduled run) Covered steps w1181979592 (Multi-Purpose Fields east edge, covered=yes, shelter=yes) joins two covered
+- [x] Covered steps w1181979592 (Multi-Purpose Fields east edge, covered=yes, shelter=yes) joins two covered
       footways but has no roof (see "Covered steps" item); also its Carpark 10 / field levels are unsourced.
+      (done 2026-12-16: roofed with the generic covered-steps roof below; levels still unsourced, see new item)
 - [ ] Ground shaping, part 3: the 21 "flat" incline-only flights (no rise source at all): decide per way
       (photos) or leave draped.
 - [ ] Bridge decks sit at ground + 0.35 m (src/engine/campus.ts buildBridges), so steps that climb to a layer=1
@@ -231,8 +232,15 @@ discover at the end of the relevant section. Keep items small enough for one run
       (Mapillary, Google Street View-free sources, SMRT / LTA pages) and fix height, roof, cladding, door side.
 - [ ] Conveying motion: escalator steps are static ground (stairGrid); carry the player along the incline
       direction when standing on one (only matters once an outdoor escalator exists).
-- [ ] Covered steps: 57 OSM steps ways are covered=yes (now carried in world.json as covered) but the flights
+- [x] Covered steps: 57 OSM steps ways are covered=yes (now carried in world.json as covered) but the flights
       have no roof; reuse the covered-linkway roof along the flight, stepping with the treads.
+      (done 2026-12-16: 49 outdoor ways roofed in level 2.4 m bays; 6 bridge, 2 escalator ways skipped)
+- [ ] Covered steps roof form: the roofs over covered OSM steps are level 2.4 m bays stepping with the treads
+      (src/engine/campus.ts buildCoveredWalkways), a guess; NUS covered stairs may use one sloped sheet. Check
+      photos (e.g. w876477000 by the road at (-395, -99), w1181979592 at the Multi-Purpose Fields) and switch per
+      way if sourced. The 6 covered steps ways tagged bridge=yes have no roof (no deck stairs are built).
+- [ ] Steps w1181979592 ground levels (Carpark 10 / Multi-Purpose Fields ends) are unsourced; its 3.6 m rise is
+      step_count x 0.15 m. Find a photo or survey level and adjust ground_patches.json.
 - [ ] Flavours stalls: chicken rice, yong tau foo and western (OSM n11026965729 / n11153264939 / n11026965732)
       stand 5-10 m off the inner wall in a short row square to it, just SW of the main entrance; they are on
       the wall row for now. Build that island row (indoor canteen rows only support one wall row).
@@ -375,6 +383,10 @@ discover at the end of the relevant section. Keep items small enough for one run
       to the mesh height, so a patched end can miss its target by ~0.2-0.3 m (w1162462973 top: 11.25 vs 11.0).
 
 ## Done log
+- 2026-12-16: Covered steps roofs: the 49 outdoor covered=yes OSM steps ways (incl. w1181979592) get the NUS
+  linkway roof in level 2.4 m bays that each clear the highest tread by 2.75 m, with paired columns every other
+  bay; same instanced meshes (no new draw calls). stairs.ts exports the footprint / mostly-inside test. Roof
+  form (stepped vs sloped) is a guess; bridge steps unroofed; new items for both and w1181979592's levels.
 - 2026-12-16: Ground shaping part 2b: reviewed the 15 OSM-vs-DTM "opposite" steps ways from a fresh OSM pull;
   patched w1162462973 (7 steps, 1.05 m from step_count, anchor=mid, low confidence: now a 7-tread railed flight
   rising the OSM way); verdicts per way in ground_patches.json "_oppositeReview". Left: bridge-deck heights

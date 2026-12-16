@@ -8,6 +8,7 @@ import type {
   WorldData,
 } from '../types';
 import type { TerrainSystem } from './terrain';
+import { makeFootprintTest, mostlyInside } from './stairs';
 
 export interface CampusBuildResult {
   group: THREE.Group;
@@ -1822,7 +1823,8 @@ function buildBridges(
 function buildCoveredWalkways(
   roads: RoadDef[],
   terrain: TerrainSystem,
-  parent: THREE.Group
+  parent: THREE.Group,
+  inFootprint: (x: number, z: number) => boolean = () => false
 ): void {
   interface RoofInstance {
     x: number;
@@ -1890,6 +1892,55 @@ function buildCoveredWalkways(
           const pz = zm + nz * colOff * side;
           const pgY = terrain.getGroundHeight(px, pz) - 0.3;
           pillars.push({ x: px, y: pgY, z: pz, height: roofY - pgY });
+        }
+      }
+    }
+  }
+
+  // Covered OSM steps (covered=yes): the same roof, but in short level bays that step with the
+  // treads (each bay clears the highest tread / ground under it), since one sloped sheet over a
+  // flight with landings would dip into the head room. The real roofs' form (stepped vs sloped)
+  // is not sourced: low confidence. Skips bridges (deck steps), tunnels, escalators, indoor /
+  // underground ways and ways mostly inside a building footprint (indoor stairs).
+  const STEP_BAY = 2.4;
+  for (const road of roads) {
+    if (road.kind !== 'steps' || !road.covered || road.pts.length < 2) continue;
+    if (road.bridge || road.tunnel || road.landmark || road.conveying || road.indoor || road.underground) continue;
+    if (mostlyInside(road.pts, inFootprint)) continue;
+    const width = clamp(Math.max(road.width, 2.3), 2.3, 3.8);
+    const colOff = width * 0.5 - 0.22;
+    for (let i = 0; i < road.pts.length - 1; i++) {
+      const a = road.pts[i];
+      const b = road.pts[i + 1];
+      const dx = b[0] - a[0];
+      const dz = b[1] - a[1];
+      const segLen = Math.hypot(dx, dz);
+      if (segLen < 0.6) continue;
+      const yaw = Math.atan2(dx, dz);
+      const count = Math.max(1, Math.round(segLen / STEP_BAY));
+      const pieceLen = segLen / count;
+      const nx = -dz / segLen;
+      const nz = dx / segLen;
+      for (let k = 0; k < count; k++) {
+        const t0 = k / count;
+        const t1 = (k + 1) / count;
+        const tm = (t0 + t1) * 0.5;
+        const xm = a[0] + dx * tm;
+        const zm = a[1] + dz * tm;
+        let top = -Infinity;
+        for (let j = 0; j <= 6; j++) {
+          const t = t0 + ((t1 - t0) * j) / 6;
+          top = Math.max(top, terrain.getGroundHeight(a[0] + dx * t, a[1] + dz * t));
+        }
+        const roofY = top + clearance;
+        roofs.push({ x: xm, y: roofY, z: zm, yaw, pitch: 0, len: pieceLen + 0.06, width });
+        if (k % 2 === 0 || k === count - 1) {
+          for (let side = -1; side <= 1; side += 2) {
+            const px = xm + nx * colOff * side;
+            const pz = zm + nz * colOff * side;
+            const pgY = terrain.getGroundHeight(px, pz) - 0.3;
+            pillars.push({ x: px, y: pgY, z: pz, height: roofY - pgY });
+          }
         }
       }
     }
@@ -3205,7 +3256,7 @@ export function buildCampus(
   buildBridges(world.roads, terrain, group, colliders);
 
   // 3. Singapore Covered Walkways
-  buildCoveredWalkways(world.roads, terrain, group);
+  buildCoveredWalkways(world.roads, terrain, group, makeFootprintTest(world));
 
   // 4. Instanced Tropical Trees (~2,148 trees across 5 smooth organic tropical species)
   const treeLod = buildTropicalTrees(world.trees, terrain, group);
