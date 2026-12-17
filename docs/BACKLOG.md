@@ -296,7 +296,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       excess + unexplained expressway humps) into ground_patches.json; "_humpReview" sorts them: only the SBV
       flyover is a deck-centred hump (already cut); footbridge / Clementi Road crossings and the (1134, 317)
       bump are broad landform crests offset from any deck, so no new cutting; ramp knolls split out below)
-- [ ] AYE / Clementi Road interchange loop ramps draped over DTM knolls (ground_patches.json "_humpReview"
+- [ ] (in progress 2026-12-17, scheduled run) AYE / Clementi Road interchange loop ramps draped over DTM knolls (ground_patches.json "_humpReview"
       .rampKnolls): w314353946 by UCC climbs to 18.3 m at (-540, -688) between bridges w22945257 and w314353942
       (6.3 m at its east end, ~17% grade), w35536644 west of Clementi Road crests at 11.6 m (-633, -1000). Loop
       interiors are usually planted, so the SRTM likely holds canopy; find the ramp levels (photos, LTA) and add a
