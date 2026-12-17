@@ -268,6 +268,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       1:12, and the at-grade road beyond is draped on the terrain (bridges.ts drops such a chain to grade).
       Lift the joined at-grade road ways as approach embankments (road mesh + ground under them) or find the
       real profile (the DTM may already hold part of the embankment: ground 35 m on the bridge vs 30.5 m east).
+      (in progress 2026-12-17, scheduled run)
 - [ ] Road bridge decks (Clementi Road over the AYE) draw as the plain grey footbridge deck with railings and
       0.8 m piers every 14 m at the centreline: give road bridges lane markings / kerbs and wider pier pairs or
       a box girder, and check the real approach gradient (1:12 is the footbridge ramp limit, low confidence).
