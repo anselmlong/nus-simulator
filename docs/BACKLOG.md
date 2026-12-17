@@ -235,7 +235,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       4.5 m under w142076344 and under w1208965354 (+ w1561302498 / steps w1561302497 now climb with it). Stored in
       road_overrides.json "maxheight", carried into world.json; bridges.ts holds the soffit that far over the road
       and keeps such a deck level when an end touches a building. Service-road crossings split out below.)
-- [ ] Bridge decks part 2b: link bridges over service roads with no OSM maxheight are still at grade + 0.35 m:
+- [ ] (in progress 2026-12-17, scheduled run) Bridge decks part 2b: link bridges over service roads with no OSM maxheight are still at grade + 0.35 m:
       NUH / Medical Drive (w109013194, w109013195, w883108098 level=1, w1561302413, w1561302422, w1561302424),
       Hon Sui Sen Drive w142086194 (indoor=yes), Science Park car-park aisles w159814824 / w159814825, and
       w142221859, w1150608646 (over a layer -1 driveway: probably needs no lift), w1167145239 (level:ref 1).
