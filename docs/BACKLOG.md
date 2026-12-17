@@ -306,7 +306,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       low confidence: new polyline 'grade' ground patches ("ways" + "fill", terrain.ts path patches)
       'aye-clementi-se-loop' (w314353946, 15.9 -> 6.3 m, 7%) and 'aye-clementi-nw-loop' (w439740108 +
       w35536644, 6.5 -> 4.8 m); follow-ups split out below)
-- [ ] Ramp bridge w22945257 (Clementi Road bridge -> SE loop) still climbs the DTM knoll 9.3 -> 15.9 m, so the SE
+- [ ] (in progress 2026-12-17, scheduled run) Ramp bridge w22945257 (Clementi Road bridge -> SE loop) still climbs the DTM knoll 9.3 -> 15.9 m, so the SE
       loop starts high (road decks never go below the unshaped DTM, bridges.ts). The real ramp most likely falls
       from the Clementi Road deck to the AYE; let a ramp-grade patch also lower the joined bridge's ground floor
       (or the deck floor) once the Clementi Road deck level is better sourced.
