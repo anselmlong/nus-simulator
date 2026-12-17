@@ -316,7 +316,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       deck follow the shaped ground (bridges.ts): the deck now falls 14.4 -> 8.6 m from the Clementi Road deck
       instead of climbing to 16.3 m)
 - [ ] Motorway links draw 20 m wide (the game's 'expressway' kind width) though OSM tags the AYE / Clementi loops
-      lanes=1: carry OSM lanes into world.json and size ramps from it (~5-7 m incl. shoulders).
+      (in progress 2026-12-17, scheduled run) lanes=1: carry OSM lanes into world.json and size ramps from it (~5-7 m incl. shoulders).
 - [ ] Road bridge decks (Clementi Road over the AYE) draw as the plain grey footbridge deck with railings and
       0.8 m piers every 14 m at the centreline: give road bridges lane markings / kerbs and wider pier pairs or
       a box girder, and check the real approach gradient (1:12 is the footbridge ramp limit, low confidence).
