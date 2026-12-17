@@ -33,6 +33,8 @@ const LANDUSE_MAX_SUBDIV_DEPTH = 14;
 const ROAD_SUBDIV_M = 6.0;
 /** draped layers and the base mesh are refined to this inside ground patches */
 const PATCH_SUBDIV_M = 1.2;
+/** sub-grid step under 'grade' ground patches (cuttings: smooth, wide) */
+const PATCH_GRADE_SUBDIV_M = 2.0;
 const PATCH_MAX_SUBDIV_DEPTH = 26;
 
 // ------------------------------------------------------------------ terrain cuts
@@ -102,6 +104,8 @@ interface GroundPatch {
   falloff: number;
   side: number;
   sideFalloff: number;
+  /** 'grade' patch: target heights at a / b; lowers the ground to that straight grade */
+  grade?: { tA: number; tB: number };
   minX: number;
   maxX: number;
   minZ: number;
@@ -416,7 +420,11 @@ export class TerrainSystem implements TerrainQuery {
     // The 192-seg terrain mesh can sit a few dm above the bilinear DTM: plan on the higher one.
     // Footbridges over public roads are lifted to LTA's 5.4 m headroom (bridges.ts); steps
     // landing on a lifted deck climb to it.
-    this.bridgePlan = planBridgeDecks(world, (x, z) => Math.max(this.getNaturalHeight(x, z), this.getMeshHeight(x, z)));
+    this.bridgePlan = planBridgeDecks(
+      world,
+      (x, z) => Math.max(this.getNaturalHeight(x, z), this.getMeshHeight(x, z)),
+      (x, z) => Math.max(this.getDtmHeight(x, z), this.getRawMeshHeight(x, z))
+    );
     this.stairFlights = planStairFlights(
       world,
       (x, z) => Math.max(this.getNaturalHeight(x, z), this.getMeshHeight(x, z)) + 0.05,
@@ -759,7 +767,8 @@ export class TerrainSystem implements TerrainQuery {
    * samples, so on curved slopes it can sit a few dm above the bilinear DTM). Ignores pads.
    */
   getMeshHeight(x: number, z: number): number {
-    return this.getRawMeshHeight(x, z) + this.patchDelta(x, z);
+    const raw = this.getRawMeshHeight(x, z);
+    return raw + this.patchDelta(x, z, raw);
   }
 
   /** the base mesh linear interpolation of the unshaped DTM */
@@ -794,11 +803,13 @@ export class TerrainSystem implements TerrainQuery {
       const [ax, az] = p.a;
       const [bx, bz] = p.b;
       const len = Math.hypot(bx - ax, bz - az);
-      if (len < 0.5 || !(p.rise > 0)) continue;
+      const isGrade = p.mode === 'grade';
+      if (len < 0.5 || (!isGrade && !(p.rise > 0))) continue;
       const hA = this.getDtmHeight(ax, az);
       const hB = this.getDtmHeight(bx, bz);
       let tA: number;
-      if (p.anchor === 'low') tA = hA;
+      if (isGrade) tA = hA;
+      else if (p.anchor === 'low') tA = hA;
       else if (p.anchor === 'high') tA = hB - p.rise;
       else tA = (hA + hB) / 2 - p.rise / 2;
       const reachU = p.plateau + p.falloff;
@@ -822,6 +833,7 @@ export class TerrainSystem implements TerrainQuery {
         falloff: Math.max(0.5, p.falloff),
         side: p.side,
         sideFalloff: Math.max(0.5, p.sideFalloff),
+        grade: isGrade ? { tA: hA, tB: hB } : undefined,
         minX: mx - ex,
         maxX: mx + ex,
         minZ: mz - ez,
@@ -831,7 +843,11 @@ export class TerrainSystem implements TerrainQuery {
   }
 
   /** Height change from the ground patches at (x, z) (0 outside them). */
-  private patchDelta(x: number, z: number): number {
+  /**
+   * Height change from ground patches at (x, z). base = the unshaped surface the delta is added to
+   * (the bilinear DTM by default, the base-mesh height for the fine mesh); only 'grade' patches use it.
+   */
+  private patchDelta(x: number, z: number, base?: number): number {
     const ps = this.patches;
     let d = 0;
     for (let i = 0; i < ps.length; i++) {
@@ -843,6 +859,16 @@ export class TerrainSystem implements TerrainQuery {
       const c = Math.abs(rx * p.uz - rz * p.ux);
       const w = fallOff((c - p.side) / p.sideFalloff);
       if (w === 0) continue;
+      if (p.grade) {
+        // cutting: lower to the straight grade a -> b (never raise), blending out past the ends
+        const t = s <= 0 ? 0 : s >= p.len ? 1 : s / p.len;
+        const target = p.grade.tA + (p.grade.tB - p.grade.tA) * t;
+        const cut = Math.min(0, target - (base ?? this.getDtmHeight(x, z)));
+        if (cut === 0) continue;
+        const endW = s < 0 ? fallOff((-s - p.plateau) / p.falloff) : s > p.len ? fallOff((s - p.len - p.plateau) / p.falloff) : 1;
+        d += cut * endW * w;
+        continue;
+      }
       let along: number;
       if (s <= 0) along = p.dA * fallOff((-s - p.plateau) / p.falloff);
       else if (s >= p.len) along = p.dB * fallOff((s - p.len - p.plateau) / p.falloff);
@@ -852,25 +878,33 @@ export class TerrainSystem implements TerrainQuery {
     return d;
   }
 
-  /** True when the box overlaps a ground patch (draped layers refine there). */
-  private inPatchZone(minX: number, minZ: number, maxX: number, maxZ: number): boolean {
+  /**
+   * Refinement step for draped layers over the box: PATCH_SUBDIV_M where it overlaps a steps
+   * patch, PATCH_GRADE_SUBDIV_M over a cutting only, Infinity elsewhere.
+   */
+  private patchStep(minX: number, minZ: number, maxX: number, maxZ: number): number {
     const ps = this.patches;
+    let step = Infinity;
     for (let i = 0; i < ps.length; i++) {
       const p = ps[i];
-      if (maxX >= p.minX && minX <= p.maxX && maxZ >= p.minZ && minZ <= p.maxZ) return true;
+      if (maxX >= p.minX && minX <= p.maxX && maxZ >= p.minZ && minZ <= p.maxZ) {
+        if (!p.grade) return PATCH_SUBDIV_M;
+        step = PATCH_GRADE_SUBDIV_M;
+      }
     }
-    return false;
+    return step;
   }
 
-  /** Split polyline segments that cross a ground patch to PATCH_SUBDIV_M. */
+  /** Split polyline segments that cross a ground patch to its refinement step. */
   private refineInPatches(pts: [number, number][]): [number, number][] {
     if (!this.patches.length || pts.length < 2) return pts;
     const out: [number, number][] = [pts[0]];
     for (let i = 1; i < pts.length; i++) {
       const [ax, az] = pts[i - 1];
       const [bx, bz] = pts[i];
-      if (this.inPatchZone(Math.min(ax, bx), Math.min(az, bz), Math.max(ax, bx), Math.max(az, bz))) {
-        const n = Math.ceil(Math.hypot(bx - ax, bz - az) / PATCH_SUBDIV_M);
+      const step = this.patchStep(Math.min(ax, bx), Math.min(az, bz), Math.max(ax, bx), Math.max(az, bz));
+      if (step < Infinity) {
+        const n = Math.ceil(Math.hypot(bx - ax, bz - az) / step);
         for (let k = 1; k < n; k++) out.push([ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n]);
       }
       out.push(pts[i]);
@@ -1319,17 +1353,20 @@ export class TerrainSystem implements TerrainQuery {
     // Cells under a ground patch are left out and redrawn as a fine sub-grid below.
     const skip = new Uint8Array(segs * segs);
     let nSkip = 0;
+    // skip = 1: fine sub-grid (steps patches, PATCH_SUBDIV_M); 2: coarse (only 'grade' cuttings,
+    // smooth and wide, PATCH_GRADE_SUBDIV_M)
     for (const p of this.patches) {
       const c0 = clamp(Math.floor(((p.minX - x0) / dx) * segs), 0, segs - 1);
       const c1 = clamp(Math.floor(((p.maxX - x0) / dx) * segs), 0, segs - 1);
       const r0 = clamp(Math.floor(((p.minZ - z0) / dz) * segs), 0, segs - 1);
       const r1 = clamp(Math.floor(((p.maxZ - z0) / dz) * segs), 0, segs - 1);
+      const kind = p.grade ? 2 : 1;
       for (let r = r0; r <= r1; r++)
-        for (let c = c0; c <= c1; c++)
-          if (!skip[r * segs + c]) {
-            skip[r * segs + c] = 1;
-            nSkip++;
-          }
+        for (let c = c0; c <= c1; c++) {
+          const cur = skip[r * segs + c];
+          if (!cur) nSkip++;
+          if (!cur || kind < cur) skip[r * segs + c] = kind;
+        }
     }
 
     let ptrI = 0;
@@ -1358,24 +1395,35 @@ export class TerrainSystem implements TerrainQuery {
     if (nSkip > 0) {
       // Fine sub-grid per skipped cell: the unshaped mesh surface (linear in each triangle) plus
       // the patch delta, which is 0 with zero slope at the patch edge, so it meets the coarse cells.
-      const k = Math.max(2, Math.ceil(Math.max(dx, dz) / segs / PATCH_SUBDIV_M));
-      const vPer = (k + 1) * (k + 1);
-      const fPos = new Float32Array(nSkip * vPer * 3);
-      const fNrm = new Float32Array(nSkip * vPer * 3);
-      const fIdx = new Uint32Array(nSkip * k * k * 6);
+      const kFine = Math.max(2, Math.ceil(Math.max(dx, dz) / segs / PATCH_SUBDIV_M));
+      const kCoarse = Math.max(2, Math.ceil(Math.max(dx, dz) / segs / PATCH_GRADE_SUBDIV_M));
+      let nV = 0;
+      let nI = 0;
+      for (let i = 0; i < skip.length; i++) {
+        if (!skip[i]) continue;
+        const kk = skip[i] === 1 ? kFine : kCoarse;
+        nV += (kk + 1) * (kk + 1);
+        nI += kk * kk * 6;
+      }
+      const fPos = new Float32Array(nV * 3);
+      const fNrm = new Float32Array(nV * 3);
+      const fIdx = new Uint32Array(nI);
       let vp = 0;
       let ip = 0;
       let vBase = count;
       for (let rz = 0; rz < segs; rz++) {
         for (let cx = 0; cx < segs; cx++) {
           if (!skip[rz * segs + cx]) continue;
+          const k = skip[rz * segs + cx] === 1 ? kFine : kCoarse;
+          const vPer = (k + 1) * (k + 1);
           for (let j = 0; j <= k; j++) {
             const z = z0 + ((rz + j / k) / segs) * dz;
             for (let i = 0; i <= k; i++) {
               const x = x0 + ((cx + i / k) / segs) * dx;
               this.getGroundNormal(x, z, tmpNormal);
               fPos[vp] = x;
-              fPos[vp + 1] = this.getRawMeshHeight(x, z) + this.patchDelta(x, z);
+              const raw = this.getRawMeshHeight(x, z);
+              fPos[vp + 1] = raw + this.patchDelta(x, z, raw);
               fPos[vp + 2] = z;
               fNrm[vp] = tmpNormal.x;
               fNrm[vp + 1] = tmpNormal.y;
@@ -1687,12 +1735,13 @@ roughnessFactor = clamp(mix(0.88, 0.96, btSlopeMask) + (btMed - 0.5) * 0.08 + (b
       const dCA = Math.hypot(ax - cx, az - cz);
       const maxEdge = Math.max(dAB, dBC, dCA);
 
-      const fine =
-        this.patches.length > 0 &&
-        this.inPatchZone(Math.min(ax, bx, cx), Math.min(az, bz, cz), Math.max(ax, bx, cx), Math.max(az, bz, cz));
+      const step =
+        this.patches.length > 0
+          ? this.patchStep(Math.min(ax, bx, cx), Math.min(az, bz, cz), Math.max(ax, bx, cx), Math.max(az, bz, cz))
+          : Infinity;
       if (
         (maxEdge > LANDUSE_SUBDIV_M && depth < LANDUSE_MAX_SUBDIV_DEPTH) ||
-        (fine && maxEdge > PATCH_SUBDIV_M && depth < PATCH_MAX_SUBDIV_DEPTH)
+        (maxEdge > step && depth < PATCH_MAX_SUBDIV_DEPTH)
       ) {
         if (dAB >= dBC && dAB >= dCA) {
           const mx = (ax + bx) * 0.5;
@@ -2780,12 +2829,13 @@ roughnessFactor = clamp(0.84 + (microGrain - 0.5) * 0.10 * detailFade, 0.68, 0.9
       const dCA = Math.hypot(ax - cx, az - cz);
       const maxEdge = Math.max(dAB, dBC, dCA);
 
-      const fine =
-        this.patches.length > 0 &&
-        this.inPatchZone(Math.min(ax, bx, cx), Math.min(az, bz, cz), Math.max(ax, bx, cx), Math.max(az, bz, cz));
+      const step =
+        this.patches.length > 0
+          ? this.patchStep(Math.min(ax, bx, cx), Math.min(az, bz, cz), Math.max(ax, bx, cx), Math.max(az, bz, cz))
+          : Infinity;
       if (
         (maxEdge > LANDUSE_SUBDIV_M && depth < LANDUSE_MAX_SUBDIV_DEPTH) ||
-        (fine && maxEdge > PATCH_SUBDIV_M && depth < PATCH_MAX_SUBDIV_DEPTH)
+        (maxEdge > step && depth < PATCH_MAX_SUBDIV_DEPTH)
       ) {
         if (dAB >= dBC && dAB >= dCA) {
           const mx = (ax + bx) * 0.5;

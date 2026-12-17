@@ -36,6 +36,25 @@
       "side": 2.4,
       "sideFalloff": 4,
       "anchorNote": "mid: both ends join plain footways (w1308256608 top, w1162462972 bottom) south-west of the Institute of Microelectronics (Science Park edge), no building entrance or level on either end"
+    },
+    {
+      "id": "aye-sbv-cutting",
+      "mode": "grade",
+      "a": [
+        969.2,
+        145.9
+      ],
+      "b": [
+        1093.2,
+        290.9
+      ],
+      "side": 27,
+      "sideFalloff": 5,
+      "plateau": 0,
+      "falloff": 25,
+      "confidence": "low",
+      "source": "OSM: South Buona Vista Road crosses the AYE on bridge=yes ways (w479371791, w22278342, w121762747, w633827050; AYE ramp bridge w121762751). The DTM (AWS Terrarium = SRTM, a surface model) holds the flyover as a ~6 m hump along the road (35.3 m at (1048, 226) vs 28-31 m on either side) and drapes the AYE carriageways over it (18% grade from (976, 133) 19 m to (1030, 193) 34 m, impossible for an expressway). This cutting lowers the AYE main carriageways (both directions, OSM w479167586 / w479305351 / w479305354 / w479305356 and the collector road w479305358 / w479305360 partly) to a straight grade between the DTM heights at a (20.4 m, valley floor west of the interchange) and b (32.9 m, east of it): 6.6%, still steep. The real AYE profile under the flyover is unsourced.",
+      "axisNote": "a / b lie on a line 9 m north-west of the eastbound carriageway axis, so side 27 + sideFalloff 5 covers both main carriageways (and most of the collector road) but stays clear of the bridge chains' free ends ((1043, 159), (1040, 279), (1090, 208), (1048, 325)); the steep 5 m side blend stands in for retaining walls."
     }
   ],
   "_oppositeReview": {

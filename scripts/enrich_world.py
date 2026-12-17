@@ -717,13 +717,31 @@ def style_offcampus_residential(world: dict, rng: random.Random) -> None:
 def apply_ground_patches(world: dict) -> None:
     """scripts/data/ground_patches.json: local ground shaping under steps flights the coarse DTM
     smooths away. Each patch is resolved to the way's low end a and high end b (OSM incline, else
-    node order = up) for src/engine/terrain.ts."""
+    node order = up) for src/engine/terrain.ts. "mode": "grade" patches are cuttings between two
+    explicit points instead (e.g. the AYE under the South Buona Vista Road flyover)."""
     if not GROUND_PATCHES.exists():
         return
     spec = json.loads(GROUND_PATCHES.read_text()).get("patches", [])
     roads = {r["id"]: r for r in world["roads"]}
     out = []
     for p in spec:
+        if p.get("mode") == "grade":
+            # a cutting between two explicit points (not tied to one way): ground inside the box is
+            # lowered to the straight grade between the DTM heights at a and b (src/engine/terrain.ts)
+            out.append({
+                "id": p["id"],
+                "mode": "grade",
+                "a": [round(p["a"][0], 2), round(p["a"][1], 2)],
+                "b": [round(p["b"][0], 2), round(p["b"][1], 2)],
+                "rise": 0,
+                "anchor": "low",
+                "plateau": p.get("plateau", 0.0),
+                "falloff": p.get("falloff", 20.0),
+                "side": p["side"],
+                "sideFalloff": p.get("sideFalloff", 15.0),
+                "confidence": p.get("confidence", "low"),
+            })
+            continue
         r = roads.get(p["way"])
         if not r or len(r["pts"]) < 2:
             print(f"[ground] way {p['way']} not found, skipped")

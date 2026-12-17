@@ -25,7 +25,9 @@ import type { RoadDef, WorldData } from '../types';
  * Vehicle bridges: the same LTA clause covers "all structures", so OSM road bridges (Clementi Road
  * and South Buona Vista Road over the AYE) get the same 5.4 m soffit over the carriageways they
  * cross, falling back to grade along their bridge chain at the same 1:12 (real approach gradients
- * and the AYE's cut depth are unsourced: low confidence). Pedestrian ways beside a road bridge are
+ * and the AYE's cut depth are unsourced: low confidence). A road deck never sits below the unshaped
+ * DTM, which holds the South Buona Vista flyover as a hump; the AYE under it is lowered by a 'grade'
+ * ground patch (scripts/data/ground_patches.json "aye-sbv-cutting"). Pedestrian ways beside a road bridge are
  * its footpaths: they ride the road deck's profile, and where the road bridge is a landmark that
  * builds its own promenade (College Link, src/landmarks/utown.ts) they are hidden (deck.hide).
  */
@@ -91,7 +93,17 @@ function densify(pts: P[]): { pts: P[]; s: number[]; vs: number[] } {
   return { pts: out, s, vs };
 }
 
-export function planBridgeDecks(world: WorldData, ground: (x: number, z: number) => number): BridgePlan {
+/**
+ * ground: the shaped ground (with world.groundPatches). rawGround: the unshaped DTM surface; a road
+ * bridge deck never sits below it, because the SRTM-derived DTM (a surface model) already holds
+ * flyover decks as humps (South Buona Vista Road over the AYE): a 'grade' ground patch cuts the
+ * road below back down, and the deck keeps the hump height over it.
+ */
+export function planBridgeDecks(
+  world: WorldData,
+  ground: (x: number, z: number) => number,
+  rawGround: (x: number, z: number) => number = ground
+): BridgePlan {
   const roads = world.roads;
   const carriageways = roads.filter((r) => (PUBLIC_ROADS.has(r.kind) || r.maxheight !== undefined) && !r.bridge && !r.tunnel && r.pts.length >= 2);
   const steps = roads.filter((r) => r.kind === 'steps' && !r.bridge && !r.tunnel && !r.conveying && r.pts.length >= 2);
@@ -122,6 +134,7 @@ export function planBridgeDecks(world: WorldData, ground: (x: number, z: number)
     pts: P[];
     s: number[];
     g: number[];
+    g0: number[];
     ys: number[];
     level: boolean;
     lifted: boolean;
@@ -136,8 +149,10 @@ export function planBridgeDecks(world: WorldData, ground: (x: number, z: number)
     const vehicle = ROAD_KINDS.has(road.kind);
     if (!vehicle && !DECK_KINDS.has(road.kind)) continue;
     const d = densify(road.pts);
-    const g = d.pts.map(([x, z]) => ground(x, z));
-    ways.push({ road, pts: d.pts, s: d.s, g, ys: g.map((h) => h + 0.35), level: false, lifted: false, side: false, vehicle });
+    const g = d.pts.map(([x, z]) => (vehicle ? Math.max(ground(x, z), rawGround(x, z)) : ground(x, z)));
+    // the shaped ground, for a road chain that stays at grade (it then follows any cutting)
+    const g0 = vehicle ? d.pts.map(([x, z]) => ground(x, z)) : g;
+    ways.push({ road, pts: d.pts, s: d.s, g, g0, ys: g.map((h) => h + 0.35), level: false, lifted: false, side: false, vehicle });
   }
 
   // A pedestrian way alongside a vehicle bridge (e.g. the College Link walkway + cycleway beside
@@ -185,7 +200,7 @@ export function planBridgeDecks(world: WorldData, ground: (x: number, z: number)
           const half = Math.min(rd.width / 2 / Math.max(sin, 0.35), 40);
           const sc = acc + l * t;
           let top = -Infinity;
-          for (let k = 0; k < w.s.length; k++) if (Math.abs(w.s[k] - sc) <= half) top = Math.max(top, w.g[k]);
+          for (let k = 0; k < w.s.length; k++) if (Math.abs(w.s[k] - sc) <= half) top = Math.max(top, w.g0[k]);
           const cx = a[0] + (b[0] - a[0]) * t;
           const cz = a[1] + (b[1] - a[1]) * t;
           top = Math.max(top, ground(cx, cz));
@@ -290,9 +305,12 @@ export function planBridgeDecks(world: WorldData, ground: (x: number, z: number)
     }
     if (!changed) break;
   }
-  // A chain too short to clear the road it crosses (South Buona Vista Road over the AYE: its OSM
-  // bridge ways end ~30 m from the expressway) would leave a low slab across the lanes: such a
-  // chain stays at grade instead (needs lifted approach roads, docs/BACKLOG.md).
+  // A chain whose deck (held at least at the DTM surface, which may already hold the flyover as a
+  // hump) still falls short of the 5.4 m rule keeps the lower deck: less clearance, low confidence.
+  // Only a chain that could not even clear the road surface it crosses (a slab across the lanes)
+  // stays at grade. South Buona Vista Road over the AYE: the DTM hump + the 'aye-sbv-cutting' ground
+  // patch give the main AYE carriageways ~6-8 m; the collector road by the south abutment and the
+  // northbound carriageway get less (no approach embankments yet, docs/BACKLOG.md).
   const comp = new Map<W, number>();
   let nComp = 0;
   for (const w of vways) {
@@ -313,12 +331,14 @@ export function planBridgeDecks(world: WorldData, ground: (x: number, z: number)
   const short = new Set<number>();
   for (const w of vways) {
     const c = cap.get(w)!;
-    if (w.ys.some((y, k) => c[k] < y - 0.5)) short.add(comp.get(w)!);
+    let worst = 0;
+    for (let k = 0; k < w.ys.length; k++) worst = Math.max(worst, w.ys[k] - Math.max(c[k], w.g[k] + 0.35));
+    if (worst > ROAD_CLEARANCE + 0.5) short.add(comp.get(w)!);
   }
   for (const w of vways) {
     const c = cap.get(w)!;
     const flat = short.has(comp.get(w)!);
-    for (let k = 0; k < w.ys.length; k++) w.ys[k] = flat ? w.g[k] + 0.35 : Math.max(w.g[k] + 0.35, Math.min(w.ys[k], c[k]));
+    for (let k = 0; k < w.ys.length; k++) w.ys[k] = flat ? w.g0[k] + 0.35 : Math.max(w.g[k] + 0.35, Math.min(w.ys[k], c[k]));
     if (flat) w.lifted = false;
   }
 

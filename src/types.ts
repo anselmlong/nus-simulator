@@ -160,8 +160,15 @@ export interface DtmGrid {
  * (scripts/data/ground_patches.json via enrich_world.py; applied in src/engine/terrain.ts).
  */
 export interface GroundPatchDef {
-  /** OSM steps way */
+  /** OSM steps way (or a named patch id for 'grade' patches) */
   id: string;
+  /**
+   * 'grade': instead of a linear height change, lower the ground inside the box to a straight
+   * grade from the DTM height at a to the DTM height at b (never raises it): a cutting, e.g. the
+   * AYE under the South Buona Vista Road flyover, where the DSM-derived DTM drapes the expressway
+   * over the flyover's hump. rise / anchor are ignored.
+   */
+  mode?: 'grade';
   /** low and high end of the flight [x, z] */
   a: [number, number];
   b: [number, number];
