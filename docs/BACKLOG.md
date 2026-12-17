@@ -315,8 +315,22 @@ discover at the end of the relevant section. Keep items small enough for one run
       Clementi Road junction (9.3 m) to 6.3 m, and its new "deckWays" (-> world.json "decks") lets the w22945257
       deck follow the shaped ground (bridges.ts): the deck now falls 14.4 -> 8.6 m from the Clementi Road deck
       instead of climbing to 16.3 m)
-- [ ] Motorway links draw 20 m wide (the game's 'expressway' kind width) though OSM tags the AYE / Clementi loops
-      (in progress 2026-12-17, scheduled run) lanes=1: carry OSM lanes into world.json and size ramps from it (~5-7 m incl. shoulders).
+- [x] Motorway links draw 20 m wide (the game's 'expressway' kind width) though OSM tags the AYE / Clementi loops
+      lanes=1: carry OSM lanes into world.json and size ramps from it (~5-7 m incl. shoulders).
+      (done 2026-12-17: new scripts/fetch_osm_roads.py -> scripts/data/osm_roads.json (highway / lanes / width /
+      oneway / layer of all 2935 driveable ways); enrich_world.py apply_osm_roads sizes all 148 expressway-kind
+      ways from lanes with the LTA 2018 lane widths (kerb lane 3.5 m, inner 3.2 m; CORENET circular
+      LTA/DBC/D45.002.001) + guessed shoulders (mainline 2.5 m hard shoulder, 1 m strips on links/trunks, 5.5 m
+      floor for 1-lane links; low confidence): mainline 12.4-18.8 m, loops 5.5 m. terrain.ts paints each oneway
+      carriageway's own lanes (kerb lane on the driver's left, no yellow median). Follow-ups below)
+- [ ] Primary / secondary / campus roads still use the flat kind widths (13 / 10.5 / 8 m): size them from
+      scripts/data/osm_roads.json lanes / oneway too (two-way roads: kerb lane each side), and paint lanes per
+      carriageway (the shader's generic layout puts one dashed centre line on every road). Check landmark
+      layouts that assume the old widths (bus stops, kerbside shelters, utown.ts College Link) before switching.
+- [ ] Expressway shoulder / edge-strip widths and the AYE's real lane widths are unsourced (the AYE predates the
+      2018 3.5 / 3.2 m standard, so it may have 3.7 / 3.5 m lanes): find LTA "Standard Details of Road Elements"
+      or "Civil Design Criteria" (named by the LTA work-zone COP as the reference) and update
+      enrich_world.py KERB_LANE / INNER_LANE / SHOULDER.
 - [ ] Road bridge decks (Clementi Road over the AYE) draw as the plain grey footbridge deck with railings and
       0.8 m piers every 14 m at the centreline: give road bridges lane markings / kerbs and wider pier pairs or
       a box girder, and check the real approach gradient (1:12 is the footbridge ramp limit, low confidence).
@@ -500,6 +514,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       to the mesh height, so a patched end can miss its target by ~0.2-0.3 m (w1162462973 top: 11.25 vs 11.0).
 
 ## Done log
+- 2026-12-17: Expressway widths from OSM lanes: scripts/fetch_osm_roads.py + osm_roads.json, apply_osm_roads sizes the 148 motorway / trunk (+ link) ways from lanes (LTA 2018 3.5 / 3.2 m lanes, guessed shoulders, low confidence; AYE 12.4-15.6 m per carriageway, loops 5.5 m) and the road shader paints each carriageway's lanes; other road kinds + sourced shoulder widths split out.
 - 2026-12-17: Ramp bridge w22945257: SE-loop grade patch extended over it (9.3 -> 6.3 m, low confidence) + new "deckWays" patch key so a listed vehicle bridge deck follows the shaped ground; deck now descends 14.4 -> 8.6 m off the Clementi Road deck instead of climbing the knoll to 16.3 m. Left: the cut also lowers ground under the parallel Clementi Road bridge w75489392 by up to ~1.7 m (its deck is unchanged, on piers); real levels still unsourced.
 - 2026-12-17: AYE / Clementi Road loop-ramp knolls: polyline 'grade' ground patches (enrich "ways" + "fill", terrain.ts path mode) flatten the SE loop w314353946 (crest 18.3 m -> straight 15.9 -> 6.3 m) and NW loop w439740108 + w35536644 (crest 11.6 m -> 6.5 -> 4.8 m); no levels sourced, low confidence. Left: ramp bridge w22945257 still rides the knoll, ramps drawn 20 m wide (new items).
 - 2026-12-17: DSM hump scan: scripts/audit_road_humps.py + "_humpAudit" / "_humpReview" in ground_patches.json; no new cutting (only the SBV flyover hump is deck-centred, already cut). SBV shortfalls + AYE cutting profile blocked (no levels found online). New item: interchange loop-ramp knolls.

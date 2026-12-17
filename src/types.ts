@@ -58,6 +58,10 @@ export interface RoadDef {
   tunnel?: boolean;
   /** Drawn by a hand-built landmark (scripts/data/road_overrides.json): no generic linkway. */
   landmark?: boolean;
+  /** OSM lanes on expressway-kind ways (scripts/data/osm_roads.json); width is sized from it */
+  lanes?: number;
+  /** highway=motorway mainline: the width includes a left hard shoulder (low confidence 2.5 m) */
+  hardShoulder?: boolean;
   /** OSM maxheight (m) on a road under a bridge (scripts/data/road_overrides.json): deck soffit clearance */
   maxheight?: number;
   /** highway=steps only, from OSM (scripts/data/osm_steps.json): direction along pts */

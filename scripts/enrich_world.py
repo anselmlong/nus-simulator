@@ -31,6 +31,7 @@ ISB_NETWORK = ROOT / "scripts" / "data" / "isb_network.json"
 ROAD_OVERRIDES = ROOT / "scripts" / "data" / "road_overrides.json"
 CANTEEN_OVERRIDES = ROOT / "scripts" / "data" / "canteen_overrides.json"
 OSM_STEPS = ROOT / "scripts" / "data" / "osm_steps.json"
+OSM_ROADS = ROOT / "scripts" / "data" / "osm_roads.json"
 GROUND_PATCHES = ROOT / "scripts" / "data" / "ground_patches.json"
 OUT_DIR = ROOT / "public" / "data"
 
@@ -543,6 +544,59 @@ def apply_road_overrides(world: dict) -> None:
     print(f"[roads] {hit} overrides")
 
 
+# Lane widths: LTA circular LTA/DBC/D45.002.001 (2 Jul 2018, CORENET "Revised road cross-section details of
+# safeguarded roads"): kerb-side lane 3.5 m, inner lanes 3.2 m (was 3.7 / 3.5 m). The AYE predates that, so its
+# real lanes may be the older 3.7 / 3.5 m. Shoulders are not in any LTA text found: the mainline hard shoulder
+# (2.5 m), the 0.5 m edge strips on each side of links / trunks and the 5.5 m floor for single-lane links are
+# guesses (low confidence).
+KERB_LANE = 3.5
+INNER_LANE = 3.2
+SHOULDER = {"motorway": 2.5}
+EDGE_STRIPS = 1.0
+
+
+def osm_road_width(tags: dict) -> float | None:
+    if isinstance(tags.get("width"), (int, float)):
+        return round(float(tags["width"]), 1)
+    hw = tags.get("highway", "")
+    lanes = tags.get("lanes")
+    if not lanes:
+        if hw.endswith("_link"):
+            lanes = 1  # untagged slip roads: one lane (all lanes-tagged loops here are 1-2)
+        else:
+            return None
+    w = KERB_LANE + INNER_LANE * (lanes - 1)
+    if tags.get("oneway") not in ("yes", "-1") and lanes >= 2:
+        w = 2 * KERB_LANE + INNER_LANE * (lanes - 2)  # two-way: a kerb lane on each side
+    w += SHOULDER.get(hw, EDGE_STRIPS)
+    if hw.endswith("_link") and lanes == 1:
+        w = max(w, 5.5)  # single-lane loops leave room to pass a stalled car (low confidence)
+    return round(w, 1)
+
+
+def apply_osm_roads(world: dict) -> None:
+    """scripts/data/osm_roads.json (scripts/fetch_osm_roads.py): size expressway-kind ways (motorway / trunk and
+    their links) from OSM lanes / width instead of the flat 20 m kind width (build_world.py ROAD_WIDTH)."""
+    if not OSM_ROADS.exists():
+        return
+    ways = json.loads(OSM_ROADS.read_text()).get("ways", {})
+    hit = 0
+    for r in world["roads"]:
+        tags = ways.get(r["id"])
+        if r["kind"] != "expressway" or not tags:
+            continue
+        w = osm_road_width(tags)
+        if not w:
+            continue
+        r["width"] = w
+        if tags.get("lanes") and tags.get("oneway") == "yes" and not isinstance(tags.get("width"), (int, float)):
+            r["lanes"] = tags["lanes"]
+            if tags.get("highway") in SHOULDER:
+                r["hardShoulder"] = True
+        hit += 1
+    print(f"[roads] {hit} expressway-kind ways sized from OSM lanes")
+
+
 def apply_osm_steps(world: dict) -> None:
     """scripts/data/osm_steps.json (scripts/fetch_osm_steps.py): OSM step_count / incline /
     handrail / conveying / covered / indoor / underground tags on highway=steps ways, for the stair builder
@@ -827,6 +881,7 @@ def main():
     apply_building_overrides(world)
     style_offcampus_residential(world, rng)
     apply_road_overrides(world)
+    apply_osm_roads(world)
     apply_osm_steps(world)
     apply_ground_patches(world)
     apply_area_overrides(world)
