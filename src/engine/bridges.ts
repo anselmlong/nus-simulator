@@ -27,7 +27,8 @@ import type { RoadDef, WorldData } from '../types';
  * cross, falling back to grade along their bridge chain at the same 1:12 (real approach gradients
  * and the AYE's cut depth are unsourced: low confidence). A road deck never sits below the unshaped
  * DTM, which holds the South Buona Vista flyover as a hump; the AYE under it is lowered by a 'grade'
- * ground patch (scripts/data/ground_patches.json "aye-sbv-cutting"). Pedestrian ways beside a road bridge are
+ * ground patch (scripts/data/ground_patches.json "aye-sbv-cutting"), unless a polyline 'grade' patch
+ * lists the bridge in its "decks" (a ramp bridge draped over a knoll the patch flattens). Pedestrian ways beside a road bridge are
  * its footpaths: they ride the road deck's profile, and where the road bridge is a landmark that
  * builds its own promenade (College Link, src/landmarks/utown.ts) they are hidden (deck.hide).
  */
@@ -143,13 +144,17 @@ export function planBridgeDecks(
     /** a road (vehicle) bridge */
     vehicle: boolean;
   }
+  // ramp bridges a polyline 'grade' patch lowers (e.g. w22945257 onto the AYE / Clementi SE loop):
+  // their deck follows the shaped ground, not max(shaped, unshaped DTM)
+  const gradedDecks = new Set((world.groundPatches ?? []).flatMap((p) => p.decks ?? []));
   const ways: W[] = [];
   for (const road of roads) {
     if (!road.bridge || road.tunnel || road.landmark || road.pts.length < 2) continue;
     const vehicle = ROAD_KINDS.has(road.kind);
     if (!vehicle && !DECK_KINDS.has(road.kind)) continue;
     const d = densify(road.pts);
-    const g = d.pts.map(([x, z]) => (vehicle ? Math.max(ground(x, z), rawGround(x, z)) : ground(x, z)));
+    const keepDtm = vehicle && !gradedDecks.has(road.id);
+    const g = d.pts.map(([x, z]) => (keepDtm ? Math.max(ground(x, z), rawGround(x, z)) : ground(x, z)));
     // the shaped ground, for a road chain that stays at grade (it then follows any cutting)
     const g0 = vehicle ? d.pts.map(([x, z]) => ground(x, z)) : g;
     ways.push({ road, pts: d.pts, s: d.s, g, g0, ys: g.map((h) => h + 0.35), level: false, lifted: false, side: false, vehicle });

@@ -60,6 +60,7 @@
       "id": "aye-clementi-se-loop",
       "mode": "grade",
       "ways": [
+        "w22945257",
         "w314353946"
       ],
       "fill": true,
@@ -68,8 +69,11 @@
       "plateau": 0,
       "falloff": 10,
       "confidence": "low",
-      "source": "OSM (fresh API pull 2026-12-17): w314353946 is a one-lane motorway_link, layer=1, between bridge=yes motorway_links w22945257 (leaves the south end of the Clementi Road bridge over the AYE, destination:ref AYE -> Tuas) and w314353942 (destination Ayer Rajah Expressway): the 270-degree loop for Clementi Road southbound -> AYE westbound. The DTM (SRTM surface model) drapes it over a knoll (18.3 m at (-540, -688), loop interiors are usually planted, so likely canopy) between 15.9 m at the w22945257 end and 6.3 m at the w314353942 end (~17% down its east side). This patch sets the ground under the ramp to a straight grade by arc length between those two end heights (7.0% over 136 m): cuts the knoll up to ~4.6 m and fills the dip on the east side up to ~2 m (an embankment). Real ramp levels are unsourced (no LTA / SLA levels found); the bridge w22945257 still rides the DTM up to the 15.9 m start (road decks never go below the unshaped DTM, src/engine/bridges.ts).",
-      "axisNote": "side 11 + sideFalloff 8 covers the 20 m drawn road (game expressway width) and stays inside the ~40 m loop radius"
+      "source": "OSM (fresh API pull 2026-12-17): w314353946 is a one-lane motorway_link, layer=1, between bridge=yes motorway_links w22945257 (leaves the south end of the Clementi Road bridge over the AYE, destination:ref AYE -> Tuas) and w314353942 (destination Ayer Rajah Expressway): the 270-degree loop for Clementi Road southbound -> AYE westbound. The DTM (SRTM surface model) drapes it over a knoll (18.3 m at (-540, -688), loop interiors are usually planted, so likely canopy) between 15.9 m at the w22945257 end and 6.3 m at the w314353942 end (~17% down its east side). The ramp bridge w22945257 itself climbed the same knoll 9.3 -> 15.9 m from its junction with the Clementi Road bridge chain (w44628859 / w75489392 at (-570, -787)). 2026-12-17: the patch now runs over both ways joined end to end (w22945257 + w314353946, ~216 m) as a straight grade from the DTM at the Clementi Road junction (9.3 m) to the w314353942 end (6.3 m), ~1.4%, cutting the knoll and filling small dips (an embankment); \"deckWays\" lets the w22945257 deck follow this shaped ground below the unshaped DTM (src/engine/bridges.ts), so it falls from the Clementi Road deck at 1:12 to the graded ramp. Real ramp levels and the Clementi Road deck level are unsourced (no LTA / SLA levels found; fresh OSM pull has no ele / incline tags): low confidence.",
+      "axisNote": "side 11 + sideFalloff 8 covers the 20 m drawn road (game expressway width) and stays inside the ~40 m loop radius; w22945257 runs 0-25 m east of Clementi Road w75489392, so the cut also lowers ground beside that bridge (its deck keeps the DTM height, on piers)",
+      "deckWays": [
+        "w22945257"
+      ]
     },
     {
       "id": "aye-clementi-nw-loop",

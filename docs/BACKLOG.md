@@ -306,10 +306,15 @@ discover at the end of the relevant section. Keep items small enough for one run
       low confidence: new polyline 'grade' ground patches ("ways" + "fill", terrain.ts path patches)
       'aye-clementi-se-loop' (w314353946, 15.9 -> 6.3 m, 7%) and 'aye-clementi-nw-loop' (w439740108 +
       w35536644, 6.5 -> 4.8 m); follow-ups split out below)
-- [ ] (in progress 2026-12-17, scheduled run) Ramp bridge w22945257 (Clementi Road bridge -> SE loop) still climbs the DTM knoll 9.3 -> 15.9 m, so the SE
+- [x] Ramp bridge w22945257 (Clementi Road bridge -> SE loop) still climbs the DTM knoll 9.3 -> 15.9 m, so the SE
       loop starts high (road decks never go below the unshaped DTM, bridges.ts). The real ramp most likely falls
       from the Clementi Road deck to the AYE; let a ramp-grade patch also lower the joined bridge's ground floor
       (or the deck floor) once the Clementi Road deck level is better sourced.
+      (done 2026-12-17, low confidence: no deck / ramp level sourced (no OSM ele / incline, no LTA levels), so the
+      'aye-clementi-se-loop' patch now spans w22945257 + w314353946 as one straight grade from the DTM at the
+      Clementi Road junction (9.3 m) to 6.3 m, and its new "deckWays" (-> world.json "decks") lets the w22945257
+      deck follow the shaped ground (bridges.ts): the deck now falls 14.4 -> 8.6 m from the Clementi Road deck
+      instead of climbing to 16.3 m)
 - [ ] Motorway links draw 20 m wide (the game's 'expressway' kind width) though OSM tags the AYE / Clementi loops
       lanes=1: carry OSM lanes into world.json and size ramps from it (~5-7 m incl. shoulders).
 - [ ] Road bridge decks (Clementi Road over the AYE) draw as the plain grey footbridge deck with railings and
@@ -495,6 +500,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       to the mesh height, so a patched end can miss its target by ~0.2-0.3 m (w1162462973 top: 11.25 vs 11.0).
 
 ## Done log
+- 2026-12-17: Ramp bridge w22945257: SE-loop grade patch extended over it (9.3 -> 6.3 m, low confidence) + new "deckWays" patch key so a listed vehicle bridge deck follows the shaped ground; deck now descends 14.4 -> 8.6 m off the Clementi Road deck instead of climbing the knoll to 16.3 m. Left: the cut also lowers ground under the parallel Clementi Road bridge w75489392 by up to ~1.7 m (its deck is unchanged, on piers); real levels still unsourced.
 - 2026-12-17: AYE / Clementi Road loop-ramp knolls: polyline 'grade' ground patches (enrich "ways" + "fill", terrain.ts path mode) flatten the SE loop w314353946 (crest 18.3 m -> straight 15.9 -> 6.3 m) and NW loop w439740108 + w35536644 (crest 11.6 m -> 6.5 -> 4.8 m); no levels sourced, low confidence. Left: ramp bridge w22945257 still rides the knoll, ramps drawn 20 m wide (new items).
 - 2026-12-17: DSM hump scan: scripts/audit_road_humps.py + "_humpAudit" / "_humpReview" in ground_patches.json; no new cutting (only the SBV flyover hump is deck-centred, already cut). SBV shortfalls + AYE cutting profile blocked (no levels found online). New item: interchange loop-ramp knolls.
 - 2026-12-17: SBV Road over the AYE: new 'grade' ground-patch mode (straight-grade cutting, coarser 2 m sub-grid) lowers the AYE under the flyover hump the SRTM DTM holds ("aye-sbv-cutting", low confidence); road decks never drop below the unshaped DTM, so the SBV southbound chain + AYE ramp bridge now stand over the AYE (player walks the deck; +43k tris, same draw calls). Northbound / collector-road shortfalls, cutting profile and other DSM humps added as items.

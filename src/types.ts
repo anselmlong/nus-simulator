@@ -179,6 +179,11 @@ export interface GroundPatchDef {
   tB?: number;
   /** 'grade': also raise the ground up to the grade (an embankment), not only cut */
   fill?: boolean;
+  /**
+   * polyline 'grade': vehicle bridge ways on the ramp whose deck follows this shaped ground, even
+   * below the unshaped DTM (the DTM holds a knoll / canopy there, not the deck: src/engine/bridges.ts)
+   */
+  decks?: string[];
   /** low and high end of the flight [x, z] */
   a: [number, number];
   b: [number, number];

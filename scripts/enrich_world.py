@@ -768,6 +768,10 @@ def apply_ground_patches(world: dict) -> None:
             }
             if p.get("fill"):
                 o["fill"] = True
+            if p.get("deckWays"):
+                # vehicle bridge ways on this ramp whose deck may follow the shaped ground below the
+                # unshaped DTM (src/engine/bridges.ts; normally a road deck keeps at least the DTM)
+                o["decks"] = [w for w in p["deckWays"] if w in p["ways"]]
             out.append(o)
             continue
         if p.get("mode") == "grade":
