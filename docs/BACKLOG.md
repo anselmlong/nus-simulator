@@ -235,17 +235,42 @@ discover at the end of the relevant section. Keep items small enough for one run
       4.5 m under w142076344 and under w1208965354 (+ w1561302498 / steps w1561302497 now climb with it). Stored in
       road_overrides.json "maxheight", carried into world.json; bridges.ts holds the soffit that far over the road
       and keeps such a deck level when an end touches a building. Service-road crossings split out below.)
-- [ ] (in progress 2026-12-17, scheduled run) Bridge decks part 2b: link bridges over service roads with no OSM maxheight are still at grade + 0.35 m:
+- [ ] Bridge decks part 2b: link bridges over service roads with no OSM maxheight are still at grade + 0.35 m:
       NUH / Medical Drive (w109013194, w109013195, w883108098 level=1, w1561302413, w1561302422, w1561302424),
       Hon Sui Sen Drive w142086194 (indoor=yes), Science Park car-park aisles w159814824 / w159814825, and
-      w142221859, w1150608646 (over a layer -1 driveway: probably needs no lift), w1167145239 (level:ref 1).
+      w142221859, w1167145239 (level:ref 1).
       Find each joined building's level-1 height (OSM level / entrance ele, NUH wayfinding) or a signed height
       limit (Mapillary / photos) before lifting; don't guess a clearance.
-- [ ] Bridge decks part 3: pedestrian ways alongside a vehicle bridge are that bridge's footpath and are not
+      (2026-12-17, blocked: fresh OSM API pull: no maxheight on any road under them. w1150608646 crosses
+      w1310455568, a layer=-1 private driveway, so it rightly stays at grade (dropped). End tags found, all
+      building-relative so they need floor elevations: w109013194 NUHS Tower Block entrance level 0 (n5279955686)
+      -> level 6 (n14206033736, part w1561302543 7 levels) over Medical Drive w883108096; w109013195 level 0 ->
+      -1; w1561302413 -> level -1 (n14206034171); w1561302422 level 1 (n14206033735) -> level-0 footway
+      w1561302421; w1561302424 level 1 both ends (Kent Ridge Wing part w1561302531 / Medical Centre w380518636);
+      w883108098 level 1 continues as level-1 footways w1561302419/20; w142086194 BIZ1 level:ref 4 (fixme
+      'check level:ref') -> Shaw Foundation Alumni House level:ref 3; w1167145239 w54619698 level:ref 1 -> COM4
+      level:ref 2; Science Park w159814824/5 and w142221859 have bare entrance / untagged ends. The 23 m DTM is
+      too coarse to place those floors (w109013194 ends 48.7 / 42.9 m). SFAH venue kit (UCI Apr 2025), SFAH
+      directions PDF, Alumni Complex page and the OSA BIZ/COM access routes map (May 2026, text layer only) give
+      no bridge levels or headroom. Needs NUH / SFAH floor elevations or photos of the bridges.)
+- [x] Bridge decks part 3: pedestrian ways alongside a vehicle bridge are that bridge's footpath and are not
       lifted (bridges.ts besideRoadBridge): College Link walkway w125843598 + cycleway w438517415 beside landmark
       road bridge w174771671 (src/landmarks/utown.ts builds its own promenade at the hump height), and footways
       w770654010 / w851414559 beside Clementi Road over the AYE. They still draw at grade + 0.35 m across the AYE
       under the real deck: ride the vehicle bridge's profile, or hide them where a landmark deck carries them.
+      (done 2026-12-17: road bridges now lift too (LTA 5.4 m "for all structures"): the Clementi Road chain over
+      the AYE stands 6.6-7 m on piers and its footways w770654010 / w851414559 ride its deck; w174771671 is now
+      a road_overrides landmark (it was also drawn as a grade deck under utown.ts's), and the College Link
+      walkway / cycleway (+ the short ramps at its south end) are hidden beside its span. South Buona Vista
+      Road over the AYE stays at grade: split out below)
+- [ ] South Buona Vista Road over the AYE (w22278342 / w121762747 / w479371791 / w633827050, + AYE ramp bridge
+      w121762751) stays at grade: its OSM bridge ways end ~30 m from the expressway, too short to climb 5.4 m at
+      1:12, and the at-grade road beyond is draped on the terrain (bridges.ts drops such a chain to grade).
+      Lift the joined at-grade road ways as approach embankments (road mesh + ground under them) or find the
+      real profile (the DTM may already hold part of the embankment: ground 35 m on the bridge vs 30.5 m east).
+- [ ] Road bridge decks (Clementi Road over the AYE) draw as the plain grey footbridge deck with railings and
+      0.8 m piers every 14 m at the centreline: give road bridges lane markings / kerbs and wider pier pairs or
+      a box girder, and check the real approach gradient (1:12 is the footbridge ramp limit, low confidence).
 - [ ] Footbridge stairs: the flights up to lifted decks are straight solid plinths along each OSM steps way
       (src/engine/stairs.ts targets), riser count from the rise; real stair towers usually switch back with
       landings and open soffits, and some POBs have lifts (w174886364 has an LTA lift). Check photos per bridge.
@@ -426,6 +451,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       to the mesh height, so a patched end can miss its target by ~0.2-0.3 m (w1162462973 top: 11.25 vs 11.0).
 
 ## Done log
+- 2026-12-17: Bridge decks part 2b blocked (no OSM maxheight under any; NUH / SFAH / COM4 bridge ends only carry building-relative level tags, noted in the item; w1150608646 dropped: it spans a layer -1 driveway). Bridge decks part 3: road bridges over public roads lift to 5.4 m (Clementi Road over the AYE + its two footways), College Link w174771671 made a landmark way and its side paths hidden under the utown.ts deck; SBV Road chain too short, left at grade (new item).
 - 2026-12-16: Bridge decks part 2: 4 link bridges over Kent Ridge Crescent / Lower Kent Ridge Road lifted to the OSM maxheight signed on the road under them (7.5 / 7 / 4.5 m, road_overrides.json); service-road crossings without a sourced height left at grade (part 2b).
 - 2026-12-16: Footbridges over public roads lifted to LTA's 5.4 m headroom (new src/engine/bridges.ts: 12
   level decks on piers, covered roofs ride the deck, 18 steps flights extended up to them; checked headless:

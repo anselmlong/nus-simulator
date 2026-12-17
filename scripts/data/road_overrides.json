@@ -59,6 +59,11 @@
       "maxheight": 4.5,
       "source": "OSM w690616811 maxheight=4.5 (2026-12-16 API pull): Lower Kent Ridge Road under covered bridge w1208965354. src/engine/bridges.ts holds the bridge deck soffit this far over the road (signed limit, so the real clearance may be a little more).",
       "confidence": "medium"
+    },
+    "w174771671": {
+      "landmark": true,
+      "source": "OSM w174771671 (highway=residential, bridge=yes, layer=1, name College Link, 2026-12-17 API pull) crosses the AYE: src/landmarks/utown.ts builds this road bridge itself (deck, promenade, canopy, piers), so the generic bridge deck is not drawn; footpaths w125843598 / w438517415 beside it are hidden where it carries them (src/engine/bridges.ts deck.hide).",
+      "confidence": "medium"
     }
   },
   "shrubClear": [

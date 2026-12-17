@@ -1716,6 +1716,8 @@ function buildBridges(
     const lifted = terrain.bridgePlan.decks.get(road.id);
     let pts = road.pts;
     let ys: number[] = new Array(pts.length);
+    // Footpath stretches a landmark road bridge carries (bridges.ts deck.hide) are not drawn
+    const hide = lifted?.hide;
     if (lifted) {
       // Footbridge over a public road: LTA 5.4 m headroom deck (bridges.ts), on piers
       pts = lifted.pts;
@@ -1726,6 +1728,7 @@ function buildBridges(
         if (i > 0) acc += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
         const end = i === 0 || i === pts.length - 1;
         if (!end && acc - lastPier < 14) continue;
+        if (hide?.[i]) continue;
         const [px, pz] = pts[i];
         const gY = terrain.getGroundHeight(px, pz);
         if (ys[i] - deckThick - gY < 1.2) continue;
@@ -1752,6 +1755,7 @@ function buildBridges(
       const b = pts[i + 1];
       const ya = ys[i];
       const yb = ys[i + 1];
+      if (hide && (hide[i] || hide[i + 1])) continue;
       const dx = b[0] - a[0];
       const dz = b[1] - a[1];
       const len = Math.hypot(dx, dz);
@@ -1932,10 +1936,12 @@ function buildCoveredWalkways(
     const colOff = width * 0.5 - 0.22;
     // Lifted footbridge (bridges.ts): the roof rides the deck, columns stand on it
     const deck = terrain.bridgePlan.decks.get(road.id);
+    let hidden = false;
     const deckAt = (x: number, z: number): number | null => {
       if (!deck) return null;
       let best = Infinity;
       let y = 0;
+      hidden = false;
       for (let j = 0; j + 1 < deck.pts.length; j++) {
         const [ax, az] = deck.pts[j];
         const [bx, bz] = deck.pts[j + 1];
@@ -1947,6 +1953,7 @@ function buildCoveredWalkways(
         if (d < best) {
           best = d;
           y = deck.ys[j] + (deck.ys[j + 1] - deck.ys[j]) * t;
+          hidden = !!(deck.hide && (deck.hide[j] || deck.hide[j + 1]));
         }
       }
       return y;
@@ -1977,6 +1984,9 @@ function buildCoveredWalkways(
         const xm = a[0] + dx * tm;
         const zm = a[1] + dz * tm;
 
+        // A landmark road bridge's own canopy covers this stretch (bridges.ts deck.hide)
+        baseY(xm, zm);
+        if (hidden) continue;
         const y0 = baseY(a[0] + dx * t0, a[1] + dz * t0);
         const y1 = baseY(a[0] + dx * t1, a[1] + dz * t1);
         const ym = (y0 + y1) * 0.5;

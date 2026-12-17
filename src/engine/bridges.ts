@@ -21,6 +21,13 @@ import type { RoadDef, WorldData } from '../types';
  * the soffit is held that far over the road. Such a bridge usually joins two buildings at a floor,
  * so when an end touches a building footprint the deck is kept level too. Service-road crossings
  * with no maxheight stay at grade: see docs/BACKLOG.md.
+ *
+ * Vehicle bridges: the same LTA clause covers "all structures", so OSM road bridges (Clementi Road
+ * and South Buona Vista Road over the AYE) get the same 5.4 m soffit over the carriageways they
+ * cross, falling back to grade along their bridge chain at the same 1:12 (real approach gradients
+ * and the AYE's cut depth are unsourced: low confidence). Pedestrian ways beside a road bridge are
+ * its footpaths: they ride the road deck's profile, and where the road bridge is a landmark that
+ * builds its own promenade (College Link, src/landmarks/utown.ts) they are hidden (deck.hide).
  */
 
 export const BRIDGE_DECK_THICK = 0.55;
@@ -29,6 +36,11 @@ const GRADE = 1 / 12;
 const SAMPLE = 2;
 const PUBLIC_ROADS = new Set(['primary', 'secondary', 'expressway']);
 const DECK_KINDS = new Set(['footway', 'covered', 'cycleway']);
+const ROAD_KINDS = new Set(['expressway', 'primary', 'secondary', 'campus', 'service']);
+/** a footpath point this close to a road bridge centreline rides / is carried by that bridge */
+const SIDE_DIST = 15;
+/** OSM puts the College Link walkway ~13 m off the road centreline; the landmark deck carries it */
+const LANDMARK_HALF = SIDE_DIST;
 const JOIN = 1.0;
 
 export interface BridgeDeck {
@@ -36,6 +48,8 @@ export interface BridgeDeck {
   pts: [number, number][];
   /** deck top per point */
   ys: number[];
+  /** per point: a landmark road bridge carries this footpath here, so don't draw it */
+  hide?: boolean[];
 }
 
 export interface BridgePlan {
@@ -111,15 +125,19 @@ export function planBridgeDecks(world: WorldData, ground: (x: number, z: number)
     ys: number[];
     level: boolean;
     lifted: boolean;
-    /** footpath of a vehicle bridge: never lifted */
+    /** footpath of a vehicle bridge: rides that bridge's deck instead */
     side: boolean;
+    /** a road (vehicle) bridge */
+    vehicle: boolean;
   }
   const ways: W[] = [];
   for (const road of roads) {
-    if (!road.bridge || road.tunnel || road.landmark || !DECK_KINDS.has(road.kind) || road.pts.length < 2) continue;
+    if (!road.bridge || road.tunnel || road.landmark || road.pts.length < 2) continue;
+    const vehicle = ROAD_KINDS.has(road.kind);
+    if (!vehicle && !DECK_KINDS.has(road.kind)) continue;
     const d = densify(road.pts);
     const g = d.pts.map(([x, z]) => ground(x, z));
-    ways.push({ road, pts: d.pts, s: d.s, g, ys: g.map((h) => h + 0.35), level: false, lifted: false, side: false });
+    ways.push({ road, pts: d.pts, s: d.s, g, ys: g.map((h) => h + 0.35), level: false, lifted: false, side: false, vehicle });
   }
 
   // A pedestrian way alongside a vehicle bridge (e.g. the College Link walkway + cycleway beside
@@ -140,13 +158,13 @@ export function planBridgeDecks(world: WorldData, ground: (x: number, z: number)
   };
   const besideRoadBridge = (w: W): boolean => {
     let n = 0;
-    for (const [x, z] of w.pts) if (roadBridges.some((rb) => distTo(x, z, rb.pts) < 15)) n++;
+    for (const [x, z] of w.pts) if (roadBridges.some((rb) => distTo(x, z, rb.pts) < SIDE_DIST)) n++;
     return n >= w.pts.length / 2;
   };
 
   // 1. Carriageway crossings -> required deck top over a span of the way
   for (const w of ways) {
-    if ((w.side = besideRoadBridge(w))) continue;
+    if (!w.vehicle && (w.side = besideRoadBridge(w))) continue;
     const total = w.s[w.s.length - 1];
     const reqs: { s0: number; s1: number; y: number }[] = [];
     let signed = false;
@@ -209,7 +227,7 @@ export function planBridgeDecks(world: WorldData, ground: (x: number, z: number)
         [w.pts[w.pts.length - 1], w.ys[w.ys.length - 1]],
       ];
       for (const o of ways) {
-        if (o === w || o.side) continue;
+        if (o === w || o.side || o.vehicle !== w.vehicle) continue;
         for (const [p, y] of ends) {
           const oa = near(o.pts[0], p);
           const ob = near(o.pts[o.pts.length - 1], p);
@@ -230,10 +248,134 @@ export function planBridgeDecks(world: WorldData, ground: (x: number, z: number)
     if (!changed) break;
   }
 
-  const decks = new Map<string, BridgeDeck>();
-  for (const w of ways) if (w.lifted) decks.set(w.road.id, { pts: w.pts, ys: w.ys });
+  // 2b. A road bridge chain must meet the at-grade road where it ends (the road beyond is draped on
+  // the terrain): cap each vehicle deck at grade + 1:12 from the chain's free ends, so a short OSM
+  // bridge chain gives less than the 5.4 m clearance rather than a cliff at its abutment.
+  const vways = ways.filter((w) => w.vehicle && w.lifted);
+  const cap = new Map<W, number[]>(vways.map((w) => [w, w.ys.map(() => Infinity)]));
+  for (const w of vways) {
+    const c = cap.get(w)!;
+    const last = w.pts.length - 1;
+    for (const k of [0, last]) {
+      const joined = ways.some((o) => o !== w && o.vehicle && (near(o.pts[0], w.pts[k]) || near(o.pts[o.pts.length - 1], w.pts[k])));
+      if (!joined) c[k] = w.g[k] + 0.35;
+    }
+  }
+  for (let pass = 0; pass < 8; pass++) {
+    let changed = false;
+    for (const w of vways) {
+      const c = cap.get(w)!;
+      for (let k = 1; k < c.length; k++) {
+        const v = c[k - 1] + GRADE * (w.s[k] - w.s[k - 1]);
+        if (v < c[k] - 0.001) (c[k] = v), (changed = true);
+      }
+      for (let k = c.length - 2; k >= 0; k--) {
+        const v = c[k + 1] + GRADE * (w.s[k + 1] - w.s[k]);
+        if (v < c[k] - 0.001) (c[k] = v), (changed = true);
+      }
+      const last = c.length - 1;
+      for (const o of vways) {
+        if (o === w) continue;
+        const oc = cap.get(o)!;
+        const ol = oc.length - 1;
+        for (const [k, ok] of [
+          [0, 0],
+          [0, ol],
+          [last, 0],
+          [last, ol],
+        ] as [number, number][]) {
+          if (near(w.pts[k], o.pts[ok]) && c[k] < oc[ok] - 0.001) (oc[ok] = c[k]), (changed = true);
+        }
+      }
+    }
+    if (!changed) break;
+  }
+  // A chain too short to clear the road it crosses (South Buona Vista Road over the AYE: its OSM
+  // bridge ways end ~30 m from the expressway) would leave a low slab across the lanes: such a
+  // chain stays at grade instead (needs lifted approach roads, docs/BACKLOG.md).
+  const comp = new Map<W, number>();
+  let nComp = 0;
+  for (const w of vways) {
+    if (comp.has(w)) continue;
+    const stack = [w];
+    comp.set(w, nComp);
+    while (stack.length) {
+      const a = stack.pop()!;
+      const ae = [a.pts[0], a.pts[a.pts.length - 1]];
+      for (const o of vways) {
+        if (comp.has(o)) continue;
+        const oe = [o.pts[0], o.pts[o.pts.length - 1]];
+        if (ae.some((p) => oe.some((q) => near(p, q)))) comp.set(o, nComp), stack.push(o);
+      }
+    }
+    nComp++;
+  }
+  const short = new Set<number>();
+  for (const w of vways) {
+    const c = cap.get(w)!;
+    if (w.ys.some((y, k) => c[k] < y - 0.5)) short.add(comp.get(w)!);
+  }
+  for (const w of vways) {
+    const c = cap.get(w)!;
+    const flat = short.has(comp.get(w)!);
+    for (let k = 0; k < w.ys.length; k++) w.ys[k] = flat ? w.g[k] + 0.35 : Math.max(w.g[k] + 0.35, Math.min(w.ys[k], c[k]));
+    if (flat) w.lifted = false;
+  }
 
-  // 3. Steps ways that land on a lifted deck end climb to it
+  // 3. Footpaths beside a road bridge ride its deck; beside a landmark road bridge they are hidden
+  const vehicleDecks = ways.filter((w) => w.vehicle && w.lifted);
+  const landmarkBridges = roadBridges.filter((r) => r.landmark);
+  const hides = new Map<W, boolean[]>();
+  // within LANDMARK_HALF of the landmark's centreline, beside its span (not off either end)
+  const onDeck = (x: number, z: number, pts: P[]): boolean => {
+    for (let j = 0; j + 1 < pts.length; j++) {
+      const [ax, az] = pts[j];
+      const [bx, bz] = pts[j + 1];
+      const dx = bx - ax;
+      const dz = bz - az;
+      const l2 = dx * dx + dz * dz || 1;
+      const t = ((x - ax) * dx + (z - az) * dz) / l2;
+      if ((j === 0 && t < 0) || (j === pts.length - 2 && t > 1)) continue;
+      const tc = Math.max(0, Math.min(1, t));
+      if (Math.hypot(x - ax - dx * tc, z - az - dz * tc) < LANDMARK_HALF) return true;
+    }
+    return false;
+  };
+  for (const w of ways) {
+    if (!w.side) continue;
+    let hide: boolean[] | null = null;
+    for (let k = 0; k < w.pts.length; k++) {
+      const [x, z] = w.pts[k];
+      if (landmarkBridges.some((rb) => onDeck(x, z, rb.pts))) {
+        (hide ??= new Array<boolean>(w.pts.length).fill(false))[k] = true;
+        continue;
+      }
+      let best = SIDE_DIST;
+      let y = -Infinity;
+      for (const v of vehicleDecks) {
+        for (let j = 0; j < v.pts.length; j++) {
+          const dd = Math.hypot(v.pts[j][0] - x, v.pts[j][1] - z);
+          if (dd < best) {
+            best = dd;
+            y = v.ys[j];
+          }
+        }
+      }
+      if (y > w.ys[k] + 0.01) {
+        w.ys[k] = y;
+        w.lifted = true;
+      }
+    }
+    if (hide) {
+      hides.set(w, hide);
+      w.lifted = true;
+    }
+  }
+
+  const decks = new Map<string, BridgeDeck>();
+  for (const w of ways) if (w.lifted) decks.set(w.road.id, { pts: w.pts, ys: w.ys, hide: hides.get(w) });
+
+  // 4. Steps ways that land on a lifted deck end climb to it
   const stepTargets = new Map<string, [number | null, number | null]>();
   for (const st of steps) {
     const e = [st.pts[0], st.pts[st.pts.length - 1]] as P[];
