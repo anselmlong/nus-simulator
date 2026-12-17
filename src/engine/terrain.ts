@@ -2620,31 +2620,36 @@ if (roadCls > 0.5 && markFade > 0.01) {
   }
 
   if (laneN > 0.5) {
-    // OSM-laned way (enrich_world.py apply_osm_roads): LTA 2018 kerb lane 3.5 m, inner lanes 3.2 m. Oneway
-    // carriageways: u = 0 is the driver's left (kerb side); the margin is the left hard shoulder on mainline
-    // expressways, else split between both edges. Two-way ways: a kerb lane on each side, lanes split evenly.
+    // OSM-laned way (enrich_world.py apply_osm_roads): LTA 2018 kerb lane 3.5 m, inner lanes 3.2 m.
+    // Expressways: u = 0 is the driver's left (kerb side); the margin is the left hard shoulder on mainline
+    // carriageways, else split between both edges. Urban roads (LTA typologies): lanes run kerb to kerb, the two
+    // edge lanes share what the 3.2 m inner lanes leave (3.5 m each; 3.7 m on 2-lane two-way roads). Two-way
+    // ways: lanes split evenly about the centre line.
     bool twoWay = laneFlag && roadCls < 2.5;
     bool shoulder = laneFlag && roadCls > 2.5;
-    float laneSpan = twoWay && laneN > 1.5 ? 7.0 + 3.2 * max(laneN - 2.0, 0.0) : 3.5 + 3.2 * max(laneN - 1.0, 0.0);
+    float laneSpan = roadCls < 2.5 ? roadW : 3.5 + 3.2 * max(laneN - 1.0, 0.0);
     float margin = max(roadW - laneSpan, 0.0);
     float mL = shoulder ? margin : margin * 0.5;
     float mR = mL + laneSpan;
+    float edgeLane = roadCls < 2.5 && laneN > 1.5 ? 0.5 * (laneSpan - 3.2 * (laneN - 2.0)) : 3.5;
     float s = u * roadW;
     if (roadCls > 1.5) {
       // solid white edge lines at both carriageway edges (replace the generic inset edge line); campus roads
       // keep only their yellow kerb lines
-      float eL = 1.0 - smoothstep(max(0.075 - fwM, 0.0), 0.075 + fwM, abs(s - mL));
-      float eR = 1.0 - smoothstep(max(0.075 - fwM, 0.0), 0.075 + fwM, abs(s - mR));
+      // (urban roads: inset past the feathered kerb edge so the line stays visible)
+      float eIn = roadCls < 2.5 ? featherM + 0.15 : 0.0;
+      float eL = 1.0 - smoothstep(max(0.075 - fwM, 0.0), 0.075 + fwM, abs(s - mL - eIn));
+      float eR = 1.0 - smoothstep(max(0.075 - fwM, 0.0), 0.075 + fwM, abs(s - mR + eIn));
       paintMask = max(eL, eR) * 0.85;
     }
-    // dashed dividers: oneway after the 3.5 m kerb lane, then every 3.2 m; two-way the same from each kerb,
+    // dashed dividers: oneway after the kerb (edge) lane, then every 3.2 m; two-way the same from each kerb,
     // meeting at the centre line
     float dl = 1e3;
     float nSide = twoWay ? floor(laneN * 0.5 + 0.01) : laneN - 1.0;
     for (int k = 0; k < 8; k++) {
       if (float(k) >= nSide - 0.5) break;
-      dl = min(dl, abs(s - (mL + 3.5 + 3.2 * float(k))));
-      if (twoWay) dl = min(dl, abs(s - (mR - 3.5 - 3.2 * float(k))));
+      dl = min(dl, abs(s - (mL + edgeLane + 3.2 * float(k))));
+      if (twoWay) dl = min(dl, abs(s - (mR - edgeLane - 3.2 * float(k))));
     }
     float laneX = 1.0 - smoothstep(max(0.085 - fwM, 0.0), 0.085 + fwM, dl);
     float period = roadCls > 2.5 ? 9.5 : (roadCls > 1.5 ? 8.5 : 7.5);

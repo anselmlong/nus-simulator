@@ -329,17 +329,27 @@ discover at the end of the relevant section. Keep items small enough for one run
       layouts that assume the old widths (bus stops, kerbside shelters, utown.ts College Link) before switching.
       (done 2026-12-17: 940 primary / secondary / campus ways sized; no building or landmark depends on the old
       widths; follow-ups below)
-- [ ] (in progress 2026-12-17, scheduled run) Edge strips on non-expressway roads (0.5 m each side of the lane span, EDGE_STRIPS) and the 5.5 m floor
+- [x] Edge strips on non-expressway roads (0.5 m each side of the lane span, EDGE_STRIPS) and the 5.5 m floor
       for single-lane two-way ways are guesses; Singapore urban roads usually run lanes straight to the kerb
       (kerb + 0.3-0.6 m channel). Find the LTA "Standard Details of Road Elements" kerb / channel detail.
-- [ ] Lower Kent Ridge Road w573272643 (3 lanes, now 10.9 m) puts the KR MRT (Exit A / NUH) bus-stop pad's road
+      (done 2026-12-17: SDRE14/3 KER1-13 (Apr 2024) show no channel between carriageway and kerb (drains sit in
+      the sidetable); LTA circular LTA/DBC/D45.002.001 Annex A tables 8.4 / 8.5 give kerb-to-kerb typology
+      carriageways: one-way 2 lanes 7.0 m, divided 7.0 / 10.2 / 13.4 m per side, undivided 2-lane two-way 7.4 m
+      (old 3.7 m lanes kept), 1-lane service road 6.1 m. enrich_world.py now sizes the 788 laned urban ways from
+      those (no edge strips, 6.1 m for single-lane two-way / link ways), the shader runs urban lanes kerb to
+      kerb; confidence medium. Single-lane one-way halves split out below)
+- [ ] Single-lane one-way carriageways that are not links (143 campus ways: Kent Ridge Crescent, Rochester Park,
+      Lower Kent Ridge Road and Ayer Rajah Crescent halves, College Avenue East...; 9 secondary / tertiary) keep
+      3.5 m + 1 m guessed strips (4.5 m): the only LTA single-lane figure is the 6.1 m service road. Find a width
+      (OSM width / area:highway, Mapillary, URA / LTA plans) for Kent Ridge Crescent at least.
+- [ ] Lower Kent Ridge Road w573272643 (3 lanes, now 10.2 m kerb to kerb) puts the KR MRT (Exit A / NUH) bus-stop pad's road
       edge on the yellow kerb line: check whether the real stop is a bus bay (OSM / LTA) and indent the kerb
       or shift the pad.
 - [ ] Two-way OSM ways with an odd lane count (16 campus residential ways, lanes 3 / 5) and the
       oneway=-1 ways keep generic paint / mirrored kerb lane: use lanes:forward / lanes:backward if tagged
       (add them to scripts/fetch_osm_roads.py) to split the lanes.
 - [ ] 2-lane oneway carriageways (175 tertiary ways, e.g. Kent Ridge Crescent / Lower Kent Ridge Road halves)
-      shrank 10.5 -> 7.7 m and the medians between paired carriageways now show as grass; check the median
+      shrank 10.5 -> 7.0 m (LTA one-way 2-lane carriageway) and the medians between paired carriageways now show as grass; check the median
       landscaping (shrubs / trees avoid the road mask, but some medians may be paved or kerbed islands).
 - [ ] Expressway shoulder / edge-strip widths and the AYE's real lane widths are unsourced (the AYE predates the
       2018 3.5 / 3.2 m standard, so it may have 3.7 / 3.5 m lanes): find LTA "Standard Details of Road Elements"
@@ -528,6 +538,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       to the mesh height, so a patched end can miss its target by ~0.2-0.3 m (w1162462973 top: 11.25 vs 11.0).
 
 ## Done log
+- 2026-12-17: Urban road widths from LTA typologies (circular LTA/DBC/D45.002.001 Annex A + SDRE14/3 KER1-13): 788 laned primary / secondary / campus ways now run kerb to kerb with no guessed edge strips (one-way 2 lanes 7.0 m, 2-lane two-way 7.4 m, 3 / 4 lanes 10.2 / 13.4 m, single-lane two-way / links 6.1 m); road shader splits urban lanes across the full width (edge lanes take the remainder after 3.2 m inner lanes) and insets edge lines past the feathered kerb. Left: single-lane one-way halves (new item), expressway shoulders.
 - 2026-12-17: Primary / secondary / campus roads sized from OSM lanes (apply_osm_roads now covers every laned kind: 174 primary, 212 secondary, 554 campus ways; two-way = kerb lane each side) + per-way lane paint for all classes in the road shader (class fraction = lanes, +0.05 two-way / shoulder); dual carriageways now show their medians. Left: guessed edge strips, odd-lane two-way splits, KR MRT stop kerb, median landscaping (new items).
 - 2026-12-17: Expressway widths from OSM lanes: scripts/fetch_osm_roads.py + osm_roads.json, apply_osm_roads sizes the 148 motorway / trunk (+ link) ways from lanes (LTA 2018 3.5 / 3.2 m lanes, guessed shoulders, low confidence; AYE 12.4-15.6 m per carriageway, loops 5.5 m) and the road shader paints each carriageway's lanes; other road kinds + sourced shoulder widths split out.
 - 2026-12-17: Ramp bridge w22945257: SE-loop grade patch extended over it (9.3 -> 6.3 m, low confidence) + new "deckWays" patch key so a listed vehicle bridge deck follows the shaped ground; deck now descends 14.4 -> 8.6 m off the Clementi Road deck instead of climbing the knoll to 16.3 m. Left: the cut also lowers ground under the parallel Clementi Road bridge w75489392 by up to ~1.7 m (its deck is unchanged, on piers); real levels still unsourced.

@@ -546,13 +546,26 @@ def apply_road_overrides(world: dict) -> None:
 
 # Lane widths: LTA circular LTA/DBC/D45.002.001 (2 Jul 2018, CORENET "Revised road cross-section details of
 # safeguarded roads"): kerb-side lane 3.5 m, inner lanes 3.2 m (was 3.7 / 3.5 m). The AYE predates that, so its
-# real lanes may be the older 3.7 / 3.5 m. Shoulders are not in any LTA text found: the mainline hard shoulder
-# (2.5 m), the 0.5 m edge strips on each side of links / trunks and the 5.5 m floor for single-lane links are
-# guesses (low confidence).
+# real lanes may be the older 3.7 / 3.5 m. Expressway shoulders are not in any LTA text found: the mainline hard
+# shoulder (2.5 m), the 0.5 m edge strips on each side of links / trunks and the 5.5 m floor for single-lane
+# motorway links are guesses (low confidence).
 KERB_LANE = 3.5
 INNER_LANE = 3.2
 SHOULDER = {"motorway": 2.5}
 EDGE_STRIPS = 1.0
+EXPRESSWAY_HW = ("motorway", "motorway_link", "trunk", "trunk_link")
+# Urban (non-expressway) carriageways, same circular, Annex A ch. 8 tables 8.4 / 8.5: the carriageway runs kerb to
+# kerb (no edge strip / shoulder column; drains sit in the sidetable, SDRE14/3 KER1-13 show no channel), and the
+# typology widths are 2 x 3.5 m edge lanes + 3.2 m inner lanes per carriageway (one-way 2 lanes 7.0 m, divided
+# 4 / 6 / 8 lanes 7.0 / 10.2 / 13.4 m per side, undivided 4-lane industrial 13.4 m), except undivided 2-lane
+# two-way roads, which keep the old 3.7 m lanes (7.4 m local access; "not applicable to undivided 2-ways roads").
+# Single-lane roads: the 1-lane service road carriageway, 6.1 m (table 8.4 S/N A). Confidence medium (typology
+# widths, not surveyed per road).
+URBAN_TWO_LANE_TWO_WAY = 7.4
+URBAN_ONE_LANE = 6.1
+# Single-lane one-way carriageways that are not links (Kent Ridge Crescent / Lower Kent Ridge Road halves etc.)
+# keep the 3.5 m lane + 1 m guessed strips (4.5 m, low confidence): 6.1 m is a service road with room to pass,
+# and no source gives these halves' widths.
 
 
 def osm_road_width(tags: dict) -> float | None:
@@ -565,8 +578,14 @@ def osm_road_width(tags: dict) -> float | None:
             lanes = 1  # untagged slip roads: one lane (all lanes-tagged loops here are 1-2)
         else:
             return None
-    w = KERB_LANE + INNER_LANE * (lanes - 1)
     two_way = tags.get("oneway") not in ("yes", "-1")
+    if hw not in EXPRESSWAY_HW:
+        if lanes == 1:
+            return URBAN_ONE_LANE if (hw.endswith("_link") or two_way) else KERB_LANE + EDGE_STRIPS
+        if two_way and lanes == 2:
+            return URBAN_TWO_LANE_TWO_WAY
+        return round(2 * KERB_LANE + INNER_LANE * (lanes - 2), 1)
+    w = KERB_LANE + INNER_LANE * (lanes - 1)
     if two_way and lanes >= 2:
         w = 2 * KERB_LANE + INNER_LANE * (lanes - 2)  # two-way: a kerb lane on each side
     w += SHOULDER.get(hw, EDGE_STRIPS)
