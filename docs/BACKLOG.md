@@ -275,7 +275,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       unshaped DTM (bridges.ts rawGround), so the southbound chain + AYE ramp bridge keep the hump height and
       clear the main lanes by ~6-8 m. Chains are now only left at grade when they could not clear the road
       surface at all. Shortfalls split out below)
-- [ ] SBV flyover shortfalls (bridges.ts keeps the deck at the DTM / 1:12 cap, less than LTA 5.4 m): the
+- [ ] (in progress 2026-12-17, scheduled run) SBV flyover shortfalls (bridges.ts keeps the deck at the DTM / 1:12 cap, less than LTA 5.4 m): the
       northbound carriageway w121762747 / w633827050 clears the AYE by ~4 m (the DTM has no hump on its side),
       and the southbound deck's south abutment (w22278342 end (1040, 279)) is ~10 m from collector road
       w479305360, which passes under it with ~1-3 m. Needs the real profile: approach embankments on
