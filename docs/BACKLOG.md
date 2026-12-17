@@ -323,7 +323,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       LTA/DBC/D45.002.001) + guessed shoulders (mainline 2.5 m hard shoulder, 1 m strips on links/trunks, 5.5 m
       floor for 1-lane links; low confidence): mainline 12.4-18.8 m, loops 5.5 m. terrain.ts paints each oneway
       carriageway's own lanes (kerb lane on the driver's left, no yellow median). Follow-ups below)
-- [ ] Primary / secondary / campus roads still use the flat kind widths (13 / 10.5 / 8 m): size them from
+- [ ] Primary / secondary / campus roads still use the flat kind widths (13 / 10.5 / 8 m) (in progress 2026-12-17, scheduled run): size them from
       scripts/data/osm_roads.json lanes / oneway too (two-way roads: kerb lane each side), and paint lanes per
       carriageway (the shader's generic layout puts one dashed centre line on every road). Check landmark
       layouts that assume the old widths (bus stops, kerbside shelters, utown.ts College Link) before switching.
