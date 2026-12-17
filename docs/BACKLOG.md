@@ -275,19 +275,32 @@ discover at the end of the relevant section. Keep items small enough for one run
       unshaped DTM (bridges.ts rawGround), so the southbound chain + AYE ramp bridge keep the hump height and
       clear the main lanes by ~6-8 m. Chains are now only left at grade when they could not clear the road
       surface at all. Shortfalls split out below)
-- [ ] (in progress 2026-12-17, scheduled run) SBV flyover shortfalls (bridges.ts keeps the deck at the DTM / 1:12 cap, less than LTA 5.4 m): the
+- [ ] SBV flyover shortfalls (bridges.ts keeps the deck at the DTM / 1:12 cap, less than LTA 5.4 m): the
       northbound carriageway w121762747 / w633827050 clears the AYE by ~4 m (the DTM has no hump on its side),
       and the southbound deck's south abutment (w22278342 end (1040, 279)) is ~10 m from collector road
       w479305360, which passes under it with ~1-3 m. Needs the real profile: approach embankments on
       w573701671 / w75044395 / w22278541 (ground patches along the approach roads) or a deeper cutting for
       the collector road, once a level source exists (LTA / SLA spot heights, photos).
+      (2026-12-17, blocked: web search for AYE / SBV flyover levels, clearance or spot heights turns up only
+      OneMotoring road-closure plans and news of a 4.5 m height-limit strike on an AYE flyover; no levels.
+      Needs SLA / OneMap 3D spot heights or photos of the abutments.)
 - [ ] AYE cutting profile under the SBV flyover ("aye-sbv-cutting", ground_patches.json) is a guessed straight
       6.6% grade between the DTM heights at (969, 146) and (1093, 291); expressways are usually far flatter.
       Find the real AYE levels (LTA / SLA spot heights, OneMap 3D, photos) and the real cutting width.
-- [ ] Other DSM humps on expressways: the SRTM-based DTM also bumps the AYE at ~(1134, 317) (34.8 m vs ~32 m
+      (2026-12-17, blocked: same search as the item above, no AYE levels found.)
+- [x] Other DSM humps on expressways: the SRTM-based DTM also bumps the AYE at ~(1134, 317) (34.8 m vs ~32 m
       either side) and may hold other flyovers (AYE / Clementi Road, West Coast Highway, NBV Road ramps).
       Scan every expressway / primary way for short humps that line up with a crossing bridge way and add
       'grade' cuttings where an OSM bridge explains them.
+      (done 2026-12-17: new scripts/audit_road_humps.py writes "_humpAudit" (26 bridge crossings with > 1.5 m
+      excess + unexplained expressway humps) into ground_patches.json; "_humpReview" sorts them: only the SBV
+      flyover is a deck-centred hump (already cut); footbridge / Clementi Road crossings and the (1134, 317)
+      bump are broad landform crests offset from any deck, so no new cutting; ramp knolls split out below)
+- [ ] AYE / Clementi Road interchange loop ramps draped over DTM knolls (ground_patches.json "_humpReview"
+      .rampKnolls): w314353946 by UCC climbs to 18.3 m at (-540, -688) between bridges w22945257 and w314353942
+      (6.3 m at its east end, ~17% grade), w35536644 west of Clementi Road crests at 11.6 m (-633, -1000). Loop
+      interiors are usually planted, so the SRTM likely holds canopy; find the ramp levels (photos, LTA) and add a
+      'grade' cutting or embankment per ramp once sourced, or flatten to the bridge-end grades (low confidence).
 - [ ] Road bridge decks (Clementi Road over the AYE) draw as the plain grey footbridge deck with railings and
       0.8 m piers every 14 m at the centreline: give road bridges lane markings / kerbs and wider pier pairs or
       a box girder, and check the real approach gradient (1:12 is the footbridge ramp limit, low confidence).
@@ -471,6 +484,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       to the mesh height, so a patched end can miss its target by ~0.2-0.3 m (w1162462973 top: 11.25 vs 11.0).
 
 ## Done log
+- 2026-12-17: DSM hump scan: scripts/audit_road_humps.py + "_humpAudit" / "_humpReview" in ground_patches.json; no new cutting (only the SBV flyover hump is deck-centred, already cut). SBV shortfalls + AYE cutting profile blocked (no levels found online). New item: interchange loop-ramp knolls.
 - 2026-12-17: SBV Road over the AYE: new 'grade' ground-patch mode (straight-grade cutting, coarser 2 m sub-grid) lowers the AYE under the flyover hump the SRTM DTM holds ("aye-sbv-cutting", low confidence); road decks never drop below the unshaped DTM, so the SBV southbound chain + AYE ramp bridge now stand over the AYE (player walks the deck; +43k tris, same draw calls). Northbound / collector-road shortfalls, cutting profile and other DSM humps added as items.
 - 2026-12-17: Bridge decks part 2b blocked (no OSM maxheight under any; NUH / SFAH / COM4 bridge ends only carry building-relative level tags, noted in the item; w1150608646 dropped: it spans a layer -1 driveway). Bridge decks part 3: road bridges over public roads lift to 5.4 m (Clementi Road over the AYE + its two footways), College Link w174771671 made a landmark way and its side paths hidden under the utown.ts deck; SBV Road chain too short, left at grade (new item).
 - 2026-12-16: Bridge decks part 2: 4 link bridges over Kent Ridge Crescent / Lower Kent Ridge Road lifted to the OSM maxheight signed on the road under them (7.5 / 7 / 4.5 m, road_overrides.json); service-road crossings without a sourced height left at grade (part 2b).
