@@ -329,7 +329,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       layouts that assume the old widths (bus stops, kerbside shelters, utown.ts College Link) before switching.
       (done 2026-12-17: 940 primary / secondary / campus ways sized; no building or landmark depends on the old
       widths; follow-ups below)
-- [ ] Edge strips on non-expressway roads (0.5 m each side of the lane span, EDGE_STRIPS) and the 5.5 m floor
+- [ ] (in progress 2026-12-17, scheduled run) Edge strips on non-expressway roads (0.5 m each side of the lane span, EDGE_STRIPS) and the 5.5 m floor
       for single-lane two-way ways are guesses; Singapore urban roads usually run lanes straight to the kerb
       (kerb + 0.3-0.6 m channel). Find the LTA "Standard Details of Road Elements" kerb / channel detail.
 - [ ] Lower Kent Ridge Road w573272643 (3 lanes, now 10.9 m) puts the KR MRT (Exit A / NUH) bus-stop pad's road
