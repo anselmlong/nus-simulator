@@ -55,6 +55,37 @@
       "confidence": "low",
       "source": "OSM: South Buona Vista Road crosses the AYE on bridge=yes ways (w479371791, w22278342, w121762747, w633827050; AYE ramp bridge w121762751). The DTM (AWS Terrarium = SRTM, a surface model) holds the flyover as a ~6 m hump along the road (35.3 m at (1048, 226) vs 28-31 m on either side) and drapes the AYE carriageways over it (18% grade from (976, 133) 19 m to (1030, 193) 34 m, impossible for an expressway). This cutting lowers the AYE main carriageways (both directions, OSM w479167586 / w479305351 / w479305354 / w479305356 and the collector road w479305358 / w479305360 partly) to a straight grade between the DTM heights at a (20.4 m, valley floor west of the interchange) and b (32.9 m, east of it): 6.6%, still steep. The real AYE profile under the flyover is unsourced.",
       "axisNote": "a / b lie on a line 9 m north-west of the eastbound carriageway axis, so side 27 + sideFalloff 5 covers both main carriageways (and most of the collector road) but stays clear of the bridge chains' free ends ((1043, 159), (1040, 279), (1090, 208), (1048, 325)); the steep 5 m side blend stands in for retaining walls."
+    },
+    {
+      "id": "aye-clementi-se-loop",
+      "mode": "grade",
+      "ways": [
+        "w314353946"
+      ],
+      "fill": true,
+      "side": 11,
+      "sideFalloff": 8,
+      "plateau": 0,
+      "falloff": 10,
+      "confidence": "low",
+      "source": "OSM (fresh API pull 2026-12-17): w314353946 is a one-lane motorway_link, layer=1, between bridge=yes motorway_links w22945257 (leaves the south end of the Clementi Road bridge over the AYE, destination:ref AYE -> Tuas) and w314353942 (destination Ayer Rajah Expressway): the 270-degree loop for Clementi Road southbound -> AYE westbound. The DTM (SRTM surface model) drapes it over a knoll (18.3 m at (-540, -688), loop interiors are usually planted, so likely canopy) between 15.9 m at the w22945257 end and 6.3 m at the w314353942 end (~17% down its east side). This patch sets the ground under the ramp to a straight grade by arc length between those two end heights (7.0% over 136 m): cuts the knoll up to ~4.6 m and fills the dip on the east side up to ~2 m (an embankment). Real ramp levels are unsourced (no LTA / SLA levels found); the bridge w22945257 still rides the DTM up to the 15.9 m start (road decks never go below the unshaped DTM, src/engine/bridges.ts).",
+      "axisNote": "side 11 + sideFalloff 8 covers the 20 m drawn road (game expressway width) and stays inside the ~40 m loop radius"
+    },
+    {
+      "id": "aye-clementi-nw-loop",
+      "mode": "grade",
+      "ways": [
+        "w439740108",
+        "w35536644"
+      ],
+      "fill": true,
+      "side": 11,
+      "sideFalloff": 8,
+      "plateau": 0,
+      "falloff": 10,
+      "confidence": "low",
+      "source": "OSM (fresh API pull 2026-12-17): w439740108 (motorway_link, layer=1, destination:ref AYE -> City / Keppel Road) leaves the north end of the Clementi Road bridge chain (w632249503 / w632249504) and runs north into loop w35536644 (motorway_link), which turns west and south to w173913074 merging into the AYE eastbound: the 270-degree loop for Clementi Road northbound -> AYE eastbound. The DTM drapes the loop over a knoll (11.6 m crest at (-633, -1000)) between 6.5 m at the bridge end (-587, -879) and 4.8 m at the loop's south end (-671, -916). This patch sets the ground under both ways to a straight grade between those end heights (0.6% over 273 m): cuts the crest up to ~6 m, fills ~0.3 m. Real ramp levels are unsourced (low confidence); w173913074 keeps the DTM (5.0 -> 6.9 m up to the merge).",
+      "axisNote": "side 11 + sideFalloff 8: the drawn road is 20 m wide; w439740108 runs 12-25 m west of Clementi Road, whose bridge decks keep at least the unshaped DTM height"
     }
   ],
   "_oppositeReview": {
@@ -175,9 +206,9 @@
       "AYE at (1134, 317), w479305353 (the backlog's example)": "2.5-2.8 m over a ~100 m wide crest running NNW-SSE from (1150, 290) to (1110, 390); nearest bridge is SBV northbound w121762747 75 m away, which itself crosses the AYE in the saddle beside it (32.3 m). No OSM bridge explains it (Ayer Rajah Industrial Estate building w46699689 and tree belts are nearby); grade 32.3 -> 34.8 m over ~70 m is ~3.5%, drivable"
     },
     "rampKnolls": {
-      "_why": "AYE / Clementi Road interchange ramps draped over steep DTM knolls with no bridge over them; real ramp levels unsourced, split out to the backlog",
-      "w314353946": "loop ramp between bridges w22945257 and w314353942 next to UCC: 18.3 m at (-540, -688) vs 6.3 m at its east end 75 m away (~17%)",
-      "w35536644": "loop ramp west of Clementi Road at (-633, -1000): 11.6 m crest vs 4.8 m at its north end ~90 m away"
+      "_why": "AYE / Clementi Road interchange loop ramps draped over steep DTM knolls with no bridge over them. 2026-12-17: real ramp levels unsourced (fresh OSM pull has no ele / incline / embankment tags; web search found no LTA / SLA levels), so each is flattened to a straight grade between its end heights by a polyline 'grade' patch with fill (low confidence)",
+      "w314353946": "loop ramp between bridges w22945257 and w314353942 next to UCC: 18.3 m at (-540, -688) vs 6.3 m at its east end 75 m away (~17%) -> patch 'aye-clementi-se-loop'",
+      "w35536644": "loop ramp west of Clementi Road at (-633, -1000): 11.6 m crest vs 4.8 m at its north end ~90 m away -> patch 'aye-clementi-nw-loop' (with w439740108)"
     }
   }
 }

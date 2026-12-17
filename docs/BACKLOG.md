@@ -296,11 +296,22 @@ discover at the end of the relevant section. Keep items small enough for one run
       excess + unexplained expressway humps) into ground_patches.json; "_humpReview" sorts them: only the SBV
       flyover is a deck-centred hump (already cut); footbridge / Clementi Road crossings and the (1134, 317)
       bump are broad landform crests offset from any deck, so no new cutting; ramp knolls split out below)
-- [ ] (in progress 2026-12-17, scheduled run) AYE / Clementi Road interchange loop ramps draped over DTM knolls (ground_patches.json "_humpReview"
+- [x] AYE / Clementi Road interchange loop ramps draped over DTM knolls (ground_patches.json "_humpReview"
       .rampKnolls): w314353946 by UCC climbs to 18.3 m at (-540, -688) between bridges w22945257 and w314353942
       (6.3 m at its east end, ~17% grade), w35536644 west of Clementi Road crests at 11.6 m (-633, -1000). Loop
       interiors are usually planted, so the SRTM likely holds canopy; find the ramp levels (photos, LTA) and add a
       'grade' cutting or embankment per ramp once sourced, or flatten to the bridge-end grades (low confidence).
+      (done 2026-12-17: no levels sourced (fresh OSM pull: no ele / incline / embankment tags; web search finds
+      only LTA closure notices), so both loops are flattened to straight grades between their end heights,
+      low confidence: new polyline 'grade' ground patches ("ways" + "fill", terrain.ts path patches)
+      'aye-clementi-se-loop' (w314353946, 15.9 -> 6.3 m, 7%) and 'aye-clementi-nw-loop' (w439740108 +
+      w35536644, 6.5 -> 4.8 m); follow-ups split out below)
+- [ ] Ramp bridge w22945257 (Clementi Road bridge -> SE loop) still climbs the DTM knoll 9.3 -> 15.9 m, so the SE
+      loop starts high (road decks never go below the unshaped DTM, bridges.ts). The real ramp most likely falls
+      from the Clementi Road deck to the AYE; let a ramp-grade patch also lower the joined bridge's ground floor
+      (or the deck floor) once the Clementi Road deck level is better sourced.
+- [ ] Motorway links draw 20 m wide (the game's 'expressway' kind width) though OSM tags the AYE / Clementi loops
+      lanes=1: carry OSM lanes into world.json and size ramps from it (~5-7 m incl. shoulders).
 - [ ] Road bridge decks (Clementi Road over the AYE) draw as the plain grey footbridge deck with railings and
       0.8 m piers every 14 m at the centreline: give road bridges lane markings / kerbs and wider pier pairs or
       a box girder, and check the real approach gradient (1:12 is the footbridge ramp limit, low confidence).
@@ -484,6 +495,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       to the mesh height, so a patched end can miss its target by ~0.2-0.3 m (w1162462973 top: 11.25 vs 11.0).
 
 ## Done log
+- 2026-12-17: AYE / Clementi Road loop-ramp knolls: polyline 'grade' ground patches (enrich "ways" + "fill", terrain.ts path mode) flatten the SE loop w314353946 (crest 18.3 m -> straight 15.9 -> 6.3 m) and NW loop w439740108 + w35536644 (crest 11.6 m -> 6.5 -> 4.8 m); no levels sourced, low confidence. Left: ramp bridge w22945257 still rides the knoll, ramps drawn 20 m wide (new items).
 - 2026-12-17: DSM hump scan: scripts/audit_road_humps.py + "_humpAudit" / "_humpReview" in ground_patches.json; no new cutting (only the SBV flyover hump is deck-centred, already cut). SBV shortfalls + AYE cutting profile blocked (no levels found online). New item: interchange loop-ramp knolls.
 - 2026-12-17: SBV Road over the AYE: new 'grade' ground-patch mode (straight-grade cutting, coarser 2 m sub-grid) lowers the AYE under the flyover hump the SRTM DTM holds ("aye-sbv-cutting", low confidence); road decks never drop below the unshaped DTM, so the SBV southbound chain + AYE ramp bridge now stand over the AYE (player walks the deck; +43k tris, same draw calls). Northbound / collector-road shortfalls, cutting profile and other DSM humps added as items.
 - 2026-12-17: Bridge decks part 2b blocked (no OSM maxheight under any; NUH / SFAH / COM4 bridge ends only carry building-relative level tags, noted in the item; w1150608646 dropped: it spans a layer -1 driveway). Bridge decks part 3: road bridges over public roads lift to 5.4 m (Clementi Road over the AYE + its two footways), College Link w174771671 made a landmark way and its side paths hidden under the utown.ts deck; SBV Road chain too short, left at grade (new item).

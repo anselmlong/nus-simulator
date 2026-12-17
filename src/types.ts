@@ -169,6 +169,16 @@ export interface GroundPatchDef {
    * over the flyover's hump. rise / anchor are ignored.
    */
   mode?: 'grade';
+  /**
+   * 'grade' along a polyline (e.g. a road ramp's ways joined end to end) instead of the a -> b
+   * line: the grade runs by arc length, side / sideFalloff measure from the polyline.
+   */
+  path?: [number, number][];
+  /** 'grade': target heights at the two ends (default: the DTM there) */
+  tA?: number;
+  tB?: number;
+  /** 'grade': also raise the ground up to the grade (an embankment), not only cut */
+  fill?: boolean;
   /** low and high end of the flight [x, z] */
   a: [number, number];
   b: [number, number];

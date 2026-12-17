@@ -725,6 +725,51 @@ def apply_ground_patches(world: dict) -> None:
     roads = {r["id"]: r for r in world["roads"]}
     out = []
     for p in spec:
+        if p.get("mode") == "grade" and p.get("ways"):
+            # a grade along road ways joined end to end (a ramp): ground within side of the polyline
+            # is set to the straight grade by arc length between the DTM heights at its two ends
+            # (cut only, or cut + fill with "fill": true)
+            path = None
+            for wid in p["ways"]:
+                r = roads.get(wid)
+                if not r or len(r["pts"]) < 2:
+                    print(f"[ground] {p['id']}: way {wid} not found, patch skipped")
+                    path = None
+                    break
+                pts = [list(q) for q in r["pts"]]
+                if path is None:
+                    nxt = roads.get(p["ways"][1]) if len(p["ways"]) > 1 else None
+                    if nxt and min(math.dist(pts[0], nxt["pts"][0]), math.dist(pts[0], nxt["pts"][-1])) < 1.0:
+                        pts.reverse()
+                    path = pts
+                    continue
+                if math.dist(path[-1], pts[-1]) < 1.0:
+                    pts.reverse()
+                if math.dist(path[-1], pts[0]) >= 1.0:
+                    print(f"[ground] {p['id']}: way {wid} does not join the previous one, patch skipped")
+                    path = None
+                    break
+                path += pts[1:]
+            if not path:
+                continue
+            o = {
+                "id": p["id"],
+                "mode": "grade",
+                "a": [round(path[0][0], 2), round(path[0][1], 2)],
+                "b": [round(path[-1][0], 2), round(path[-1][1], 2)],
+                "path": [[round(q[0], 2), round(q[1], 2)] for q in path],
+                "rise": 0,
+                "anchor": "low",
+                "plateau": p.get("plateau", 0.0),
+                "falloff": p.get("falloff", 20.0),
+                "side": p["side"],
+                "sideFalloff": p.get("sideFalloff", 15.0),
+                "confidence": p.get("confidence", "low"),
+            }
+            if p.get("fill"):
+                o["fill"] = True
+            out.append(o)
+            continue
         if p.get("mode") == "grade":
             # a cutting between two explicit points (not tied to one way): ground inside the box is
             # lowered to the straight grade between the DTM heights at a and b (src/engine/terrain.ts)

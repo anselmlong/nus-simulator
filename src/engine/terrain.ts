@@ -106,6 +106,10 @@ interface GroundPatch {
   sideFalloff: number;
   /** 'grade' patch: target heights at a / b; lowers the ground to that straight grade */
   grade?: { tA: number; tB: number };
+  /** 'grade' patch along a polyline (a road ramp): the grade runs by arc length, c = distance to it */
+  path?: { pts: [number, number][]; cum: number[] };
+  /** 'grade' patch also raises the ground up to the grade (an embankment) */
+  fill?: boolean;
   minX: number;
   maxX: number;
   minZ: number;
@@ -802,8 +806,40 @@ export class TerrainSystem implements TerrainQuery {
     for (const p of this.world.groundPatches ?? []) {
       const [ax, az] = p.a;
       const [bx, bz] = p.b;
-      const len = Math.hypot(bx - ax, bz - az);
       const isGrade = p.mode === 'grade';
+      if (isGrade && p.path && p.path.length >= 2) {
+        // polyline grade (a road ramp): straight grade by arc length between the DTM at its ends
+        const pts = p.path;
+        const cum = [0];
+        for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+        const reach = Math.max(p.plateau + p.falloff, p.side + p.sideFalloff);
+        const xs = pts.map((q) => q[0]);
+        const zs = pts.map((q) => q[1]);
+        const h0 = this.getDtmHeight(pts[0][0], pts[0][1]);
+        const h1 = this.getDtmHeight(pts[pts.length - 1][0], pts[pts.length - 1][1]);
+        this.patches.push({
+          ax: pts[0][0],
+          az: pts[0][1],
+          ux: 1,
+          uz: 0,
+          len: cum[cum.length - 1],
+          dA: 0,
+          dB: 0,
+          plateau: p.plateau,
+          falloff: Math.max(0.5, p.falloff),
+          side: p.side,
+          sideFalloff: Math.max(0.5, p.sideFalloff),
+          grade: { tA: p.tA ?? h0, tB: p.tB ?? h1 },
+          path: { pts, cum },
+          fill: !!p.fill,
+          minX: Math.min(...xs) - reach,
+          maxX: Math.max(...xs) + reach,
+          minZ: Math.min(...zs) - reach,
+          maxZ: Math.max(...zs) + reach,
+        });
+        continue;
+      }
+      const len = Math.hypot(bx - ax, bz - az);
       if (len < 0.5 || (!isGrade && !(p.rise > 0))) continue;
       const hA = this.getDtmHeight(ax, az);
       const hB = this.getDtmHeight(bx, bz);
@@ -853,17 +889,42 @@ export class TerrainSystem implements TerrainQuery {
     for (let i = 0; i < ps.length; i++) {
       const p = ps[i];
       if (x < p.minX || x > p.maxX || z < p.minZ || z > p.maxZ) continue;
-      const rx = x - p.ax;
-      const rz = z - p.az;
-      const s = rx * p.ux + rz * p.uz;
-      const c = Math.abs(rx * p.uz - rz * p.ux);
+      let s: number;
+      let c: number;
+      if (p.path) {
+        // nearest point on the polyline; past either end s runs on along the end segment
+        const { pts, cum } = p.path;
+        const last = pts.length - 2;
+        s = 0;
+        c = Infinity;
+        for (let j = 0; j <= last; j++) {
+          const [qx, qz] = pts[j];
+          const ex = pts[j + 1][0] - qx;
+          const ez = pts[j + 1][1] - qz;
+          const l = cum[j + 1] - cum[j] || 1;
+          let t = ((x - qx) * ex + (z - qz) * ez) / (l * l);
+          const tc = t < 0 ? 0 : t > 1 ? 1 : t;
+          const dd = Math.hypot(x - qx - ex * tc, z - qz - ez * tc);
+          if (dd < c) {
+            if ((j > 0 || t > 0) && (j < last || t < 1)) t = tc;
+            c = (j === 0 && t < 0) || (j === last && t > 1) ? Math.abs(((x - qx) * ez - (z - qz) * ex) / l) : dd;
+            s = cum[j] + t * l;
+          }
+        }
+      } else {
+        const rx = x - p.ax;
+        const rz = z - p.az;
+        s = rx * p.ux + rz * p.uz;
+        c = Math.abs(rx * p.uz - rz * p.ux);
+      }
       const w = fallOff((c - p.side) / p.sideFalloff);
       if (w === 0) continue;
       if (p.grade) {
-        // cutting: lower to the straight grade a -> b (never raise), blending out past the ends
+        // cutting: lower to the straight grade a -> b (fill: raise to it too), blending out past the ends
         const t = s <= 0 ? 0 : s >= p.len ? 1 : s / p.len;
         const target = p.grade.tA + (p.grade.tB - p.grade.tA) * t;
-        const cut = Math.min(0, target - (base ?? this.getDtmHeight(x, z)));
+        const diff = target - (base ?? this.getDtmHeight(x, z));
+        const cut = p.fill ? diff : Math.min(0, diff);
         if (cut === 0) continue;
         const endW = s < 0 ? fallOff((-s - p.plateau) / p.falloff) : s > p.len ? fallOff((s - p.len - p.plateau) / p.falloff) : 1;
         d += cut * endW * w;
