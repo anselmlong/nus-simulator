@@ -323,10 +323,24 @@ discover at the end of the relevant section. Keep items small enough for one run
       LTA/DBC/D45.002.001) + guessed shoulders (mainline 2.5 m hard shoulder, 1 m strips on links/trunks, 5.5 m
       floor for 1-lane links; low confidence): mainline 12.4-18.8 m, loops 5.5 m. terrain.ts paints each oneway
       carriageway's own lanes (kerb lane on the driver's left, no yellow median). Follow-ups below)
-- [ ] Primary / secondary / campus roads still use the flat kind widths (13 / 10.5 / 8 m) (in progress 2026-12-17, scheduled run): size them from
+- [x] Primary / secondary / campus roads still use the flat kind widths (13 / 10.5 / 8 m): size them from
       scripts/data/osm_roads.json lanes / oneway too (two-way roads: kerb lane each side), and paint lanes per
       carriageway (the shader's generic layout puts one dashed centre line on every road). Check landmark
       layouts that assume the old widths (bus stops, kerbside shelters, utown.ts College Link) before switching.
+      (done 2026-12-17: 940 primary / secondary / campus ways sized; no building or landmark depends on the old
+      widths; follow-ups below)
+- [ ] Edge strips on non-expressway roads (0.5 m each side of the lane span, EDGE_STRIPS) and the 5.5 m floor
+      for single-lane two-way ways are guesses; Singapore urban roads usually run lanes straight to the kerb
+      (kerb + 0.3-0.6 m channel). Find the LTA "Standard Details of Road Elements" kerb / channel detail.
+- [ ] Lower Kent Ridge Road w573272643 (3 lanes, now 10.9 m) puts the KR MRT (Exit A / NUH) bus-stop pad's road
+      edge on the yellow kerb line: check whether the real stop is a bus bay (OSM / LTA) and indent the kerb
+      or shift the pad.
+- [ ] Two-way OSM ways with an odd lane count (16 campus residential ways, lanes 3 / 5) and the
+      oneway=-1 ways keep generic paint / mirrored kerb lane: use lanes:forward / lanes:backward if tagged
+      (add them to scripts/fetch_osm_roads.py) to split the lanes.
+- [ ] 2-lane oneway carriageways (175 tertiary ways, e.g. Kent Ridge Crescent / Lower Kent Ridge Road halves)
+      shrank 10.5 -> 7.7 m and the medians between paired carriageways now show as grass; check the median
+      landscaping (shrubs / trees avoid the road mask, but some medians may be paved or kerbed islands).
 - [ ] Expressway shoulder / edge-strip widths and the AYE's real lane widths are unsourced (the AYE predates the
       2018 3.5 / 3.2 m standard, so it may have 3.7 / 3.5 m lanes): find LTA "Standard Details of Road Elements"
       or "Civil Design Criteria" (named by the LTA work-zone COP as the reference) and update
@@ -514,6 +528,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       to the mesh height, so a patched end can miss its target by ~0.2-0.3 m (w1162462973 top: 11.25 vs 11.0).
 
 ## Done log
+- 2026-12-17: Primary / secondary / campus roads sized from OSM lanes (apply_osm_roads now covers every laned kind: 174 primary, 212 secondary, 554 campus ways; two-way = kerb lane each side) + per-way lane paint for all classes in the road shader (class fraction = lanes, +0.05 two-way / shoulder); dual carriageways now show their medians. Left: guessed edge strips, odd-lane two-way splits, KR MRT stop kerb, median landscaping (new items).
 - 2026-12-17: Expressway widths from OSM lanes: scripts/fetch_osm_roads.py + osm_roads.json, apply_osm_roads sizes the 148 motorway / trunk (+ link) ways from lanes (LTA 2018 3.5 / 3.2 m lanes, guessed shoulders, low confidence; AYE 12.4-15.6 m per carriageway, loops 5.5 m) and the road shader paints each carriageway's lanes; other road kinds + sourced shoulder widths split out.
 - 2026-12-17: Ramp bridge w22945257: SE-loop grade patch extended over it (9.3 -> 6.3 m, low confidence) + new "deckWays" patch key so a listed vehicle bridge deck follows the shaped ground; deck now descends 14.4 -> 8.6 m off the Clementi Road deck instead of climbing the knoll to 16.3 m. Left: the cut also lowers ground under the parallel Clementi Road bridge w75489392 by up to ~1.7 m (its deck is unchanged, on piers); real levels still unsourced.
 - 2026-12-17: AYE / Clementi Road loop-ramp knolls: polyline 'grade' ground patches (enrich "ways" + "fill", terrain.ts path mode) flatten the SE loop w314353946 (crest 18.3 m -> straight 15.9 -> 6.3 m) and NW loop w439740108 + w35536644 (crest 11.6 m -> 6.5 -> 4.8 m); no levels sourced, low confidence. Left: ramp bridge w22945257 still rides the knoll, ramps drawn 20 m wide (new items).

@@ -566,35 +566,49 @@ def osm_road_width(tags: dict) -> float | None:
         else:
             return None
     w = KERB_LANE + INNER_LANE * (lanes - 1)
-    if tags.get("oneway") not in ("yes", "-1") and lanes >= 2:
+    two_way = tags.get("oneway") not in ("yes", "-1")
+    if two_way and lanes >= 2:
         w = 2 * KERB_LANE + INNER_LANE * (lanes - 2)  # two-way: a kerb lane on each side
     w += SHOULDER.get(hw, EDGE_STRIPS)
-    if hw.endswith("_link") and lanes == 1:
-        w = max(w, 5.5)  # single-lane loops leave room to pass a stalled car (low confidence)
+    if lanes == 1 and (hw.endswith("_link") or two_way):
+        w = max(w, 5.5)  # single-lane loops / two-way lanes leave room to pass (low confidence)
     return round(w, 1)
 
 
+# World road kinds sized from OSM lanes (build_world.py ROAD_WIDTH flat widths are the fallback for ways
+# without lanes / width tags): expressway 20, primary 13, secondary 10.5, campus 8 m.
+LANED_KINDS = ("expressway", "primary", "secondary", "campus")
+
+
 def apply_osm_roads(world: dict) -> None:
-    """scripts/data/osm_roads.json (scripts/fetch_osm_roads.py): size expressway-kind ways (motorway / trunk and
-    their links) from OSM lanes / width instead of the flat 20 m kind width (build_world.py ROAD_WIDTH)."""
+    """scripts/data/osm_roads.json (scripts/fetch_osm_roads.py): size driveable ways (motorway / trunk / primary /
+    secondary / tertiary / residential and their links) from OSM lanes / width instead of the flat kind widths
+    (build_world.py ROAD_WIDTH). "lanes" (+ "twoWay") lets the road shader paint each way's own lane layout;
+    two-way ways with an odd lane count keep the generic centre-line paint (which side has the extra lane is
+    not tagged)."""
     if not OSM_ROADS.exists():
         return
     ways = json.loads(OSM_ROADS.read_text()).get("ways", {})
-    hit = 0
+    hit = {k: 0 for k in LANED_KINDS}
     for r in world["roads"]:
         tags = ways.get(r["id"])
-        if r["kind"] != "expressway" or not tags:
+        if r["kind"] not in LANED_KINDS or not tags:
             continue
         w = osm_road_width(tags)
         if not w:
             continue
         r["width"] = w
-        if tags.get("lanes") and tags.get("oneway") == "yes" and not isinstance(tags.get("width"), (int, float)):
-            r["lanes"] = tags["lanes"]
-            if tags.get("highway") in SHOULDER:
-                r["hardShoulder"] = True
-        hit += 1
-    print(f"[roads] {hit} expressway-kind ways sized from OSM lanes")
+        lanes = tags.get("lanes")
+        if lanes and not isinstance(tags.get("width"), (int, float)):
+            if tags.get("oneway") in ("yes", "-1"):
+                r["lanes"] = lanes
+                if tags.get("highway") in SHOULDER:
+                    r["hardShoulder"] = True
+            elif lanes % 2 == 0 or lanes == 1:
+                r["lanes"] = lanes
+                r["twoWay"] = True
+        hit[r["kind"]] += 1
+    print("[roads] sized from OSM lanes: " + ", ".join(f"{v} {k}" for k, v in hit.items()))
 
 
 def apply_osm_steps(world: dict) -> None:

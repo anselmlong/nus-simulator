@@ -2473,12 +2473,12 @@ luRoughOut = 0.81 + (bbGrain - 0.5) * 0.07 * luFineFade;`,
     for (let i = 0; i < roads.length; i++) {
       const road = roads[i];
       const spec = driveableOrder[road.kind]!;
-      // Expressway-kind ways with OSM lanes (all oneway carriageways / slip roads here): the fraction of the
-      // class carries the lane count (+0.05 when the way has a mainline hard shoulder on its left) so the
-      // shader paints that carriageway's own lanes instead of the generic two-way median layout.
+      // Ways with OSM lanes (enrich_world.py apply_osm_roads): the fraction of the class carries the lane count
+      // (+0.05 when an expressway has a mainline hard shoulder on its left, or a campus / major road is two-way)
+      // so the shader paints that way's own lanes instead of the generic kind layout.
       let cls = spec.cls;
-      if (road.kind === 'expressway' && road.lanes) {
-        cls = 3 + Math.min(road.lanes, 8) * 0.1 + (road.hardShoulder ? 0.05 : 0);
+      if (road.lanes && spec.cls >= 1) {
+        cls = spec.cls + Math.min(road.lanes, 8) * 0.1 + (road.hardShoulder || road.twoWay ? 0.05 : 0);
       }
       this.appendRoadRibbon(
         road.pts,
@@ -2551,7 +2551,12 @@ ${GLSL_NOISE_HELPERS}`
           `#include <map_fragment>
 float u = vRoadUv.x;
 float v = vRoadUv.y;
-float roadCls = vRoadMeta.x;
+// Class = integer part (0 service, 1 campus, 2 secondary / primary, 3 expressway); the fraction carries OSM
+// lanes x 0.1 (+0.05 flag: hard shoulder on expressways, two-way on the others), 0 = no lane data.
+float roadCls = floor(vRoadMeta.x + 0.02);
+float laneF = (vRoadMeta.x - roadCls) * 10.0 + 0.02;
+float laneN = floor(laneF);
+bool laneFlag = fract(laneF) > 0.3;
 float roadW = max(vRoadMeta.y, 2.0);
 
 float edgeU = min(u, 1.0 - u);
@@ -2614,7 +2619,40 @@ if (roadCls > 0.5 && markFade > 0.01) {
     paintMask = max(paintMask, edgeLine * 0.85);
   }
 
-  if (roadCls < 2.5) {
+  if (laneN > 0.5) {
+    // OSM-laned way (enrich_world.py apply_osm_roads): LTA 2018 kerb lane 3.5 m, inner lanes 3.2 m. Oneway
+    // carriageways: u = 0 is the driver's left (kerb side); the margin is the left hard shoulder on mainline
+    // expressways, else split between both edges. Two-way ways: a kerb lane on each side, lanes split evenly.
+    bool twoWay = laneFlag && roadCls < 2.5;
+    bool shoulder = laneFlag && roadCls > 2.5;
+    float laneSpan = twoWay && laneN > 1.5 ? 7.0 + 3.2 * max(laneN - 2.0, 0.0) : 3.5 + 3.2 * max(laneN - 1.0, 0.0);
+    float margin = max(roadW - laneSpan, 0.0);
+    float mL = shoulder ? margin : margin * 0.5;
+    float mR = mL + laneSpan;
+    float s = u * roadW;
+    if (roadCls > 1.5) {
+      // solid white edge lines at both carriageway edges (replace the generic inset edge line); campus roads
+      // keep only their yellow kerb lines
+      float eL = 1.0 - smoothstep(max(0.075 - fwM, 0.0), 0.075 + fwM, abs(s - mL));
+      float eR = 1.0 - smoothstep(max(0.075 - fwM, 0.0), 0.075 + fwM, abs(s - mR));
+      paintMask = max(eL, eR) * 0.85;
+    }
+    // dashed dividers: oneway after the 3.5 m kerb lane, then every 3.2 m; two-way the same from each kerb,
+    // meeting at the centre line
+    float dl = 1e3;
+    float nSide = twoWay ? floor(laneN * 0.5 + 0.01) : laneN - 1.0;
+    for (int k = 0; k < 8; k++) {
+      if (float(k) >= nSide - 0.5) break;
+      dl = min(dl, abs(s - (mL + 3.5 + 3.2 * float(k))));
+      if (twoWay) dl = min(dl, abs(s - (mR - 3.5 - 3.2 * float(k))));
+    }
+    float laneX = 1.0 - smoothstep(max(0.085 - fwM, 0.0), 0.085 + fwM, dl);
+    float period = roadCls > 2.5 ? 9.5 : (roadCls > 1.5 ? 8.5 : 7.5);
+    float dashLen = roadCls > 2.5 ? 4.0 : (roadCls > 1.5 ? 3.5 : 3.0);
+    float vp = mod(v, period);
+    float dashOn = smoothstep(0.0, fwV, vp) * (1.0 - smoothstep(dashLen - fwV, dashLen + fwV, vp));
+    paintMask = max(paintMask, laneX * dashOn * 0.92);
+  } else if (roadCls < 2.5) {
     // Clean dashed white center lane divider (campus / secondary / primary)
     float centerDistM = abs(u - 0.5) * roadW;
     float lineHalfW = roadCls > 1.5 ? 0.085 : 0.075;
@@ -2625,30 +2663,6 @@ if (roadCls > 0.5 && markFade > 0.01) {
     float vp = mod(v, period);
     float dashOn = smoothstep(0.0, fwV, vp) * (1.0 - smoothstep(dashLen - fwV, dashLen + fwV, vp));
     paintMask = max(paintMask, lineX * dashOn * 0.92);
-  } else if (roadCls > 3.05) {
-    // OSM-laned oneway carriageway (u = 0 is the driver's left, the kerb side): LTA 2018 kerb lane 3.5 m,
-    // inner lanes 3.2 m; the margin is the left hard shoulder on mainline ways, else split both sides.
-    float laneN = floor((roadCls - 3.0) * 10.0 + 0.02);
-    bool shoulder = fract((roadCls - 3.0) * 10.0 + 0.02) > 0.3;
-    float laneSpan = 3.5 + 3.2 * max(laneN - 1.0, 0.0);
-    float margin = max(roadW - laneSpan, 0.0);
-    float mL = shoulder ? margin : margin * 0.5;
-    float s = u * roadW;
-    // solid edge lines at both carriageway edges (replace the generic inset edge line)
-    paintMask = 0.0;
-    float eL = 1.0 - smoothstep(max(0.075 - fwM, 0.0), 0.075 + fwM, abs(s - mL));
-    float eR = 1.0 - smoothstep(max(0.075 - fwM, 0.0), 0.075 + fwM, abs(s - (mL + laneSpan)));
-    paintMask = max(eL, eR) * 0.85;
-    // dashed dividers: after the 3.5 m kerb lane, then every 3.2 m
-    float dl = abs(s - (mL + 3.5));
-    for (int k = 1; k < 8; k++) {
-      if (float(k) >= laneN - 0.5) break;
-      dl = min(dl, abs(s - (mL + 3.5 + 3.2 * float(k - 1))));
-    }
-    float laneX = laneN > 1.5 ? 1.0 - smoothstep(max(0.085 - fwM, 0.0), 0.085 + fwM, dl) : 0.0;
-    float vp = mod(v, 9.5);
-    float dashOn = smoothstep(0.0, fwV, vp) * (1.0 - smoothstep(4.0 - fwV, 4.0 + fwV, vp));
-    paintMask = max(paintMask, laneX * dashOn * 0.92);
   } else {
     // Expressway: crisp double median divider + twin dashed lane dividers at u=0.25 & u=0.75
     float centerDistM = abs(u - 0.5) * roadW;
