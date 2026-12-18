@@ -358,8 +358,10 @@ discover at the end of the relevant section. Keep items small enough for one run
       Road, Ghim Moh Link, Heng Mui Keng Terrace, Kent Ridge Drive, Folkestone Road, Vista Exchange Green (canopy /
       unreadable on z19; the Rochester Park imagery also sits ~3-5 m off OSM), and 343 unnamed lanes=1 one-way
       residential / service ways. Needs clearer imagery, OSM width tags or photos per road.
+      (2026-12-18, blocked: osm_roads.json (fresh API pull 2026-12-17) has no width tag on any of these named
+      ways; Overpass refuses the sandbox. Needs clearer imagery or photos per road.)
 - [ ] Science Park Road (w473486415 / w512870344 / w54518331) and Pasir Panjang Road (w646723491 + 5 short pieces)
-      are tagged lanes=1 oneway but the z19 imagery shows >= 9 m carriageways with lane dashes at (113, 970),
+      (in progress 2026-12-18, scheduled run) are tagged lanes=1 oneway but the z19 imagery shows >= 9 m carriageways with lane dashes at (113, 970),
       (143, 930), (220, 908), (234, 929): check the OSM lanes tags (fresh API pull / imagery) and size them from
       the real lane count (they keep the 4.5 m fallback, far too narrow).
 - [ ] Lower Kent Ridge Road w573272643 (3 lanes, now 10.2 m kerb to kerb) puts the KR MRT (Exit A / NUH) bus-stop pad's road
