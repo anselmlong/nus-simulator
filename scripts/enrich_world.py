@@ -679,6 +679,19 @@ def apply_osm_roads(world: dict) -> None:
         hit[r["kind"]] += 1
     print("[roads] sized from OSM lanes: " + ", ".join(f"{v} {k}" for k, v in hit.items())
           + f" ({fixed} lane counts from road_overrides.json, {split} two-way ways with an uneven lane split)")
+    # road_overrides.json ids.<way>.centreLine: [[from_m, to_m, "F"], ...] runs (metres along the way's node order)
+    # where z19 imagery shows a continuous LTA type F centre line instead of the broken type E. Only ways whose
+    # centre line the shader draws (two-way laned, or un-laned) take it.
+    runs = {k: v["centreLine"] for k, v in (json.loads(ROAD_OVERRIDES.read_text()).get("ids", {})
+            if ROAD_OVERRIDES.exists() else {}).items() if isinstance(v.get("centreLine"), list)}
+    n_cl = 0
+    for r in world["roads"]:
+        cl = runs.get(r["id"])
+        if not cl or r["kind"] not in LANED_KINDS or (r.get("lanes") and not r.get("twoWay")):
+            continue
+        r["centreLineRuns"] = [[float(a), float(b)] for a, b, kind in cl if kind == "F" and b > a]
+        n_cl += 1
+    print(f"[roads] {n_cl} ways with continuous (type F) centre-line runs from road_overrides.json")
 
 
 def apply_osm_steps(world: dict) -> None:

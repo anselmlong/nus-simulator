@@ -405,10 +405,17 @@ discover at the end of the relevant section. Keep items small enough for one run
       "other roads & tunnels" = type B, 100 mm, 2000 mark / 4000 gap; expressway lane lines = type B1, 100 mm,
       2000 / 10000. terrain.ts now paints those three (was a generic 170 mm 3-4 m dash for all); the 56 un-laned
       campus / secondary / primary ways keep a mid-road line, now type E, assuming two-way (low confidence))
-- [ ] (in progress 2026-12-18, scheduled run) Continuous centre lines: RMS2 also has type F (single continuous white centre line = no parking both sides) and
+- [x] Continuous centre lines: RMS2 also has type F (single continuous white centre line = no parking both sides) and
       type H (two parallel continuous white lines = no crossing). Check z19 imagery on the campus two-way roads (Kent
       Ridge Road bends, Lower Kent Ridge Road, College Link, Prince George's Park) for where these replace the
       broken type E line and encode them per way (road_overrides.json "centreLine": "E" | "F" | "H").
+      (done 2026-12-18: RMS2 drawing (SDRE14-8 RMS May 2019 p.3) read: F = one 150 mm continuous line, H = two 100 mm
+      lines 150 mm apart. Straightened z19 strips along all 256 two-way / un-laned campus ways, 11 m chunks scored
+      for paint coverage (dashed ~0.5, continuous >= 0.85), 43 candidate runs checked by eye, 18 kept on 12 ways:
+      Kent Ridge Road (3 ways), South Buona Vista Road (6 runs), Dover Rise / Dover Close East / Dover Crescent (7),
+      Nepal Park. road_overrides.json "centreLine" runs -> world roads "centreLineRuns" -> per-vertex aRoadCl flag;
+      terrain.ts paints type F there. F vs H unresolvable at ~0.28 m/px (line no wider than type E dashes -> F, low).
+      College Link, Lower Kent Ridge Road, PGP: no clear continuous run (junction arrows, parking bays, linkway roofs))
 - [ ] Double yellow kerb lines: RMS2 type I / RMS1 notes give the drawing, but the dimension labels (150 on the left,
       100 / 100 on the right) don't make clear which is line width vs spacing; current shader uses 100 mm lines
       200 mm apart at 0.36 / 0.56 m from the edge. Render RMS1-3 at higher resolution (or find SS 589 / the LTA COP
@@ -602,6 +609,14 @@ discover at the end of the relevant section. Keep items small enough for one run
       AS 5 12.4 m, Opp NUSS 11.8 m, LT 13 10.2 m, TCOMS 7.2 m, Ventus 6.6 m; UHC w1151101068 3.3 x 10.6 m) but
       the procedural shelter is always 8.2 m and faces the nearest route point. Size and orient each shelter
       from its OSM roof outline (keep the outlines in isb_network.json or read them from the base world).
+- [ ] Continuous centre lines, gaps: canopy hides most of Kent Ridge Road (w863022706, w640278283, w634934091 0-110),
+      the SBV Road gaps between the 6 imaged runs and the other Dover Rise ways, so they keep the broken type E line;
+      runs end on 11 m chunk edges. Check with clearer imagery / photos and extend or join runs (road_overrides.json
+      "centreLine"). Also confirm F vs H (two lines) on Kent Ridge Road / SBV Road from a street-level photo.
+- [ ] Junction approaches: z19 shows continuous lane / centre lines and turn arrows on the last ~20-30 m before
+      junctions (Kent Ridge Drive w639741610, Create Way w440048516, Lower Kent Ridge Road w547650656, Kent Ridge
+      Road w634317058 at the zebra crossing); the shader only paints dashes and no arrows. Find the LTA rule (RMS
+      sheets on junction approaches) and paint continuous approach lines + arrows near tagged junctions.
 
 ## Gameplay
 - [ ] ISB timetable: K has no Sun/PH service, R1/R2 weekdays 07:40-19:30 only, all end 23:00
@@ -619,6 +634,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       to the mesh height, so a patched end can miss its target by ~0.2-0.3 m (w1162462973 top: 11.25 vs 11.0).
 
 ## Done log
+- 2026-12-18: continuous (LTA type F) centre lines on 12 two-way ways (Kent Ridge Road, South Buona Vista Road, Dover Rise / Dover Close East / Dover Crescent, Nepal Park) from z19 strip scoring + visual checks, via road_overrides.json "centreLine" runs and a per-vertex road attribute; canopy-hidden stretches, F vs H and junction-approach markings left as new items.
 - 2026-12-18: road markings from LTA SDRE14/8/RMS1-2: two-way centre line type E (150 mm, 2.75 m / 2.75 m) now distinct from
   lane lines type B (100 mm, 2 m / 4 m) and expressway B1 (100 mm, 2 m / 10 m). Left: continuous / double centre lines, yellow kerb dims.
 - 2026-12-18: two-way ways with an uneven lane split (16 campus ways, 3 / 5 lanes) now paint OSM lanes:forward /

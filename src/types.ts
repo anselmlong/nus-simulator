@@ -64,6 +64,9 @@ export interface RoadDef {
   twoWay?: boolean;
   /** with twoWay: OSM lanes:forward when the split is uneven (forward lanes run on the u = 0 / left side) */
   lanesLeft?: number;
+  /** [from, to] metres along pts where the centre line is LTA type F (continuous) instead of the broken type E
+   *  (scripts/data/road_overrides.json "centreLine", read off z19 imagery) */
+  centreLineRuns?: [number, number][];
   /** highway=motorway mainline: the width includes a left hard shoulder (low confidence 2.5 m) */
   hardShoulder?: boolean;
   /** OSM maxheight (m) on a road under a bridge (scripts/data/road_overrides.json): deck soffit clearance */

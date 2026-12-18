@@ -119,6 +119,168 @@
       "lanes": 1,
       "source": "Checked 2026-12-18 (Esri World Imagery z19 crop): a turning path inside the yellow box of the Vista Exchange Green / Rochester Park junction (no lane paint inside the box). Both ways feeding its start node (w547147261 Rochester Park, w581579791) are lanes=1, so OSM lanes=1 stands; low confidence (no paint to read).",
       "confidence": "low"
+    },
+    "w40840226": {
+      "centreLine": [
+        [
+          99,
+          198,
+          "F"
+        ]
+      ],
+      "source": "Esri World Imagery z19 (server.arcgisonline.com World_Imagery, read 2026-12-18): straightened strips along the way, 11 m chunks scored for paint coverage along the brightest neutral line near the centre (dashed type E reads ~0.5, continuous >= 0.85), each run then checked by eye (runs at junction approaches, parking-bay edge lines and kerbs rejected). Runs [from, to] are metres along the way's node order, to 11 m resolution. LTA SDRE14/8/RMS2 (Rev May 2019): type F = continuous 150 mm white centre line on a two-way carriageway (no parking both sides); type H = two 100 mm continuous lines 150 mm apart (no crossing). z19 (~0.28 m/px) cannot tell F from H; the imaged line is no wider than the type E dashes, so F.",
+      "confidence": "medium (continuous vs broken); low (F vs H)"
+    },
+    "w634310548": {
+      "centreLine": [
+        [
+          11,
+          44,
+          "F"
+        ],
+        [
+          66,
+          99,
+          "F"
+        ]
+      ],
+      "source": "Esri World Imagery z19 (server.arcgisonline.com World_Imagery, read 2026-12-18): straightened strips along the way, 11 m chunks scored for paint coverage along the brightest neutral line near the centre (dashed type E reads ~0.5, continuous >= 0.85), each run then checked by eye (runs at junction approaches, parking-bay edge lines and kerbs rejected). Runs [from, to] are metres along the way's node order, to 11 m resolution. LTA SDRE14/8/RMS2 (Rev May 2019): type F = continuous 150 mm white centre line on a two-way carriageway (no parking both sides); type H = two 100 mm continuous lines 150 mm apart (no crossing). z19 (~0.28 m/px) cannot tell F from H; the imaged line is no wider than the type E dashes, so F.",
+      "confidence": "medium (continuous vs broken); low (F vs H)"
+    },
+    "w634934091": {
+      "centreLine": [
+        [
+          110,
+          165,
+          "F"
+        ]
+      ],
+      "source": "Esri World Imagery z19 (server.arcgisonline.com World_Imagery, read 2026-12-18): straightened strips along the way, 11 m chunks scored for paint coverage along the brightest neutral line near the centre (dashed type E reads ~0.5, continuous >= 0.85), each run then checked by eye (runs at junction approaches, parking-bay edge lines and kerbs rejected). Runs [from, to] are metres along the way's node order, to 11 m resolution. LTA SDRE14/8/RMS2 (Rev May 2019): type F = continuous 150 mm white centre line on a two-way carriageway (no parking both sides); type H = two 100 mm continuous lines 150 mm apart (no crossing). z19 (~0.28 m/px) cannot tell F from H; the imaged line is no wider than the type E dashes, so F.",
+      "confidence": "medium (continuous vs broken); low (F vs H)"
+    },
+    "w1319768709": {
+      "centreLine": [
+        [
+          1232,
+          1276,
+          "F"
+        ],
+        [
+          1408,
+          1430,
+          "F"
+        ],
+        [
+          1452,
+          1474,
+          "F"
+        ],
+        [
+          1573,
+          1595,
+          "F"
+        ],
+        [
+          1639,
+          1716,
+          "F"
+        ],
+        [
+          1727,
+          1870,
+          "F"
+        ]
+      ],
+      "source": "Esri World Imagery z19 (server.arcgisonline.com World_Imagery, read 2026-12-18): straightened strips along the way, 11 m chunks scored for paint coverage along the brightest neutral line near the centre (dashed type E reads ~0.5, continuous >= 0.85), each run then checked by eye (runs at junction approaches, parking-bay edge lines and kerbs rejected). Runs [from, to] are metres along the way's node order, to 11 m resolution. LTA SDRE14/8/RMS2 (Rev May 2019): type F = continuous 150 mm white centre line on a two-way carriageway (no parking both sides); type H = two 100 mm continuous lines 150 mm apart (no crossing). z19 (~0.28 m/px) cannot tell F from H; the imaged line is no wider than the type E dashes, so F.",
+      "confidence": "medium (continuous vs broken); low (F vs H)"
+    },
+    "w333374585": {
+      "centreLine": [
+        [
+          33,
+          66,
+          "F"
+        ]
+      ],
+      "source": "Esri World Imagery z19 (server.arcgisonline.com World_Imagery, read 2026-12-18): straightened strips along the way, 11 m chunks scored for paint coverage along the brightest neutral line near the centre (dashed type E reads ~0.5, continuous >= 0.85), each run then checked by eye (runs at junction approaches, parking-bay edge lines and kerbs rejected). Runs [from, to] are metres along the way's node order, to 11 m resolution. LTA SDRE14/8/RMS2 (Rev May 2019): type F = continuous 150 mm white centre line on a two-way carriageway (no parking both sides); type H = two 100 mm continuous lines 150 mm apart (no crossing). z19 (~0.28 m/px) cannot tell F from H; the imaged line is no wider than the type E dashes, so F.",
+      "confidence": "medium (continuous vs broken); low (F vs H)"
+    },
+    "w22278645": {
+      "centreLine": [
+        [
+          0,
+          63,
+          "F"
+        ]
+      ],
+      "source": "Esri World Imagery z19 (server.arcgisonline.com World_Imagery, read 2026-12-18): straightened strips along the way, 11 m chunks scored for paint coverage along the brightest neutral line near the centre (dashed type E reads ~0.5, continuous >= 0.85), each run then checked by eye (runs at junction approaches, parking-bay edge lines and kerbs rejected). Runs [from, to] are metres along the way's node order, to 11 m resolution. LTA SDRE14/8/RMS2 (Rev May 2019): type F = continuous 150 mm white centre line on a two-way carriageway (no parking both sides); type H = two 100 mm continuous lines 150 mm apart (no crossing). z19 (~0.28 m/px) cannot tell F from H; the imaged line is no wider than the type E dashes, so F.",
+      "confidence": "medium (continuous vs broken); low (F vs H)"
+    },
+    "w633617698": {
+      "centreLine": [
+        [
+          0,
+          66,
+          "F"
+        ]
+      ],
+      "source": "Esri World Imagery z19 (server.arcgisonline.com World_Imagery, read 2026-12-18): straightened strips along the way, 11 m chunks scored for paint coverage along the brightest neutral line near the centre (dashed type E reads ~0.5, continuous >= 0.85), each run then checked by eye (runs at junction approaches, parking-bay edge lines and kerbs rejected). Runs [from, to] are metres along the way's node order, to 11 m resolution. LTA SDRE14/8/RMS2 (Rev May 2019): type F = continuous 150 mm white centre line on a two-way carriageway (no parking both sides); type H = two 100 mm continuous lines 150 mm apart (no crossing). z19 (~0.28 m/px) cannot tell F from H; the imaged line is no wider than the type E dashes, so F.",
+      "confidence": "medium (continuous vs broken); low (F vs H)"
+    },
+    "w639974682": {
+      "centreLine": [
+        [
+          11,
+          54,
+          "F"
+        ]
+      ],
+      "source": "Esri World Imagery z19 (server.arcgisonline.com World_Imagery, read 2026-12-18): straightened strips along the way, 11 m chunks scored for paint coverage along the brightest neutral line near the centre (dashed type E reads ~0.5, continuous >= 0.85), each run then checked by eye (runs at junction approaches, parking-bay edge lines and kerbs rejected). Runs [from, to] are metres along the way's node order, to 11 m resolution. LTA SDRE14/8/RMS2 (Rev May 2019): type F = continuous 150 mm white centre line on a two-way carriageway (no parking both sides); type H = two 100 mm continuous lines 150 mm apart (no crossing). z19 (~0.28 m/px) cannot tell F from H; the imaged line is no wider than the type E dashes, so F.",
+      "confidence": "medium (continuous vs broken); low (F vs H)"
+    },
+    "w641124295": {
+      "centreLine": [
+        [
+          0,
+          28,
+          "F"
+        ]
+      ],
+      "source": "Esri World Imagery z19 (server.arcgisonline.com World_Imagery, read 2026-12-18): straightened strips along the way, 11 m chunks scored for paint coverage along the brightest neutral line near the centre (dashed type E reads ~0.5, continuous >= 0.85), each run then checked by eye (runs at junction approaches, parking-bay edge lines and kerbs rejected). Runs [from, to] are metres along the way's node order, to 11 m resolution. LTA SDRE14/8/RMS2 (Rev May 2019): type F = continuous 150 mm white centre line on a two-way carriageway (no parking both sides); type H = two 100 mm continuous lines 150 mm apart (no crossing). z19 (~0.28 m/px) cannot tell F from H; the imaged line is no wider than the type E dashes, so F.",
+      "confidence": "medium (continuous vs broken); low (F vs H)"
+    },
+    "w644922572": {
+      "centreLine": [
+        [
+          0,
+          34,
+          "F"
+        ]
+      ],
+      "source": "Esri World Imagery z19 (server.arcgisonline.com World_Imagery, read 2026-12-18): straightened strips along the way, 11 m chunks scored for paint coverage along the brightest neutral line near the centre (dashed type E reads ~0.5, continuous >= 0.85), each run then checked by eye (runs at junction approaches, parking-bay edge lines and kerbs rejected). Runs [from, to] are metres along the way's node order, to 11 m resolution. LTA SDRE14/8/RMS2 (Rev May 2019): type F = continuous 150 mm white centre line on a two-way carriageway (no parking both sides); type H = two 100 mm continuous lines 150 mm apart (no crossing). z19 (~0.28 m/px) cannot tell F from H; the imaged line is no wider than the type E dashes, so F.",
+      "confidence": "medium (continuous vs broken); low (F vs H)"
+    },
+    "w649773389": {
+      "centreLine": [
+        [
+          0,
+          50,
+          "F"
+        ]
+      ],
+      "source": "Esri World Imagery z19 (server.arcgisonline.com World_Imagery, read 2026-12-18): straightened strips along the way, 11 m chunks scored for paint coverage along the brightest neutral line near the centre (dashed type E reads ~0.5, continuous >= 0.85), each run then checked by eye (runs at junction approaches, parking-bay edge lines and kerbs rejected). Runs [from, to] are metres along the way's node order, to 11 m resolution. LTA SDRE14/8/RMS2 (Rev May 2019): type F = continuous 150 mm white centre line on a two-way carriageway (no parking both sides); type H = two 100 mm continuous lines 150 mm apart (no crossing). z19 (~0.28 m/px) cannot tell F from H; the imaged line is no wider than the type E dashes, so F.",
+      "confidence": "medium (continuous vs broken); low (F vs H)"
+    },
+    "w681340232": {
+      "centreLine": [
+        [
+          0,
+          22,
+          "F"
+        ]
+      ],
+      "source": "Esri World Imagery z19 (server.arcgisonline.com World_Imagery, read 2026-12-18): straightened strips along the way, 11 m chunks scored for paint coverage along the brightest neutral line near the centre (dashed type E reads ~0.5, continuous >= 0.85), each run then checked by eye (runs at junction approaches, parking-bay edge lines and kerbs rejected). Runs [from, to] are metres along the way's node order, to 11 m resolution. LTA SDRE14/8/RMS2 (Rev May 2019): type F = continuous 150 mm white centre line on a two-way carriageway (no parking both sides); type H = two 100 mm continuous lines 150 mm apart (no crossing). z19 (~0.28 m/px) cannot tell F from H; the imaged line is no wider than the type E dashes, so F.",
+      "confidence": "medium (continuous vs broken); low (F vs H)"
     }
   },
   "shrubClear": [

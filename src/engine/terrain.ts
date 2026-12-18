@@ -2323,7 +2323,9 @@ luRoughOut = 0.81 + (bbGrain - 0.5) * 0.07 * luFineFade;`,
     uvs: number[],
     metas: number[],
     indices: number[],
-    tmpNormal: THREE.Vector3
+    tmpNormal: THREE.Vector3,
+    flags?: number[],
+    flagRuns?: [number, number][]
   ): void {
     const sub = this.refineInPatches(subdividePolyline(pts, ROAD_SUBDIV_M));
     if (sub.length < 2) return;
@@ -2389,6 +2391,13 @@ luRoughOut = 0.81 + (bbGrain - 0.5) * 0.07 * luFineFade;`,
           const dot = rx * n0x + rz * n0z;
           miterScale = 1 / Math.max(dot, 0.58);
         }
+      }
+
+      // per-vertex flag (roads: 1 inside a continuous centre-line run, metres along the way)
+      if (flags) {
+        let f = 0;
+        if (flagRuns) for (const [a, b] of flagRuns) if (distAlong >= a && distAlong <= b) f = 1;
+        for (let c = 0; c < cols; c++) flags.push(f);
       }
 
       const effHalfW = halfW * miterScale;
@@ -2467,6 +2476,7 @@ luRoughOut = 0.81 + (bbGrain - 0.5) * 0.07 * luFineFade;`,
     const normals: number[] = [];
     const uvs: number[] = [];
     const metas: number[] = [];
+    const clFlags: number[] = [];
     const indices: number[] = [];
     const tmpNormal = new THREE.Vector3();
 
@@ -2492,7 +2502,9 @@ luRoughOut = 0.81 + (bbGrain - 0.5) * 0.07 * luFineFade;`,
         uvs,
         metas,
         indices,
-        tmpNormal
+        tmpNormal,
+        clFlags,
+        road.centreLineRuns
       );
     }
 
@@ -2503,6 +2515,7 @@ luRoughOut = 0.81 + (bbGrain - 0.5) * 0.07 * luFineFade;`,
     geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
     geo.setAttribute('aRoadMeta', new THREE.Float32BufferAttribute(metas, 2));
+    geo.setAttribute('aRoadCl', new THREE.Float32BufferAttribute(clFlags, 1));
     geo.setIndex(indices);
 
     const mat = new THREE.MeshStandardMaterial({
@@ -2516,14 +2529,16 @@ luRoughOut = 0.81 + (bbGrain - 0.5) * 0.07 * luFineFade;`,
       polygonOffsetUnits: -13,
     });
 
-    mat.customProgramCacheKey = () => 'nus-vector-road-v2';
+    mat.customProgramCacheKey = () => 'nus-vector-road-v3';
     mat.onBeforeCompile = (shader) => {
       shader.vertexShader = shader.vertexShader
         .replace(
           '#include <common>',
           `#include <common>
 attribute vec2 aRoadMeta;
+attribute float aRoadCl;
 varying vec2 vRoadMeta;
+varying float vRoadCl;
 varying vec2 vRoadUv;
 varying vec3 vRoadWorldPos;`
         )
@@ -2531,7 +2546,8 @@ varying vec3 vRoadWorldPos;`
           '#include <uv_vertex>',
           `#include <uv_vertex>
 vRoadUv = uv;
-vRoadMeta = aRoadMeta;`
+vRoadMeta = aRoadMeta;
+vRoadCl = aRoadCl;`
         )
         .replace(
           '#include <worldpos_vertex>',
@@ -2544,6 +2560,7 @@ vRoadWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;`
           '#include <common>',
           `#include <common>
 varying vec2 vRoadMeta;
+varying float vRoadCl;
 varying vec2 vRoadUv;
 varying vec3 vRoadWorldPos;
 ${GLSL_NOISE_HELPERS}`
@@ -2650,7 +2667,9 @@ if (roadCls > 0.5 && markFade > 0.01) {
     // meeting at the centre line (u = 0 side carries laneLeft lanes when OSM tags an uneven split: forward
     // lanes, on the left of the way's direction as Singapore drives on the left)
     // LTA SDRE14/8/RMS1-2 (lane markings): lane lines B (other roads) 100 mm wide, 2 m mark / 4 m gap; B1
-    // (expressway) 100 mm, 2 m / 10 m; two-way centre line E 150 mm, 2.75 m mark / 2.75 m gap.
+    // (expressway) 100 mm, 2 m / 10 m; two-way centre line E 150 mm, 2.75 m mark / 2.75 m gap; type F
+    // (continuous 150 mm white centre line, no parking both sides) where vRoadCl flags an imagery-read run
+    // (road_overrides.json "centreLine").
     float dl = 1e3;
     float nSide = twoWay ? (laneLeft > 0.5 ? laneLeft : floor(laneN * 0.5 + 0.01)) : laneN - 1.0;
     float nSideR = twoWay ? (laneLeft > 0.5 ? laneN - laneLeft : nSide) : 0.0;
@@ -2671,15 +2690,17 @@ if (roadCls > 0.5 && markFade > 0.01) {
       float cX = 1.0 - smoothstep(max(0.075 - fwM, 0.0), 0.075 + fwM, abs(s - sC));
       float vc = mod(v, 5.5);
       float cOn = smoothstep(0.0, fwV, vc) * (1.0 - smoothstep(2.75 - fwV, 2.75 + fwV, vc));
+      cOn = max(cOn, step(0.5, vRoadCl));
       paintMask = max(paintMask, cX * cOn * 0.92);
     }
   } else if (roadCls < 2.5) {
     // No OSM lane data (campus / secondary / primary): assume two-way and paint the LTA SDRE14/8/RMS2 type E
-    // centre line (150 mm, 2.75 m mark / 2.75 m gap)
+    // centre line (150 mm, 2.75 m mark / 2.75 m gap; continuous type F inside a flagged run)
     float centerDistM = abs(u - 0.5) * roadW;
     float lineX = 1.0 - smoothstep(max(0.075 - fwM, 0.0), 0.075 + fwM, centerDistM);
     float vp = mod(v, 5.5);
     float dashOn = smoothstep(0.0, fwV, vp) * (1.0 - smoothstep(2.75 - fwV, 2.75 + fwV, vp));
+    dashOn = max(dashOn, step(0.5, vRoadCl));
     paintMask = max(paintMask, lineX * dashOn * 0.92);
   } else {
     // Expressway: crisp double median divider + twin dashed lane dividers at u=0.25 & u=0.75
