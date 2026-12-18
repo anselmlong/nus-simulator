@@ -372,7 +372,7 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [ ] Science Park Drive w482090269 / w539778153 (secondary, by (870, 495)) and Vista Exchange Green w581579794
       (tertiary, (1230, -1118)) are the last primary / secondary ways tagged lanes=1 oneway (4.5 m fallback): check
       them on the z19 imagery (scratch tools: perpendicular ruler crops, see the Science Park Road entry) and add a
-      road_overrides.json "lanes" fix if the paint shows more lanes.
+      road_overrides.json "lanes" fix if the paint shows more lanes. (in progress 2026-12-18, scheduled run)
 - [ ] Lower Kent Ridge Road w573272643 (3 lanes, now 10.2 m kerb to kerb) puts the KR MRT (Exit A / NUH) bus-stop pad's road
       edge on the yellow kerb line: check whether the real stop is a bus bay (OSM / LTA) and indent the kerb
       or shift the pad.
