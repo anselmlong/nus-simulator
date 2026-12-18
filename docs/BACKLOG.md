@@ -405,7 +405,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       "other roads & tunnels" = type B, 100 mm, 2000 mark / 4000 gap; expressway lane lines = type B1, 100 mm,
       2000 / 10000. terrain.ts now paints those three (was a generic 170 mm 3-4 m dash for all); the 56 un-laned
       campus / secondary / primary ways keep a mid-road line, now type E, assuming two-way (low confidence))
-- [ ] Continuous centre lines: RMS2 also has type F (single continuous white centre line = no parking both sides) and
+- [ ] (in progress 2026-12-18, scheduled run) Continuous centre lines: RMS2 also has type F (single continuous white centre line = no parking both sides) and
       type H (two parallel continuous white lines = no crossing). Check z19 imagery on the campus two-way roads (Kent
       Ridge Road bends, Lower Kent Ridge Road, College Link, Prince George's Park) for where these replace the
       broken type E line and encode them per way (road_overrides.json "centreLine": "E" | "F" | "H").
