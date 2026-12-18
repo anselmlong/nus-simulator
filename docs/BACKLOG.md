@@ -378,7 +378,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       the right turn; the downstream 2 lanes come from slip w167631163); Vista Exchange Green w581579794 is a turning
       path in a yellow box fed by two lanes=1 ways. OSM lanes=1 stands on all three, readings recorded as lanes=1
       entries in road_overrides.json)
-- [ ] Lower Kent Ridge Road w573272643 (3 lanes, now 10.2 m kerb to kerb) puts the KR MRT (Exit A / NUH) bus-stop pad's road
+- [ ] (in progress 2026-12-18, scheduled run) Lower Kent Ridge Road w573272643 (3 lanes, now 10.2 m kerb to kerb) puts the KR MRT (Exit A / NUH) bus-stop pad's road
       edge on the yellow kerb line: check whether the real stop is a bus bay (OSM / LTA) and indent the kerb
       or shift the pad.
 - [ ] Two-way OSM ways with an odd lane count (16 campus residential ways, lanes 3 / 5) and the
