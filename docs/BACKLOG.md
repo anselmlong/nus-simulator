@@ -338,7 +338,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       (old 3.7 m lanes kept), 1-lane service road 6.1 m. enrich_world.py now sizes the 788 laned urban ways from
       those (no edge strips, 6.1 m for single-lane two-way / link ways), the shader runs urban lanes kerb to
       kerb; confidence medium. Single-lane one-way halves split out below)
-- [ ] Single-lane one-way carriageways that are not links (143 campus ways: Kent Ridge Crescent, Rochester Park,
+- [ ] (in progress 2026-12-18, scheduled run) Single-lane one-way carriageways that are not links (143 campus ways: Kent Ridge Crescent, Rochester Park,
       Lower Kent Ridge Road and Ayer Rajah Crescent halves, College Avenue East...; 9 secondary / tertiary) keep
       3.5 m + 1 m guessed strips (4.5 m): the only LTA single-lane figure is the 6.1 m service road. Find a width
       (OSM width / area:highway, Mapillary, URA / LTA plans) for Kent Ridge Crescent at least.
