@@ -64,6 +64,46 @@
       "landmark": true,
       "source": "OSM w174771671 (highway=residential, bridge=yes, layer=1, name College Link, 2026-12-17 API pull) crosses the AYE: src/landmarks/utown.ts builds this road bridge itself (deck, promenade, canopy, piers), so the generic bridge deck is not drawn; footpaths w125843598 / w438517415 beside it are hidden where it carries them (src/engine/bridges.ts deck.hide).",
       "confidence": "medium"
+    },
+    "w473486415": {
+      "lanes": 3,
+      "source": "Esri World Imagery z19 (server.arcgisonline.com, 2026-12-18 crops + perpendicular 1 m rulers): Science Park Road between the Pasir Panjang Road junction (~(195, 885)) and the next signalised junction (~(100, 995)) is a dual carriageway ~20-24 m kerb to kerb at (148, 938) / (130, 950), with two rows of lane dashes on each side of the central divider line (turn-lane chevrons near the junctions). OSM tags both halves lanes=1 (2026-12-18 API pull, unchanged since 2024-11 / 2026-02), which the imagery contradicts; read as 3 lanes per side (LTA divided 6-lane typology, 10.2 m per carriageway).",
+      "confidence": "medium-low"
+    },
+    "w512870344": {
+      "lanes": 3,
+      "source": "Esri World Imagery z19 (server.arcgisonline.com, 2026-12-18 crops + perpendicular 1 m rulers): Science Park Road between the Pasir Panjang Road junction (~(195, 885)) and the next signalised junction (~(100, 995)) is a dual carriageway ~20-24 m kerb to kerb at (148, 938) / (130, 950), with two rows of lane dashes on each side of the central divider line (turn-lane chevrons near the junctions). OSM tags both halves lanes=1 (2026-12-18 API pull, unchanged since 2024-11 / 2026-02), which the imagery contradicts; read as 3 lanes per side (LTA divided 6-lane typology, 10.2 m per carriageway).",
+      "confidence": "medium-low"
+    },
+    "w644254984": {
+      "lanes": 2,
+      "source": "Esri World Imagery z19 ruler at (238, 940) (2026-12-18): east of the Science Park Road junction Pasir Panjang Road is an undivided ~16 m road with a solid centre line; the south-east-bound side (this way, left of the line) is ~7.5 m with one row of lane dashes, i.e. 2 lanes (the west-bound side carries a bus bay). OSM tags it lanes=1 (2026-12-18 API pull, last edited 2026-05-07) while the carriageway feeding it (w539777721 / w1580413107) is lanes=2.",
+      "confidence": "medium"
+    },
+    "w646723491": {
+      "lanes": 2,
+      "source": "Esri World Imagery z19 ruler at (238, 940) (2026-12-18): east of the Science Park Road junction Pasir Panjang Road is an undivided ~16 m road with a solid centre line; the south-east-bound side (this way, left of the line) is ~7.5 m with one row of lane dashes, i.e. 2 lanes (the west-bound side carries a bus bay). OSM tags it lanes=1 (2026-12-18 API pull, last edited 2026-05-07) while the carriageway feeding it (w539777721 / w1580413107) is lanes=2.",
+      "confidence": "medium"
+    },
+    "w512870346": {
+      "lanes": 2,
+      "source": "Junction piece of Pasir Panjang Road inside the Science Park Road yellow box (no lane paint to read). OSM tags lanes=1 but the carriageways it joins are 2 lanes on both sides (OSM w539777721 / w512870359, imagery at (238, 940)), so it takes 2 lanes too; low confidence.",
+      "confidence": "low"
+    },
+    "w540766711": {
+      "lanes": 2,
+      "source": "Junction piece of Pasir Panjang Road inside the Science Park Road yellow box (no lane paint to read). OSM tags lanes=1 but the carriageways it joins are 2 lanes on both sides (OSM w539777721 / w512870359, imagery at (238, 940)), so it takes 2 lanes too; low confidence.",
+      "confidence": "low"
+    },
+    "w540766712": {
+      "lanes": 2,
+      "source": "Junction piece of Pasir Panjang Road inside the Science Park Road yellow box (no lane paint to read). OSM tags lanes=1 but the carriageways it joins are 2 lanes on both sides (OSM w539777721 / w512870359, imagery at (238, 940)), so it takes 2 lanes too; low confidence.",
+      "confidence": "low"
+    },
+    "w540766715": {
+      "lanes": 2,
+      "source": "Junction piece of Pasir Panjang Road inside the Science Park Road yellow box (no lane paint to read). OSM tags lanes=1 but the carriageways it joins are 2 lanes on both sides (OSM w539777721 / w512870359, imagery at (238, 940)), so it takes 2 lanes too; low confidence.",
+      "confidence": "low"
     }
   },
   "shrubClear": [

@@ -575,8 +575,8 @@ URBAN_ONE_LANE = 6.1
 # Way ~5.5-6 m at (-317, -769) / (-374, -802); Lower Kent Ridge Road ~5-6 m at (608, -63) plus OSM width=6 on its
 # w664251194. All read wider than 4.5 m, none much under 6 m, so they take 6.1 m too (medium-low confidence: one or
 # two clear spots per road). Rochester Park, Dover Close East, Sandwich Road, Ghim Moh Link and the short Heng Mui
-# Keng Terrace / Kent Ridge Drive pieces are under canopy or unreadable; Science Park Road and Pasir Panjang Road
-# lanes=1 ways read as multi-lane (>= 9 m) carriageways, so their lanes tag is doubtful and they keep the fallback.
+# Keng Terrace / Kent Ridge Drive pieces are under canopy or unreadable. Science Park Road and Pasir Panjang Road
+# lanes=1 ways read as multi-lane carriageways: their lane counts are corrected in road_overrides.json ("lanes").
 ONE_LANE_ONEWAY_BY_NAME = {name: URBAN_ONE_LANE for name in (
     "Kent Ridge Crescent", "Ayer Rajah Crescent", "College Avenue East", "College Link", "Portsdown Road",
     "Create Way", "Lower Kent Ridge Road")}
@@ -637,11 +637,19 @@ def apply_osm_roads(world: dict) -> None:
     if not OSM_ROADS.exists():
         return
     ways = json.loads(OSM_ROADS.read_text()).get("ways", {})
+    # road_overrides.json ids.<way>.lanes: an imagery-read lane count where the OSM lanes tag is contradicted
+    # (each entry carries its source / confidence)
+    lane_fix = {k: v["lanes"] for k, v in (json.loads(ROAD_OVERRIDES.read_text()).get("ids", {})
+                if ROAD_OVERRIDES.exists() else {}).items() if isinstance(v.get("lanes"), int) and 1 <= v["lanes"] <= 6}
     hit = {k: 0 for k in LANED_KINDS}
+    fixed = 0
     for r in world["roads"]:
         tags = ways.get(r["id"])
         if r["kind"] not in LANED_KINDS or not tags:
             continue
+        if r["id"] in lane_fix:
+            tags = {**tags, "lanes": lane_fix[r["id"]]}
+            fixed += 1
         w = osm_road_width(tags, r.get("name"))
         if not w:
             continue
@@ -656,7 +664,8 @@ def apply_osm_roads(world: dict) -> None:
                 r["lanes"] = lanes
                 r["twoWay"] = True
         hit[r["kind"]] += 1
-    print("[roads] sized from OSM lanes: " + ", ".join(f"{v} {k}" for k, v in hit.items()))
+    print("[roads] sized from OSM lanes: " + ", ".join(f"{v} {k}" for k, v in hit.items())
+          + f" ({fixed} lane counts from road_overrides.json)")
 
 
 def apply_osm_steps(world: dict) -> None:
