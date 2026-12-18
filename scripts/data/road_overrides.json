@@ -104,6 +104,21 @@
       "lanes": 2,
       "source": "Junction piece of Pasir Panjang Road inside the Science Park Road yellow box (no lane paint to read). OSM tags lanes=1 but the carriageways it joins are 2 lanes on both sides (OSM w539777721 / w512870359, imagery at (238, 940)), so it takes 2 lanes too; low confidence.",
       "confidence": "low"
+    },
+    "w539778153": {
+      "lanes": 1,
+      "source": "Checked 2026-12-18 (Esri World Imagery z19, server.arcgisonline.com, rotated strip crop along the way at 0.05 m/px with 1 m rulers): the junction-box piece of the south-east-bound Science Park Drive exit from the South Buona Vista Road junction, between the yellow box and the merge of the free left-turn slip w167631163, is ~4 m of unmarked asphalt between the chevron island kerb and the solid divider line at (882, 506) / (889, 512): one lane, so OSM lanes=1 stands (the 4.5 m 1-lane fallback fits). Topology agrees: it carries only the right turn from South Buona Vista Road; the 2 lanes downstream (w482082472) come from the slip. The OSM centreline sits on the island kerb, ~2 m north-east of the lane centre.",
+      "confidence": "medium"
+    },
+    "w482090269": {
+      "lanes": 1,
+      "source": "Checked 2026-12-18 (Esri World Imagery z19, server.arcgisonline.com, rotated strip crop along the way at 0.05 m/px with 1 m rulers): the south-east-bound Science Park Drive exit from the South Buona Vista Road junction, between the yellow box and the merge of the free left-turn slip w167631163, is ~4 m of unmarked asphalt between the chevron island kerb and the solid divider line at (882, 506) / (889, 512): one lane, so OSM lanes=1 stands (the 4.5 m 1-lane fallback fits). Topology agrees: it carries only the right turn from South Buona Vista Road; the 2 lanes downstream (w482082472) come from the slip. The OSM centreline sits on the island kerb, ~2 m north-east of the lane centre.",
+      "confidence": "medium"
+    },
+    "w581579794": {
+      "lanes": 1,
+      "source": "Checked 2026-12-18 (Esri World Imagery z19 crop): a turning path inside the yellow box of the Vista Exchange Green / Rochester Park junction (no lane paint inside the box). Both ways feeding its start node (w547147261 Rochester Park, w581579791) are lanes=1, so OSM lanes=1 stands; low confidence (no paint to read).",
+      "confidence": "low"
     }
   },
   "shrubClear": [

@@ -577,6 +577,8 @@ URBAN_ONE_LANE = 6.1
 # two clear spots per road). Rochester Park, Dover Close East, Sandwich Road, Ghim Moh Link and the short Heng Mui
 # Keng Terrace / Kent Ridge Drive pieces are under canopy or unreadable. Science Park Road and Pasir Panjang Road
 # lanes=1 ways read as multi-lane carriageways: their lane counts are corrected in road_overrides.json ("lanes").
+# Science Park Drive w482090269 / w539778153 and Vista Exchange Green w581579794 (the last secondary / tertiary
+# lanes=1 one-way ways) were checked the same way and stay 1 lane (road_overrides.json records the reading).
 ONE_LANE_ONEWAY_BY_NAME = {name: URBAN_ONE_LANE for name in (
     "Kent Ridge Crescent", "Ayer Rajah Crescent", "College Avenue East", "College Link", "Portsdown Road",
     "Create Way", "Lower Kent Ridge Road")}

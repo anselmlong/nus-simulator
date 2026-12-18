@@ -369,10 +369,15 @@ discover at the end of the relevant section. Keep items small enough for one run
       Road east of the junction as an undivided ~16 m road whose SE-bound side is ~7.5 m with one dash row -> 2 lanes
       / 7.0 m (medium); the 4 junction pieces take 2 lanes to match (low). New road_overrides.json "lanes" key, read
       by enrich_world.py apply_osm_roads. Science Park Drive split out below)
-- [ ] Science Park Drive w482090269 / w539778153 (secondary, by (870, 495)) and Vista Exchange Green w581579794
+- [x] Science Park Drive w482090269 / w539778153 (secondary, by (870, 495)) and Vista Exchange Green w581579794
       (tertiary, (1230, -1118)) are the last primary / secondary ways tagged lanes=1 oneway (4.5 m fallback): check
       them on the z19 imagery (scratch tools: perpendicular ruler crops, see the Science Park Road entry) and add a
-      road_overrides.json "lanes" fix if the paint shows more lanes. (in progress 2026-12-18, scheduled run)
+      road_overrides.json "lanes" fix if the paint shows more lanes.
+      (done 2026-12-18: no change needed. A rotated z19 strip crop reads the SE-bound Science Park Drive exit as
+      ~4 m of unmarked asphalt between the slip-merge chevron island and the divider line, one lane (it carries only
+      the right turn; the downstream 2 lanes come from slip w167631163); Vista Exchange Green w581579794 is a turning
+      path in a yellow box fed by two lanes=1 ways. OSM lanes=1 stands on all three, readings recorded as lanes=1
+      entries in road_overrides.json)
 - [ ] Lower Kent Ridge Road w573272643 (3 lanes, now 10.2 m kerb to kerb) puts the KR MRT (Exit A / NUH) bus-stop pad's road
       edge on the yellow kerb line: check whether the real stop is a bus bay (OSM / LTA) and indent the kerb
       or shift the pad.
@@ -569,6 +574,8 @@ discover at the end of the relevant section. Keep items small enough for one run
       to the mesh height, so a patched end can miss its target by ~0.2-0.3 m (w1162462973 top: 11.25 vs 11.0).
 
 ## Done log
+- 2026-12-18: Science Park Drive w482090269 / w539778153 + Vista Exchange Green w581579794 lanes=1 checked on z19
+  imagery: real single lanes, OSM stands (readings recorded in road_overrides.json, world.json unchanged).
 - 2026-12-18: Science Park Road (2 ways -> 3 lanes, 10.2 m) and Pasir Panjang Road east of it (2 ways + 4 junction pieces -> 2 lanes, 7.0 m) corrected from OSM lanes=1 via a new road_overrides.json "lanes" key, read off z19 ruler crops; single-lane fallback roads noted blocked (no OSM width tags); Science Park Drive / Vista Exchange Green lanes=1 split out.
 - 2026-12-18: single-lane one-way carriageways on Ayer Rajah Cres, College Ave East, College Link, Portsdown Rd, Create Way, Lower Kent Ridge Rd -> 6.1 m from z19 ruler crops (66 ways); Rochester Park / canopy roads / unnamed ways and the doubtful lanes=1 tags on Science Park Rd / Pasir Panjang Rd left as new items.
 - 2026-12-18: Kent Ridge Crescent single-lane one-way carriageways 4.5 -> 6.1 m (LTA 1-lane typology, backed by OSM width=6 on 3 KRC ways + z19 Esri imagery spot checks, medium-low confidence; 30 ways incl. the four OSM width=3 ways, now read as lane widths). Tree placement reshuffles with the wider road mask. Other single-lane roads split out (canopy hides them on imagery).
