@@ -563,14 +563,31 @@ EXPRESSWAY_HW = ("motorway", "motorway_link", "trunk", "trunk_link")
 # widths, not surveyed per road).
 URBAN_TWO_LANE_TWO_WAY = 7.4
 URBAN_ONE_LANE = 6.1
-# Single-lane one-way carriageways that are not links (Kent Ridge Crescent / Lower Kent Ridge Road halves etc.)
-# keep the 3.5 m lane + 1 m guessed strips (4.5 m, low confidence): 6.1 m is a service road with room to pass,
-# and no source gives these halves' widths.
+# Single-lane one-way carriageways that are not links keep the 3.5 m lane + 1 m guessed strips (4.5 m, low
+# confidence): 6.1 m is a service road with room to pass, and no source gives most of these roads' widths.
+# Kent Ridge Crescent is the exception: OSM tags width=6 on three of its lanes=1 one-way ways (w399017462,
+# w738258069, w743352287), and Esri World Imagery z19 (~0.3 m/px) spot checks of the visible stretches (by the
+# CLB / Ventus, (-411, -61), (-454, 19), (-335, -161)) read 5-7 m between the kerbs / edge lines, so its single-
+# lane one-way ways take the LTA 1-lane carriageway, 6.1 m (medium-low confidence: canopy hides most of the road).
+ONE_LANE_ONEWAY_BY_NAME = {"Kent Ridge Crescent": URBAN_ONE_LANE}
+# OSM width tags under 4 m on a laned carriageway are read as a lane width, not kerb to kerb: KRC w738258071
+# (width=3) measures >= 8 m kerb to kerb on the z19 imagery at (-335, -161); its 3 m siblings w479363928,
+# w652155962, w652155966 sit under canopy (low confidence). Those ways fall back to the lanes typology.
+MIN_TAGGED_CARRIAGEWAY = 4.0
 
 
-def osm_road_width(tags: dict) -> float | None:
-    if isinstance(tags.get("width"), (int, float)):
-        return round(float(tags["width"]), 1)
+def tagged_width(tags: dict) -> float | None:
+    w = tags.get("width")
+    if not isinstance(w, (int, float)):
+        return None
+    if tags.get("lanes") and w < MIN_TAGGED_CARRIAGEWAY:
+        return None
+    return round(float(w), 1)
+
+
+def osm_road_width(tags: dict, name: str | None = None) -> float | None:
+    if tagged_width(tags):
+        return tagged_width(tags)
     hw = tags.get("highway", "")
     lanes = tags.get("lanes")
     if not lanes:
@@ -581,7 +598,9 @@ def osm_road_width(tags: dict) -> float | None:
     two_way = tags.get("oneway") not in ("yes", "-1")
     if hw not in EXPRESSWAY_HW:
         if lanes == 1:
-            return URBAN_ONE_LANE if (hw.endswith("_link") or two_way) else KERB_LANE + EDGE_STRIPS
+            if hw.endswith("_link") or two_way:
+                return URBAN_ONE_LANE
+            return ONE_LANE_ONEWAY_BY_NAME.get(name or "", KERB_LANE + EDGE_STRIPS)
         if two_way and lanes == 2:
             return URBAN_TWO_LANE_TWO_WAY
         return round(2 * KERB_LANE + INNER_LANE * (lanes - 2), 1)
@@ -613,12 +632,12 @@ def apply_osm_roads(world: dict) -> None:
         tags = ways.get(r["id"])
         if r["kind"] not in LANED_KINDS or not tags:
             continue
-        w = osm_road_width(tags)
+        w = osm_road_width(tags, r.get("name"))
         if not w:
             continue
         r["width"] = w
         lanes = tags.get("lanes")
-        if lanes and not isinstance(tags.get("width"), (int, float)):
+        if lanes and not tagged_width(tags):
             if tags.get("oneway") in ("yes", "-1"):
                 r["lanes"] = lanes
                 if tags.get("highway") in SHOULDER:
