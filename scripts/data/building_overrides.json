@@ -1418,6 +1418,41 @@
    "confidence": "medium",
    "source": "OSM: Town Plaza (r15314907, building=roof + highway=pedestrian) and the Fine Food food court (w1166270741, level 0) share nodes 10847824858 (-294.44,-810.28) and 1396652492 (-288.76,-817.43); entrance n10847824860 (-286.2,-805.7) sits on the plaza's notch",
    "notes": "Create Tower's OSM outline cut straight across the covered Town Plaza notch by the Fine Food entrance (90 m2 overlap with the plaza). The tower now follows the plaza's notch so the two no longer overlap and Fine Food's NE wall faces the covered plaza."
+  },
+  "w1151101060": {
+   "remove": true,
+   "source": "OSM w1151101060 is building=roof (layer=1 / shelter_type=public_transport where tagged; OSM API pull 2026-12-18), the Opp NUSS ISB stop's shelter roof; it rendered as a solid 3.5 m block that buried the stop shelter. The shelter itself is drawn by src/living/buses.ts at the stop.",
+   "confidence": "high"
+  },
+  "w1151101061": {
+   "remove": true,
+   "source": "OSM w1151101061 is building=roof (layer=1 / shelter_type=public_transport where tagged; OSM API pull 2026-12-18), the AS 5 ISB stop's shelter roof; it rendered as a solid 3.5 m block that buried the stop shelter. The shelter itself is drawn by src/living/buses.ts at the stop.",
+   "confidence": "high"
+  },
+  "w1151101062": {
+   "remove": true,
+   "source": "OSM w1151101062 is building=roof (layer=1 / shelter_type=public_transport where tagged; OSM API pull 2026-12-18), the LT 13 ISB stop's shelter roof; it rendered as a solid 3.5 m block that buried the stop shelter. The shelter itself is drawn by src/living/buses.ts at the stop.",
+   "confidence": "high"
+  },
+  "w1151101063": {
+   "remove": true,
+   "source": "OSM w1151101063 is building=roof (layer=1 / shelter_type=public_transport where tagged; OSM API pull 2026-12-18), the Ventus ISB stop's shelter roof; it rendered as a solid 3.5 m block that buried the stop shelter. The shelter itself is drawn by src/living/buses.ts at the stop.",
+   "confidence": "high"
+  },
+  "w1151101068": {
+   "remove": true,
+   "source": "OSM w1151101068 is building=roof (layer=1 / shelter_type=public_transport where tagged; OSM API pull 2026-12-18), the University Health Centre ISB stop's shelter roof; it rendered as a solid 3.5 m block that buried the stop shelter. The shelter itself is drawn by src/living/buses.ts at the stop.",
+   "confidence": "high"
+  },
+  "w1151101075": {
+   "remove": true,
+   "source": "OSM w1151101075 is building=roof (layer=1 / shelter_type=public_transport where tagged; OSM API pull 2026-12-18), the LT 27 ISB stop's shelter roof; it rendered as a solid 3.5 m block that buried the stop shelter. The shelter itself is drawn by src/living/buses.ts at the stop.",
+   "confidence": "high"
+  },
+  "w1151101080": {
+   "remove": true,
+   "source": "OSM w1151101080 is building=roof (layer=1 / shelter_type=public_transport where tagged; OSM API pull 2026-12-18), the TCOMS ISB stop's shelter roof; it rendered as a solid 3.5 m block that buried the stop shelter. The shelter itself is drawn by src/living/buses.ts at the stop.",
+   "confidence": "high"
   }
  }
 }

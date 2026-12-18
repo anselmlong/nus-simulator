@@ -378,9 +378,15 @@ discover at the end of the relevant section. Keep items small enough for one run
       the right turn; the downstream 2 lanes come from slip w167631163); Vista Exchange Green w581579794 is a turning
       path in a yellow box fed by two lanes=1 ways. OSM lanes=1 stands on all three, readings recorded as lanes=1
       entries in road_overrides.json)
-- [ ] (in progress 2026-12-18, scheduled run) Lower Kent Ridge Road w573272643 (3 lanes, now 10.2 m kerb to kerb) puts the KR MRT (Exit A / NUH) bus-stop pad's road
+- [x] Lower Kent Ridge Road w573272643 (3 lanes, now 10.2 m kerb to kerb) puts the KR MRT (Exit A / NUH) bus-stop pad's road
       edge on the yellow kerb line: check whether the real stop is a bus bay (OSM / LTA) and indent the kerb
       or shift the pad.
+      (done 2026-12-18: not a bay. OSM stop n1738410358 (LTA 18331) has no bus_bay tag and the z19 Esri crop
+      shows the SW kerb running straight past the stop (a yellow criss-cross box sits in the kerb lanes just
+      downstream). Pad shifted instead: enrich_world.py shelter_kerb_offset sets the pad front on the road edge
+      for every stop whose point is on the pavement but < 1.55 m from it (krmrt 0.36 m, lt13, uhc, opp-krmrt);
+      busStops get shelterX/Z. Found on the way: 7 stops' OSM building=roof shelter roofs rendered as solid
+      3.5 m blocks burying the shelter; removed via building_overrides ids, trees/shrubs cleared at shelters.)
 - [ ] Two-way OSM ways with an odd lane count (16 campus residential ways, lanes 3 / 5) and the
       oneway=-1 ways keep generic paint / mirrored kerb lane: use lanes:forward / lanes:backward if tagged
       (add them to scripts/fetch_osm_roads.py) to split the lanes.
@@ -558,6 +564,19 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [ ] Ground patches: draped road ribbons have only edge vertices across their width, so a road crossing a
       patch's cross-slope sags under the refined landuse (seen with anchor=mid at w438518209, where the patch
       also bulged the road loop). Keep patches clear of roads or add centre-line vertices in patch zones.
+- [ ] OSM building=roof canopies still render as solid 3.5 m blocks with windows and wall colliders: w173224989
+      (73 m along Lower Kent Ridge Road, over the KR MRT Exit A/NUH stop), w231917878 (94 m, Opp KR MRT stop),
+      w251677507 (33 x 19 m, PGP Foyer stop), and probably many more campus-wide (build_world.py keeps no OSM
+      building type; "roof" only maps to style generic / 1 level). Carry building=roof (+ layer, min_height if
+      tagged) into world.json and draw them as open canopies (roof slab on posts, walk-through, roof collider only).
+- [ ] Bus stops whose LTA / OSM point lies inside the carriageway (shelter pad still over the kerb): as5 (-1.0 m
+      past the edge), pgpr (-2.0), s12 (-1.0), it (-2.6), com3 (-1.4), s17 (-0.1), utown (-0.1). Check each on
+      z19 imagery for a bus bay (indent the kerb) vs a kerbside stop (set the pad back like shelter_kerb_offset).
+- [ ] Shelter size / alignment: the removed OSM shelter roofs were 6.6-17.5 m long (LT 27 w1151101075 17.5 m,
+      AS 5 12.4 m, Opp NUSS 11.8 m, LT 13 10.2 m, TCOMS 7.2 m, Ventus 6.6 m; UHC w1151101068 3.3 x 10.6 m) but
+      the procedural shelter is always 8.2 m and faces the nearest route point. Size and orient each shelter
+      from its OSM roof outline (keep the outlines in isb_network.json or read them from the base world).
+
 ## Gameplay
 - [ ] ISB timetable: K has no Sun/PH service, R1/R2 weekdays 07:40-19:30 only, all end 23:00
       (hours in scripts/data/isb_network.json); park buses off-hours using the in-game SGT clock.
@@ -574,6 +593,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       to the mesh height, so a patched end can miss its target by ~0.2-0.3 m (w1162462973 top: 11.25 vs 11.0).
 
 ## Done log
+- 2026-12-18: KR MRT (Exit A/NUH) stop checked: no bus bay (OSM n1738410358 untagged, straight kerb on z19), so shelter pads now sit behind the kerb (shelter_kerb_offset, 4 stops); 7 OSM building=roof bus-shelter roofs that rendered as solid blocks over LT 13, AS 5, LT 27, UHC, TCOMS, Opp NUSS, Ventus removed + planting cleared at shelters; large canopies, in-road stops and shelter sizing left as new items.
 - 2026-12-18: Science Park Drive w482090269 / w539778153 + Vista Exchange Green w581579794 lanes=1 checked on z19
   imagery: real single lanes, OSM stands (readings recorded in road_overrides.json, world.json unchanged).
 - 2026-12-18: Science Park Road (2 ways -> 3 lanes, 10.2 m) and Pasir Panjang Road east of it (2 ways + 4 junction pieces -> 2 lanes, 7.0 m) corrected from OSM lanes=1 via a new road_overrides.json "lanes" key, read off z19 ruler crops; single-lane fallback roads noted blocked (no OSM width tags); Science Park Drive / Vista Exchange Green lanes=1 split out.

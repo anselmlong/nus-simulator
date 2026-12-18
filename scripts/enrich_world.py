@@ -743,6 +743,56 @@ def apply_area_overrides(world: dict) -> None:
 HDB_ACCENTS = ["#B7C9A8", "#E3B5A4", "#A9C2D6", "#E6D29A", "#C9B6D8", "#9FC7BF", "#D8A98F", "#BCCBDD"]
 
 
+# Half depth of the shelter's concrete pad (src/living/buses.ts padGeo 8.2 x 3.1 m, centred on the stop).
+SHELTER_PAD_HALF = 1.55
+
+
+def shelter_kerb_offset(x: float, z: float, drive: list) -> tuple[float, float] | None:
+    """Push a shelter back off the carriageway when the stop point is on the pavement but closer to the
+    road edge than the pad's half depth (otherwise the pad covers the kerb and its yellow lines).
+
+    Only for stops whose point clears the nearest drivable road edge (gap >= 0): with no OSM bus_bay
+    tag and straight kerbs on imagery (e.g. Kent Ridge Stn Exit A/NUH, LTA 18331, z19 Esri 2026-12-18)
+    they are kerbside stops, so the pad's front edge is set on the road edge. Stops whose point lies
+    inside a carriageway (terminals, possible bays) are left as they are. Returns the shifted pad
+    centre, or None when no shift is needed.
+    """
+    best = (math.inf, 0.0, 0.0)
+    for r in drive:
+        pts, hw = r["pts"], r["width"] / 2
+        for (ax, az), (bx, bz) in zip(pts, pts[1:]):
+            dx, dz = bx - ax, bz - az
+            l2 = dx * dx + dz * dz
+            t = 0.0 if l2 == 0 else max(0.0, min(1.0, ((x - ax) * dx + (z - az) * dz) / l2))
+            cx, cz = ax + t * dx, az + t * dz
+            d = math.hypot(x - cx, z - cz)
+            if d - hw < best[0]:
+                best = (d - hw, (x - cx) / d if d else 0.0, (z - cz) / d if d else 0.0)
+    gap, ux, uz = best
+    if gap < 0 or gap >= SHELTER_PAD_HALF:
+        return None
+    push = SHELTER_PAD_HALF - gap
+    return round(x + ux * push, 2), round(z + uz * push, 2)
+
+
+def clear_bus_stop_planting(world: dict) -> None:
+    """Drop trees / shrubs that grow through an ISB stop shelter (8.2 x 3.1 m pad, half-diagonal 4.4 m).
+    Filtered after placement so every other tree and shrub keeps its position."""
+    pads = [(s.get("shelterX", s["x"]), s.get("shelterZ", s["z"])) for s in world["busStops"]]
+
+    def near(x: float, z: float, r: float) -> bool:
+        return any((x - px) ** 2 + (z - pz) ** 2 < r * r for px, pz in pads)
+
+    trees = [t for t in world["trees"] if not near(t[0], t[1], 5.0)]
+    sh = world["shrubs"]
+    kept = []
+    for i in range(0, len(sh), 4):
+        if not near(sh[i], sh[i + 1], 4.8):
+            kept.extend(sh[i:i + 4])
+    print(f"[isb] cleared {len(world['trees']) - len(trees)} trees, {(len(sh) - len(kept)) // 4} shrubs at stop shelters")
+    world["trees"], world["shrubs"] = trees, kept
+
+
 def apply_isb_network(world: dict) -> None:
     """Replace the hand-made ISB stops/routes with the sourced network in isb_network.json.
 
@@ -778,6 +828,9 @@ def apply_isb_network(world: dict) -> None:
         if d2[node_of[sid]] > 40.0 ** 2:
             print(f"[isb] WARN stop {sid} is {math.sqrt(d2[node_of[sid]]):.0f} m from a drivable road")
         stop = {"id": sid, "name": s["name"], "x": x, "z": z, "routes": serving[sid]}
+        shelter = shelter_kerb_offset(x, z, drive)
+        if shelter:
+            stop["shelterX"], stop["shelterZ"] = shelter
         if s.get("code"):
             stop["code"] = s["code"]
         if s.get("ltaCode"):
@@ -962,6 +1015,7 @@ def main():
     apply_isb_network(world)
     enrich_trees(world, rng)
     enrich_shrubs(world, rng)
+    clear_bus_stop_planting(world)
     enrich_signs(world)
     world["v"] = 2
     js = json.dumps(world, separators=(",", ":"))

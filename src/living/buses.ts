@@ -248,17 +248,17 @@ export class IsbBusSystem {
     return this._samplePos;
   }
 
-  private findShelterFacingYaw(stop: BusStopDef): number {
+  private findShelterFacingYaw(sx: number, sz: number): number {
     // Orient shelter open front (+Z local) toward the nearest bus route point or road segment
     let bestDistSq = Infinity;
-    let targetX = stop.x;
-    let targetZ = stop.z + 10;
+    let targetX = sx;
+    let targetZ = sz + 10;
 
     for (const r of this.routes) {
       const pts = r.pts;
       for (let i = 0; i < pts.length; i++) {
-        const dx = pts[i][0] - stop.x;
-        const dz = pts[i][1] - stop.z;
+        const dx = pts[i][0] - sx;
+        const dz = pts[i][1] - sz;
         const dSq = dx * dx + dz * dz;
         if (dSq < bestDistSq) {
           bestDistSq = dSq;
@@ -280,8 +280,8 @@ export class IsbBusSystem {
           continue;
         }
         for (const p of road.pts) {
-          const dx = p[0] - stop.x;
-          const dz = p[1] - stop.z;
+          const dx = p[0] - sx;
+          const dz = p[1] - sz;
           const dSq = dx * dx + dz * dz;
           if (dSq < bestDistSq) {
             bestDistSq = dSq;
@@ -292,8 +292,8 @@ export class IsbBusSystem {
       }
     }
 
-    const fx = targetX - stop.x;
-    const fz = targetZ - stop.z;
+    const fx = targetX - sx;
+    const fz = targetZ - sz;
     if (fx * fx + fz * fz < 0.01) return 0;
     return Math.atan2(fx, fz);
   }
@@ -425,9 +425,13 @@ export class IsbBusSystem {
       const group = new THREE.Group();
       group.name = `BusStop_${stop.id}`;
 
-      const groundY = this.terrain.getGroundHeight(stop.x, stop.z);
-      const yaw = this.findShelterFacingYaw(stop);
-      group.position.set(stop.x, groundY, stop.z);
+      // Pad centre: pushed back off the kerb when the stop point is too close to the road edge
+      // (enrich_world.py shelter_kerb_offset); stop.x/z stays the boarding point.
+      const sx = stop.shelterX ?? stop.x;
+      const sz = stop.shelterZ ?? stop.z;
+      const groundY = this.terrain.getGroundHeight(sx, sz);
+      const yaw = this.findShelterFacingYaw(sx, sz);
+      group.position.set(sx, groundY, sz);
       group.rotation.y = yaw;
 
       const pad = new THREE.Mesh(padGeo, concreteMat);

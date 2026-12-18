@@ -110,6 +110,9 @@ export interface BusStopDef {
   ltaCode?: string;
   x: number;
   z: number;
+  /** Shelter pad centre when it is set back from the stop point to clear the kerb (enrich_world.py) */
+  shelterX?: number;
+  shelterZ?: number;
   routes: string[];
 }
 
