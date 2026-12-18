@@ -387,9 +387,22 @@ discover at the end of the relevant section. Keep items small enough for one run
       for every stop whose point is on the pavement but < 1.55 m from it (krmrt 0.36 m, lt13, uhc, opp-krmrt);
       busStops get shelterX/Z. Found on the way: 7 stops' OSM building=roof shelter roofs rendered as solid
       3.5 m blocks burying the shelter; removed via building_overrides ids, trees/shrubs cleared at shelters.)
-- [ ] (in progress 2026-12-18, scheduled run) Two-way OSM ways with an odd lane count (16 campus residential ways, lanes 3 / 5) and the
+- [x] Two-way OSM ways with an odd lane count (16 campus residential ways, lanes 3 / 5) and the
       oneway=-1 ways keep generic paint / mirrored kerb lane: use lanes:forward / lanes:backward if tagged
       (add them to scripts/fetch_osm_roads.py) to split the lanes.
+      (done 2026-12-18: fetch_osm_roads.py now keeps lanes:forward / backward (fresh API pull, no other tag changed;
+      981 ways carry them); all 16 odd campus ways are tagged (Lower Kent Ridge Road / Kent Ridge Road / Dover
+      Crescent 2+1, Dover Rise / Dover Close East 1+2, Dover Rise w640173922 3+2). enrich_world.py sets
+      "lanesLeft" (= forward lanes, on the left of the way's node order as Singapore drives on the left) and the
+      road shader draws that many lanes from the u = 0 kerb. No driveable way here is tagged oneway=-1, so that
+      half needed nothing. Service ways (10 odd 3-lane ones) are not lane-painted at all; split out below)
+- [ ] Two-way laned roads paint the centre line as the same white dash as the lane dividers, so the direction
+      split (incl. the new uneven 2+1 / 3+2 splits) is invisible. Find the LTA road-marking rule for the centre
+      line of undivided two-way roads (LTA "Standard Details of Road Elements" road markings / Traffic Signs and
+      Road Markings code) and paint it (e.g. longer dash or double line) in src/engine/terrain.ts.
+- [ ] Service-kind ways with OSM lanes (700 two-way 1+1, 10 three-lane, e.g. Medical Drive w744674776, Science
+      Park Drive w652283342) get no lane paint or lane-based width (apply_osm_roads skips kind "service"); check
+      on imagery whether those are real marked carriageways and add them to LANED_KINDS if so.
 - [ ] 2-lane oneway carriageways (175 tertiary ways, e.g. Kent Ridge Crescent / Lower Kent Ridge Road halves)
       shrank 10.5 -> 7.0 m (LTA one-way 2-lane carriageway) and the medians between paired carriageways now show as grass; check the median
       landscaping (shrubs / trees avoid the road mask, but some medians may be paved or kerbed islands).
@@ -593,6 +606,8 @@ discover at the end of the relevant section. Keep items small enough for one run
       to the mesh height, so a patched end can miss its target by ~0.2-0.3 m (w1162462973 top: 11.25 vs 11.0).
 
 ## Done log
+- 2026-12-18: two-way ways with an uneven lane split (16 campus ways, 3 / 5 lanes) now paint OSM lanes:forward /
+  backward (new lanesFwd / lanesBwd in osm_roads.json, world road "lanesLeft"); left: centre-line style, service-kind lanes.
 - 2026-12-18: KR MRT (Exit A/NUH) stop checked: no bus bay (OSM n1738410358 untagged, straight kerb on z19), so shelter pads now sit behind the kerb (shelter_kerb_offset, 4 stops); 7 OSM building=roof bus-shelter roofs that rendered as solid blocks over LT 13, AS 5, LT 27, UHC, TCOMS, Opp NUSS, Ventus removed + planting cleared at shelters; large canopies, in-road stops and shelter sizing left as new items.
 - 2026-12-18: Science Park Drive w482090269 / w539778153 + Vista Exchange Green w581579794 lanes=1 checked on z19
   imagery: real single lanes, OSM stands (readings recorded in road_overrides.json, world.json unchanged).

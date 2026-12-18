@@ -634,8 +634,7 @@ def apply_osm_roads(world: dict) -> None:
     """scripts/data/osm_roads.json (scripts/fetch_osm_roads.py): size driveable ways (motorway / trunk / primary /
     secondary / tertiary / residential and their links) from OSM lanes / width instead of the flat kind widths
     (build_world.py ROAD_WIDTH). "lanes" (+ "twoWay") lets the road shader paint each way's own lane layout;
-    two-way ways with an odd lane count keep the generic centre-line paint (which side has the extra lane is
-    not tagged)."""
+    two-way ways with an uneven split take it from lanes:forward / lanes:backward ("lanesLeft")."""
     if not OSM_ROADS.exists():
         return
     ways = json.loads(OSM_ROADS.read_text()).get("ways", {})
@@ -644,7 +643,7 @@ def apply_osm_roads(world: dict) -> None:
     lane_fix = {k: v["lanes"] for k, v in (json.loads(ROAD_OVERRIDES.read_text()).get("ids", {})
                 if ROAD_OVERRIDES.exists() else {}).items() if isinstance(v.get("lanes"), int) and 1 <= v["lanes"] <= 6}
     hit = {k: 0 for k in LANED_KINDS}
-    fixed = 0
+    fixed = split = 0
     for r in world["roads"]:
         tags = ways.get(r["id"])
         if r["kind"] not in LANED_KINDS or not tags:
@@ -662,12 +661,24 @@ def apply_osm_roads(world: dict) -> None:
                 r["lanes"] = lanes
                 if tags.get("highway") in SHOULDER:
                     r["hardShoulder"] = True
-            elif lanes % 2 == 0 or lanes == 1:
-                r["lanes"] = lanes
-                r["twoWay"] = True
+            else:
+                # two-way: OSM lanes:forward / lanes:backward say which side has the extra lane(s). Forward
+                # lanes run on the left of the way's node order (Singapore drives on the left), i.e. the
+                # ribbon's u = 0 side ("lanesLeft"). Odd totals without a forward / backward split keep the
+                # generic centre-line paint.
+                fwd, bwd = tags.get("lanesFwd"), tags.get("lanesBwd")
+                if fwd and bwd and fwd + bwd == lanes and lanes > 1:
+                    r["lanes"] = lanes
+                    r["twoWay"] = True
+                    if fwd != bwd:
+                        r["lanesLeft"] = fwd
+                        split += 1
+                elif lanes % 2 == 0 or lanes == 1:
+                    r["lanes"] = lanes
+                    r["twoWay"] = True
         hit[r["kind"]] += 1
     print("[roads] sized from OSM lanes: " + ", ".join(f"{v} {k}" for k, v in hit.items())
-          + f" ({fixed} lane counts from road_overrides.json)")
+          + f" ({fixed} lane counts from road_overrides.json, {split} two-way ways with an uneven lane split)")
 
 
 def apply_osm_steps(world: dict) -> None:

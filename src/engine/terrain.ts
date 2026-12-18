@@ -2474,11 +2474,13 @@ luRoughOut = 0.81 + (bbGrain - 0.5) * 0.07 * luFineFade;`,
       const road = roads[i];
       const spec = driveableOrder[road.kind]!;
       // Ways with OSM lanes (enrich_world.py apply_osm_roads): the fraction of the class carries the lane count
-      // (+0.05 when an expressway has a mainline hard shoulder on its left, or a campus / major road is two-way)
-      // so the shader paints that way's own lanes instead of the generic kind layout.
+      // (+0.05 when an expressway has a mainline hard shoulder on its left, or a campus / major road is two-way;
+      // two-way ways with an uneven OSM lanes:forward / backward split add lanesLeft x 0.01) so the shader paints
+      // that way's own lanes instead of the generic kind layout.
       let cls = spec.cls;
       if (road.lanes && spec.cls >= 1) {
         cls = spec.cls + Math.min(road.lanes, 8) * 0.1 + (road.hardShoulder || road.twoWay ? 0.05 : 0);
+        if (road.twoWay && road.lanesLeft && road.lanesLeft < road.lanes) cls += Math.min(road.lanesLeft, 4) * 0.01;
       }
       this.appendRoadRibbon(
         road.pts,
@@ -2552,11 +2554,13 @@ ${GLSL_NOISE_HELPERS}`
 float u = vRoadUv.x;
 float v = vRoadUv.y;
 // Class = integer part (0 service, 1 campus, 2 secondary / primary, 3 expressway); the fraction carries OSM
-// lanes x 0.1 (+0.05 flag: hard shoulder on expressways, two-way on the others), 0 = no lane data.
+// lanes x 0.1 (+0.05 flag: hard shoulder on expressways, two-way on the others; two-way + lanesLeft x 0.01:
+// lanes on the u = 0 side when the split is uneven), 0 = no lane data.
 float roadCls = floor(vRoadMeta.x + 0.02);
 float laneF = (vRoadMeta.x - roadCls) * 10.0 + 0.02;
 float laneN = floor(laneF);
 bool laneFlag = fract(laneF) > 0.3;
+float laneLeft = laneFlag ? floor((fract(laneF) - 0.5) * 10.0 + 0.5) : 0.0;
 float roadW = max(vRoadMeta.y, 2.0);
 
 float edgeU = min(u, 1.0 - u);
@@ -2643,13 +2647,14 @@ if (roadCls > 0.5 && markFade > 0.01) {
       paintMask = max(eL, eR) * 0.85;
     }
     // dashed dividers: oneway after the kerb (edge) lane, then every 3.2 m; two-way the same from each kerb,
-    // meeting at the centre line
+    // meeting at the centre line (u = 0 side carries laneLeft lanes when OSM tags an uneven split: forward
+    // lanes, on the left of the way's direction as Singapore drives on the left)
     float dl = 1e3;
-    float nSide = twoWay ? floor(laneN * 0.5 + 0.01) : laneN - 1.0;
+    float nSide = twoWay ? (laneLeft > 0.5 ? laneLeft : floor(laneN * 0.5 + 0.01)) : laneN - 1.0;
+    float nSideR = twoWay ? (laneLeft > 0.5 ? laneN - laneLeft : nSide) : 0.0;
     for (int k = 0; k < 8; k++) {
-      if (float(k) >= nSide - 0.5) break;
-      dl = min(dl, abs(s - (mL + edgeLane + 3.2 * float(k))));
-      if (twoWay) dl = min(dl, abs(s - (mR - edgeLane - 3.2 * float(k))));
+      if (float(k) < nSide - 0.5) dl = min(dl, abs(s - (mL + edgeLane + 3.2 * float(k))));
+      if (float(k) < nSideR - 0.5) dl = min(dl, abs(s - (mR - edgeLane - 3.2 * float(k))));
     }
     float laneX = 1.0 - smoothstep(max(0.085 - fwM, 0.0), 0.085 + fwM, dl);
     float period = roadCls > 2.5 ? 9.5 : (roadCls > 1.5 ? 8.5 : 7.5);

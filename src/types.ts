@@ -60,8 +60,10 @@ export interface RoadDef {
   landmark?: boolean;
   /** OSM lanes on driveable ways (scripts/data/osm_roads.json); width is sized from it */
   lanes?: number;
-  /** with lanes: a two-way way (kerb lane each side, even lane count or a single shared lane) */
+  /** with lanes: a two-way way (kerb lane each side; even lane count, a single shared lane, or a split from lanesLeft) */
   twoWay?: boolean;
+  /** with twoWay: OSM lanes:forward when the split is uneven (forward lanes run on the u = 0 / left side) */
+  lanesLeft?: number;
   /** highway=motorway mainline: the width includes a left hard shoulder (low confidence 2.5 m) */
   hardShoulder?: boolean;
   /** OSM maxheight (m) on a road under a bridge (scripts/data/road_overrides.json): deck soffit clearance */

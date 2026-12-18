@@ -3,7 +3,8 @@
 campus / service kinds) and write the ones the world builder can use to scripts/data/osm_roads.json
 (applied by enrich_world.py apply_osm_roads).
 
-Kept per way: highway, lanes, width (metres, when tagged), oneway ("yes" / "-1"), layer. Source: OSM API 0.6
+Kept per way: highway, lanes, lanes:forward / lanes:backward (as lanesFwd / lanesBwd, two-way ways), width
+(metres, when tagged), oneway ("yes" / "-1"), layer. Source: OSM API 0.6
 /ways (ODbL, (c) OpenStreetMap contributors).
 
 Usage: python3 scripts/fetch_osm_roads.py
@@ -64,6 +65,10 @@ def main() -> None:
             ln = tags.get("lanes", "").strip()
             if ln.isdigit() and 0 < int(ln) <= 8:
                 rec["lanes"] = int(ln)
+            for key, out_key in (("lanes:forward", "lanesFwd"), ("lanes:backward", "lanesBwd")):
+                v = tags.get(key, "").strip()
+                if v.isdigit() and 0 < int(v) <= 8:
+                    rec[out_key] = int(v)
             wd = num(tags.get("width"))
             if wd and 2 <= wd <= 40:
                 rec["width"] = wd
