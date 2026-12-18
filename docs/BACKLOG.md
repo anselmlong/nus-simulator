@@ -387,7 +387,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       for every stop whose point is on the pavement but < 1.55 m from it (krmrt 0.36 m, lt13, uhc, opp-krmrt);
       busStops get shelterX/Z. Found on the way: 7 stops' OSM building=roof shelter roofs rendered as solid
       3.5 m blocks burying the shelter; removed via building_overrides ids, trees/shrubs cleared at shelters.)
-- [ ] Two-way OSM ways with an odd lane count (16 campus residential ways, lanes 3 / 5) and the
+- [ ] (in progress 2026-12-18, scheduled run) Two-way OSM ways with an odd lane count (16 campus residential ways, lanes 3 / 5) and the
       oneway=-1 ways keep generic paint / mirrored kerb lane: use lanes:forward / lanes:backward if tagged
       (add them to scripts/fetch_osm_roads.py) to split the lanes.
 - [ ] 2-lane oneway carriageways (175 tertiary ways, e.g. Kent Ridge Crescent / Lower Kent Ridge Road halves)
