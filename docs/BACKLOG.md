@@ -396,7 +396,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       "lanesLeft" (= forward lanes, on the left of the way's node order as Singapore drives on the left) and the
       road shader draws that many lanes from the u = 0 kerb. No driveable way here is tagged oneway=-1, so that
       half needed nothing. Service ways (10 odd 3-lane ones) are not lane-painted at all; split out below)
-- [ ] Two-way laned roads paint the centre line as the same white dash as the lane dividers, so the direction
+- [ ] (in progress 2026-12-18, scheduled run) Two-way laned roads paint the centre line as the same white dash as the lane dividers, so the direction
       split (incl. the new uneven 2+1 / 3+2 splits) is invisible. Find the LTA road-marking rule for the centre
       line of undivided two-way roads (LTA "Standard Details of Road Elements" road markings / Traffic Signs and
       Road Markings code) and paint it (e.g. longer dash or double line) in src/engine/terrain.ts.
