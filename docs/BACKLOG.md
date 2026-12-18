@@ -346,7 +346,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       Imagery z19 spot checks (5-7 m kerb to kerb at (-411, -61), (-454, 19); >= 8 m at (-335, -161)) -> its 30
       lanes=1 one-way ways take the LTA 1-lane carriageway 6.1 m (enrich_world.py ONE_LANE_ONEWAY_BY_NAME); OSM
       width < 4 m on a laned way is read as a lane width (KRC's four width=3 ways). Other roads split out below)
-- [ ] Single-lane one-way widths beyond Kent Ridge Crescent (Rochester Park, Lower Kent Ridge Road, Ayer Rajah
+- [ ] (in progress 2026-12-18, scheduled run) Single-lane one-way widths beyond Kent Ridge Crescent (Rochester Park, Lower Kent Ridge Road, Ayer Rajah
       Crescent, College Avenue East, Science Park Road, Sandwich Road, Create Way...; ~110 ways) still use 3.5 m + 1 m
       guessed strips. z19 Esri imagery (server.arcgisonline.com World_Imagery, z20 is blank here) is mostly canopy on
       them: check clearings per road (perpendicular ruler crops worked best; colour-classifying asphalt failed on
