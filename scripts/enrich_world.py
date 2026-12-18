@@ -569,7 +569,17 @@ URBAN_ONE_LANE = 6.1
 # w738258069, w743352287), and Esri World Imagery z19 (~0.3 m/px) spot checks of the visible stretches (by the
 # CLB / Ventus, (-411, -61), (-454, 19), (-335, -161)) read 5-7 m between the kerbs / edge lines, so its single-
 # lane one-way ways take the LTA 1-lane carriageway, 6.1 m (medium-low confidence: canopy hides most of the road).
-ONE_LANE_ONEWAY_BY_NAME = {"Kent Ridge Crescent": URBAN_ONE_LANE}
+# 2026-12-18, same z19 imagery with perpendicular 1 m-ruler crops (OSM-to-imagery offset ~1-3 m, read kerb to kerb):
+# Ayer Rajah Crescent ~6-6.5 m at (1258, -72), a zebra ~9 m long at (1207, 102); College Avenue East ~6.5 m at
+# (-236, -913); College Link ~6.5 m at (-184, -786); Portsdown Road ~6-7 m at (1204, -496) / (1239, -483); Create
+# Way ~5.5-6 m at (-317, -769) / (-374, -802); Lower Kent Ridge Road ~5-6 m at (608, -63) plus OSM width=6 on its
+# w664251194. All read wider than 4.5 m, none much under 6 m, so they take 6.1 m too (medium-low confidence: one or
+# two clear spots per road). Rochester Park, Dover Close East, Sandwich Road, Ghim Moh Link and the short Heng Mui
+# Keng Terrace / Kent Ridge Drive pieces are under canopy or unreadable; Science Park Road and Pasir Panjang Road
+# lanes=1 ways read as multi-lane (>= 9 m) carriageways, so their lanes tag is doubtful and they keep the fallback.
+ONE_LANE_ONEWAY_BY_NAME = {name: URBAN_ONE_LANE for name in (
+    "Kent Ridge Crescent", "Ayer Rajah Crescent", "College Avenue East", "College Link", "Portsdown Road",
+    "Create Way", "Lower Kent Ridge Road")}
 # OSM width tags under 4 m on a laned carriageway are read as a lane width, not kerb to kerb: KRC w738258071
 # (width=3) measures >= 8 m kerb to kerb on the z19 imagery at (-335, -161); its 3 m siblings w479363928,
 # w652155962, w652155966 sit under canopy (low confidence). Those ways fall back to the lanes typology.

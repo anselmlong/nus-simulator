@@ -346,11 +346,22 @@ discover at the end of the relevant section. Keep items small enough for one run
       Imagery z19 spot checks (5-7 m kerb to kerb at (-411, -61), (-454, 19); >= 8 m at (-335, -161)) -> its 30
       lanes=1 one-way ways take the LTA 1-lane carriageway 6.1 m (enrich_world.py ONE_LANE_ONEWAY_BY_NAME); OSM
       width < 4 m on a laned way is read as a lane width (KRC's four width=3 ways). Other roads split out below)
-- [ ] (in progress 2026-12-18, scheduled run) Single-lane one-way widths beyond Kent Ridge Crescent (Rochester Park, Lower Kent Ridge Road, Ayer Rajah
+- [x] Single-lane one-way widths beyond Kent Ridge Crescent (Rochester Park, Lower Kent Ridge Road, Ayer Rajah
       Crescent, College Avenue East, Science Park Road, Sandwich Road, Create Way...; ~110 ways) still use 3.5 m + 1 m
       guessed strips. z19 Esri imagery (server.arcgisonline.com World_Imagery, z20 is blank here) is mostly canopy on
       them: check clearings per road (perpendicular ruler crops worked best; colour-classifying asphalt failed on
       shadows / NUS red surfacing) or find OSM width / Mapillary sources.
+      (done 2026-12-18 for 6 roads / 66 ways: ruler crops read Ayer Rajah Crescent, College Avenue East, College Link,
+      Portsdown Road, Create Way and Lower Kent Ridge Road (+ its OSM width=6 on w664251194) at ~5.5-6.5 m kerb to
+      kerb -> 6.1 m (enrich_world.py ONE_LANE_ONEWAY_BY_NAME, spots in its comment). Rest split out below)
+- [ ] Single-lane one-way widths still at the 4.5 m fallback: Rochester Park (20 ways), Dover Close East, Sandwich
+      Road, Ghim Moh Link, Heng Mui Keng Terrace, Kent Ridge Drive, Folkestone Road, Vista Exchange Green (canopy /
+      unreadable on z19; the Rochester Park imagery also sits ~3-5 m off OSM), and 343 unnamed lanes=1 one-way
+      residential / service ways. Needs clearer imagery, OSM width tags or photos per road.
+- [ ] Science Park Road (w473486415 / w512870344 / w54518331) and Pasir Panjang Road (w646723491 + 5 short pieces)
+      are tagged lanes=1 oneway but the z19 imagery shows >= 9 m carriageways with lane dashes at (113, 970),
+      (143, 930), (220, 908), (234, 929): check the OSM lanes tags (fresh API pull / imagery) and size them from
+      the real lane count (they keep the 4.5 m fallback, far too narrow).
 - [ ] Lower Kent Ridge Road w573272643 (3 lanes, now 10.2 m kerb to kerb) puts the KR MRT (Exit A / NUH) bus-stop pad's road
       edge on the yellow kerb line: check whether the real stop is a bus bay (OSM / LTA) and indent the kerb
       or shift the pad.
@@ -547,6 +558,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       to the mesh height, so a patched end can miss its target by ~0.2-0.3 m (w1162462973 top: 11.25 vs 11.0).
 
 ## Done log
+- 2026-12-18: single-lane one-way carriageways on Ayer Rajah Cres, College Ave East, College Link, Portsdown Rd, Create Way, Lower Kent Ridge Rd -> 6.1 m from z19 ruler crops (66 ways); Rochester Park / canopy roads / unnamed ways and the doubtful lanes=1 tags on Science Park Rd / Pasir Panjang Rd left as new items.
 - 2026-12-18: Kent Ridge Crescent single-lane one-way carriageways 4.5 -> 6.1 m (LTA 1-lane typology, backed by OSM width=6 on 3 KRC ways + z19 Esri imagery spot checks, medium-low confidence; 30 ways incl. the four OSM width=3 ways, now read as lane widths). Tree placement reshuffles with the wider road mask. Other single-lane roads split out (canopy hides them on imagery).
 - 2026-12-17: Urban road widths from LTA typologies (circular LTA/DBC/D45.002.001 Annex A + SDRE14/3 KER1-13): 788 laned primary / secondary / campus ways now run kerb to kerb with no guessed edge strips (one-way 2 lanes 7.0 m, 2-lane two-way 7.4 m, 3 / 4 lanes 10.2 / 13.4 m, single-lane two-way / links 6.1 m); road shader splits urban lanes across the full width (edge lanes take the remainder after 3.2 m inner lanes) and insets edge lines past the feathered kerb. Left: single-lane one-way halves (new item), expressway shoulders.
 - 2026-12-17: Primary / secondary / campus roads sized from OSM lanes (apply_osm_roads now covers every laned kind: 174 primary, 212 secondary, 554 campus ways; two-way = kerb lane each side) + per-way lane paint for all classes in the road shader (class fraction = lanes, +0.05 two-way / shoulder); dual carriageways now show their medians. Left: guessed edge strips, odd-lane two-way splits, KR MRT stop kerb, median landscaping (new items).
