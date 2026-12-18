@@ -396,10 +396,23 @@ discover at the end of the relevant section. Keep items small enough for one run
       "lanesLeft" (= forward lanes, on the left of the way's node order as Singapore drives on the left) and the
       road shader draws that many lanes from the u = 0 kerb. No driveable way here is tagged oneway=-1, so that
       half needed nothing. Service ways (10 odd 3-lane ones) are not lane-painted at all; split out below)
-- [ ] (in progress 2026-12-18, scheduled run) Two-way laned roads paint the centre line as the same white dash as the lane dividers, so the direction
+- [x] Two-way laned roads paint the centre line as the same white dash as the lane dividers, so the direction
       split (incl. the new uneven 2+1 / 3+2 splits) is invisible. Find the LTA road-marking rule for the centre
       line of undivided two-way roads (LTA "Standard Details of Road Elements" road markings / Traffic Signs and
       Road Markings code) and paint it (e.g. longer dash or double line) in src/engine/terrain.ts.
+      (done 2026-12-18: LTA SDRE14/8/RMS1-2 "Lane Markings" sheets 1-2 (Rev C Apr 2019 / Rev B Sep 2017), read off
+      the drawings: centre line on a two-way carriageway = type E, white 150 mm, 2750 mark / 2750 gap; lane lines at
+      "other roads & tunnels" = type B, 100 mm, 2000 mark / 4000 gap; expressway lane lines = type B1, 100 mm,
+      2000 / 10000. terrain.ts now paints those three (was a generic 170 mm 3-4 m dash for all); the 56 un-laned
+      campus / secondary / primary ways keep a mid-road line, now type E, assuming two-way (low confidence))
+- [ ] Continuous centre lines: RMS2 also has type F (single continuous white centre line = no parking both sides) and
+      type H (two parallel continuous white lines = no crossing). Check z19 imagery on the campus two-way roads (Kent
+      Ridge Road bends, Lower Kent Ridge Road, College Link, Prince George's Park) for where these replace the
+      broken type E line and encode them per way (road_overrides.json "centreLine": "E" | "F" | "H").
+- [ ] Double yellow kerb lines: RMS2 type I / RMS1 notes give the drawing, but the dimension labels (150 on the left,
+      100 / 100 on the right) don't make clear which is line width vs spacing; current shader uses 100 mm lines
+      200 mm apart at 0.36 / 0.56 m from the edge. Render RMS1-3 at higher resolution (or find SS 589 / the LTA COP
+      for road markings) and correct; RMS1 note 1 also says no yellow lines on flyovers, ramps and slip roads.
 - [ ] Service-kind ways with OSM lanes (700 two-way 1+1, 10 three-lane, e.g. Medical Drive w744674776, Science
       Park Drive w652283342) get no lane paint or lane-based width (apply_osm_roads skips kind "service"); check
       on imagery whether those are real marked carriageways and add them to LANED_KINDS if so.
@@ -606,6 +619,8 @@ discover at the end of the relevant section. Keep items small enough for one run
       to the mesh height, so a patched end can miss its target by ~0.2-0.3 m (w1162462973 top: 11.25 vs 11.0).
 
 ## Done log
+- 2026-12-18: road markings from LTA SDRE14/8/RMS1-2: two-way centre line type E (150 mm, 2.75 m / 2.75 m) now distinct from
+  lane lines type B (100 mm, 2 m / 4 m) and expressway B1 (100 mm, 2 m / 10 m). Left: continuous / double centre lines, yellow kerb dims.
 - 2026-12-18: two-way ways with an uneven lane split (16 campus ways, 3 / 5 lanes) now paint OSM lanes:forward /
   backward (new lanesFwd / lanesBwd in osm_roads.json, world road "lanesLeft"); left: centre-line style, service-kind lanes.
 - 2026-12-18: KR MRT (Exit A/NUH) stop checked: no bus bay (OSM n1738410358 untagged, straight kerb on z19), so shelter pads now sit behind the kerb (shelter_kerb_offset, 4 stops); 7 OSM building=roof bus-shelter roofs that rendered as solid blocks over LT 13, AS 5, LT 27, UHC, TCOMS, Opp NUSS, Ventus removed + planting cleared at shelters; large canopies, in-road stops and shelter sizing left as new items.

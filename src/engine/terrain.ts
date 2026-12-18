@@ -2646,32 +2646,40 @@ if (roadCls > 0.5 && markFade > 0.01) {
       float eR = 1.0 - smoothstep(max(0.075 - fwM, 0.0), 0.075 + fwM, abs(s - mR + eIn));
       paintMask = max(eL, eR) * 0.85;
     }
-    // dashed dividers: oneway after the kerb (edge) lane, then every 3.2 m; two-way the same from each kerb,
+    // dashed lane lines: oneway after the kerb (edge) lane, then every 3.2 m; two-way the same from each kerb,
     // meeting at the centre line (u = 0 side carries laneLeft lanes when OSM tags an uneven split: forward
     // lanes, on the left of the way's direction as Singapore drives on the left)
+    // LTA SDRE14/8/RMS1-2 (lane markings): lane lines B (other roads) 100 mm wide, 2 m mark / 4 m gap; B1
+    // (expressway) 100 mm, 2 m / 10 m; two-way centre line E 150 mm, 2.75 m mark / 2.75 m gap.
     float dl = 1e3;
     float nSide = twoWay ? (laneLeft > 0.5 ? laneLeft : floor(laneN * 0.5 + 0.01)) : laneN - 1.0;
     float nSideR = twoWay ? (laneLeft > 0.5 ? laneN - laneLeft : nSide) : 0.0;
+    // two-way: the innermost line from each kerb is the shared centre line, drawn separately below
+    float nL = twoWay ? nSide - 1.0 : nSide;
+    float nR = twoWay ? nSideR - 1.0 : nSideR;
     for (int k = 0; k < 8; k++) {
-      if (float(k) < nSide - 0.5) dl = min(dl, abs(s - (mL + edgeLane + 3.2 * float(k))));
-      if (float(k) < nSideR - 0.5) dl = min(dl, abs(s - (mR - edgeLane - 3.2 * float(k))));
+      if (float(k) < nL - 0.5) dl = min(dl, abs(s - (mL + edgeLane + 3.2 * float(k))));
+      if (float(k) < nR - 0.5) dl = min(dl, abs(s - (mR - edgeLane - 3.2 * float(k))));
     }
-    float laneX = 1.0 - smoothstep(max(0.085 - fwM, 0.0), 0.085 + fwM, dl);
-    float period = roadCls > 2.5 ? 9.5 : (roadCls > 1.5 ? 8.5 : 7.5);
-    float dashLen = roadCls > 2.5 ? 4.0 : (roadCls > 1.5 ? 3.5 : 3.0);
+    float laneX = 1.0 - smoothstep(max(0.05 - fwM, 0.0), 0.05 + fwM, dl);
+    float period = roadCls > 2.5 ? 12.0 : 6.0;
     float vp = mod(v, period);
-    float dashOn = smoothstep(0.0, fwV, vp) * (1.0 - smoothstep(dashLen - fwV, dashLen + fwV, vp));
+    float dashOn = smoothstep(0.0, fwV, vp) * (1.0 - smoothstep(2.0 - fwV, 2.0 + fwV, vp));
     paintMask = max(paintMask, laneX * dashOn * 0.92);
+    if (twoWay && nSide > 0.5 && nSideR > 0.5) {
+      float sC = mL + edgeLane + 3.2 * (nSide - 1.0);
+      float cX = 1.0 - smoothstep(max(0.075 - fwM, 0.0), 0.075 + fwM, abs(s - sC));
+      float vc = mod(v, 5.5);
+      float cOn = smoothstep(0.0, fwV, vc) * (1.0 - smoothstep(2.75 - fwV, 2.75 + fwV, vc));
+      paintMask = max(paintMask, cX * cOn * 0.92);
+    }
   } else if (roadCls < 2.5) {
-    // Clean dashed white center lane divider (campus / secondary / primary)
+    // No OSM lane data (campus / secondary / primary): assume two-way and paint the LTA SDRE14/8/RMS2 type E
+    // centre line (150 mm, 2.75 m mark / 2.75 m gap)
     float centerDistM = abs(u - 0.5) * roadW;
-    float lineHalfW = roadCls > 1.5 ? 0.085 : 0.075;
-    float lineX = 1.0 - smoothstep(max(lineHalfW - fwM, 0.0), lineHalfW + fwM, centerDistM);
-
-    float period = roadCls > 1.5 ? 8.5 : 7.5;
-    float dashLen = roadCls > 1.5 ? 3.5 : 3.0;
-    float vp = mod(v, period);
-    float dashOn = smoothstep(0.0, fwV, vp) * (1.0 - smoothstep(dashLen - fwV, dashLen + fwV, vp));
+    float lineX = 1.0 - smoothstep(max(0.075 - fwM, 0.0), 0.075 + fwM, centerDistM);
+    float vp = mod(v, 5.5);
+    float dashOn = smoothstep(0.0, fwV, vp) * (1.0 - smoothstep(2.75 - fwV, 2.75 + fwV, vp));
     paintMask = max(paintMask, lineX * dashOn * 0.92);
   } else {
     // Expressway: crisp double median divider + twin dashed lane dividers at u=0.25 & u=0.75
@@ -2680,9 +2688,9 @@ if (roadCls > 0.5 && markFade > 0.01) {
     yellowMask = max(yellowMask, doubleMed * 0.92);
 
     float laneDistM = min(abs(u - 0.25), abs(u - 0.75)) * roadW;
-    float laneX = 1.0 - smoothstep(max(0.085 - fwM, 0.0), 0.085 + fwM, laneDistM);
-    float vp = mod(v, 9.5);
-    float dashOn = smoothstep(0.0, fwV, vp) * (1.0 - smoothstep(4.0 - fwV, 4.0 + fwV, vp));
+    float laneX = 1.0 - smoothstep(max(0.05 - fwM, 0.0), 0.05 + fwM, laneDistM);
+    float vp = mod(v, 12.0);
+    float dashOn = smoothstep(0.0, fwV, vp) * (1.0 - smoothstep(2.0 - fwV, 2.0 + fwV, vp));
     paintMask = max(paintMask, laneX * dashOn * 0.92);
   }
 }
