@@ -983,15 +983,17 @@ HDB_ACCENTS = ["#B7C9A8", "#E3B5A4", "#A9C2D6", "#E6D29A", "#C9B6D8", "#9FC7BF",
 SHELTER_PAD_HALF = 1.55
 
 
-def shelter_kerb_offset(x: float, z: float, drive: list) -> tuple[float, float] | None:
+def shelter_kerb_offset(x: float, z: float, drive: list, kerbside: bool = False) -> tuple[float, float] | None:
     """Push a shelter back off the carriageway when the stop point is on the pavement but closer to the
     road edge than the pad's half depth (otherwise the pad covers the kerb and its yellow lines).
 
     Only for stops whose point clears the nearest drivable road edge (gap >= 0): with no OSM bus_bay
     tag and straight kerbs on imagery (e.g. Kent Ridge Stn Exit A/NUH, LTA 18331, z19 Esri 2026-12-18)
     they are kerbside stops, so the pad's front edge is set on the road edge. Stops whose point lies
-    inside a carriageway (terminals, possible bays) are left as they are. Returns the shifted pad
-    centre, or None when no shift is needed.
+    inside a carriageway (terminals, possible bays) are left as they are, unless the stop is sourced
+    as kerbside (isb_network.json "kerbside": a photo shows the shelter on the pavement at the kerb),
+    in which case the pad is set back onto the pavement the same way (the point itself stays the
+    boarding point on the carriageway). Returns the shifted pad centre, or None when no shift is needed.
     """
     best = (math.inf, 0.0, 0.0)
     for r in drive:
@@ -1005,7 +1007,7 @@ def shelter_kerb_offset(x: float, z: float, drive: list) -> tuple[float, float] 
             if d - hw < best[0]:
                 best = (d - hw, (x - cx) / d if d else 0.0, (z - cz) / d if d else 0.0)
     gap, ux, uz = best
-    if gap < 0 or gap >= SHELTER_PAD_HALF:
+    if (gap < 0 and not kerbside) or gap >= SHELTER_PAD_HALF or (ux == 0.0 and uz == 0.0):
         return None
     push = SHELTER_PAD_HALF - gap
     return round(x + ux * push, 2), round(z + uz * push, 2)
@@ -1064,7 +1066,7 @@ def apply_isb_network(world: dict) -> None:
         if d2[node_of[sid]] > 40.0 ** 2:
             print(f"[isb] WARN stop {sid} is {math.sqrt(d2[node_of[sid]]):.0f} m from a drivable road")
         stop = {"id": sid, "name": s["name"], "x": x, "z": z, "routes": serving[sid]}
-        shelter = shelter_kerb_offset(x, z, drive)
+        shelter = shelter_kerb_offset(x, z, drive, kerbside=bool(s.get("kerbside")))
         if shelter:
             stop["shelterX"], stop["shelterZ"] = shelter
         if s.get("code"):

@@ -450,16 +450,23 @@ discover at the end of the relevant section. Keep items small enough for one run
       within 8 m of a campus / secondary / primary way (shelter at 0.67 L, upstream by direction of travel), continuing
       onto the next way through plain 2-way nodes, and breaks the double yellow lines over it -> roads "busBoxes";
       terrain.ts aRoadBox paints it (hatching on campus ways only). Follow-ups below)
-- [ ] (in progress 2026-12-19, scheduled run) Bus-stop box details still guessed: every stop gets a single-bus box (L = 18 m; LTA BUS1 also has 32 / 46 m for
+- [ ] Bus-stop box details still guessed: every stop gets a single-bus box (L = 18 m; LTA BUS1 also has 32 / 46 m for
       double / triple), the hatching (200 mm stripes, 1.0 m pitch, 45 deg) is read off one dusk photo, and that photo
       (AS 5, 2024) shows the hatching running past the 3 m box across the carriageway with stripes meeting in a chevron.
       Check photos of other ISB stops (Mapillary, NUS pages, Commons) for box length / hatch extent and set per stop in
       isb_network.json. No "BUS STOP" road legend appears in BUS1 or RMS1-14, so none is painted.
+      (2026-12-19, blocked: the Commons API answers 429 (rate limit on the sandbox's shared egress) and the web
+      fetch of Commons search pages needs a permission no one was there to grant; Mapillary needs a token. Needs
+      a run with Commons access or someone to look at stop photos.)
 - [ ] Bus-stop kerb band: BUS1 also has a 200 mm yellow band 125 mm from the kerb line on the paved footpath along the
       whole stop; footpaths are not a separate surface at the kerb yet, so it is not drawn.
-- [ ] AS 5 shelter stands on the carriageway: the stop point (-509.9, 345.9) lies 1 m inside Kent Ridge Drive's ribbon,
+- [x] AS 5 shelter stands on the carriageway: the stop point (-509.9, 345.9) lies 1 m inside Kent Ridge Drive's ribbon,
       so shelter_kerb_offset leaves it, and the pad now overlaps the bus-stop box. The photo shows a kerbside stop with
       the shelter on the pavement; move the pad off the road (or snap the stop point to the kerb).
+      (done 2026-12-19: isb_network.json stop "kerbside" {source} lets shelter_kerb_offset set the pad back onto the
+      pavement even when the point is inside the ribbon (AS 5 pad -> (-509.65, 343.29)); the real cause of the overlap
+      was buses.ts findShelterFacingYaw facing the nearest route *vertex*, which skewed AS 5 ~60 deg across the kerb:
+      every shelter now faces the foot of the perpendicular on the nearest route segment, square to the road)
 - [ ] Bus stops in bays / loops get no box (IT, S12, Kent Ridge Bus Terminal, PGP Terminal, COM 3, University Town,
       Kent Vale, PGP Foyer: service roads or > 8 m off a road). BUS1's bus-bay sheet marks only the 200 mm kerb band;
       check whether these bays carry other markings.
@@ -651,12 +658,13 @@ discover at the end of the relevant section. Keep items small enough for one run
       w251677507 (33 x 19 m, PGP Foyer stop), and probably many more campus-wide (build_world.py keeps no OSM
       building type; "roof" only maps to style generic / 1 level). Carry building=roof (+ layer, min_height if
       tagged) into world.json and draw them as open canopies (roof slab on posts, walk-through, roof collider only).
-- [ ] Bus stops whose LTA / OSM point lies inside the carriageway (shelter pad still over the kerb): as5 (-1.0 m
-      past the edge), pgpr (-2.0), s12 (-1.0), it (-2.6), com3 (-1.4), s17 (-0.1), utown (-0.1). Check each on
+- [ ] Bus stops whose LTA / OSM point lies inside the carriageway (shelter pad still over the kerb): pgpr (-2.0), s12 (-1.0), it (-2.6), com3 (-1.4), s17 (-0.1), utown (-0.1). Check each on
       z19 imagery for a bus bay (indent the kerb) vs a kerbside stop (set the pad back like shelter_kerb_offset).
+      (as5 done 2026-12-19 from its photo: mark a confirmed kerbside stop with "kerbside": {source} in
+      isb_network.json and the pad is set back automatically.)
 - [ ] Shelter size / alignment: the removed OSM shelter roofs were 6.6-17.5 m long (LT 27 w1151101075 17.5 m,
       AS 5 12.4 m, Opp NUSS 11.8 m, LT 13 10.2 m, TCOMS 7.2 m, Ventus 6.6 m; UHC w1151101068 3.3 x 10.6 m) but
-      the procedural shelter is always 8.2 m and faces the nearest route point. Size and orient each shelter
+      the procedural shelter is always 8.2 m and stands square to the nearest route segment (since 2026-12-19). Size and orient each shelter
       from its OSM roof outline (keep the outlines in isb_network.json or read them from the base world).
 - [ ] Continuous centre lines, gaps: canopy hides most of Kent Ridge Road (w863022706, w640278283, w634934091 0-110),
       the SBV Road gaps between the 6 imaged runs and the other Dover Rise ways, so they keep the broken type E line;
@@ -683,6 +691,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       to the mesh height, so a patched end can miss its target by ~0.2-0.3 m (w1162462973 top: 11.25 vs 11.0).
 
 ## Done log
+- 2026-12-19: ISB shelters now stand square to the road: buses.ts faces each shelter at the nearest route segment's perpendicular foot (was the nearest polyline vertex, which skewed AS 5 ~60 deg over the kerb); AS 5 marked kerbside from its photo (isb_network.json "kerbside"), pad set back onto the pavement. Bus-stop box photo check blocked (Commons 429). Left: other in-carriageway stops (pgpr, s12, it, com3, s17, utown), shelter lengths.
 - 2026-12-19: LTA bus-stop boxes (SDRE14/11/BUS1: 3 m x 18 m + 600 mm end bars, yellow outline; NUS-style diagonal hatching on campus ways from the AS 5 photo) at 25 kerbside ISB stops, double yellow lines broken over them (enrich_world.py apply_bus_stop_boxes -> roads "busBoxes", terrain.ts aRoadBox). Left: per-stop box length / hatch extent, footpath kerb band, AS 5 shelter on the road, bay stops.
 - 2026-12-19: double yellow kerb lines now break at 327 junction mouths (731 breaks on 373 campus ways, enrich_world.py apply_yellow_line_gaps -> roads "yellowGaps", square corners from RMS3's 400 mm kerb offset); osm_roads.json keeps OSM service tags. Left: bus-stop zig-zags, driveway crossings check, un-kerbed lanes.
 - 2026-12-19: double yellow kerb lines to LTA SDRE14/8/RMS2 type I + RMS3: two 100 mm lines 150 mm apart, 400 mm off the kerb (centres 0.45 / 0.70 m, were 0.36 / 0.56). Left: lines don't stop at junctions / bus stops (new item).

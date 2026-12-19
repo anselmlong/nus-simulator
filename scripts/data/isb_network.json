@@ -29,7 +29,11 @@
    "lat": 1.293493,
    "lon": 103.771818,
    "source": "OSM node n1738410355 (network=NUS Internal Shuttle Bus Services), fetched 2026-12-12",
-   "confidence": "high"
+   "confidence": "high",
+   "kerbside": {
+    "source": "references/isb-stops/ref_01.jpg (Commons 'NUS Internal Shuttle Bus March 2024'): kerbside stop, shelter on the pavement behind the kerb, LTA box on the carriageway; the OSM point is ~1 m inside Kent Ridge Drive's ribbon, so the pad is set back onto the pavement",
+    "confidence": "medium"
+   }
   },
   {
    "id": "biz2",

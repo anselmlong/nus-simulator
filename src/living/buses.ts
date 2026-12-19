@@ -249,45 +249,37 @@ export class IsbBusSystem {
   }
 
   private findShelterFacingYaw(sx: number, sz: number): number {
-    // Orient shelter open front (+Z local) toward the nearest bus route point or road segment
+    // Orient the shelter's open front (+Z local) square to the nearest bus route segment (the foot of
+    // the perpendicular, not the nearest polyline vertex: route vertices can sit 10+ m along the kerb,
+    // which skewed shelters across the pavement and kerb, e.g. AS 5). Falls back to the nearest
+    // vehicular road when no route passes within 45 m (e.g. EA stop).
     let bestDistSq = Infinity;
     let targetX = sx;
     let targetZ = sz + 10;
-
-    for (const r of this.routes) {
-      const pts = r.pts;
-      for (let i = 0; i < pts.length; i++) {
-        const dx = pts[i][0] - sx;
-        const dz = pts[i][1] - sz;
-        const dSq = dx * dx + dz * dz;
+    const scan = (pts: [number, number][]): void => {
+      for (let i = 0; i + 1 < pts.length; i++) {
+        const ax = pts[i][0];
+        const az = pts[i][1];
+        const dx = pts[i + 1][0] - ax;
+        const dz = pts[i + 1][1] - az;
+        const l2 = dx * dx + dz * dz;
+        const t = l2 > 0 ? Math.max(0, Math.min(1, ((sx - ax) * dx + (sz - az) * dz) / l2)) : 0;
+        const cx = ax + t * dx;
+        const cz = az + t * dz;
+        const dSq = (cx - sx) * (cx - sx) + (cz - sz) * (cz - sz);
         if (dSq < bestDistSq) {
           bestDistSq = dSq;
-          targetX = pts[i][0];
-          targetZ = pts[i][1];
+          targetX = cx;
+          targetZ = cz;
         }
       }
-    }
+    };
 
-    // Fallback to nearest vehicular road if far from routes (e.g. EA stop)
+    for (const r of this.routes) scan(r.pts as [number, number][]);
     if (bestDistSq > 45 * 45) {
       for (const road of this.world.roads) {
-        if (
-          road.kind !== 'campus' &&
-          road.kind !== 'secondary' &&
-          road.kind !== 'primary' &&
-          road.kind !== 'service'
-        ) {
-          continue;
-        }
-        for (const p of road.pts) {
-          const dx = p[0] - sx;
-          const dz = p[1] - sz;
-          const dSq = dx * dx + dz * dz;
-          if (dSq < bestDistSq) {
-            bestDistSq = dSq;
-            targetX = p[0];
-            targetZ = p[1];
-          }
+        if (road.kind === 'campus' || road.kind === 'secondary' || road.kind === 'primary' || road.kind === 'service') {
+          scan(road.pts as [number, number][]);
         }
       }
     }
