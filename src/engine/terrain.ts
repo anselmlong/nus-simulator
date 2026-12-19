@@ -209,6 +209,34 @@ function subdividePolyline(
   return out;
 }
 
+/**
+ * Insert a vertex 0.08 m either side of each distance along the polyline, so a per-vertex 0/1 flag that changes
+ * there switches within 0.16 m instead of fading across a whole 6 m ribbon segment.
+ */
+function insertFlagBreaks(pts: [number, number][], ds: number[]): [number, number][] {
+  if (ds.length === 0 || pts.length < 2) return pts;
+  const want: number[] = [];
+  for (const d of ds) want.push(d - 0.08, d + 0.08);
+  want.sort((a, b) => a - b);
+  const out: [number, number][] = [pts[0]];
+  let acc = 0;
+  let k = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const [ax, az] = pts[i - 1];
+    const [bx, bz] = pts[i];
+    const len = Math.hypot(bx - ax, bz - az);
+    while (k < want.length && want[k] < acc + len) {
+      const t = (want[k] - acc) / len;
+      // skip points too close to a vertex (subdividePolyline drops segments < 0.05 m)
+      if (want[k] - acc > 0.06 && acc + len - want[k] > 0.06) out.push([ax + (bx - ax) * t, az + (bz - az) * t]);
+      k++;
+    }
+    out.push(pts[i]);
+    acc += len;
+  }
+  return out;
+}
+
 /** Reusable GLSL 2D hash + smooth value noise + 3-octave fBM */
 const GLSL_NOISE_HELPERS = /* glsl */ `
 float nusHash21(vec2 p) {
@@ -2325,8 +2353,15 @@ luRoughOut = 0.81 + (bbGrain - 0.5) * 0.07 * luFineFade;`,
     indices: number[],
     tmpNormal: THREE.Vector3,
     flags?: number[],
-    flagRuns?: [number, number][]
+    flagRuns?: ([number, number][] | undefined)[]
   ): void {
+    // flags: one 0/1 value per channel per vertex, 1 where distAlong lies inside one of that channel's runs
+    const nCh = flagRuns ? flagRuns.length : 0;
+    if (flagRuns) {
+      const ds: number[] = [];
+      for (const runs of flagRuns) if (runs) for (const [a, b] of runs) ds.push(a, b);
+      pts = insertFlagBreaks(pts, ds);
+    }
     const sub = this.refineInPatches(subdividePolyline(pts, ROAD_SUBDIV_M));
     if (sub.length < 2) return;
 
@@ -2393,11 +2428,16 @@ luRoughOut = 0.81 + (bbGrain - 0.5) * 0.07 * luFineFade;`,
         }
       }
 
-      // per-vertex flag (roads: 1 inside a continuous centre-line run, metres along the way)
-      if (flags) {
-        let f = 0;
-        if (flagRuns) for (const [a, b] of flagRuns) if (distAlong >= a && distAlong <= b) f = 1;
-        for (let c = 0; c < cols; c++) flags.push(f);
+      // per-vertex flags (roads: continuous centre-line run, yellow-line break left / right; metres along the way)
+      if (flags && flagRuns) {
+        for (let c = 0; c < cols; c++) {
+          for (let ch = 0; ch < nCh; ch++) {
+            let f = 0;
+            const runs = flagRuns[ch];
+            if (runs) for (const [a, b] of runs) if (distAlong >= a && distAlong <= b) f = 1;
+            flags.push(f);
+          }
+        }
       }
 
       const effHalfW = halfW * miterScale;
@@ -2483,6 +2523,9 @@ luRoughOut = 0.81 + (bbGrain - 0.5) * 0.07 * luFineFade;`,
     for (let i = 0; i < roads.length; i++) {
       const road = roads[i];
       const spec = driveableOrder[road.kind]!;
+      const yellowGapsL: [number, number][] = [];
+      const yellowGapsR: [number, number][] = [];
+      if (road.yellowGaps) for (const [side, a, b] of road.yellowGaps) (side ? yellowGapsR : yellowGapsL).push([a, b]);
       // Ways with OSM lanes (enrich_world.py apply_osm_roads): the fraction of the class carries the lane count
       // (+0.05 when an expressway has a mainline hard shoulder on its left, or a campus / major road is two-way;
       // two-way ways with an uneven OSM lanes:forward / backward split add lanesLeft x 0.01) so the shader paints
@@ -2504,7 +2547,7 @@ luRoughOut = 0.81 + (bbGrain - 0.5) * 0.07 * luFineFade;`,
         indices,
         tmpNormal,
         clFlags,
-        road.centreLineRuns
+        [road.centreLineRuns, yellowGapsL, yellowGapsR]
       );
     }
 
@@ -2515,7 +2558,7 @@ luRoughOut = 0.81 + (bbGrain - 0.5) * 0.07 * luFineFade;`,
     geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
     geo.setAttribute('aRoadMeta', new THREE.Float32BufferAttribute(metas, 2));
-    geo.setAttribute('aRoadCl', new THREE.Float32BufferAttribute(clFlags, 1));
+    geo.setAttribute('aRoadCl', new THREE.Float32BufferAttribute(clFlags, 3));
     geo.setIndex(indices);
 
     const mat = new THREE.MeshStandardMaterial({
@@ -2529,16 +2572,16 @@ luRoughOut = 0.81 + (bbGrain - 0.5) * 0.07 * luFineFade;`,
       polygonOffsetUnits: -13,
     });
 
-    mat.customProgramCacheKey = () => 'nus-vector-road-v3';
+    mat.customProgramCacheKey = () => 'nus-vector-road-v4';
     mat.onBeforeCompile = (shader) => {
       shader.vertexShader = shader.vertexShader
         .replace(
           '#include <common>',
           `#include <common>
 attribute vec2 aRoadMeta;
-attribute float aRoadCl;
+attribute vec3 aRoadCl;
 varying vec2 vRoadMeta;
-varying float vRoadCl;
+varying vec3 vRoadCl;
 varying vec2 vRoadUv;
 varying vec3 vRoadWorldPos;`
         )
@@ -2560,7 +2603,7 @@ vRoadWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;`
           '#include <common>',
           `#include <common>
 varying vec2 vRoadMeta;
-varying float vRoadCl;
+varying vec3 vRoadCl;
 varying vec2 vRoadUv;
 varying vec3 vRoadWorldPos;
 ${GLSL_NOISE_HELPERS}`
@@ -2639,7 +2682,10 @@ if (roadCls > 0.5 && markFade > 0.01) {
     // are residential / unclassified only, and bridge / tunnel ways are skipped from the ribbon.
     float y1 = 1.0 - smoothstep(max(0.05 - fwM, 0.0), 0.05 + fwM, abs(edgeDistM - 0.45));
     float y2 = 1.0 - smoothstep(max(0.05 - fwM, 0.0), 0.05 + fwM, abs(edgeDistM - 0.70));
-    yellowMask = max(yellowMask, max(y1, y2) * 0.9);
+    // broken across junction mouths (enrich_world.py apply_yellow_line_gaps: the lines follow the kerb into the
+    // side road, so none crosses the mouth); vRoadCl.y / .z flag a break on the u = 0 / u = 1 kerb
+    float yGap = step(0.5, u < 0.5 ? vRoadCl.y : vRoadCl.z);
+    yellowMask = max(yellowMask, max(y1, y2) * 0.9 * (1.0 - yGap));
   } else {
     paintMask = max(paintMask, edgeLine * 0.85);
   }
@@ -2694,7 +2740,7 @@ if (roadCls > 0.5 && markFade > 0.01) {
       float cX = 1.0 - smoothstep(max(0.075 - fwM, 0.0), 0.075 + fwM, abs(s - sC));
       float vc = mod(v, 5.5);
       float cOn = smoothstep(0.0, fwV, vc) * (1.0 - smoothstep(2.75 - fwV, 2.75 + fwV, vc));
-      cOn = max(cOn, step(0.5, vRoadCl));
+      cOn = max(cOn, step(0.5, vRoadCl.x));
       paintMask = max(paintMask, cX * cOn * 0.92);
     }
   } else if (roadCls < 2.5) {
@@ -2704,7 +2750,7 @@ if (roadCls > 0.5 && markFade > 0.01) {
     float lineX = 1.0 - smoothstep(max(0.075 - fwM, 0.0), 0.075 + fwM, centerDistM);
     float vp = mod(v, 5.5);
     float dashOn = smoothstep(0.0, fwV, vp) * (1.0 - smoothstep(2.75 - fwV, 2.75 + fwV, vp));
-    dashOn = max(dashOn, step(0.5, vRoadCl));
+    dashOn = max(dashOn, step(0.5, vRoadCl.x));
     paintMask = max(paintMask, lineX * dashOn * 0.92);
   } else {
     // Expressway: crisp double median divider + twin dashed lane dividers at u=0.25 & u=0.75

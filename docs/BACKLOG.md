@@ -426,10 +426,29 @@ discover at the end of the relevant section. Keep items small enough for one run
       terrain.ts now paints line centres at 0.45 / 0.70 m from the ribbon edge (was 0.36 / 0.56). RMS1 note 1 holds
       already: only campus-class (residential / unclassified) ways get yellow lines, no _link or bridge / tunnel
       ways among them. Left: where the real kerb lines stop (junction mouths, bus stops, gates) below)
-- [ ] (in progress 2026-12-19, scheduled run) Double yellow lines run unbroken along every campus-class way, through junction mouths, bus-stop bays,
+- [x] Double yellow lines run unbroken along every campus-class way, through junction mouths, bus-stop bays,
       driveways and onto un-kerbed lanes; on z19 imagery the real lines stop at junctions / zig-zag bus-stop
       markings (RMS2 types O / P) and some campus lanes have none. Read imagery per way and add
       road_overrides.json yellow-line runs (like "centreLine"), or at least fade them within ~6 m of a junction node.
+      (done 2026-12-19 for junction mouths: z19 imagery doesn't resolve the 100 mm lines (checked 6 junctions), so
+      the break follows RMS3's geometry instead (lines sit 400 mm off the kerb, so they turn into the side road with
+      it). enrich_world.py apply_yellow_line_gaps finds the 327 shared-node junctions with >= 3 driveable arms and
+      a campus arm, and stops each campus arm's line where its inset meets the neighbouring arm's inset / kerb
+      (square corner, no kerb radius); 731 breaks on 373 ways -> world roads "yellowGaps" [side, from, to];
+      terrain.ts carries them as per-vertex flags (aRoadCl is now vec3: centre-line run, left break, right break)
+      with vertices inserted 0.08 m either side of each run end so flags switch crisply (centre-line runs too).
+      fetch_osm_roads.py now keeps the OSM service tag (720 driveway, 481 parking_aisle; no other tag changed).
+      Bus stops / driveways / un-kerbed lanes split out below)
+- [ ] Bus stops on campus-class ways: the double yellow lines run straight past every stop; LTA marks stops with a
+      yellow zig-zag (RMS2 types O / P per the earlier note) and a "BUS STOP" legend. Read the RMS2 drawings (SDRE14-8
+      RMS May 2019 p.3) for the zig-zag dimensions and length, and paint them at each busStops entry on a campus way
+      (replace the kerb lines over that length on the stop's side).
+- [ ] Double yellow lines at driveway / car-park entrances (OSM service=driveway 720 ways, parking_aisle 481; now in
+      osm_roads.json): apply_yellow_line_gaps breaks them there like a road junction (low confidence). Check photos /
+      Mapillary of a few NUS entrances (e.g. Dover Rise at (850, -689), Lower Kent Ridge Road at (682, -36)) for
+      whether the lines turn in or run across the dropped kerb, and exempt driveways if they run across.
+- [ ] Campus-class lanes with no kerb (narrow service-like residential lanes, car-park loops) still get double
+      yellow lines; find which campus ways are un-kerbed (OSM kerb tags, imagery) and drop the lines there.
 - [ ] Service-kind ways with OSM lanes (700 two-way 1+1, 10 three-lane, e.g. Medical Drive w744674776, Science
       Park Drive w652283342) get no lane paint or lane-based width (apply_osm_roads skips kind "service"); check
       on imagery whether those are real marked carriageways and add them to LANED_KINDS if so.
@@ -644,6 +663,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       to the mesh height, so a patched end can miss its target by ~0.2-0.3 m (w1162462973 top: 11.25 vs 11.0).
 
 ## Done log
+- 2026-12-19: double yellow kerb lines now break at 327 junction mouths (731 breaks on 373 campus ways, enrich_world.py apply_yellow_line_gaps -> roads "yellowGaps", square corners from RMS3's 400 mm kerb offset); osm_roads.json keeps OSM service tags. Left: bus-stop zig-zags, driveway crossings check, un-kerbed lanes.
 - 2026-12-19: double yellow kerb lines to LTA SDRE14/8/RMS2 type I + RMS3: two 100 mm lines 150 mm apart, 400 mm off the kerb (centres 0.45 / 0.70 m, were 0.36 / 0.56). Left: lines don't stop at junctions / bus stops (new item).
 - 2026-12-18: continuous (LTA type F) centre lines on 12 two-way ways (Kent Ridge Road, South Buona Vista Road, Dover Rise / Dover Close East / Dover Crescent, Nepal Park) from z19 strip scoring + visual checks, via road_overrides.json "centreLine" runs and a per-vertex road attribute; canopy-hidden stretches, F vs H and junction-approach markings left as new items.
 - 2026-12-18: road markings from LTA SDRE14/8/RMS1-2: two-way centre line type E (150 mm, 2.75 m / 2.75 m) now distinct from

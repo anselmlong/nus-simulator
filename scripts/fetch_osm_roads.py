@@ -4,7 +4,7 @@ campus / service kinds) and write the ones the world builder can use to scripts/
 (applied by enrich_world.py apply_osm_roads).
 
 Kept per way: highway, lanes, lanes:forward / lanes:backward (as lanesFwd / lanesBwd, two-way ways), width
-(metres, when tagged), oneway ("yes" / "-1"), layer. Source: OSM API 0.6
+(metres, when tagged), oneway ("yes" / "-1"), layer, service (driveway / parking_aisle / alley ..., service ways). Source: OSM API 0.6
 /ways (ODbL, (c) OpenStreetMap contributors).
 
 Usage: python3 scripts/fetch_osm_roads.py
@@ -74,6 +74,8 @@ def main() -> None:
                 rec["width"] = wd
             if tags.get("oneway") in ("yes", "-1"):
                 rec["oneway"] = tags["oneway"]
+            if tags.get("service"):
+                rec["service"] = tags["service"]
             ly = tags.get("layer", "").strip()
             if ly.lstrip("-").isdigit() and ly != "0":
                 rec["layer"] = int(ly)

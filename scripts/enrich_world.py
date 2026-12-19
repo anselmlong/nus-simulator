@@ -694,6 +694,107 @@ def apply_osm_roads(world: dict) -> None:
     print(f"[roads] {n_cl} ways with continuous (type F) centre-line runs from road_overrides.json")
 
 
+YELLOW_INSET = 0.575  # m from the kerb face to the middle of the LTA type I pair (lines at 0.45 / 0.70 m)
+YELLOW_GAP_MAX = 30.0  # m: cap for very shallow merges
+
+
+def apply_yellow_line_gaps(world: dict) -> None:
+    """Break the double yellow kerb lines of campus-class ways at junction mouths.
+
+    LTA SDRE14/8/RMS3 sets type I lines 400 mm off the kerb line, so they follow the kerb and turn into a side road
+    with it; nothing is painted across a mouth. For each junction node (>= 3 driveable arms, shared OSM node) and
+    each campus arm side, the line stops where its inset (YELLOW_INSET) meets the neighbouring arm's inset line on
+    that side (its kerb face if that arm is not campus-class, as only campus ways carry yellow lines): a square
+    corner, no kerb radius (unsourced). Arms of the same way / same named road (a bend or a carriageway split)
+    don't break each other, nor do neighbours >= 150 deg apart (straight through). Driveways and parking aisles
+    break the lines too (low confidence: whether the real lines run across dropped-kerb driveway crossings is
+    unchecked; z19 imagery doesn't resolve 100 mm lines). Writes roads[].yellowGaps = [[side, from_m, to_m]]
+    (side 0 = left of the node order (u = 0), 1 = right), read by src/engine/terrain.ts."""
+    kinds = {"expressway", "primary", "secondary", "campus", "service"}
+    roads = [r for r in world["roads"] if r["kind"] in kinds and not r.get("tunnel") and len(r["pts"]) >= 2]
+    cum: dict[str, list[float]] = {}
+    at: dict[tuple, list] = {}
+    for r in roads:
+        pts = r["pts"]
+        d = [0.0]
+        for i in range(1, len(pts)):
+            d.append(d[-1] + math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]))
+        cum[r["id"]] = d
+        for i, p in enumerate(pts):
+            at.setdefault((p[0], p[1]), []).append((r, i))
+
+    def arm_dir(pts, i, step):
+        # direction leaving node i along the way (step +1 / -1), from the first vertex >= 3 m away (or the last)
+        x0, z0 = pts[i]
+        j = i + step
+        while 0 <= j + step < len(pts) and math.hypot(pts[j][0] - x0, pts[j][1] - z0) < 3.0:
+            j += step
+        dx, dz = pts[j][0] - x0, pts[j][1] - z0
+        n = math.hypot(dx, dz) or 1.0
+        return dx / n, dz / n
+
+    gaps: dict[str, list] = {}
+    n_nodes = 0
+    for (x, z), hits in at.items():
+        arms = []
+        for r, i in hits:
+            for step in (1, -1):
+                if 0 <= i + step < len(r["pts"]):
+                    dx, dz = arm_dir(r["pts"], i, step)
+                    arms.append({"r": r, "i": i, "step": step, "dx": dx, "dz": dz,
+                                 "ang": math.atan2(dz, dx), "h": max(r["width"], 3.6) * 0.5})
+        if len(arms) < 3 or not any(a["r"]["kind"] == "campus" for a in arms):
+            continue
+        arms.sort(key=lambda a: a["ang"])
+        hit_any = False
+        for k, a in enumerate(arms):
+            if a["r"]["kind"] != "campus":
+                continue
+            for side in (1, -1):  # +1: the arm's right (next larger angle; x east, z south), -1: its left
+                b = arms[(k + side) % len(arms)]
+                if b is a:
+                    continue
+                delta = (b["ang"] - a["ang"]) * side % (2 * math.pi)
+                if delta >= math.radians(150):
+                    continue
+                ra, rb = a["r"], b["r"]
+                if ra is rb or (ra.get("name") and ra.get("name") == rb.get("name") and ra["kind"] == rb["kind"]):
+                    continue
+                ha = a["h"] - YELLOW_INSET
+                hb = b["h"] - (YELLOW_INSET if rb["kind"] == "campus" else 0.0)
+                # a's inset line on this side: J + na * ha + t * da; b's facing inset line: J + nb * hb + u * db
+                nax, naz = -a["dz"] * side, a["dx"] * side
+                nbx, nbz = b["dz"] * side, -b["dx"] * side
+                rx, rz = nbx * hb - nax * ha, nbz * hb - naz * ha
+                det = -a["dx"] * b["dz"] + a["dz"] * b["dx"]
+                if abs(det) < 1e-3:
+                    continue
+                t = (rx * -b["dz"] + b["dx"] * rz) / det
+                t = min(max(t, 0.0), YELLOW_GAP_MAX)
+                if t < 0.3:
+                    continue
+                d0 = cum[ra["id"]][a["i"]]
+                road_side = 1 if side * a["step"] > 0 else 0
+                lo, hi = (d0, d0 + t) if a["step"] > 0 else (d0 - t, d0)
+                gaps.setdefault(ra["id"], []).append([road_side, round(lo, 2), round(hi, 2)])
+                hit_any = True
+        n_nodes += hit_any
+    n_gaps = 0
+    for r in roads:
+        g = gaps.get(r["id"])
+        if not g:
+            continue
+        merged: list = []
+        for side, lo, hi in sorted(g):
+            if merged and merged[-1][0] == side and lo <= merged[-1][2]:
+                merged[-1][2] = max(merged[-1][2], hi)
+            else:
+                merged.append([side, lo, hi])
+        r["yellowGaps"] = merged
+        n_gaps += len(merged)
+    print(f"[roads] {n_gaps} double-yellow kerb-line breaks at {n_nodes} junction mouths on {len(gaps)} campus ways")
+
+
 def apply_osm_steps(world: dict) -> None:
     """scripts/data/osm_steps.json (scripts/fetch_osm_steps.py): OSM step_count / incline /
     handrail / conveying / covered / indoor / underground tags on highway=steps ways, for the stair builder
@@ -1032,6 +1133,7 @@ def main():
     style_offcampus_residential(world, rng)
     apply_road_overrides(world)
     apply_osm_roads(world)
+    apply_yellow_line_gaps(world)
     apply_osm_steps(world)
     apply_ground_patches(world)
     apply_area_overrides(world)

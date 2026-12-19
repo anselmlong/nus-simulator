@@ -67,6 +67,9 @@ export interface RoadDef {
   /** [from, to] metres along pts where the centre line is LTA type F (continuous) instead of the broken type E
    *  (scripts/data/road_overrides.json "centreLine", read off z19 imagery) */
   centreLineRuns?: [number, number][];
+  /** [side, from, to]: double yellow kerb line broken over [from, to] metres along pts on side 0 (u = 0, left of
+   *  the node order) or 1 (right), at junction mouths (scripts/enrich_world.py apply_yellow_line_gaps) */
+  yellowGaps?: [number, number, number][];
   /** highway=motorway mainline: the width includes a left hard shoulder (low confidence 2.5 m) */
   hardShoulder?: boolean;
   /** OSM maxheight (m) on a road under a bridge (scripts/data/road_overrides.json): deck soffit clearance */
