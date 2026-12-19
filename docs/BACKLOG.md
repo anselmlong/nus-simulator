@@ -450,7 +450,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       within 8 m of a campus / secondary / primary way (shelter at 0.67 L, upstream by direction of travel), continuing
       onto the next way through plain 2-way nodes, and breaks the double yellow lines over it -> roads "busBoxes";
       terrain.ts aRoadBox paints it (hatching on campus ways only). Follow-ups below)
-- [ ] Bus-stop box details still guessed: every stop gets a single-bus box (L = 18 m; LTA BUS1 also has 32 / 46 m for
+- [ ] (in progress 2026-12-19, scheduled run) Bus-stop box details still guessed: every stop gets a single-bus box (L = 18 m; LTA BUS1 also has 32 / 46 m for
       double / triple), the hatching (200 mm stripes, 1.0 m pitch, 45 deg) is read off one dusk photo, and that photo
       (AS 5, 2024) shows the hatching running past the 3 m box across the carriageway with stripes meeting in a chevron.
       Check photos of other ISB stops (Mapillary, NUS pages, Commons) for box length / hatch extent and set per stop in
