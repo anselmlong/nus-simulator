@@ -426,7 +426,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       terrain.ts now paints line centres at 0.45 / 0.70 m from the ribbon edge (was 0.36 / 0.56). RMS1 note 1 holds
       already: only campus-class (residential / unclassified) ways get yellow lines, no _link or bridge / tunnel
       ways among them. Left: where the real kerb lines stop (junction mouths, bus stops, gates) below)
-- [ ] Double yellow lines run unbroken along every campus-class way, through junction mouths, bus-stop bays,
+- [ ] (in progress 2026-12-19, scheduled run) Double yellow lines run unbroken along every campus-class way, through junction mouths, bus-stop bays,
       driveways and onto un-kerbed lanes; on z19 imagery the real lines stop at junctions / zig-zag bus-stop
       markings (RMS2 types O / P) and some campus lanes have none. Read imagery per way and add
       road_overrides.json yellow-line runs (like "centreLine"), or at least fade them within ~6 m of a junction node.
