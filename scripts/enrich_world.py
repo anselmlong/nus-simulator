@@ -795,6 +795,117 @@ def apply_yellow_line_gaps(world: dict) -> None:
     print(f"[roads] {n_gaps} double-yellow kerb-line breaks at {n_nodes} junction mouths on {len(gaps)} campus ways")
 
 
+# LTA SDRE14/11/BUS1 rev C (Apr 2019) "Bus stop without bus bay": a 3000 mm wide yellow-outlined box along the kerb,
+# length L (single bus bay L = 18 m, double 32 m, triple 46 m in the drawing's table) plus a 600 mm yellow end bar
+# beyond each end of L, the outer edge a ~100 mm yellow line. The shelter's centre sits ~0.67 L from the upstream end
+# of L (scaled off the drawing), the bus-stop pole just past the downstream end.
+BUS_BOX_L = 18.0
+BUS_BOX_END = 0.6
+BUS_BOX_SHELTER_AT = 0.67
+BUS_BOX_MAX_GAP = 8.0  # m from the carriageway edge: further stops sit in bays / loops (COM 3, University Town)
+BUS_BOX_KINDS = ("campus", "secondary", "primary")
+
+
+def apply_bus_stop_boxes(world: dict) -> None:
+    """Paint the LTA bus-stop box (SDRE14/11/BUS1, see BUS_BOX_*) on the kerb lane at each kerbside ISB stop.
+
+    The stop's shelter point is projected on the nearest campus / secondary / primary way (bridges and tunnels
+    skipped); stops more than BUS_BOX_MAX_GAP m off its edge, or on service roads (terminals, bays, car-park loops),
+    get none. Side = the kerb the stop is on; direction of travel = with the node order on the left kerb (Singapore
+    drives on the left) or on a one-way way, against it on the right kerb. Always a single box (L = 18 m; how many
+    buses each stop is sized for is unsourced, low confidence). The double yellow kerb lines break over the box on
+    that side. Writes roads[].busBoxes = [[side, from_m, to_m]]: the whole box incl. end bars in that way's metres,
+    which may run past the way's ends when the box continues onto the next way (read by terrain.ts, which clips)."""
+    roads = [r for r in world["roads"] if r["kind"] in BUS_BOX_KINDS and not r.get("tunnel") and not r.get("bridge")
+             and len(r["pts"]) >= 2]
+    total = {r["id"]: sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(r["pts"], r["pts"][1:])) for r in roads}
+    ends: dict[tuple, list] = {}
+    for r in world["roads"]:
+        if r["kind"] in ("expressway", "primary", "secondary", "campus", "service") and len(r["pts"]) >= 2:
+            for k in (0, -1):
+                ends.setdefault(tuple(r["pts"][k]), []).append(r)
+    mids = set()
+    for r in world["roads"]:
+        if r["kind"] in ("expressway", "primary", "secondary", "campus", "service"):
+            for p in r["pts"][1:-1]:
+                mids.add(tuple(p))
+    in_scope = {r["id"] for r in roads}
+
+    def add_gap(r: dict, side: int, lo: float, hi: float) -> None:
+        g = sorted(r.get("yellowGaps", []) + [[side, round(lo, 2), round(hi, 2)]])
+        merged: list = []
+        for sd, a, b in g:
+            if merged and merged[-1][0] == sd and a <= merged[-1][2]:
+                merged[-1][2] = max(merged[-1][2], b)
+            else:
+                merged.append([sd, a, b])
+        r["yellowGaps"] = merged
+
+    def place_box(r: dict, side: int, lo: float, hi: float, hops: int, prev: dict | None = None) -> None:
+        # lo / hi: the whole box in r's metres, may run past either end of r; the part past an end continues on the
+        # next way through a plain 2-way node (no junction), with its coordinates mapped to that way's direction
+        tot = total[r["id"]]
+        if hi <= 0.05 or lo >= tot - 0.05:
+            return
+        r.setdefault("busBoxes", []).append([side, round(lo, 2), round(hi, 2)])
+        add_gap(r, side, max(lo, 0.0), min(hi, tot))
+        if hops <= 0:
+            return
+        for at_start, over in ((True, lo < 0), (False, hi > tot)):
+            if not over:
+                continue
+            node = tuple(r["pts"][0] if at_start else r["pts"][-1])
+            nb = [q for q in ends.get(node, []) if q is not r]
+            if len(nb) != 1 or node in mids or nb[0]["id"] not in in_scope or nb[0] is prev:
+                continue
+            q = nb[0]
+            tq = total[q["id"]]
+            q_end = tuple(q["pts"][-1]) == node
+            if at_start and q_end:      # q -> r, same direction
+                place_box(q, side, tq + lo, tq + hi, hops - 1, r)
+            elif at_start:              # q starts here, reversed
+                place_box(q, 1 - side, -hi, -lo, hops - 1, r)
+            elif not q_end:             # r -> q, same direction
+                place_box(q, side, lo - tot, hi - tot, hops - 1, r)
+            else:                       # q ends here, reversed
+                place_box(q, 1 - side, tq + tot - hi, tq + tot - lo, hops - 1, r)
+
+    n = 0
+    for s in world["busStops"]:
+        x, z = s.get("shelterX", s["x"]), s.get("shelterZ", s["z"])
+        best = None
+        for r in roads:
+            pts, hw = r["pts"], max(r["width"], 3.6) / 2
+            acc = 0.0
+            for (ax, az), (bx, bz) in zip(pts, pts[1:]):
+                dx, dz = bx - ax, bz - az
+                ln = math.hypot(dx, dz)
+                if ln < 1e-6:
+                    continue
+                t = max(0.0, min(1.0, ((x - ax) * dx + (z - az) * dz) / (ln * ln)))
+                cx, cz = ax + t * dx, az + t * dz
+                gap = math.hypot(x - cx, z - cz) - hw
+                if best is None or gap < best[0]:
+                    # right-hand normal (-tz, tx): positive -> u = 1 side
+                    right = (x - cx) * (-dz / ln) + (z - cz) * (dx / ln) > 0
+                    best = (gap, r, acc + t * ln, 1 if right else 0)
+                acc += ln
+        if best is None or best[0] > BUS_BOX_MAX_GAP:
+            continue
+        gap, r, d, side = best
+        oneway = bool(r.get("lanes")) and not r.get("twoWay")
+        fwd = oneway or side == 0
+        up = BUS_BOX_SHELTER_AT * BUS_BOX_L + BUS_BOX_END
+        down = (1 - BUS_BOX_SHELTER_AT) * BUS_BOX_L + BUS_BOX_END
+        lo, hi = (d - up, d + down) if fwd else (d - down, d + up)
+        place_box(r, side, lo, hi, 2)
+        n += 1
+    multi = [r["id"] for r in roads if len([b for b in r.get("busBoxes", []) if b[0] == 0]) > 1
+             or len([b for b in r.get("busBoxes", []) if b[0] == 1]) > 1]
+    print(f"[isb] {n} LTA bus-stop boxes on {sum(1 for r in roads if r.get('busBoxes'))} ways"
+          + (f" (WARN >1 box on one side: {multi})" if multi else ""))
+
+
 def apply_osm_steps(world: dict) -> None:
     """scripts/data/osm_steps.json (scripts/fetch_osm_steps.py): OSM step_count / incline /
     handrail / conveying / covered / indoor / underground tags on highway=steps ways, for the stair builder
@@ -1139,6 +1250,7 @@ def main():
     apply_area_overrides(world)
     apply_canteen_overrides(world)
     apply_isb_network(world)
+    apply_bus_stop_boxes(world)
     enrich_trees(world, rng)
     enrich_shrubs(world, rng)
     clear_bus_stop_planting(world)

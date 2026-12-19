@@ -70,6 +70,10 @@ export interface RoadDef {
   /** [side, from, to]: double yellow kerb line broken over [from, to] metres along pts on side 0 (u = 0, left of
    *  the node order) or 1 (right), at junction mouths (scripts/enrich_world.py apply_yellow_line_gaps) */
   yellowGaps?: [number, number, number][];
+  /** [side, from, to]: LTA bus-stop box (SDRE14/11/BUS1, 3.0 m out from the kerb) on side 0 (u = 0) or 1 over
+   *  [from, to] metres along pts; may run past the way's ends (continues on the next way), the shader clips
+   *  (scripts/enrich_world.py apply_bus_stop_boxes) */
+  busBoxes?: [number, number, number][];
   /** highway=motorway mainline: the width includes a left hard shoulder (low confidence 2.5 m) */
   hardShoulder?: boolean;
   /** OSM maxheight (m) on a road under a bridge (scripts/data/road_overrides.json): deck soffit clearance */

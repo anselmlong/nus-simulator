@@ -2353,13 +2353,16 @@ luRoughOut = 0.81 + (bbGrain - 0.5) * 0.07 * luFineFade;`,
     indices: number[],
     tmpNormal: THREE.Vector3,
     flags?: number[],
-    flagRuns?: ([number, number][] | undefined)[]
+    flagRuns?: ([number, number][] | undefined)[],
+    boxVals?: number[],
+    boxes?: [[number, number] | undefined, [number, number] | undefined]
   ): void {
     // flags: one 0/1 value per channel per vertex, 1 where distAlong lies inside one of that channel's runs
     const nCh = flagRuns ? flagRuns.length : 0;
     if (flagRuns) {
       const ds: number[] = [];
       for (const runs of flagRuns) if (runs) for (const [a, b] of runs) ds.push(a, b);
+      if (boxes) for (const bx of boxes) if (bx) ds.push(bx[0], bx[1]);
       pts = insertFlagBreaks(pts, ds);
     }
     const sub = this.refineInPatches(subdividePolyline(pts, ROAD_SUBDIV_M));
@@ -2436,6 +2439,21 @@ luRoughOut = 0.81 + (bbGrain - 0.5) * 0.07 * luFineFade;`,
             const runs = flagRuns[ch];
             if (runs) for (const [a, b] of runs) if (distAlong >= a && distAlong <= b) f = 1;
             flags.push(f);
+          }
+        }
+      }
+      // bus-stop box per kerb (u = 0, u = 1): metres from the box start (true value within 5 m of the box, else
+      // -/+1000 so interpolation never fakes an inside stretch) and the box length (0 = none)
+      if (boxVals && boxes) {
+        for (let c = 0; c < cols; c++) {
+          for (const bx of boxes) {
+            if (!bx) {
+              boxVals.push(-1000, 0);
+              continue;
+            }
+            const local = distAlong - bx[0];
+            const len = bx[1] - bx[0];
+            boxVals.push(local < -5 ? -1000 : local > len + 5 ? 1000 : local, len);
           }
         }
       }
@@ -2517,6 +2535,7 @@ luRoughOut = 0.81 + (bbGrain - 0.5) * 0.07 * luFineFade;`,
     const uvs: number[] = [];
     const metas: number[] = [];
     const clFlags: number[] = [];
+    const boxVals: number[] = [];
     const indices: number[] = [];
     const tmpNormal = new THREE.Vector3();
 
@@ -2526,6 +2545,9 @@ luRoughOut = 0.81 + (bbGrain - 0.5) * 0.07 * luFineFade;`,
       const yellowGapsL: [number, number][] = [];
       const yellowGapsR: [number, number][] = [];
       if (road.yellowGaps) for (const [side, a, b] of road.yellowGaps) (side ? yellowGapsR : yellowGapsL).push([a, b]);
+      // LTA bus-stop box (enrich_world.py apply_bus_stop_boxes): at most one per kerb per way
+      const boxes: [[number, number] | undefined, [number, number] | undefined] = [undefined, undefined];
+      if (road.busBoxes) for (const [side, a, b] of road.busBoxes) boxes[side ? 1 : 0] = [a, b];
       // Ways with OSM lanes (enrich_world.py apply_osm_roads): the fraction of the class carries the lane count
       // (+0.05 when an expressway has a mainline hard shoulder on its left, or a campus / major road is two-way;
       // two-way ways with an uneven OSM lanes:forward / backward split add lanesLeft x 0.01) so the shader paints
@@ -2547,7 +2569,9 @@ luRoughOut = 0.81 + (bbGrain - 0.5) * 0.07 * luFineFade;`,
         indices,
         tmpNormal,
         clFlags,
-        [road.centreLineRuns, yellowGapsL, yellowGapsR]
+        [road.centreLineRuns, yellowGapsL, yellowGapsR],
+        boxVals,
+        boxes
       );
     }
 
@@ -2559,6 +2583,7 @@ luRoughOut = 0.81 + (bbGrain - 0.5) * 0.07 * luFineFade;`,
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
     geo.setAttribute('aRoadMeta', new THREE.Float32BufferAttribute(metas, 2));
     geo.setAttribute('aRoadCl', new THREE.Float32BufferAttribute(clFlags, 3));
+    geo.setAttribute('aRoadBox', new THREE.Float32BufferAttribute(boxVals, 4));
     geo.setIndex(indices);
 
     const mat = new THREE.MeshStandardMaterial({
@@ -2572,7 +2597,7 @@ luRoughOut = 0.81 + (bbGrain - 0.5) * 0.07 * luFineFade;`,
       polygonOffsetUnits: -13,
     });
 
-    mat.customProgramCacheKey = () => 'nus-vector-road-v4';
+    mat.customProgramCacheKey = () => 'nus-vector-road-v5';
     mat.onBeforeCompile = (shader) => {
       shader.vertexShader = shader.vertexShader
         .replace(
@@ -2580,8 +2605,10 @@ luRoughOut = 0.81 + (bbGrain - 0.5) * 0.07 * luFineFade;`,
           `#include <common>
 attribute vec2 aRoadMeta;
 attribute vec3 aRoadCl;
+attribute vec4 aRoadBox;
 varying vec2 vRoadMeta;
 varying vec3 vRoadCl;
+varying vec4 vRoadBox;
 varying vec2 vRoadUv;
 varying vec3 vRoadWorldPos;`
         )
@@ -2590,7 +2617,8 @@ varying vec3 vRoadWorldPos;`
           `#include <uv_vertex>
 vRoadUv = uv;
 vRoadMeta = aRoadMeta;
-vRoadCl = aRoadCl;`
+vRoadCl = aRoadCl;
+vRoadBox = aRoadBox;`
         )
         .replace(
           '#include <worldpos_vertex>',
@@ -2604,6 +2632,7 @@ vRoadWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;`
           `#include <common>
 varying vec2 vRoadMeta;
 varying vec3 vRoadCl;
+varying vec4 vRoadBox;
 varying vec2 vRoadUv;
 varying vec3 vRoadWorldPos;
 ${GLSL_NOISE_HELPERS}`
@@ -2763,6 +2792,28 @@ if (roadCls > 0.5 && markFade > 0.01) {
     float vp = mod(v, 12.0);
     float dashOn = smoothstep(0.0, fwV, vp) * (1.0 - smoothstep(2.0 - fwV, 2.0 + fwV, vp));
     paintMask = max(paintMask, laneX * dashOn * 0.92);
+  }
+}
+
+// LTA SDRE14/11/BUS1 bus-stop box (bus stop without bus bay): 3.0 m out from the kerb, yellow 600 mm end bars,
+// ~100 mm yellow outer line; campus ways add diagonal yellow hatching as at the NUS AS 5 stop (Commons photo
+// "NUS Internal Shuttle Bus March 2024"; 200 mm stripes / 1.0 m pitch / 45 deg are a low-confidence read)
+if (roadCls > 0.5 && markFade > 0.01) {
+  vec2 bx = u < 0.5 ? vRoadBox.xy : vRoadBox.zw;
+  float bW = min(3.0, roadW - 0.5);
+  if (bx.y > 0.5 && bx.x > -0.05 && bx.x < bx.y + 0.05 && edgeDistM < bW + 0.1) {
+    float inL = smoothstep(-fwV, fwV, bx.x) * (1.0 - smoothstep(bx.y - fwV, bx.y + fwV, bx.x));
+    float inW = 1.0 - smoothstep(bW - fwM, bW + fwM, edgeDistM);
+    float endBar = 1.0 - smoothstep(0.6 - fwV, 0.6 + fwV, min(bx.x, bx.y - bx.x));
+    float outer = 1.0 - smoothstep(max(0.05 - fwM, 0.0), 0.05 + fwM, abs(edgeDistM - (bW - 0.05)));
+    float box = max(endBar, outer);
+    if (roadCls < 1.5) {
+      float hp = mod(bx.x + edgeDistM, 1.4142);
+      float hw = 0.1414;
+      float fh = max(fwV, fwM) * 1.4142;
+      box = max(box, smoothstep(0.0, fh, hp) * (1.0 - smoothstep(hw * 2.0 - fh, hw * 2.0 + fh, hp)));
+    }
+    yellowMask = max(yellowMask, box * inL * inW * 0.9);
   }
 }
 

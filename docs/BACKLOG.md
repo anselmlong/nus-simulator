@@ -439,10 +439,30 @@ discover at the end of the relevant section. Keep items small enough for one run
       with vertices inserted 0.08 m either side of each run end so flags switch crisply (centre-line runs too).
       fetch_osm_roads.py now keeps the OSM service tag (720 driveway, 481 parking_aisle; no other tag changed).
       Bus stops / driveways / un-kerbed lanes split out below)
-- [ ] (in progress 2026-12-19, scheduled run) Bus stops on campus-class ways: the double yellow lines run straight past every stop; LTA marks stops with a
+- [x] Bus stops on campus-class ways: the double yellow lines run straight past every stop; LTA marks stops with a
       yellow zig-zag (RMS2 types O / P per the earlier note) and a "BUS STOP" legend. Read the RMS2 drawings (SDRE14-8
       RMS May 2019 p.3) for the zig-zag dimensions and length, and paint them at each busStops entry on a campus way
       (replace the kerb lines over that length on the stop's side).
+      (done 2026-12-19: LTA's own bus-stop marking is not a zig-zag: SDRE14/11/BUS1 rev C (Apr 2019, "Bus stop without
+      bus bay", lta.gov.sg .../SDRE14-11_BUS_1-5-MAY_2019.pdf) draws a 3000 mm box out from the kerb, yellow outer line,
+      600 mm yellow end bars beyond L (single bus bay L = 18 m); the NUS AS 5 stop photo (references/isb-stops/ref_01.jpg)
+      adds diagonal yellow hatching. enrich_world.py apply_bus_stop_boxes puts a single box at the 25 kerbside stops
+      within 8 m of a campus / secondary / primary way (shelter at 0.67 L, upstream by direction of travel), continuing
+      onto the next way through plain 2-way nodes, and breaks the double yellow lines over it -> roads "busBoxes";
+      terrain.ts aRoadBox paints it (hatching on campus ways only). Follow-ups below)
+- [ ] Bus-stop box details still guessed: every stop gets a single-bus box (L = 18 m; LTA BUS1 also has 32 / 46 m for
+      double / triple), the hatching (200 mm stripes, 1.0 m pitch, 45 deg) is read off one dusk photo, and that photo
+      (AS 5, 2024) shows the hatching running past the 3 m box across the carriageway with stripes meeting in a chevron.
+      Check photos of other ISB stops (Mapillary, NUS pages, Commons) for box length / hatch extent and set per stop in
+      isb_network.json. No "BUS STOP" road legend appears in BUS1 or RMS1-14, so none is painted.
+- [ ] Bus-stop kerb band: BUS1 also has a 200 mm yellow band 125 mm from the kerb line on the paved footpath along the
+      whole stop; footpaths are not a separate surface at the kerb yet, so it is not drawn.
+- [ ] AS 5 shelter stands on the carriageway: the stop point (-509.9, 345.9) lies 1 m inside Kent Ridge Drive's ribbon,
+      so shelter_kerb_offset leaves it, and the pad now overlaps the bus-stop box. The photo shows a kerbside stop with
+      the shelter on the pavement; move the pad off the road (or snap the stop point to the kerb).
+- [ ] Bus stops in bays / loops get no box (IT, S12, Kent Ridge Bus Terminal, PGP Terminal, COM 3, University Town,
+      Kent Vale, PGP Foyer: service roads or > 8 m off a road). BUS1's bus-bay sheet marks only the 200 mm kerb band;
+      check whether these bays carry other markings.
 - [ ] Double yellow lines at driveway / car-park entrances (OSM service=driveway 720 ways, parking_aisle 481; now in
       osm_roads.json): apply_yellow_line_gaps breaks them there like a road junction (low confidence). Check photos /
       Mapillary of a few NUS entrances (e.g. Dover Rise at (850, -689), Lower Kent Ridge Road at (682, -36)) for
@@ -663,6 +683,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       to the mesh height, so a patched end can miss its target by ~0.2-0.3 m (w1162462973 top: 11.25 vs 11.0).
 
 ## Done log
+- 2026-12-19: LTA bus-stop boxes (SDRE14/11/BUS1: 3 m x 18 m + 600 mm end bars, yellow outline; NUS-style diagonal hatching on campus ways from the AS 5 photo) at 25 kerbside ISB stops, double yellow lines broken over them (enrich_world.py apply_bus_stop_boxes -> roads "busBoxes", terrain.ts aRoadBox). Left: per-stop box length / hatch extent, footpath kerb band, AS 5 shelter on the road, bay stops.
 - 2026-12-19: double yellow kerb lines now break at 327 junction mouths (731 breaks on 373 campus ways, enrich_world.py apply_yellow_line_gaps -> roads "yellowGaps", square corners from RMS3's 400 mm kerb offset); osm_roads.json keeps OSM service tags. Left: bus-stop zig-zags, driveway crossings check, un-kerbed lanes.
 - 2026-12-19: double yellow kerb lines to LTA SDRE14/8/RMS2 type I + RMS3: two 100 mm lines 150 mm apart, 400 mm off the kerb (centres 0.45 / 0.70 m, were 0.36 / 0.56). Left: lines don't stop at junctions / bus stops (new item).
 - 2026-12-18: continuous (LTA type F) centre lines on 12 two-way ways (Kent Ridge Road, South Buona Vista Road, Dover Rise / Dover Close East / Dover Crescent, Nepal Park) from z19 strip scoring + visual checks, via road_overrides.json "centreLine" runs and a per-vertex road attribute; canopy-hidden stretches, F vs H and junction-approach markings left as new items.
