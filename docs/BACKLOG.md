@@ -416,7 +416,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       Nepal Park. road_overrides.json "centreLine" runs -> world roads "centreLineRuns" -> per-vertex aRoadCl flag;
       terrain.ts paints type F there. F vs H unresolvable at ~0.28 m/px (line no wider than type E dashes -> F, low).
       College Link, Lower Kent Ridge Road, PGP: no clear continuous run (junction arrows, parking bays, linkway roofs))
-- [ ] Double yellow kerb lines: RMS2 type I / RMS1 notes give the drawing, but the dimension labels (150 on the left,
+- [ ] Double yellow kerb lines (in progress 2026-12-19, scheduled run): RMS2 type I / RMS1 notes give the drawing, but the dimension labels (150 on the left,
       100 / 100 on the right) don't make clear which is line width vs spacing; current shader uses 100 mm lines
       200 mm apart at 0.36 / 0.56 m from the edge. Render RMS1-3 at higher resolution (or find SS 589 / the LTA COP
       for road markings) and correct; RMS1 note 1 also says no yellow lines on flyovers, ramps and slip roads.
