@@ -439,7 +439,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       with vertices inserted 0.08 m either side of each run end so flags switch crisply (centre-line runs too).
       fetch_osm_roads.py now keeps the OSM service tag (720 driveway, 481 parking_aisle; no other tag changed).
       Bus stops / driveways / un-kerbed lanes split out below)
-- [ ] Bus stops on campus-class ways: the double yellow lines run straight past every stop; LTA marks stops with a
+- [ ] (in progress 2026-12-19, scheduled run) Bus stops on campus-class ways: the double yellow lines run straight past every stop; LTA marks stops with a
       yellow zig-zag (RMS2 types O / P per the earlier note) and a "BUS STOP" legend. Read the RMS2 drawings (SDRE14-8
       RMS May 2019 p.3) for the zig-zag dimensions and length, and paint them at each busStops entry on a campus way
       (replace the kerb lines over that length on the stop's side).
