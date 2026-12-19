@@ -416,10 +416,20 @@ discover at the end of the relevant section. Keep items small enough for one run
       Nepal Park. road_overrides.json "centreLine" runs -> world roads "centreLineRuns" -> per-vertex aRoadCl flag;
       terrain.ts paints type F there. F vs H unresolvable at ~0.28 m/px (line no wider than type E dashes -> F, low).
       College Link, Lower Kent Ridge Road, PGP: no clear continuous run (junction arrows, parking bays, linkway roofs))
-- [ ] Double yellow kerb lines (in progress 2026-12-19, scheduled run): RMS2 type I / RMS1 notes give the drawing, but the dimension labels (150 on the left,
+- [x] Double yellow kerb lines: RMS2 type I / RMS1 notes give the drawing, but the dimension labels (150 on the left,
       100 / 100 on the right) don't make clear which is line width vs spacing; current shader uses 100 mm lines
       200 mm apart at 0.36 / 0.56 m from the edge. Render RMS1-3 at higher resolution (or find SS 589 / the LTA COP
       for road markings) and correct; RMS1 note 1 also says no yellow lines on flyovers, ramps and slip roads.
+      (done 2026-12-19: rendered SDRE14-8 RMS (May 2019) p.3 at 600 dpi: type I = two 100 mm yellow lines with a
+      150 mm gap (the left "150" dimension spans the gap; pixel widths 24 / 35 / 24 px vs 150 mm = 35 px on type G);
+      RMS3 "other roads" (p.4, 1200 dpi) dimensions 400 mm from the kerb line to the near edge of the first line.
+      terrain.ts now paints line centres at 0.45 / 0.70 m from the ribbon edge (was 0.36 / 0.56). RMS1 note 1 holds
+      already: only campus-class (residential / unclassified) ways get yellow lines, no _link or bridge / tunnel
+      ways among them. Left: where the real kerb lines stop (junction mouths, bus stops, gates) below)
+- [ ] Double yellow lines run unbroken along every campus-class way, through junction mouths, bus-stop bays,
+      driveways and onto un-kerbed lanes; on z19 imagery the real lines stop at junctions / zig-zag bus-stop
+      markings (RMS2 types O / P) and some campus lanes have none. Read imagery per way and add
+      road_overrides.json yellow-line runs (like "centreLine"), or at least fade them within ~6 m of a junction node.
 - [ ] Service-kind ways with OSM lanes (700 two-way 1+1, 10 three-lane, e.g. Medical Drive w744674776, Science
       Park Drive w652283342) get no lane paint or lane-based width (apply_osm_roads skips kind "service"); check
       on imagery whether those are real marked carriageways and add them to LANED_KINDS if so.
@@ -634,6 +644,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       to the mesh height, so a patched end can miss its target by ~0.2-0.3 m (w1162462973 top: 11.25 vs 11.0).
 
 ## Done log
+- 2026-12-19: double yellow kerb lines to LTA SDRE14/8/RMS2 type I + RMS3: two 100 mm lines 150 mm apart, 400 mm off the kerb (centres 0.45 / 0.70 m, were 0.36 / 0.56). Left: lines don't stop at junctions / bus stops (new item).
 - 2026-12-18: continuous (LTA type F) centre lines on 12 two-way ways (Kent Ridge Road, South Buona Vista Road, Dover Rise / Dover Close East / Dover Crescent, Nepal Park) from z19 strip scoring + visual checks, via road_overrides.json "centreLine" runs and a per-vertex road attribute; canopy-hidden stretches, F vs H and junction-approach markings left as new items.
 - 2026-12-18: road markings from LTA SDRE14/8/RMS1-2: two-way centre line type E (150 mm, 2.75 m / 2.75 m) now distinct from
   lane lines type B (100 mm, 2 m / 4 m) and expressway B1 (100 mm, 2 m / 10 m). Left: continuous / double centre lines, yellow kerb dims.

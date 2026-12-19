@@ -2632,9 +2632,13 @@ if (roadCls > 0.5 && markFade > 0.01) {
   float edgeHalfW = 0.075;
   float edgeLine = 1.0 - smoothstep(max(edgeHalfW - fwM, 0.0), edgeHalfW + fwM, abs(edgeDistM - edgeInset));
   if (roadCls < 1.5) {
-    // NUS campus roads: Singapore double-yellow no-parking kerb lines
-    float y1 = 1.0 - smoothstep(max(0.05 - fwM, 0.0), 0.05 + fwM, abs(edgeDistM - 0.36));
-    float y2 = 1.0 - smoothstep(max(0.05 - fwM, 0.0), 0.05 + fwM, abs(edgeDistM - 0.56));
+    // NUS campus roads: Singapore double-yellow no-parking kerb lines, LTA SDRE14/8/RMS2 type I (two 100 mm
+    // continuous yellow lines, 150 mm apart) set 400 mm off the kerb line (RMS3 "other roads": kerb to the
+    // near edge of the first line), i.e. line centres 0.45 / 0.70 m from the ribbon edge (= kerb face).
+    // RMS1 note 1 (none on flyovers, underpasses, ramps, slip roads) holds by construction: campus-class ways
+    // are residential / unclassified only, and bridge / tunnel ways are skipped from the ribbon.
+    float y1 = 1.0 - smoothstep(max(0.05 - fwM, 0.0), 0.05 + fwM, abs(edgeDistM - 0.45));
+    float y2 = 1.0 - smoothstep(max(0.05 - fwM, 0.0), 0.05 + fwM, abs(edgeDistM - 0.70));
     yellowMask = max(yellowMask, max(y1, y2) * 0.9);
   } else {
     paintMask = max(paintMask, edgeLine * 0.85);
