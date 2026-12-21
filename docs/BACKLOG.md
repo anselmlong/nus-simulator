@@ -489,8 +489,14 @@ discover at the end of the relevant section. Keep items small enough for one run
       "planter" -> buses.ts concrete box with grass top behind the pad. OSM Carpark 14 (w161640790) ran its south
       edge to the shelter, so the parking shader painted asphalt + bays over the bank: new
       scripts/data/landuse_overrides.json clips it to the Arts Link aisle edge. Follow-ups below)
-- [ ] (in progress 2026-12-21, scheduled run) Kent Ridge Drive north sidewalk west of steps w849670879 ((-570, 332) -> (-629, 278), OSM sidewalk=left) is
+- [x] Kent Ridge Drive north sidewalk west of steps w849670879 ((-570, 332) -> (-629, 278), OSM sidewalk=left) is
       undrawn: surface unknown (the AS 5 photo doesn't reach it). Add it once a photo / imagery shows the paving.
+      (done 2026-12-21 as far as imagery reaches: Esri World Imagery z19 shows the pink brick band on the north kerb
+      ~10 m west of the steps' foot (to x ~ -580), then tree shade / canopy; Esri Wayback 2015-2023 releases are no
+      better. AS 5 footpath.along west end moved to (-580, 325.8); the rest split out below)
+- [ ] Kent Ridge Drive north sidewalk (-580, 326) -> (-629, 278) (OSM w741897246 sidewalk=left) still undrawn: canopy
+      hides it on every Esri / Wayback release (a darker band in shade may carry the brick to x ~ -586). Needs a
+      street-level photo (Mapillary token, Commons when not 429, or someone walking past).
 - [ ] AS 5 kerb details from the photo not drawn: the concrete U-drain between the brick path and the grass bank
       (foreground right of references/isb-stops/ref_01.jpg) and the slot drain on the road side of the kerb.
 - [ ] Bus-stop shelters and the AS 5 planter have no colliders (the player walks through posts, benches and the
@@ -725,6 +731,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       to the mesh height, so a patched end can miss its target by ~0.2-0.3 m (w1162462973 top: 11.25 vs 11.0).
 
 ## Done log
+- 2026-12-21: AS 5 brick kerb strip extended ~10 m west of the steps' foot to (-580, 325.8), where Esri z19 imagery still shows the brick band (isb_network.json footpath.along end + source; Esri Wayback 2015-2023 checked, all canopy-covered). Left: sidewalk (-580 -> -629) under canopy needs a street-level photo (new item).
 - 2026-12-21: AS 5 surroundings: brick kerb strip extended over the OSM-mapped north sidewalk (~90 m, steps w849670879 -> Computing Drive; footpath.along in isb_network.json), raised concrete planter behind the shelter (low confidence, buses.ts), Carpark 14 clipped off the bank via new landuse_overrides.json. Left: sidewalk west of the steps, kerb drains, shelter colliders, parking-polygon audit.
 - 2026-12-21: AS 5 brick kerbside footpath from its photo: new footway strip (isb_network.json kerbside.footpath -> enrich_world.py apply_kerbside_footpaths, 2.4 m red brick pavers + grey edging in terrain.ts), shelter pad set back behind it, planting cleared off it. Left: strip extent past the box, raised planter, other stops (Commons 429).
 - 2026-12-21: bus-stop kerb band (LTA BUS1 200 mm yellow footpath band) left undrawn on photo evidence: AS 5 (references/isb-stops/ref_01.jpg) has plain grey kerb + red brick paving, no band; noted at BUS_BOX_L in enrich_world.py. Left: other stops unchecked (Commons 429), AS 5 paving look (new item).

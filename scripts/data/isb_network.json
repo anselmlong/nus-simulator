@@ -47,8 +47,8 @@
       "ends": [
        {
         "at": [
-         -570.34,
-         331.53
+         -580.0,
+         325.81
         ],
         "trim": 0.0
        },
@@ -60,7 +60,7 @@
         "trim": 4.1
        }
       ],
-      "source": "extent: OSM Kent Ridge Drive w741897246 / w634279265 (sidewalk=left) and w669051544 (sidewalk=both) map a sidewalk on the stop's (north) kerb from (-629, 278) to the Computing Drive junction (-477, 353); the photo shows the brick running on past both ends of the shelter. Strip runs from the foot of OSM steps w849670879 (which land on that kerb at (-570, 332)) east to the Computing Drive kerb return (junction minus Computing Drive's 2.6 m half width and ~1.5 m corner radius). Brick surface beyond the ~40 m seen in the photo is assumed (low confidence); the sidewalk west of the steps (-570 -> -629) is not drawn",
+      "source": "extent: OSM Kent Ridge Drive w741897246 / w634279265 (sidewalk=left) and w669051544 (sidewalk=both) map a sidewalk on the stop's (north) kerb from (-629, 278) to the Computing Drive junction (-477, 353); the photo shows the brick running on past both ends of the shelter. Strip runs from ~10 m west of the foot of OSM steps w849670879 (which land on that kerb at (-570, 332)) east to the Computing Drive kerb return (junction minus Computing Drive's 2.6 m half width and ~1.5 m corner radius). Brick surface beyond the ~40 m seen in the photo is assumed (low confidence); west end: Esri World Imagery z19 (server.arcgisonline.com, checked 2026-12-21, brightened crop with a 10 m world grid) shows the pink brick band on the north kerb continuing ~10 m west of the steps' foot to x ~ -580, a darker band in tree shade possibly to x ~ -586, then full canopy; Esri Wayback releases 2015-03 / 2017-05 / 2018-03 / 2019-12 / 2021-07 / 2023-02 are canopy-covered or too coarse there. So the strip ends at (-580, 325.8); the OSM sidewalk from there to (-629, 278) stays undrawn (surface unseen)",
       "confidence": "low"
      }
     },
