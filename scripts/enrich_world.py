@@ -799,6 +799,9 @@ def apply_yellow_line_gaps(world: dict) -> None:
 # length L (single bus bay L = 18 m, double 32 m, triple 46 m in the drawing's table) plus a 600 mm yellow end bar
 # beyond each end of L, the outer edge a ~100 mm yellow line. The shelter's centre sits ~0.67 L from the upstream end
 # of L (scaled off the drawing), the bus-stop pole just past the downstream end.
+# BUS1 also draws a 200 mm yellow band on the footpath 125 mm from the kerb line along the stop; it is deliberately
+# NOT painted: the only NUS kerbside stop photo (AS 5, references/isb-stops/ref_01.jpg, 2024) shows the box hatching
+# on the road but a plain grey concrete kerb and red brick paving at the shelter, with no yellow band.
 BUS_BOX_L = 18.0
 BUS_BOX_END = 0.6
 BUS_BOX_SHELTER_AT = 0.67
