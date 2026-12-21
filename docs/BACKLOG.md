@@ -479,7 +479,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       enrich_world.py apply_kerbside_footpaths adds footway "isb-footpath-as5" on the kerb over the bus-stop box
       extent and shelter_kerb_offset sets the pad back behind it; terrain.ts draws 'brick' footways as red pavers
       with grey edging. Commons still 429, so other stops keep grass; follow-ups below)
-- [ ] AS 5 surroundings: the photo also shows a raised planter / low retaining wall with a grassy bank behind
+- [ ] (in progress 2026-12-21, scheduled run) AS 5 surroundings: the photo also shows a raised planter / low retaining wall with a grassy bank behind
       the shelter and the brick footpath running on past both ends of the bus-stop box (the strip now stops at
       the box ends, ~19 m). Extend the strip to where it really ends (imagery / more photos) and add the planter.
 - [ ] Kerbside footpaths at other ISB stops: only AS 5 has one (one photo). Check photos of other kerbside stops
