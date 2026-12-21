@@ -914,7 +914,9 @@ def apply_kerbside_footpaths(world: dict) -> None:
     stops[].kerbside.footpath {width, surface, source}). OSM maps no footway on that kerb (AS 5: the nearest,
     w1322594925, runs on the far side of Kent Ridge Drive), so the strip is added as a footway road offset from the
     nearest campus / secondary / primary way's edge onto the stop's side, over the bus-stop box's extent
-    (BUS_BOX_*, clipped to that way). shelter_kerb_offset already set the pad back behind it.
+    (BUS_BOX_*, clipped to that way), or over a sourced extent: footpath.along {ways: kerb ways chained end to end,
+    ends: two [x, z] points projected onto the chain, each with a trim in metres inward}. shelter_kerb_offset already
+    set the pad back behind it.
     surface 'brick' -> terrain.ts draws red brick pavers with grey concrete edging."""
     net = json.loads(ISB_NETWORK.read_text())
     spec = {s["id"]: s["kerbside"]["footpath"] for s in net["stops"]
@@ -947,18 +949,52 @@ def apply_kerbside_footpaths(world: dict) -> None:
             print(f"[isb] WARN no kerb way for the {st['id']} footpath")
             continue
         _, r, d, side = best
-        oneway = bool(r.get("lanes")) and not r.get("twoWay")
-        fwd = oneway or side == 0
-        up = BUS_BOX_SHELTER_AT * BUS_BOX_L + BUS_BOX_END
-        down = (1 - BUS_BOX_SHELTER_AT) * BUS_BOX_L + BUS_BOX_END
-        lo, hi = (d - up, d + down) if fwd else (d - down, d + up)
         w = float(fp["width"])
-        off = (r["width"] / 2 + w / 2) * (1 if side == 1 else -1)  # right-hand normal (-tz, tx) is side 1
-        # sample the way's centreline at lo..hi (clipped) and offset each sample along the local normal
-        pts = r["pts"]
-        cum = [0.0]
-        for a, b in zip(pts, pts[1:]):
-            cum.append(cum[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
+        along = fp.get("along")
+        if along:
+            # sourced extent: chain the named kerb ways end to end, run between the two "ends" (projected onto the chain)
+            byid = {q["id"]: q for q in world["roads"]}
+            pts = [list(p) for p in byid[along["ways"][0]]["pts"]]
+            for wid in along["ways"][1:]:
+                nxt = byid[wid]["pts"]
+                if math.dist(pts[-1], nxt[0]) > 0.5:
+                    raise ValueError(f"[isb] {st['id']} footpath ways do not chain at {wid}")
+                pts += [list(p) for p in nxt[1:]]
+            cum = [0.0]
+            for a, b in zip(pts, pts[1:]):
+                cum.append(cum[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
+
+            def station(px: float, pz: float) -> tuple[float, float, bool]:
+                bst = (math.inf, 0.0, False)
+                for k, ((ax, az), (bx, bz)) in enumerate(zip(pts, pts[1:])):
+                    dx, dz = bx - ax, bz - az
+                    ln = math.hypot(dx, dz) or 1e-6
+                    t = max(0.0, min(1.0, ((px - ax) * dx + (pz - az) * dz) / (ln * ln)))
+                    dd = math.hypot(px - ax - t * dx, pz - az - t * dz)
+                    if dd < bst[0]:
+                        rt = (px - ax - t * dx) * (-dz / ln) + (pz - az - t * dz) * (dx / ln) > 0
+                        bst = (dd, cum[k] + t * ln, rt)
+                return bst[1], bst[0], bst[2]
+
+            _, _, right = station(x, z)
+            side = 1 if right else 0
+            (s0, _, _), (s1, _, _) = (station(*e["at"]) for e in along["ends"])
+            t0, t1 = (float(e.get("trim", 0.0)) for e in along["ends"])
+            lo, hi = (s0 + t0, s1 - t1) if s0 <= s1 else (s1 + t1, s0 - t0)
+            half_w = byid[along["ways"][0]]["width"] / 2
+        else:
+            oneway = bool(r.get("lanes")) and not r.get("twoWay")
+            fwd = oneway or side == 0
+            up = BUS_BOX_SHELTER_AT * BUS_BOX_L + BUS_BOX_END
+            down = (1 - BUS_BOX_SHELTER_AT) * BUS_BOX_L + BUS_BOX_END
+            lo, hi = (d - up, d + down) if fwd else (d - down, d + up)
+            pts = r["pts"]
+            cum = [0.0]
+            for a, b in zip(pts, pts[1:]):
+                cum.append(cum[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
+            half_w = r["width"] / 2
+        off = (half_w + w / 2) * (1 if side == 1 else -1)  # right-hand normal (-tz, tx) is side 1
+        # sample the centreline at lo..hi (clipped) and offset each sample along the local normal
         lo, hi = max(lo, 0.0), min(hi, cum[-1])
         stations = [lo] + [c for c in cum if lo < c < hi] + [hi]
         out = []
@@ -980,6 +1016,30 @@ def apply_kerbside_footpaths(world: dict) -> None:
                                "surface": fp.get("surface", "concrete")})
         added += 1
     print(f"[isb] {added} kerbside stop footpaths")
+
+
+LANDUSE_OVERRIDES = ROOT / "scripts" / "data" / "landuse_overrides.json"
+
+
+def apply_landuse_overrides(world: dict) -> None:
+    """Re-cut OSM landuse polygons that are mapped coarser than the ground they cover (landuse_overrides.json):
+    each override swaps one vertex of the polygon matched by kind + name for a list of vertices."""
+    spec = json.loads(LANDUSE_OVERRIDES.read_text())["overrides"]
+    done = 0
+    for ov in spec:
+        hits = [lu for lu in world["landuse"] if lu["kind"] == ov["kind"] and lu.get("name") == ov["name"]]
+        if len(hits) != 1:
+            print(f"[landuse] WARN {ov['name']}: {len(hits)} polygons match")
+            continue
+        poly = hits[0]["poly"]
+        for rep in ov["replace"]:
+            k = next((i for i, p in enumerate(poly) if math.dist(p, rep["old"]) < 0.5), None)
+            if k is None:
+                print(f"[landuse] WARN {ov['name']}: vertex {rep['old']} not found")
+                continue
+            poly[k:k + 1] = [list(p) for p in rep["new"]]
+        done += 1
+    print(f"[landuse] {done} polygon overrides")
 
 
 def apply_osm_steps(world: dict) -> None:
@@ -1164,6 +1224,9 @@ def apply_isb_network(world: dict) -> None:
                                       setback=float(foot["width"]) if foot else 0.0)
         if shelter:
             stop["shelterX"], stop["shelterZ"] = shelter
+        planter = kerbside.get("planter") if isinstance(kerbside, dict) else None
+        if planter:  # raised planter / low retaining wall behind the pad (photo, low confidence) -> buses.ts
+            stop["planter"] = {"h": float(planter["height"]), "d": float(planter["depth"])}
         if s.get("code"):
             stop["code"] = s["code"]
         if s.get("ltaCode"):
@@ -1351,6 +1414,7 @@ def main():
     enrich_trees(world, rng)
     enrich_shrubs(world, rng)
     apply_kerbside_footpaths(world)  # after planting: no hedge runs along it, rng stream unchanged
+    apply_landuse_overrides(world)  # after planting too: rng stream unchanged
     clear_bus_stop_planting(world)
     enrich_signs(world)
     world["v"] = 2

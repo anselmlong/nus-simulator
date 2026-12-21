@@ -391,6 +391,7 @@ export class IsbBusSystem {
     const panelMat = new THREE.MeshStandardMaterial({ color: '#8d9298', roughness: 0.5, metalness: 0.5 });
     const plateEdgeMat = new THREE.MeshStandardMaterial({ color: '#D9532F', roughness: 0.5, metalness: 0.1 });
     const woodMat = new THREE.MeshStandardMaterial({ color: '#a46c3e', roughness: 0.78, metalness: 0.05 });
+    const planterGrassMat = new THREE.MeshStandardMaterial({ color: '#5f7d3a', roughness: 0.95, metalness: 0 });
     const lightMat = new THREE.MeshStandardMaterial({
       color: '#fff6dc',
       emissive: '#ffe2a8',
@@ -430,6 +431,19 @@ export class IsbBusSystem {
       pad.position.set(0, -0.02, 0);
       pad.receiveShadow = true;
       group.add(pad);
+
+      // Raised planter behind the pad (AS 5 photo: low concrete retaining wall, grassy bank behind it).
+      // One box: concrete sides, grass top; sunk 0.3 m so it meets a bank that rises behind the pad.
+      if (stop.planter) {
+        const { h, d } = stop.planter;
+        const sink = 0.3;
+        const geo = new THREE.BoxGeometry(8.2, h + sink, d);
+        const bed = new THREE.Mesh(geo, [concreteMat, concreteMat, planterGrassMat, concreteMat, concreteMat, concreteMat]);
+        bed.position.set(0, 0.09 + (h - sink) / 2, -1.55 - d / 2);
+        bed.castShadow = true;
+        bed.receiveShadow = true;
+        group.add(bed);
+      }
 
       // Canopy (front edge ~3.0 m, tilted back) + front fascia
       const canopy = new THREE.Mesh(canopyGeo, canopyMat);

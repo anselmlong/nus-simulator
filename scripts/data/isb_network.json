@@ -36,7 +36,38 @@
     "footpath": {
      "width": 2.4,
      "surface": "brick",
-     "source": "references/isb-stops/ref_01.jpg: red brick paving with grey concrete edging on both sides runs along the kerb (slot drain on the road side) in front of the shelter, which stands behind it on a pale concrete pad; width read off the photo (~2 m of brick + edging, scaled by the people on it), extent taken as the bus-stop box (the photo shows it running further both ways)",
+     "source": "references/isb-stops/ref_01.jpg: red brick paving with grey concrete edging on both sides runs along the kerb (slot drain on the road side) in front of the shelter, which stands behind it on a pale concrete pad; width read off the photo (~2 m of brick + edging, scaled by the people on it)",
+     "confidence": "low",
+     "along": {
+      "ways": [
+       "w741897246",
+       "w634279265",
+       "w669051544"
+      ],
+      "ends": [
+       {
+        "at": [
+         -570.34,
+         331.53
+        ],
+        "trim": 0.0
+       },
+       {
+        "at": [
+         -477.1,
+         353.18
+        ],
+        "trim": 4.1
+       }
+      ],
+      "source": "extent: OSM Kent Ridge Drive w741897246 / w634279265 (sidewalk=left) and w669051544 (sidewalk=both) map a sidewalk on the stop's (north) kerb from (-629, 278) to the Computing Drive junction (-477, 353); the photo shows the brick running on past both ends of the shelter. Strip runs from the foot of OSM steps w849670879 (which land on that kerb at (-570, 332)) east to the Computing Drive kerb return (junction minus Computing Drive's 2.6 m half width and ~1.5 m corner radius). Brick surface beyond the ~40 m seen in the photo is assumed (low confidence); the sidewalk west of the steps (-570 -> -629) is not drawn",
+      "confidence": "low"
+     }
+    },
+    "planter": {
+     "height": 0.7,
+     "depth": 1.5,
+     "source": "references/isb-stops/ref_01.jpg: a low grey concrete retaining wall runs along the back of the shelter pad with a grassy bank rising behind it; height read off the people beside it (~knee to thigh), depth of the raised bed behind it unknown (bank)",
      "confidence": "low"
     }
    }

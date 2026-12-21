@@ -1,0 +1,15 @@
+{
+ "_comment": "Edits to OSM landuse polygons that are mapped coarser than the ground they cover. Each entry matches one polygon by kind + name and replaces one vertex (matched within 0.5 m, world x/z metres) with a list of vertices. Applied by enrich_world.py apply_landuse_overrides after tree/shrub planting, so the planting stream is unchanged.",
+ "overrides": [
+  {
+   "kind": "parking",
+   "name": "Carpark 14",
+   "replace": [
+    {"old": [-488.55, 342.62], "new": [[-487.6, 336.8], [-495.34, 335.5], [-522.41, 330.5]]},
+    {"old": [-539.64, 334.16], "new": [[-544.45, 323.3], [-560.78, 315.8]]}
+   ],
+   "source": "OSM w161640790 (Carpark 14) draws its south edge along Kent Ridge Drive right up to the back of the AS 5 shelter, so the parking shader filled the bank with asphalt and bay lines. The lot's own OSM parts end at the Arts Link aisle (w728103123 / w728103124 / w728103125, 5.2 m) with the bays (w1316059795-809) north of it; OSM steps w849670879 climb from the Kent Ridge Drive sidewalk to the aisle's west end, and the AS 5 photo (references/isb-stops/ref_01.jpg) shows a grassy bank behind the shelter. South edge moved to the aisle's south edge + 0.5 m kerb (east of x -561)",
+   "confidence": "medium"
+  }
+ ]
+}

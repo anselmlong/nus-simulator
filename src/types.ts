@@ -127,6 +127,8 @@ export interface BusStopDef {
   /** Shelter pad centre when it is set back from the stop point to clear the kerb (enrich_world.py) */
   shelterX?: number;
   shelterZ?: number;
+  /** Raised planter / low retaining wall behind the shelter pad (photo-sourced, low confidence): height, bed depth (m) */
+  planter?: { h: number; d: number };
   routes: string[];
 }
 

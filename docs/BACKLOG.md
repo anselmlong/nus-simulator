@@ -479,9 +479,25 @@ discover at the end of the relevant section. Keep items small enough for one run
       enrich_world.py apply_kerbside_footpaths adds footway "isb-footpath-as5" on the kerb over the bus-stop box
       extent and shelter_kerb_offset sets the pad back behind it; terrain.ts draws 'brick' footways as red pavers
       with grey edging. Commons still 429, so other stops keep grass; follow-ups below)
-- [ ] (in progress 2026-12-21, scheduled run) AS 5 surroundings: the photo also shows a raised planter / low retaining wall with a grassy bank behind
+- [x] AS 5 surroundings: the photo also shows a raised planter / low retaining wall with a grassy bank behind
       the shelter and the brick footpath running on past both ends of the bus-stop box (the strip now stops at
       the box ends, ~19 m). Extend the strip to where it really ends (imagery / more photos) and add the planter.
+      (done 2026-12-21: fresh OSM API pull: Kent Ridge Drive w741897246 / w634279265 (sidewalk=left) + w669051544
+      (sidewalk=both) map the north-kerb sidewalk from (-629, 278) to Computing Drive; footpath.along now runs the
+      brick strip ~90 m from the foot of steps w849670879 to the Computing Drive kerb return (brick beyond the
+      photo assumed, low confidence). Planter: isb_network.json kerbside.planter {0.7 m, 1.5 m bed, low} -> busStops
+      "planter" -> buses.ts concrete box with grass top behind the pad. OSM Carpark 14 (w161640790) ran its south
+      edge to the shelter, so the parking shader painted asphalt + bays over the bank: new
+      scripts/data/landuse_overrides.json clips it to the Arts Link aisle edge. Follow-ups below)
+- [ ] Kent Ridge Drive north sidewalk west of steps w849670879 ((-570, 332) -> (-629, 278), OSM sidewalk=left) is
+      undrawn: surface unknown (the AS 5 photo doesn't reach it). Add it once a photo / imagery shows the paving.
+- [ ] AS 5 kerb details from the photo not drawn: the concrete U-drain between the brick path and the grass bank
+      (foreground right of references/isb-stops/ref_01.jpg) and the slot drain on the road side of the kerb.
+- [ ] Bus-stop shelters and the AS 5 planter have no colliders (the player walks through posts, benches and the
+      0.7 m planter wall); add one box collider per shelter pad / planter like other street furniture.
+- [ ] Audit OSM amenity=parking polygons that run past their aisles / bays to a road edge (Carpark 14 did, over
+      the AS 5 bank): the parking shader paints asphalt and procedural bays over the whole polygon. Compare each
+      polygon with its OSM parking_aisle / parking_space ways and clip via landuse_overrides.json where it overreaches.
 - [ ] Kerbside footpaths at other ISB stops: only AS 5 has one (one photo). Check photos of other kerbside stops
       (e.g. BIZ 2, LT 27, Opp UHC, Ventus) for brick / concrete paving at the kerb and add
       isb_network.json kerbside.footpath entries where a photo shows one.
@@ -709,6 +725,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       to the mesh height, so a patched end can miss its target by ~0.2-0.3 m (w1162462973 top: 11.25 vs 11.0).
 
 ## Done log
+- 2026-12-21: AS 5 surroundings: brick kerb strip extended over the OSM-mapped north sidewalk (~90 m, steps w849670879 -> Computing Drive; footpath.along in isb_network.json), raised concrete planter behind the shelter (low confidence, buses.ts), Carpark 14 clipped off the bank via new landuse_overrides.json. Left: sidewalk west of the steps, kerb drains, shelter colliders, parking-polygon audit.
 - 2026-12-21: AS 5 brick kerbside footpath from its photo: new footway strip (isb_network.json kerbside.footpath -> enrich_world.py apply_kerbside_footpaths, 2.4 m red brick pavers + grey edging in terrain.ts), shelter pad set back behind it, planting cleared off it. Left: strip extent past the box, raised planter, other stops (Commons 429).
 - 2026-12-21: bus-stop kerb band (LTA BUS1 200 mm yellow footpath band) left undrawn on photo evidence: AS 5 (references/isb-stops/ref_01.jpg) has plain grey kerb + red brick paving, no band; noted at BUS_BOX_L in enrich_world.py. Left: other stops unchecked (Commons 429), AS 5 paving look (new item).
 - 2026-12-19: ISB shelters now stand square to the road: buses.ts faces each shelter at the nearest route segment's perpendicular foot (was the nearest polyline vertex, which skewed AS 5 ~60 deg over the kerb); AS 5 marked kerbside from its photo (isb_network.json "kerbside"), pad set back onto the pavement. Bus-stop box photo check blocked (Commons 429). Left: other in-carriageway stops (pgpr, s12, it, com3, s17, utown), shelter lengths.
