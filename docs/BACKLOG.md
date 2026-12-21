@@ -471,7 +471,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       pavement even when the point is inside the ribbon (AS 5 pad -> (-509.65, 343.29)); the real cause of the overlap
       was buses.ts findShelterFacingYaw facing the nearest route *vertex*, which skewed AS 5 ~60 deg across the kerb:
       every shelter now faces the foot of the perpendicular on the nearest route segment, square to the road)
-- [ ] AS 5 footpath look: the photo (references/isb-stops/ref_01.jpg) shows red brick paving on the footpath along the
+- [ ] AS 5 footpath look (in progress 2026-12-21, scheduled run): the photo (references/isb-stops/ref_01.jpg) shows red brick paving on the footpath along the
       stop, a grey concrete kerb with a slot drain at the carriageway edge and a raised planter behind the shelter;
       the render has a pale grey strip and grass. Check the OSM footway (nearest w1322594925 is 13 m off) and add a
       kerbside paved strip at kerbside stops if more stop photos agree (one photo is low confidence).
