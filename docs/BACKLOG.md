@@ -489,7 +489,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       "planter" -> buses.ts concrete box with grass top behind the pad. OSM Carpark 14 (w161640790) ran its south
       edge to the shelter, so the parking shader painted asphalt + bays over the bank: new
       scripts/data/landuse_overrides.json clips it to the Arts Link aisle edge. Follow-ups below)
-- [ ] Kent Ridge Drive north sidewalk west of steps w849670879 ((-570, 332) -> (-629, 278), OSM sidewalk=left) is
+- [ ] (in progress 2026-12-21, scheduled run) Kent Ridge Drive north sidewalk west of steps w849670879 ((-570, 332) -> (-629, 278), OSM sidewalk=left) is
       undrawn: surface unknown (the AS 5 photo doesn't reach it). Add it once a photo / imagery shows the paving.
 - [ ] AS 5 kerb details from the photo not drawn: the concrete U-drain between the brick path and the grass bank
       (foreground right of references/isb-stops/ref_01.jpg) and the slot drain on the road side of the kerb.
