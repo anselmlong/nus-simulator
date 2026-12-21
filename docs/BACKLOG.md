@@ -499,6 +499,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       street-level photo (Mapillary token, Commons when not 429, or someone walking past).
 - [ ] AS 5 kerb details from the photo not drawn: the concrete U-drain between the brick path and the grass bank
       (foreground right of references/isb-stops/ref_01.jpg) and the slot drain on the road side of the kerb.
+      (in progress 2026-12-21, scheduled run)
 - [ ] Bus-stop shelters and the AS 5 planter have no colliders (the player walks through posts, benches and the
       0.7 m planter wall); add one box collider per shelter pad / planter like other street furniture.
 - [ ] Audit OSM amenity=parking polygons that run past their aisles / bays to a road edge (Carpark 14 did, over
