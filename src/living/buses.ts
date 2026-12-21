@@ -535,7 +535,118 @@ export class IsbBusSystem {
 
       group.add(sign);
       this.sheltersGroup.add(group);
+      if (stop.uDrain) this.sheltersGroup.add(this.buildUDrain(stop.uDrain));
+      if (stop.gratings) {
+        const { at, l, w } = stop.gratings;
+        const gratingMat = this.gratingMaterial();
+        const geo = new THREE.PlaneGeometry(w, l);
+        geo.rotateX(-Math.PI / 2);
+        for (const [gx, gz, gyaw] of at) {
+          const g = new THREE.Mesh(geo, gratingMat);
+          g.position.set(gx, this.terrain.getGroundHeight(gx, gz) + 0.045, gz);
+          g.rotation.y = gyaw;
+          g.receiveShadow = true;
+          g.name = `BusStopGrating_${stop.id}`;
+          this.sheltersGroup.add(g);
+        }
+      }
     }
+  }
+
+  /** Open concrete U-drain (AS 5 photo): thin concrete walls either side of a dark wet channel, laid on the
+   *  terrain like the road-verge monsoon drains (campus.ts), one small ribbon mesh per stop. */
+  private buildUDrain(d: { pts: [number, number][]; w: number }): THREE.Mesh {
+    const wall = Math.min(0.08, d.w * 0.18);
+    // cross-section: [offset from centreline, height above ground, grey]
+    const h = d.w / 2;
+    const prof: [number, number, number][] = [
+      [-h, 0.07, 0.58],
+      [-h + wall, 0.1, 0.62],
+      [-h + wall, 0.065, 0.09],
+      [h - wall, 0.065, 0.09],
+      [h - wall, 0.1, 0.62],
+      [h, 0.07, 0.58],
+    ];
+    const pos: number[] = [];
+    const col: number[] = [];
+    const idx: number[] = [];
+    const pts = d.pts;
+    let rows = 0;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [ax, az] = pts[i];
+      const [bx, bz] = pts[i + 1];
+      const len = Math.hypot(bx - ax, bz - az) || 1;
+      const nx = -(bz - az) / len;
+      const nz = (bx - ax) / len;
+      const n = Math.max(1, Math.ceil(len / 0.5));
+      for (let k = i === 0 ? 0 : 1; k <= n; k++) {
+        const t = k / n;
+        const cx = ax + (bx - ax) * t;
+        const cz = az + (bz - az) * t;
+        for (const [o, y, g] of prof) {
+          const x = cx + nx * o;
+          const z = cz + nz * o;
+          pos.push(x, this.terrain.getGroundHeight(x, z) + y, z);
+          col.push(g, g * 1.0, g * 0.98);
+        }
+        if (rows > 0) {
+          const a0 = (rows - 1) * prof.length;
+          const b0 = rows * prof.length;
+          for (let j = 0; j < prof.length - 1; j++) {
+            idx.push(a0 + j, b0 + j, a0 + j + 1, a0 + j + 1, b0 + j, b0 + j + 1);
+          }
+        }
+        rows++;
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    const mat = new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.9,
+      side: THREE.DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: -3,
+      polygonOffsetUnits: -4,
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.name = 'BusStopUDrain';
+    mesh.receiveShadow = true;
+    return mesh;
+  }
+
+  /** Dark steel gully grating with bars across its width (AS 5 photo), shared by every grating. */
+  private gratingMat?: THREE.MeshStandardMaterial;
+  private gratingMaterial(): THREE.MeshStandardMaterial {
+    if (this.gratingMat) return this.gratingMat;
+    const canvas = document.createElement('canvas');
+    canvas.width = 32;
+    canvas.height = 128;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = '#0c0d0e';
+    ctx.fillRect(0, 0, 32, 128);
+    ctx.fillStyle = '#3a3b3c';
+    ctx.fillRect(0, 0, 32, 4);
+    ctx.fillRect(0, 124, 32, 4);
+    ctx.fillRect(0, 0, 3, 128);
+    ctx.fillRect(29, 0, 3, 128);
+    for (let y = 8; y < 124; y += 6) ctx.fillRect(3, y, 26, 2);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    this.ownedTextures.push(tex);
+    this.gratingMat = new THREE.MeshStandardMaterial({
+      map: tex,
+      roughness: 0.6,
+      metalness: 0.6,
+      polygonOffset: true,
+      polygonOffsetFactor: -4,
+      polygonOffsetUnits: -6,
+    });
+    return this.gratingMat;
   }
 
   private createLedSignTexture(

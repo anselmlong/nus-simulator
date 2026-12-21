@@ -497,9 +497,18 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [ ] Kent Ridge Drive north sidewalk (-580, 326) -> (-629, 278) (OSM w741897246 sidewalk=left) still undrawn: canopy
       hides it on every Esri / Wayback release (a darker band in shade may carry the brick to x ~ -586). Needs a
       street-level photo (Mapillary token, Commons when not 429, or someone walking past).
-- [ ] AS 5 kerb details from the photo not drawn: the concrete U-drain between the brick path and the grass bank
+- [x] AS 5 kerb details from the photo not drawn: the concrete U-drain between the brick path and the grass bank
       (foreground right of references/isb-stops/ref_01.jpg) and the slot drain on the road side of the kerb.
-      (in progress 2026-12-21, scheduled run)
+      (done 2026-12-21: the "slot drain" is a row of steel gully gratings in the gutter; isb_network.json
+      footpath.drains -> enrich_world.py -> busStops uDrain / gratings -> buses.ts. Stations from a pinhole estimate
+      on the photo, low confidence; follow-ups below)
+- [ ] AS 5 U-drain run beyond the photo: it is drawn only from the pad's east corner to the frame edge (~5.5 m); the
+      photo shows it running on east toward Computing Drive and Esri z19 imagery is canopy-covered there. Extend it
+      (and check whether it also runs west of the pad, behind the planter) once a street-level photo shows its run.
+- [ ] Gully gratings along other campus kerbs: only the two seen at AS 5 are drawn (pitch ~7 m there). Check photos /
+      LTA SDRE drainage sheets for the standard gully pitch and grating size on campus roads before adding them
+      network-wide (one instanced mesh); the brick strip's inspection-chamber cover (foreground of the AS 5 photo,
+      ~1.2 x 0.8 m steel plate) is also undrawn.
 - [ ] Bus-stop shelters and the AS 5 planter have no colliders (the player walks through posts, benches and the
       0.7 m planter wall); add one box collider per shelter pad / planter like other street furniture.
 - [ ] Audit OSM amenity=parking polygons that run past their aisles / bays to a road edge (Carpark 14 did, over
@@ -732,6 +741,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       to the mesh height, so a patched end can miss its target by ~0.2-0.3 m (w1162462973 top: 11.25 vs 11.0).
 
 ## Done log
+- 2026-12-21: AS 5 kerb drains from its photo: open concrete U-drain (0.45 m, dark channel between concrete walls) behind the brick strip from the pad's east corner ~5.5 m east, and two steel gully gratings (0.3 x 1.0 m) in the kerb gutter at -2.2 / +4.9 m from the pad end (isb_network.json footpath.drains -> enrich_world.py offset_line -> busStops uDrain / gratings -> buses.ts; +3 draw calls). Left: drain run past the photo, gratings elsewhere, inspection cover (new items).
 - 2026-12-21: AS 5 brick kerb strip extended ~10 m west of the steps' foot to (-580, 325.8), where Esri z19 imagery still shows the brick band (isb_network.json footpath.along end + source; Esri Wayback 2015-2023 checked, all canopy-covered). Left: sidewalk (-580 -> -629) under canopy needs a street-level photo (new item).
 - 2026-12-21: AS 5 surroundings: brick kerb strip extended over the OSM-mapped north sidewalk (~90 m, steps w849670879 -> Computing Drive; footpath.along in isb_network.json), raised concrete planter behind the shelter (low confidence, buses.ts), Carpark 14 clipped off the bank via new landuse_overrides.json. Left: sidewalk west of the steps, kerb drains, shelter colliders, parking-polygon audit.
 - 2026-12-21: AS 5 brick kerbside footpath from its photo: new footway strip (isb_network.json kerbside.footpath -> enrich_world.py apply_kerbside_footpaths, 2.4 m red brick pavers + grey edging in terrain.ts), shelter pad set back behind it, planting cleared off it. Left: strip extent past the box, raised planter, other stops (Commons 429).

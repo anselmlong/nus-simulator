@@ -62,6 +62,23 @@
       ],
       "source": "extent: OSM Kent Ridge Drive w741897246 / w634279265 (sidewalk=left) and w669051544 (sidewalk=both) map a sidewalk on the stop's (north) kerb from (-629, 278) to the Computing Drive junction (-477, 353); the photo shows the brick running on past both ends of the shelter. Strip runs from ~10 m west of the foot of OSM steps w849670879 (which land on that kerb at (-570, 332)) east to the Computing Drive kerb return (junction minus Computing Drive's 2.6 m half width and ~1.5 m corner radius). Brick surface beyond the ~40 m seen in the photo is assumed (low confidence); west end: Esri World Imagery z19 (server.arcgisonline.com, checked 2026-12-21, brightened crop with a 10 m world grid) shows the pink brick band on the north kerb continuing ~10 m west of the steps' foot to x ~ -580, a darker band in tree shade possibly to x ~ -586, then full canopy; Esri Wayback releases 2015-03 / 2017-05 / 2018-03 / 2019-12 / 2021-07 / 2023-02 are canopy-covered or too coarse there. So the strip ends at (-580, 325.8); the OSM sidewalk from there to (-629, 278) stays undrawn (surface unseen)",
       "confidence": "low"
+     },
+     "drains": {
+      "uDrain": {
+       "from": 0.0,
+       "to": 5.5,
+       "width": 0.45
+      },
+      "gratings": {
+       "at": [
+        -2.2,
+        4.9
+       ],
+       "length": 1.0,
+       "width": 0.3
+      },
+      "source": "references/isb-stops/ref_01.jpg (2024): an open concrete U-drain (~0.3 m channel between thin concrete walls, ~0.45 m overall) runs between the brick strip's back edging and the grass bank from the shelter pad's downstream (east) corner bollard to the bottom of the frame and on out of it; steel gully gratings (~0.3 m wide, ~1 m long, bars across) lie in the carriageway gutter against the kerb, one in the foreground and one level with the pad's east end. Stations (m from the pad's downstream end, + = bus travel) from a pinhole estimate on the photo (people ~1.75 m tall, horizon y ~561 px, f ~914 px): grating centres ~-2.2 and ~+4.9 (pitch ~7 m), U-drain seen from 0 to ~+5.5 (frame edge; its run beyond is unseen, so it stops there)",
+      "confidence": "low"
      }
     },
     "planter": {

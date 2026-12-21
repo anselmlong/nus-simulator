@@ -909,6 +909,31 @@ def apply_bus_stop_boxes(world: dict) -> None:
           + (f" (WARN >1 box on one side: {multi})" if multi else ""))
 
 
+SHELTER_PAD_LEN = 8.2  # pad length along the kerb (buses.ts padGeo)
+
+
+def offset_line(pts: list, cum: list, lo: float, hi: float, off: float) -> list:
+    """Sample polyline pts (cumulative stations cum) from station lo to hi and offset each sample by off along
+    the local right-hand normal (-tz, tx); interior vertices use the averaged normal."""
+    stations = [lo] + [c for c in cum if lo < c < hi] + [hi]
+    out = []
+    for sd in stations:
+        k = max(0, min(len(pts) - 2, next((i for i in range(len(cum) - 1) if cum[i + 1] >= sd), len(pts) - 2)))
+        (ax, az), (bx, bz) = pts[k], pts[k + 1]
+        ln = max(cum[k + 1] - cum[k], 1e-6)
+        t = (sd - cum[k]) / ln
+        tx, tz = (bx - ax) / ln, (bz - az) / ln
+        if k + 1 < len(pts) - 1 and abs(sd - cum[k + 1]) < 1e-6:  # interior vertex: average the two normals
+            (cx, cz) = pts[k + 2]
+            l2 = max(math.hypot(cx - bx, cz - bz), 1e-6)
+            tx, tz = tx + (cx - bx) / l2, tz + (cz - bz) / l2
+            n = math.hypot(tx, tz)
+            tx, tz = tx / n, tz / n
+        px, pz = ax + t * (bx - ax), az + t * (bz - az)
+        out.append([round(px - tz * off, 2), round(pz + tx * off, 2)])
+    return out
+
+
 def apply_kerbside_footpaths(world: dict) -> None:
     """Paved footpath strip along the kerb at kerbside ISB stops whose photo shows one (isb_network.json
     stops[].kerbside.footpath {width, surface, source}). OSM maps no footway on that kerb (AS 5: the nearest,
@@ -993,27 +1018,44 @@ def apply_kerbside_footpaths(world: dict) -> None:
             for a, b in zip(pts, pts[1:]):
                 cum.append(cum[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
             half_w = r["width"] / 2
-        off = (half_w + w / 2) * (1 if side == 1 else -1)  # right-hand normal (-tz, tx) is side 1
-        # sample the centreline at lo..hi (clipped) and offset each sample along the local normal
+        sgn = 1 if side == 1 else -1  # right-hand normal (-tz, tx) is side 1
         lo, hi = max(lo, 0.0), min(hi, cum[-1])
-        stations = [lo] + [c for c in cum if lo < c < hi] + [hi]
-        out = []
-        for sd in stations:
-            k = max(0, min(len(pts) - 2, next((i for i in range(len(cum) - 1) if cum[i + 1] >= sd), len(pts) - 2)))
-            (ax, az), (bx, bz) = pts[k], pts[k + 1]
-            ln = max(cum[k + 1] - cum[k], 1e-6)
-            t = (sd - cum[k]) / ln
-            tx, tz = (bx - ax) / ln, (bz - az) / ln
-            if k + 1 < len(pts) - 1 and abs(sd - cum[k + 1]) < 1e-6:  # interior vertex: average the two normals
-                (cx, cz) = pts[k + 2]
-                l2 = max(math.hypot(cx - bx, cz - bz), 1e-6)
-                tx, tz = tx + (cx - bx) / l2, tz + (cz - bz) / l2
-                n = math.hypot(tx, tz)
-                tx, tz = tx / n, tz / n
-            px, pz = ax + t * (bx - ax), az + t * (bz - az)
-            out.append([round(px - tz * off, 2), round(pz + tx * off, 2)])
+        out = offset_line(pts, cum, lo, hi, (half_w + w / 2) * sgn)
         world["roads"].append({"id": f"isb-footpath-{st['id']}", "kind": "footway", "pts": out, "width": w,
                                "surface": fp.get("surface", "concrete")})
+        dr = fp.get("drains")
+        if dr:
+            # stations along the kerb chain, measured from the shelter pad's downstream end (bus travel = chain
+            # direction when the stop is on the chain's left, side 0: Singapore drives on the left)
+            down = 1.0 if side == 0 else -1.0
+            sx, sz = st.get("shelterX", x), st.get("shelterZ", z)
+            best_s = (math.inf, 0.0)
+            for k, ((ax, az), (bx, bz)) in enumerate(zip(pts, pts[1:])):
+                dx, dz = bx - ax, bz - az
+                ln = math.hypot(dx, dz) or 1e-6
+                t = max(0.0, min(1.0, ((sx - ax) * dx + (sz - az) * dz) / (ln * ln)))
+                dd = math.hypot(sx - ax - t * dx, sz - az - t * dz)
+                if dd < best_s[0]:
+                    best_s = (dd, cum[k] + t * ln)
+            s_end = best_s[1] + down * SHELTER_PAD_LEN / 2
+            ud = dr.get("uDrain")
+            if ud:  # open concrete U-drain behind the footpath strip, between it and the bank
+                a, b = sorted((s_end + down * float(ud["from"]), s_end + down * float(ud["to"])))
+                dw = float(ud["width"])
+                st["uDrain"] = {"pts": offset_line(pts, cum, max(a, 0.0), min(b, cum[-1]),
+                                                   (half_w + w + dw / 2) * sgn), "w": dw}
+            gr = dr.get("gratings")
+            if gr:  # steel gully gratings in the carriageway gutter against the kerb
+                gw, gl = float(gr["width"]), float(gr["length"])
+                out_g = []
+                for at in gr["at"]:
+                    c = s_end + down * float(at)
+                    seg = offset_line(pts, cum, max(c - gl / 2, 0.0), min(c + gl / 2, cum[-1]),
+                                      (half_w - gw / 2 - 0.05) * sgn)
+                    (ax, az), (bx, bz) = seg[0], seg[-1]
+                    out_g.append([round((ax + bx) / 2, 2), round((az + bz) / 2, 2),
+                                  round(math.atan2(bx - ax, bz - az), 4)])
+                st["gratings"] = {"at": out_g, "l": gl, "w": gw}
         added += 1
     print(f"[isb] {added} kerbside stop footpaths")
 
