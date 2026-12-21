@@ -458,7 +458,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       (2026-12-19, blocked: the Commons API answers 429 (rate limit on the sandbox's shared egress) and the web
       fetch of Commons search pages needs a permission no one was there to grant; Mapillary needs a token. Needs
       a run with Commons access or someone to look at stop photos.)
-- [ ] Bus-stop kerb band: BUS1 also has a 200 mm yellow band 125 mm from the kerb line on the paved footpath along the
+- [ ] (in progress 2026-12-21, scheduled run) Bus-stop kerb band: BUS1 also has a 200 mm yellow band 125 mm from the kerb line on the paved footpath along the
       whole stop; footpaths are not a separate surface at the kerb yet, so it is not drawn.
 - [x] AS 5 shelter stands on the carriageway: the stop point (-509.9, 345.9) lies 1 m inside Kent Ridge Drive's ribbon,
       so shelter_kerb_offset leaves it, and the pad now overlaps the bus-stop box. The photo shows a kerbside stop with
