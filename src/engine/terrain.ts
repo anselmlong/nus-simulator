@@ -2878,7 +2878,7 @@ roughnessFactor = clamp(0.89 - wearMask * 0.14 - (paintMask + yellowMask) * 0.12
         p.pts,
         Math.max(p.width, 2.2),
         spec.yOff,
-        spec.kind,
+        p.kind === 'footway' && p.surface === 'brick' ? 4.0 : spec.kind,
         positions,
         normals,
         uvs,
@@ -3005,6 +3005,22 @@ if (pathKind < 0.5) {
   col = mix(col, vec3(0.82, 0.79, 0.72), stripe * 0.85 * detailFade);
   float border = 1.0 - smoothstep(0.14, 0.22 + fwM, edgeDistM);
   col = mix(col, vec3(0.30, 0.29, 0.27), border * 0.5);
+} else if (pathKind > 3.5) {
+  // Brick-paved kerbside footpath (world.roads surface 'brick', enrich_world.py apply_kerbside_footpaths; the AS 5
+  // photo references/isb-stops/ref_01.jpg): red clay pavers in stretcher bond (~200 x 100 mm, size low confidence)
+  // between grey concrete edging strips on both sides
+  float bx = u * pathW / 0.1;            // course across the path, 100 mm
+  float row = floor(bx);
+  float by = v / 0.2 + 0.5 * mod(row, 2.0); // 200 mm pavers along the path, half-bond offset per course
+  float pid = nusHash21(vec2(row, floor(by)));
+  col = vec3(0.47, 0.21, 0.15) * (0.9 + pid * 0.2 + (microGrain - 0.5) * 0.10 * detailFade);
+  float fbx = fract(bx), fby = fract(by);
+  float jx = min(fbx, 1.0 - fbx) * 0.1, jy = min(fby, 1.0 - fby) * 0.2;
+  float jointFade = 1.0 - smoothstep(6.0, 22.0, camDistP);
+  float pJoint = (1.0 - smoothstep(0.004, 0.008 + fwM, min(jx, jy))) * jointFade;
+  col = mix(col, vec3(0.30, 0.25, 0.21), pJoint * 0.55);
+  float edging = 1.0 - smoothstep(0.28, 0.31 + fwM, edgeDistM);
+  col = mix(col, vec3(0.50, 0.48, 0.44) * (1.0 + (microGrain - 0.5) * 0.08), edging);
 } else {
   // Steps: crisp analytical staircase treads with sunlit nosing + riser shadow
   float treadLen = 0.44;

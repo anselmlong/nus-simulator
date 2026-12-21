@@ -909,6 +909,79 @@ def apply_bus_stop_boxes(world: dict) -> None:
           + (f" (WARN >1 box on one side: {multi})" if multi else ""))
 
 
+def apply_kerbside_footpaths(world: dict) -> None:
+    """Paved footpath strip along the kerb at kerbside ISB stops whose photo shows one (isb_network.json
+    stops[].kerbside.footpath {width, surface, source}). OSM maps no footway on that kerb (AS 5: the nearest,
+    w1322594925, runs on the far side of Kent Ridge Drive), so the strip is added as a footway road offset from the
+    nearest campus / secondary / primary way's edge onto the stop's side, over the bus-stop box's extent
+    (BUS_BOX_*, clipped to that way). shelter_kerb_offset already set the pad back behind it.
+    surface 'brick' -> terrain.ts draws red brick pavers with grey concrete edging."""
+    net = json.loads(ISB_NETWORK.read_text())
+    spec = {s["id"]: s["kerbside"]["footpath"] for s in net["stops"]
+            if isinstance(s.get("kerbside"), dict) and s["kerbside"].get("footpath")}
+    if not spec:
+        return
+    roads = [r for r in world["roads"] if r["kind"] in BUS_BOX_KINDS and not r.get("tunnel") and not r.get("bridge")
+             and len(r["pts"]) >= 2]
+    added = 0
+    for st in world["busStops"]:
+        fp = spec.get(st["id"])
+        if not fp:
+            continue
+        x, z = st["x"], st["z"]
+        best = None
+        for r in roads:
+            acc = 0.0
+            for (ax, az), (bx, bz) in zip(r["pts"], r["pts"][1:]):
+                dx, dz = bx - ax, bz - az
+                ln = math.hypot(dx, dz)
+                if ln < 1e-6:
+                    continue
+                t = max(0.0, min(1.0, ((x - ax) * dx + (z - az) * dz) / (ln * ln)))
+                d = math.hypot(x - ax - t * dx, z - az - t * dz) - r["width"] / 2
+                if best is None or d < best[0]:
+                    right = (x - ax - t * dx) * (-dz / ln) + (z - az - t * dz) * (dx / ln) > 0
+                    best = (d, r, acc + t * ln, 1 if right else 0)
+                acc += ln
+        if best is None or best[0] > BUS_BOX_MAX_GAP:
+            print(f"[isb] WARN no kerb way for the {st['id']} footpath")
+            continue
+        _, r, d, side = best
+        oneway = bool(r.get("lanes")) and not r.get("twoWay")
+        fwd = oneway or side == 0
+        up = BUS_BOX_SHELTER_AT * BUS_BOX_L + BUS_BOX_END
+        down = (1 - BUS_BOX_SHELTER_AT) * BUS_BOX_L + BUS_BOX_END
+        lo, hi = (d - up, d + down) if fwd else (d - down, d + up)
+        w = float(fp["width"])
+        off = (r["width"] / 2 + w / 2) * (1 if side == 1 else -1)  # right-hand normal (-tz, tx) is side 1
+        # sample the way's centreline at lo..hi (clipped) and offset each sample along the local normal
+        pts = r["pts"]
+        cum = [0.0]
+        for a, b in zip(pts, pts[1:]):
+            cum.append(cum[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
+        lo, hi = max(lo, 0.0), min(hi, cum[-1])
+        stations = [lo] + [c for c in cum if lo < c < hi] + [hi]
+        out = []
+        for sd in stations:
+            k = max(0, min(len(pts) - 2, next((i for i in range(len(cum) - 1) if cum[i + 1] >= sd), len(pts) - 2)))
+            (ax, az), (bx, bz) = pts[k], pts[k + 1]
+            ln = max(cum[k + 1] - cum[k], 1e-6)
+            t = (sd - cum[k]) / ln
+            tx, tz = (bx - ax) / ln, (bz - az) / ln
+            if k + 1 < len(pts) - 1 and abs(sd - cum[k + 1]) < 1e-6:  # interior vertex: average the two normals
+                (cx, cz) = pts[k + 2]
+                l2 = max(math.hypot(cx - bx, cz - bz), 1e-6)
+                tx, tz = tx + (cx - bx) / l2, tz + (cz - bz) / l2
+                n = math.hypot(tx, tz)
+                tx, tz = tx / n, tz / n
+            px, pz = ax + t * (bx - ax), az + t * (bz - az)
+            out.append([round(px - tz * off, 2), round(pz + tx * off, 2)])
+        world["roads"].append({"id": f"isb-footpath-{st['id']}", "kind": "footway", "pts": out, "width": w,
+                               "surface": fp.get("surface", "concrete")})
+        added += 1
+    print(f"[isb] {added} kerbside stop footpaths")
+
+
 def apply_osm_steps(world: dict) -> None:
     """scripts/data/osm_steps.json (scripts/fetch_osm_steps.py): OSM step_count / incline /
     handrail / conveying / covered / indoor / underground tags on highway=steps ways, for the stair builder
@@ -986,7 +1059,8 @@ HDB_ACCENTS = ["#B7C9A8", "#E3B5A4", "#A9C2D6", "#E6D29A", "#C9B6D8", "#9FC7BF",
 SHELTER_PAD_HALF = 1.55
 
 
-def shelter_kerb_offset(x: float, z: float, drive: list, kerbside: bool = False) -> tuple[float, float] | None:
+def shelter_kerb_offset(x: float, z: float, drive: list, kerbside: bool = False,
+                        setback: float = 0.0) -> tuple[float, float] | None:
     """Push a shelter back off the carriageway when the stop point is on the pavement but closer to the
     road edge than the pad's half depth (otherwise the pad covers the kerb and its yellow lines).
 
@@ -996,7 +1070,9 @@ def shelter_kerb_offset(x: float, z: float, drive: list, kerbside: bool = False)
     inside a carriageway (terminals, possible bays) are left as they are, unless the stop is sourced
     as kerbside (isb_network.json "kerbside": a photo shows the shelter on the pavement at the kerb),
     in which case the pad is set back onto the pavement the same way (the point itself stays the
-    boarding point on the carriageway). Returns the shifted pad centre, or None when no shift is needed.
+    boarding point on the carriageway). setback: extra metres between the road edge and the pad's front edge
+    (a sourced kerbside footpath in front of the shelter, see apply_kerbside_footpaths). Returns the shifted pad
+    centre, or None when no shift is needed.
     """
     best = (math.inf, 0.0, 0.0)
     for r in drive:
@@ -1010,19 +1086,32 @@ def shelter_kerb_offset(x: float, z: float, drive: list, kerbside: bool = False)
             if d - hw < best[0]:
                 best = (d - hw, (x - cx) / d if d else 0.0, (z - cz) / d if d else 0.0)
     gap, ux, uz = best
-    if (gap < 0 and not kerbside) or gap >= SHELTER_PAD_HALF or (ux == 0.0 and uz == 0.0):
+    if (gap < 0 and not kerbside) or gap >= SHELTER_PAD_HALF + setback or (ux == 0.0 and uz == 0.0):
         return None
-    push = SHELTER_PAD_HALF - gap
+    push = SHELTER_PAD_HALF + setback - gap
     return round(x + ux * push, 2), round(z + uz * push, 2)
 
 
 def clear_bus_stop_planting(world: dict) -> None:
-    """Drop trees / shrubs that grow through an ISB stop shelter (8.2 x 3.1 m pad, half-diagonal 4.4 m).
-    Filtered after placement so every other tree and shrub keeps its position."""
+    """Drop trees / shrubs that grow through an ISB stop shelter (8.2 x 3.1 m pad, half-diagonal 4.4 m) or on a
+    kerbside stop footpath (apply_kerbside_footpaths). Filtered after placement so every other tree and shrub keeps its position."""
     pads = [(s.get("shelterX", s["x"]), s.get("shelterZ", s["z"])) for s in world["busStops"]]
 
+    strips = [(r["pts"], r["width"] / 2) for r in world["roads"] if r["id"].startswith("isb-footpath-")]
+
+    def on_strip(x: float, z: float, pad: float) -> bool:
+        for pts, hw in strips:
+            for (ax, az), (bx, bz) in zip(pts, pts[1:]):
+                dx, dz = bx - ax, bz - az
+                l2 = dx * dx + dz * dz or 1.0
+                t = max(0.0, min(1.0, ((x - ax) * dx + (z - az) * dz) / l2))
+                if math.hypot(x - ax - t * dx, z - az - t * dz) < hw + pad:
+                    return True
+        return False
+
     def near(x: float, z: float, r: float) -> bool:
-        return any((x - px) ** 2 + (z - pz) ** 2 < r * r for px, pz in pads)
+        return (any((x - px) ** 2 + (z - pz) ** 2 < r * r for px, pz in pads)
+                or on_strip(x, z, r - 4.0))  # trees 1.0 m, shrubs 0.8 m clear of a kerbside footpath strip
 
     trees = [t for t in world["trees"] if not near(t[0], t[1], 5.0)]
     sh = world["shrubs"]
@@ -1069,7 +1158,10 @@ def apply_isb_network(world: dict) -> None:
         if d2[node_of[sid]] > 40.0 ** 2:
             print(f"[isb] WARN stop {sid} is {math.sqrt(d2[node_of[sid]]):.0f} m from a drivable road")
         stop = {"id": sid, "name": s["name"], "x": x, "z": z, "routes": serving[sid]}
-        shelter = shelter_kerb_offset(x, z, drive, kerbside=bool(s.get("kerbside")))
+        kerbside = s.get("kerbside")
+        foot = kerbside.get("footpath") if isinstance(kerbside, dict) else None
+        shelter = shelter_kerb_offset(x, z, drive, kerbside=bool(kerbside),
+                                      setback=float(foot["width"]) if foot else 0.0)
         if shelter:
             stop["shelterX"], stop["shelterZ"] = shelter
         if s.get("code"):
@@ -1258,6 +1350,7 @@ def main():
     apply_bus_stop_boxes(world)
     enrich_trees(world, rng)
     enrich_shrubs(world, rng)
+    apply_kerbside_footpaths(world)  # after planting: no hedge runs along it, rng stream unchanged
     clear_bus_stop_planting(world)
     enrich_signs(world)
     world["v"] = 2

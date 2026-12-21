@@ -76,6 +76,8 @@ export interface RoadDef {
   busBoxes?: [number, number, number][];
   /** highway=motorway mainline: the width includes a left hard shoulder (low confidence 2.5 m) */
   hardShoulder?: boolean;
+  /** footway paving (scripts/enrich_world.py apply_kerbside_footpaths): 'brick' = red clay pavers, else concrete slabs */
+  surface?: 'brick' | 'concrete';
   /** OSM maxheight (m) on a road under a bridge (scripts/data/road_overrides.json): deck soffit clearance */
   maxheight?: number;
   /** highway=steps only, from OSM (scripts/data/osm_steps.json): direction along pts */

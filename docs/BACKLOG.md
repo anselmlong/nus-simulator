@@ -471,10 +471,20 @@ discover at the end of the relevant section. Keep items small enough for one run
       pavement even when the point is inside the ribbon (AS 5 pad -> (-509.65, 343.29)); the real cause of the overlap
       was buses.ts findShelterFacingYaw facing the nearest route *vertex*, which skewed AS 5 ~60 deg across the kerb:
       every shelter now faces the foot of the perpendicular on the nearest route segment, square to the road)
-- [ ] AS 5 footpath look (in progress 2026-12-21, scheduled run): the photo (references/isb-stops/ref_01.jpg) shows red brick paving on the footpath along the
+- [x] AS 5 footpath look: the photo (references/isb-stops/ref_01.jpg) shows red brick paving on the footpath along the
       stop, a grey concrete kerb with a slot drain at the carriageway edge and a raised planter behind the shelter;
       the render has a pale grey strip and grass. Check the OSM footway (nearest w1322594925 is 13 m off) and add a
       kerbside paved strip at kerbside stops if more stop photos agree (one photo is low confidence).
+      (done 2026-12-21: isb_network.json AS 5 kerbside.footpath {width 2.4, surface brick, low confidence} ->
+      enrich_world.py apply_kerbside_footpaths adds footway "isb-footpath-as5" on the kerb over the bus-stop box
+      extent and shelter_kerb_offset sets the pad back behind it; terrain.ts draws 'brick' footways as red pavers
+      with grey edging. Commons still 429, so other stops keep grass; follow-ups below)
+- [ ] AS 5 surroundings: the photo also shows a raised planter / low retaining wall with a grassy bank behind
+      the shelter and the brick footpath running on past both ends of the bus-stop box (the strip now stops at
+      the box ends, ~19 m). Extend the strip to where it really ends (imagery / more photos) and add the planter.
+- [ ] Kerbside footpaths at other ISB stops: only AS 5 has one (one photo). Check photos of other kerbside stops
+      (e.g. BIZ 2, LT 27, Opp UHC, Ventus) for brick / concrete paving at the kerb and add
+      isb_network.json kerbside.footpath entries where a photo shows one.
 - [ ] Bus stops in bays / loops get no box (IT, S12, Kent Ridge Bus Terminal, PGP Terminal, COM 3, University Town,
       Kent Vale, PGP Foyer: service roads or > 8 m off a road). BUS1's bus-bay sheet marks only the 200 mm kerb band;
       check whether these bays carry other markings.
@@ -699,6 +709,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       to the mesh height, so a patched end can miss its target by ~0.2-0.3 m (w1162462973 top: 11.25 vs 11.0).
 
 ## Done log
+- 2026-12-21: AS 5 brick kerbside footpath from its photo: new footway strip (isb_network.json kerbside.footpath -> enrich_world.py apply_kerbside_footpaths, 2.4 m red brick pavers + grey edging in terrain.ts), shelter pad set back behind it, planting cleared off it. Left: strip extent past the box, raised planter, other stops (Commons 429).
 - 2026-12-21: bus-stop kerb band (LTA BUS1 200 mm yellow footpath band) left undrawn on photo evidence: AS 5 (references/isb-stops/ref_01.jpg) has plain grey kerb + red brick paving, no band; noted at BUS_BOX_L in enrich_world.py. Left: other stops unchecked (Commons 429), AS 5 paving look (new item).
 - 2026-12-19: ISB shelters now stand square to the road: buses.ts faces each shelter at the nearest route segment's perpendicular foot (was the nearest polyline vertex, which skewed AS 5 ~60 deg over the kerb); AS 5 marked kerbside from its photo (isb_network.json "kerbside"), pad set back onto the pavement. Bus-stop box photo check blocked (Commons 429). Left: other in-carriageway stops (pgpr, s12, it, com3, s17, utown), shelter lengths.
 - 2026-12-19: LTA bus-stop boxes (SDRE14/11/BUS1: 3 m x 18 m + 600 mm end bars, yellow outline; NUS-style diagonal hatching on campus ways from the AS 5 photo) at 25 kerbside ISB stops, double yellow lines broken over them (enrich_world.py apply_bus_stop_boxes -> roads "busBoxes", terrain.ts aRoadBox). Left: per-stop box length / hatch extent, footpath kerb band, AS 5 shelter on the road, bay stops.

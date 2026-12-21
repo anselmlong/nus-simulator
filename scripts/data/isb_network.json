@@ -32,7 +32,13 @@
    "confidence": "high",
    "kerbside": {
     "source": "references/isb-stops/ref_01.jpg (Commons 'NUS Internal Shuttle Bus March 2024'): kerbside stop, shelter on the pavement behind the kerb, LTA box on the carriageway; the OSM point is ~1 m inside Kent Ridge Drive's ribbon, so the pad is set back onto the pavement",
-    "confidence": "medium"
+    "confidence": "medium",
+    "footpath": {
+     "width": 2.4,
+     "surface": "brick",
+     "source": "references/isb-stops/ref_01.jpg: red brick paving with grey concrete edging on both sides runs along the kerb (slot drain on the road side) in front of the shelter, which stands behind it on a pale concrete pad; width read off the photo (~2 m of brick + edging, scaled by the people on it), extent taken as the bus-stop box (the photo shows it running further both ways)",
+     "confidence": "low"
+    }
    }
   },
   {
