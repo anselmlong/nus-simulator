@@ -753,7 +753,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       (w54619694), Institute of Microelectronics (r4548822_0), Hon Sui Sen Memorial Library (w54619685), Shaw Foundation
       Alumni House (w142080252). Add sourced ones to scripts/data/building_heights.json (heights) or building_overrides.json.
 - [ ] building_heights.json entries with confidence low / guess (MD3, MD4, MD4A, MD5, MD7, MD9, LT 21 / 26 / 28 / 29, S10,
-      Centre for Life Sciences, DSO, Frontier Phase 2): derived from sea-level roof heights minus the coarse DTM, about
+      Centre for Life Sciences, Frontier Phase 2): derived from sea-level roof heights minus the coarse DTM, about
       +/- 1 storey. Replace with storeys from photos or NUS pages.
 
 ## Gameplay

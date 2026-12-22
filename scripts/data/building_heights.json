@@ -477,10 +477,10 @@
    "source": "OSM height 28.60120 is the roof's sea-level elevation; minus the ground, calibrated on blocks with known storeys"
   },
   "w141910272": {
-   "levels": 18,
-   "height": 71.4,
-   "confidence": "low",
-   "source": "OSM height 93.30852 is the roof's sea-level elevation; minus the ground, calibrated on blocks with known storeys"
+   "levels": 14,
+   "height": 55.8,
+   "confidence": "medium",
+   "source": "21,000 m2 gross floor area (MINDEF 2005-06-11, nas.gov.sg MINDEF_20050611001.pdf) over the 1550 m2 OSM footprint; the 93 m sea-level height tag is not consistent with it"
   },
   "w141910561": {
    "levels": 4,
