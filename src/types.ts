@@ -30,6 +30,8 @@ export interface BuildingDef {
   facade?: string;
   pilotis?: boolean;
   slopeLevels?: number;
+  /** Not drawn: OSM building:part entries in the list cover this outline with the real massing */
+  partsOnly?: boolean;
   style: BuildingStyle;
   area?: string;
   landmark?: string;

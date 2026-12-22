@@ -758,6 +758,14 @@ discover at the end of the relevant section. Keep items small enough for one run
       Road w634317058 at the zebra crossing); the shader only paints dashes and no arrows. Find the LTA rule (RMS
       sheets on junction approaches) and paint continuous approach lines + arrows near tagged junctions.
 
+- [ ] Building heights still guessed: about 660 buildings have no OSM height / building:levels and use build_world.py's
+      default storeys. Largest first: Science Park HQ (r7801749_0), Kent Ridge Guild House Extension
+      (w54619694), Institute of Microelectronics (r4548822_0), Hon Sui Sen Memorial Library (w54619685), Shaw Foundation
+      Alumni House (w142080252). Add sourced ones to scripts/data/building_heights.json (heights) or building_overrides.json.
+- [ ] building_heights.json entries with confidence low / guess (MD3, MD4, MD4A, MD5, MD7, MD9, LT 21 / 26 / 28 / 29, S10,
+      Centre for Life Sciences, Frontier Phase 2): derived from sea-level roof heights minus the coarse DTM, about
+      +/- 1 storey. Replace with storeys from photos or NUS pages.
+
 ## Gameplay
 - [ ] ISB timetable: K has no Sun/PH service, R1/R2 weekdays 07:40-19:30 only, all end 23:00
       (hours in scripts/data/isb_network.json); park buses off-hours using the in-game SGT clock.

@@ -1,0 +1,534 @@
+{
+ "notes": "Applied by enrich_world.py apply_building_heights / apply_building_parts. partsOnly: OSM outline -> its building:part ids that cover it (Simple 3D Buildings: draw the parts, not the outline). Heights in metres above ground.",
+ "partsOnly": {
+  "r7803345_0": [
+   "r21410828_0",
+   "w1560211595",
+   "w1560211597",
+   "w546374637"
+  ],
+  "r18997318_0": [
+   "r18527541_0",
+   "w1349801541"
+  ],
+  "r21426199_0": [
+   "r21426200_0",
+   "w1131873883",
+   "w1561302391",
+   "w1561302392",
+   "w1561302393",
+   "w1561302394",
+   "w1561302395",
+   "w1561302396",
+   "w1561302397",
+   "w1561302398",
+   "w1561302399",
+   "w1561302400",
+   "w1561302401",
+   "w1561302402",
+   "w1561302441",
+   "w1561302442",
+   "w1561302443",
+   "w1561302444",
+   "w1561302445",
+   "w1561302446",
+   "w1561302447",
+   "w1561302448",
+   "w1561302449",
+   "w1561302450",
+   "w1561302451",
+   "w1561302452",
+   "w1561302453",
+   "w1561302454",
+   "w1561302459",
+   "w1561302460",
+   "w1561302464",
+   "w1561302465",
+   "w1561302466",
+   "w1561302471",
+   "w1561302472",
+   "w1561302474",
+   "w1561302476",
+   "w1561302481",
+   "w1561302487",
+   "w1561302488",
+   "w1561302489",
+   "w1561302490",
+   "w1561302491",
+   "w439134475"
+  ],
+  "r21426201_0": [
+   "w1561302531",
+   "w1561302532",
+   "w1561302533",
+   "w1561302535",
+   "w1561302536",
+   "w1561302537",
+   "w1561302538",
+   "w1561302539",
+   "w1561302540",
+   "w1561302542",
+   "w1561302543"
+  ],
+  "w141905556": [
+   "w1552906211",
+   "w1552906212"
+  ],
+  "w141906506": [
+   "w141906611",
+   "w1552906210"
+  ],
+  "w595069541": [
+   "w334124311",
+   "w334124312",
+   "w334124313",
+   "w334124314",
+   "w334124319"
+  ],
+  "w380518636": [
+   "w1560211586",
+   "w1560211587",
+   "w1560211588",
+   "w1560211589",
+   "w1560211590",
+   "w1560211591"
+  ],
+  "w546374638": [
+   "w1560211600",
+   "w1560211601",
+   "w1560211602"
+  ],
+  "w141910336": [
+   "w1559926564",
+   "w1559926565"
+  ],
+  "w425242348": [
+   "w1559926567",
+   "w1559926568",
+   "w1559926569"
+  ],
+  "w173550977": [
+   "w758842655",
+   "w758842656"
+  ],
+  "w173550978": [
+   "w758842657",
+   "w758842658"
+  ],
+  "w173550979": [
+   "w758842653",
+   "w758842654"
+  ],
+  "w173551001": [
+   "w758842670"
+  ],
+  "w173551002": [
+   "w758842673",
+   "w758842674"
+  ],
+  "w173551003": [
+   "w758842672"
+  ],
+  "w173551004": [
+   "w758842671"
+  ]
+ },
+ "buildings": {
+  "w173551092": {
+   "levels": 40,
+   "height": 117.0,
+   "confidence": "medium",
+   "source": "HDB Property Information max_floor_lvl, Blk 421 Clementi Avenue 1"
+  },
+  "w173551093": {
+   "levels": 20,
+   "height": 61.0,
+   "confidence": "medium",
+   "source": "HDB Property Information max_floor_lvl, Blk 422 Clementi Avenue 1"
+  },
+  "w157966057": {
+   "levels": 9,
+   "height": 30.2,
+   "confidence": "medium",
+   "source": "HDB Property Information max_floor_lvl, Blk 28 Dover Crescent"
+  },
+  "w173550972": {
+   "levels": 12,
+   "height": 38.6,
+   "confidence": "medium",
+   "source": "HDB Property Information max_floor_lvl, Blk 1 Dover Road"
+  },
+  "w173550973": {
+   "levels": 25,
+   "height": 75.0,
+   "confidence": "medium",
+   "source": "HDB Property Information max_floor_lvl, Blk 12 Dover Close East"
+  },
+  "w173550975": {
+   "levels": 25,
+   "height": 75.0,
+   "confidence": "medium",
+   "source": "HDB Property Information max_floor_lvl, Blk 13 Dover Close East"
+  },
+  "w173550976": {
+   "levels": 25,
+   "height": 75.0,
+   "confidence": "medium",
+   "source": "HDB Property Information max_floor_lvl, Blk 14 Dover Close East"
+  },
+  "w173550977": {
+   "levels": 30,
+   "height": 89.0,
+   "confidence": "medium",
+   "source": "HDB Property Information max_floor_lvl, Blk 17 Dover Crescent"
+  },
+  "w758842655": {
+   "levels": 30,
+   "height": 89.0,
+   "confidence": "medium",
+   "source": "OSM building:levels of the part; block total confirmed by HDB"
+  },
+  "w758842656": {
+   "levels": 20,
+   "height": 61.0,
+   "confidence": "medium",
+   "source": "OSM building:levels of the part; block total confirmed by HDB"
+  },
+  "w173550978": {
+   "levels": 30,
+   "height": 89.0,
+   "confidence": "medium",
+   "source": "HDB Property Information max_floor_lvl, Blk 18 Dover Crescent"
+  },
+  "w758842657": {
+   "levels": 20,
+   "height": 61.0,
+   "confidence": "medium",
+   "source": "OSM building:levels of the part; block total confirmed by HDB"
+  },
+  "w758842658": {
+   "levels": 30,
+   "height": 89.0,
+   "confidence": "medium",
+   "source": "OSM building:levels of the part; block total confirmed by HDB"
+  },
+  "w173550979": {
+   "levels": 30,
+   "height": 89.0,
+   "confidence": "medium",
+   "source": "HDB Property Information max_floor_lvl, Blk 19 Dover Crescent"
+  },
+  "w758842653": {
+   "levels": 20,
+   "height": 61.0,
+   "confidence": "medium",
+   "source": "OSM building:levels of the part; block total confirmed by HDB"
+  },
+  "w758842654": {
+   "levels": 30,
+   "height": 89.0,
+   "confidence": "medium",
+   "source": "OSM building:levels of the part; block total confirmed by HDB"
+  },
+  "w173550981": {
+   "levels": 12,
+   "height": 38.6,
+   "confidence": "medium",
+   "source": "HDB Property Information max_floor_lvl, Blk 2 Dover Road"
+  },
+  "w173550989": {
+   "levels": 14,
+   "height": 44.2,
+   "confidence": "medium",
+   "source": "HDB Property Information max_floor_lvl, Blk 21 Dover Crescent"
+  },
+  "w173550990": {
+   "levels": 14,
+   "height": 44.2,
+   "confidence": "medium",
+   "source": "HDB Property Information max_floor_lvl, Blk 22 Dover Crescent"
+  },
+  "w173550991": {
+   "levels": 40,
+   "height": 117.0,
+   "confidence": "medium",
+   "source": "HDB Property Information max_floor_lvl, Blk 22 Ghim Moh Link"
+  },
+  "w173550992": {
+   "levels": 12,
+   "height": 38.6,
+   "confidence": "medium",
+   "source": "HDB Property Information max_floor_lvl, Blk 23 Dover Crescent"
+  },
+  "w173550993": {
+   "levels": 40,
+   "height": 117.0,
+   "confidence": "medium",
+   "source": "HDB Property Information max_floor_lvl, Blk 23 Ghim Moh Link"
+  },
+  "w173550996": {
+   "levels": 25,
+   "height": 75.0,
+   "confidence": "medium",
+   "source": "HDB Property Information max_floor_lvl, Blk 26 Dover Crescent"
+  },
+  "w173550997": {
+   "levels": 30,
+   "height": 89.0,
+   "confidence": "medium",
+   "source": "HDB Property Information max_floor_lvl, Blk 26 Ghim Moh Link"
+  },
+  "w173550998": {
+   "levels": 25,
+   "height": 75.0,
+   "confidence": "medium",
+   "source": "HDB Property Information max_floor_lvl, Blk 27 Dover Crescent"
+  },
+  "w173550999": {
+   "levels": 40,
+   "height": 117.0,
+   "confidence": "medium",
+   "source": "HDB Property Information max_floor_lvl, Blk 27 Ghim Moh Link"
+  },
+  "w173551000": {
+   "levels": 40,
+   "height": 117.0,
+   "confidence": "medium",
+   "source": "HDB Property Information max_floor_lvl, Blk 28 Ghim Moh Link"
+  },
+  "w173551001": {
+   "levels": 40,
+   "height": 117.0,
+   "confidence": "medium",
+   "source": "HDB Property Information max_floor_lvl, Blk 28A Dover Crescent"
+  },
+  "w758842670": {
+   "levels": 40,
+   "height": 117.0,
+   "confidence": "medium",
+   "source": "OSM building:levels of the part; block total confirmed by HDB"
+  },
+  "w173551002": {
+   "levels": 40,
+   "height": 117.0,
+   "confidence": "medium",
+   "source": "HDB Property Information max_floor_lvl, Blk 28B Dover Crescent"
+  },
+  "w758842673": {
+   "levels": 37,
+   "height": 108.6,
+   "confidence": "medium",
+   "source": "OSM building:levels of the part; block total confirmed by HDB"
+  },
+  "w758842674": {
+   "levels": 40,
+   "height": 117.0,
+   "confidence": "medium",
+   "source": "OSM building:levels of the part; block total confirmed by HDB"
+  },
+  "w173551003": {
+   "levels": 40,
+   "height": 117.0,
+   "confidence": "medium",
+   "source": "HDB Property Information max_floor_lvl, Blk 28C Dover Crescent"
+  },
+  "w758842672": {
+   "levels": 40,
+   "height": 117.0,
+   "confidence": "medium",
+   "source": "OSM building:levels of the part; block total confirmed by HDB"
+  },
+  "w173551004": {
+   "levels": 35,
+   "height": 103.0,
+   "confidence": "medium",
+   "source": "HDB Property Information max_floor_lvl, Blk 28D Dover Crescent"
+  },
+  "w758842671": {
+   "levels": 40,
+   "height": 117.0,
+   "confidence": "medium",
+   "source": "OSM building:levels of the part; block total confirmed by HDB"
+  },
+  "w173551006": {
+   "levels": 12,
+   "height": 38.6,
+   "confidence": "medium",
+   "source": "HDB Property Information max_floor_lvl, Blk 3 Dover Road"
+  },
+  "w173551070": {
+   "levels": 14,
+   "height": 44.2,
+   "confidence": "medium",
+   "source": "HDB Property Information max_floor_lvl, Blk 4 Dover Road"
+  },
+  "w173551117": {
+   "levels": 14,
+   "height": 44.2,
+   "confidence": "medium",
+   "source": "HDB Property Information max_floor_lvl, Blk 5 Dover Crescent"
+  },
+  "w543198637": {
+   "levels": 38,
+   "height": 111.4,
+   "confidence": "medium",
+   "source": "HDB Property Information max_floor_lvl, Blk 30 Ghim Moh Link"
+  },
+  "w543198638": {
+   "levels": 38,
+   "height": 111.4,
+   "confidence": "medium",
+   "source": "HDB Property Information max_floor_lvl, Blk 29 Ghim Moh Link"
+  },
+  "w758842668": {
+   "levels": 16,
+   "height": 49.8,
+   "confidence": "medium",
+   "source": "HDB Property Information max_floor_lvl, Blk 20 Dover Crescent"
+  },
+  "w141912946": {
+   "levels": 6,
+   "height": 24.6,
+   "confidence": "low",
+   "source": "OSM height 51.37676 is the roof's sea-level elevation; minus the ground, calibrated on blocks with known storeys"
+  },
+  "w141912951": {
+   "levels": 4,
+   "height": 16.8,
+   "confidence": "medium",
+   "source": "CPG / RMJM project pages: MD2 vivarium, four storeys"
+  },
+  "w141913023": {
+   "levels": 5,
+   "height": 10.4,
+   "confidence": "low",
+   "source": "OSM height 63.79172 is the roof's sea-level elevation; minus the ground, calibrated on blocks with known storeys. 5 storeys from the low side; the renderer stacks height on the highest ground under the footprint (16 m of slope here), so height is what stands above that"
+  },
+  "w141906024": {
+   "levels": 2,
+   "height": 9.0,
+   "confidence": "low",
+   "source": "OSM height 38.62433 is the roof's sea-level elevation; minus the ground, calibrated on blocks with known storeys"
+  },
+  "w141906238": {
+   "levels": 4,
+   "height": 16.8,
+   "confidence": "guess",
+   "source": "no usable height: the ground model is too high here; same default as other untagged blocks"
+  },
+  "w141907104": {
+   "levels": 4,
+   "height": 16.8,
+   "confidence": "low",
+   "source": "OSM height 28.56117 is the roof's sea-level elevation; minus the ground, calibrated on blocks with known storeys"
+  },
+  "w141907703": {
+   "levels": 1,
+   "height": 5.1,
+   "confidence": "low",
+   "source": "OSM height 19.89058 is the roof's sea-level elevation; minus the ground, calibrated on blocks with known storeys"
+  },
+  "w141908093": {
+   "levels": 5,
+   "height": 20.7,
+   "confidence": "low",
+   "source": "OSM height 36.13684 is the roof's sea-level elevation; minus the ground, calibrated on blocks with known storeys"
+  },
+  "w141910213": {
+   "levels": 2,
+   "height": 9.0,
+   "confidence": "low",
+   "source": "OSM height 26.44582 is the roof's sea-level elevation; minus the ground, calibrated on blocks with known storeys"
+  },
+  "w141910214": {
+   "levels": 3,
+   "height": 12.9,
+   "confidence": "low",
+   "source": "OSM height 31.90106 is the roof's sea-level elevation; minus the ground, calibrated on blocks with known storeys"
+  },
+  "w141910273": {
+   "levels": 6,
+   "height": 24.6,
+   "confidence": "low",
+   "source": "OSM height 44.88118 is the roof's sea-level elevation; minus the ground, calibrated on blocks with known storeys"
+  },
+  "w141910523": {
+   "levels": 7,
+   "height": 28.5,
+   "confidence": "low",
+   "source": "OSM height 47.05176 is the roof's sea-level elevation; minus the ground, calibrated on blocks with known storeys"
+  },
+  "w141910559": {
+   "levels": 7,
+   "height": 28.5,
+   "confidence": "low",
+   "source": "OSM height 47.05176 is the roof's sea-level elevation; minus the ground, calibrated on blocks with known storeys"
+  },
+  "w1086101788": {
+   "levels": 2,
+   "height": 9.0,
+   "confidence": "low",
+   "source": "OSM height 29.27676 is the roof's sea-level elevation; minus the ground, calibrated on blocks with known storeys"
+  },
+  "w141907010": {
+   "levels": 4,
+   "height": 16.8,
+   "confidence": "low",
+   "source": "OSM height 28.60120 is the roof's sea-level elevation; minus the ground, calibrated on blocks with known storeys"
+  },
+  "w141910272": {
+   "levels": 14,
+   "height": 55.8,
+   "confidence": "medium",
+   "source": "21,000 m2 gross floor area (MINDEF 2005-06-11, nas.gov.sg MINDEF_20050611001.pdf) over the 1550 m2 OSM footprint; the 93 m sea-level height tag is not consistent with it"
+  },
+  "w141910561": {
+   "levels": 4,
+   "height": 16.8,
+   "confidence": "guess",
+   "source": "no usable height: the ground model is too high here; same default as other untagged blocks"
+  },
+  "w141913116": {
+   "levels": 5,
+   "height": 20.7,
+   "confidence": "high",
+   "source": "OSM building:levels (its height tag is a sea-level elevation)"
+  },
+  "w142077984": {
+   "levels": 6,
+   "height": 24.6,
+   "confidence": "medium",
+   "source": "NUSMods venue list: teaching rooms AS3-0101 .. AS3-0611 on every end of that range"
+  },
+  "w142078389": {
+   "levels": 6,
+   "height": 24.6,
+   "confidence": "medium",
+   "source": "NUSMods venue list: teaching rooms AS4-01xx .. AS4-0601 on every end of that range"
+  },
+  "w54619717": {
+   "levels": 4,
+   "height": 16.8,
+   "confidence": "medium",
+   "source": "NUSMods venue list: teaching rooms EW1-01xx .. EW1-04-02 on every end of that range"
+  },
+  "w594845783": {
+   "levels": 40,
+   "height": 140.0,
+   "confidence": "medium",
+   "source": "OSM building:levels 40 + height 140 (build_world.py caps both)"
+  },
+  "w677545623": {
+   "levels": 40,
+   "height": 140.0,
+   "confidence": "medium",
+   "source": "OSM building:levels 40 + height 140 (build_world.py caps both)"
+  },
+  "w1419088284": {
+   "levels": 39,
+   "height": 136.5,
+   "confidence": "low",
+   "source": "OSM building:levels 39 (build_world.py caps at 30); 3.5 m per storey like the towers beside it"
+  }
+ }
+}
