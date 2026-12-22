@@ -750,6 +750,30 @@ YELLOW_INSET = 0.575  # m from the kerb face to the middle of the LTA type I pai
 YELLOW_GAP_MAX = 30.0  # m: cap for very shallow merges
 
 
+
+def kerb_radius_lookup(kr: dict):
+    """Per-corner turning kerb radius overrides (kerb_returns.json overrides[]: {corner: [x, z] of the square kerb
+    corner, radius, ...}). Returns f(cx, cz, default) -> radius of the nearest override within overrideMatch m of
+    the square corner (where the two kerb faces meet), else default."""
+    ovs = [(float(o["corner"][0]), float(o["corner"][1]), float(o["radius"])) for o in kr.get("overrides", [])]
+    tol = float(kr.get("overrideMatch", 2.5))
+    used: set = set()
+
+    def f(cx: float, cz: float, default: float) -> float:
+        best, bd = None, tol
+        for k, (ox, oz, rr) in enumerate(ovs):
+            dd = math.hypot(cx - ox, cz - oz)
+            if dd <= bd:
+                best, bd = k, dd
+        if best is None:
+            return default
+        used.add(best)
+        return ovs[best][2]
+
+    f.used = used  # type: ignore[attr-defined]
+    f.n = len(ovs)  # type: ignore[attr-defined]
+    return f
+
 def apply_yellow_line_gaps(world: dict) -> None:
     """Break the double yellow kerb lines of campus-class ways at junction mouths.
 
@@ -772,6 +796,7 @@ def apply_yellow_line_gaps(world: dict) -> None:
     k_min = math.radians(float(kr["minAngleDeg"]))
     k_tmax = float(kr["maxTangent"])
     k_pub = float(kr["publicAccessRadius"])
+    k_over = kerb_radius_lookup(kr)
     osm_tags = json.loads(OSM_ROADS.read_text()).get("ways", {}) if OSM_ROADS.exists() else {}
     drive_ids = {r["id"] for r in roads
                  if r["kind"] == "service" and osm_tags.get(r["id"], {}).get("service") in set(kr["drivewayServices"])}
@@ -808,6 +833,8 @@ def apply_yellow_line_gaps(world: dict) -> None:
         ka, kb = a["h"], b["h"]
         rkx, rkz = nbx * kb - nax * ka, nbz * kb - naz * ka
         tc = (rkx * -b["dz"] + b["dx"] * rkz) / det  # along a: where the two kerb faces meet (square corner)
+        cx, cz = x + nax * ka + a["dx"] * tc, z + naz * ka + a["dz"] * tc
+        rad = k_over(cx, cz, rad)  # measured corner (kerb_returns.json overrides)
         tl = rad / math.tan(delta / 2) if delta > 1e-3 else 1e9
         if not (delta >= k_min and tl <= k_tmax and not ra.get("bridge") and not rb.get("bridge")
                 and not ra.get("landmark") and not rb.get("landmark")):
@@ -815,7 +842,6 @@ def apply_yellow_line_gaps(world: dict) -> None:
         key = (x, z, frozenset([(ra["id"], a["i"], a["step"]), (rb["id"], b["i"], b["step"])]))
         if key not in seen:
             seen.add(key)
-            cx, cz = x + nax * ka + a["dx"] * tc, z + naz * ka + a["dz"] * tc
             bx_, bz_ = a["dx"] + b["dx"], a["dz"] + b["dz"]
             bl = math.hypot(bx_, bz_) or 1.0
             oc = rad / math.sin(delta / 2)
@@ -940,7 +966,7 @@ def apply_yellow_line_gaps(world: dict) -> None:
     world["kerbReturns"] = returns
     print(f"[roads] {n_gaps} double-yellow kerb-line breaks at {n_nodes} junction mouths on {len(gaps)} campus ways; "
           f"{n_ret} turning kerb returns (R {k_rad:g} m, driveways {k_drive:g} m; {n_pub} at accesses onto public "
-          f"roads, R {k_pub:g} m)")
+          f"roads, R {k_pub:g} m); {len(k_over.used)}/{k_over.n} measured-corner radius overrides applied")
 
 
 # LTA SDRE14/11/BUS1 rev C (Apr 2019) "Bus stop without bus bay": a 3000 mm wide yellow-outlined box along the kerb,
@@ -1369,7 +1395,9 @@ def apply_gutter_gratings(world: dict) -> None:
     # point of the drawn return (kerb_returns.json drivewayRadius; R / tan(angle / 2) past the square corner).
     svc = set(spec.get("drivewayServices", []))
     # the radius is the one drawn (kerb_returns.json drivewayRadius), so the inlet sits on the drawn tangent point
-    k_rad = float(json.loads(KERB_RETURNS.read_text())["drivewayRadius"])
+    kr_spec = json.loads(KERB_RETURNS.read_text())
+    k_rad = float(kr_spec["drivewayRadius"])
+    k_over = kerb_radius_lookup(kr_spec)
     d_clear = float(spec.get("drivewayClear", 2.0))
     osm_tags = json.loads(OSM_ROADS.read_text()).get("ways", {}) if OSM_ROADS.exists() else {}
     drive_ids = {r["id"] for r in roads if r["kind"] == "service" and osm_tags.get(r["id"], {}).get("service") in svc}
@@ -1406,7 +1434,10 @@ def apply_gutter_gratings(world: dict) -> None:
                         ox, oz = (ax, az) if step > 0 else (-ax, -az)
                         side = 0 if (oz * bx - ox * bz) > 0 else 1
                         t = (hb + ha * cos_t) / sin_t  # main kerb meets the driveway's kerb face
-                        tl = k_rad / math.tan(math.acos(max(-1.0, min(1.0, cos_t))) / 2)  # tangent length
+                        # square kerb corner (main kerb face x driveway kerb face) for a measured-radius override
+                        px_, pz_ = (bx - cos_t * ax) / sin_t, (bz - cos_t * az) / sin_t
+                        rad = k_over(x + ax * t + px_ * ha, z + az * t + pz_ * ha, k_rad)
+                        tl = rad / math.tan(math.acos(max(-1.0, min(1.0, cos_t))) / 2)  # tangent length
                         d = d0 + step * (max(t, 0.0) + tl)
                         if m_end <= d <= tot - m_end:
                             inlets.setdefault(r["id"], []).append([side, d, -step])
