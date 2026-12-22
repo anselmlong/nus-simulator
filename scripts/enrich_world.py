@@ -908,6 +908,8 @@ def apply_yellow_line_gaps(world: dict) -> None:
     n_pj = 0
     k_pj = float(kr["publicJunctionRadius"])
     k_pj_slip = float(kr["publicJunctionSlipSearch"])
+    k_nose = float(kr["publicJunctionIslandNose"])
+    n_nose = 0
     link_pts = [(p[0], p[1]) for r in roads if osm_tags.get(r["id"], {}).get("highway") in pub_links for p in r["pts"]]
 
     def outer_kerb(arm, s):
@@ -925,8 +927,9 @@ def apply_yellow_line_gaps(world: dict) -> None:
         publicJunctionRadius, low confidence). Only corners where both kerb faces are outer kerbs get a return
         (dual-carriageway crosses split into 4 nodes, so this keeps returns off the medians and leaves each cross
         with its outer corners only); corners with a slip road (*_link way) inside the corner's sector within
-        publicJunctionSlipSearch m stay square, as the drawn corner there is the slip lane's island."""
-        nonlocal n_pj
+        publicJunctionSlipSearch m are the slip lane's triangular island: its apex (the square corner of the two main
+        carriageways) gets a small nose radius instead (kerb_returns.json publicJunctionIslandNose, low confidence)."""
+        nonlocal n_pj, n_nose
         if not all(a["r"]["kind"] in pub_kinds for a in arms):
             return
         if any(osm_tags.get(a["r"]["id"], {}).get("highway") in pub_links for a in arms):
@@ -947,15 +950,16 @@ def apply_yellow_line_gaps(world: dict) -> None:
                 if 3.0 < dd < k_pj_slip and 0 < (math.atan2(pz_ - z, px_ - x) - a["ang"]) % (2 * math.pi) < delta:
                     slip = True
                     break
-            if slip:
-                continue
             nax, naz = -a["dz"], a["dx"]
             nbx, nbz = b["dz"], -b["dx"]
             det = -a["dx"] * b["dz"] + a["dz"] * b["dx"]
             if abs(det) < 1e-3:
                 continue
-            if add_return(x, z, a, b, 1, delta, det, nax, naz, nbx, nbz, k_pj) is not None:
-                n_pj += 1
+            if add_return(x, z, a, b, 1, delta, det, nax, naz, nbx, nbz, k_nose if slip else k_pj) is not None:
+                if slip:
+                    n_nose += 1
+                else:
+                    n_pj += 1
 
     gaps: dict[str, list] = {}
     n_nodes = 0
@@ -1029,7 +1033,7 @@ def apply_yellow_line_gaps(world: dict) -> None:
     world["kerbReturns"] = returns
     print(f"[roads] {n_gaps} double-yellow kerb-line breaks at {n_nodes} junction mouths on {len(gaps)} campus ways; "
           f"{n_ret} turning kerb returns (R {k_rad:g} m, driveways {k_drive:g} m; {n_pub} at accesses onto public "
-          f"roads, R {k_pub:g} m; {n_pj} at public x public junction corners, R {k_pj:g} m); {len(k_over.used)}/{k_over.n} measured-corner radius overrides applied")
+          f"roads, R {k_pub:g} m; {n_pj} at public x public junction corners, R {k_pj:g} m; {n_nose} slip-lane island noses, R {k_nose:g} m); {len(k_over.used)}/{k_over.n} measured-corner radius overrides applied")
 
 
 # LTA SDRE14/11/BUS1 rev C (Apr 2019) "Bus stop without bus bay": a 3000 mm wide yellow-outlined box along the kerb,

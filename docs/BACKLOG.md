@@ -562,11 +562,29 @@ discover at the end of the relevant section. Keep items small enough for one run
       the corner within 90 m; 16 outer corners on the 4 crosses, 9 with slip lanes (matches z19), 7 drawn at
       R 4.0 m (kerb_returns.json publicJunctionRadius, mean of two z19 reads ~5 / ~3 m +/- 2 m; no LTA junction
       radius found in RT-COP, SDRE14/3 KER or the AM Design Guide), low confidence; rest split out below)
-- [ ] (in progress 2026-12-22, scheduled run) Slip-lane junction corners stay square: the 9 outer corners with a *_link slip lane (Clementi Road x West Coast
+- [x] Slip-lane junction corners stay square: the 9 outer corners with a *_link slip lane (Clementi Road x West Coast
       / Pasir Panjang Road S + N, South Buona Vista Road x Science Park Drive, all four of North Buona Vista Road x
       Dover Road / Ayer Rajah Avenue, one-north Gateway W) are drawn as the square corner of the two main
       carriageways, which is really the slip lane's triangular island. Model the island noses (small radius) and the
       slip lane's own curved kerb (RT-COP R 15-30 m labels), plus the 74 link / ramp merge-diverge nodes.
+      (done 2026-12-22 for the island noses: the 9 apexes get a 1.0 m nose (kerb_returns.json publicJunctionIslandNose,
+      guess, low confidence: SDRE ch. 9 'Channelising Islands & U-Turn' sheet not reachable); slip-lane kerb, island
+      offsets and merge / diverge nodes split out below)
+- [ ] Slip-lane kerbs and island offsets: the slip lane's own outer / inner kerbs are just the OSM *_link ribbon edges
+      (no curve fitted at the diverge / merge with the main carriageway), and the channelising islands' apexes sit
+      exactly on the main carriageway kerb lines (real islands are set back from the through lanes). Find the SDRE
+      chapter 9 'Channelising Islands & U-Turn' sheet (codes look like SDRE14-9_...; chapter PDFs live under
+      lta.gov.sg/content/dam/ltagov/upcoming_projects/SDRE/Revised/, names not guessable) or read z19 for the 9
+      junctions before modelling.
+- [ ] Link / ramp merge-diverge nodes (74): where a *_link ribbon meets its main carriageway the two ribbons overlap
+      with square ends, leaving dark asphalt slabs poking past the kerb (e.g. island apex (1243.0, -758.9) one-north
+      Gateway x North Buona Vista Road, (1027.8, -314.1) and (-924.5, 485.6)). Trim / taper the link ribbon ends
+      into the main carriageway edge (gore area) instead of overlapping.
+- [ ] Grass polygons drawn over carriageways at the outer public junctions: a green landuse / verge polygon covers
+      the road at Clementi Road x Pasir Panjang Road (around (-925, 470), whole carriageway south of the node), North
+      Buona Vista Road x Dover Road (~(1031, -318), arrow-shaped patch across the slip lane) and one-north Gateway
+      (~(1225, -760) and ~(1265, -765)). Find which polygon (OSM landuse / grass / ground patch) and clip it to the
+      road edges via landuse_overrides.json.
 - [ ] Public junction corners misaligned with OSM: North Buona Vista Road x one-north Gateway (square corner
       (1253.9, -775.3)) sits ~5 m inside the real kerb on Esri z19 (pedestrian crossing NE of it), and Commonwealth
       Avenue West x Dover Avenue (740.1, -1329.6) lands on a building footprint. Check the OSM geometry there and
@@ -850,6 +868,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       to the mesh height, so a patched end can miss its target by ~0.2-0.3 m (w1162462973 top: 11.25 vs 11.0).
 
 ## Done log
+- 2026-12-22: Slip-lane channelising island noses: the 9 public x public corners with a slip lane now round their apex with a 1.0 m nose (kerb_returns.json publicJunctionIslandNose, guessed, low confidence) instead of staying square; 919 kerb returns. Left: slip-lane kerbs / island offsets, link merge-diverge overlaps, grass polygons over junction carriageways (new items).
 - 2026-12-22: kerb returns at public x public junctions: outer-kerb rule (one-way halves keep median faces square, corners with a slip-lane link within 90 m skipped) draws 7 returns at R 4.0 m (two z19 reads, low confidence; kerb_returns.json publicJunctionRadius + 2 per-corner overrides) on Clementi x West Coast, Dover Road x Dover Avenue, Commonwealth Ave West x Dover Avenue, NBV x one-north Gateway; same mesh, no new draw call. Left: slip-lane islands / link nodes, two misaligned corners (new items).
 - 2026-12-22: per-corner kerb radii: kerb_returns.json overrides[] (square kerb corner + radius, matched within 2.5 m) replace the class default on that corner's return and driveway inlet tangent point (enrich_world.py kerb_radius_lookup); PGP side road west 4.5 m / east island nose 1.5 m applied from the existing z19 reads, the Computing Drive / w142086306 reads didn't map onto a drawn corner (new re-read item).
 - 2026-12-22: turning kerb returns at 199 accesses onto public roads (service way x one named public road, R 3.0 m per
@@ -1152,3 +1171,4 @@ discover at the end of the relevant section. Keep items small enough for one run
   night light pools, rooftop plant, 130 researched buildings + 47 photos, landmark
   photo-match pass, ERC/Ventus/LT27, canteens (Techno Edge/Deck/Frontier), 15 NPCs +
   9 quests (all QA'd), camera/bus clipping fixes, fresh OSM pull.
+
