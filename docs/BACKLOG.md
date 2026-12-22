@@ -496,7 +496,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       better. AS 5 footpath.along west end moved to (-580, 325.8); the rest split out below)
 - [ ] Kent Ridge Drive north sidewalk (-580, 326) -> (-629, 278) (OSM w741897246 sidewalk=left) still undrawn: canopy
       hides it on every Esri / Wayback release (a darker band in shade may carry the brick to x ~ -586). Needs a
-      street-level photo (Mapillary token, Commons when not 429, or someone walking past).
+      street-level photo (Mapillary token, Commons when not 429, or someone walking past). (blocked: needs a photo)
 - [x] AS 5 kerb details from the photo not drawn: the concrete U-drain between the brick path and the grass bank
       (foreground right of references/isb-stops/ref_01.jpg) and the slot drain on the road side of the kerb.
       (done 2026-12-21: the "slot drain" is a row of steel gully gratings in the gutter; isb_network.json
@@ -505,7 +505,8 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [ ] AS 5 U-drain run beyond the photo: it is drawn only from the pad's east corner to the frame edge (~5.5 m); the
       photo shows it running on east toward Computing Drive and Esri z19 imagery is canopy-covered there. Extend it
       (and check whether it also runs west of the pad, behind the planter) once a street-level photo shows its run.
-- [ ] Gully gratings along other campus kerbs: only the two seen at AS 5 are drawn (pitch ~7 m there). Check photos /
+      (blocked: needs a street-level photo)
+- [ ] Gully gratings along other campus kerbs (in progress 2026-12-22, scheduled run): only the two seen at AS 5 are drawn (pitch ~7 m there). Check photos /
       LTA SDRE drainage sheets for the standard gully pitch and grating size on campus roads before adding them
       network-wide (one instanced mesh); the brick strip's inspection-chamber cover (foreground of the AS 5 photo,
       ~1.2 x 0.8 m steel plate) is also undrawn.
