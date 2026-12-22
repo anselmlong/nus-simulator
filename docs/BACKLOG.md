@@ -528,10 +528,25 @@ discover at the end of the relevant section. Keep items small enough for one run
       (done 2026-12-22: RT-COP V1.2 Fig. 7.19 (PDF p.36) + frontage checklist; apply_gutter_gratings reads
       service=driveway / parking_aisle from osm_roads.json directly, puts one inlet per side 4.0 m (Table 5.1: 3-5 m
       radius) past the square kerb corner and clears regular stations off the radius; 236 inlets at 144 mouths)
-- [ ] (in progress 2026-12-22, scheduled run) Turning kerb radii are not drawn: every junction / driveway mouth has a square kerb corner (yellowGaps, road
+- [x] Turning kerb radii are not drawn: every junction / driveway mouth has a square kerb corner (yellowGaps, road
       ribbons), while RT-COP V1.2 Table 5.1 recommends 3.0-5.0 m driveway radii (6-8 m schools, lorries 5-6 m) and the
       driveway inlets now assume 4.0 m. Measure a few real NUS corner radii on Esri z19 / OneMap imagery, then round
       the kerb + yellow line corners (and set drivewayKerbRadius in gutter_gratings.json from the measurements).
+      (done 2026-12-22: five readable corners on Esri z19 with a 1 m ruler grid (1.5-4.5 m, median 3.0 m; the
+      rest are under canopy) -> scripts/data/kerb_returns.json R = 3.0 m for junctions and driveways (RT-COP
+      V2.0 Table 4.1 gives 3-5 m for accesses, no junction radius by road category), low confidence;
+      704 returns at campus junction corners (world.kerbReturns, one mesh in terrain.ts), yellow lines follow
+      the arc, driveway inlets moved onto the drawn tangent points; follow-ups below)
+- [ ] Kerb returns on public-road corners: only corners with a campus-class arm get one (kerb_returns.json);
+      primary / secondary / service-only junctions (Clementi Road, South Buona Vista Road, Kent Ridge Road, car-park
+      loops) keep square corners. RT-COP V1.2 Figs 8.19-8.22 label R = 15-30 m on arterial cross-junctions; measure
+      a few on z19 (they are wider and less canopy-covered) before extending, and skip slip-road islands.
+- [ ] Kerb-return radius per corner: every return uses 3.0 m. Driveway mouths were not readable on z19 and bus
+      routes need larger returns (e.g. the PGP side road reads ~4.5 m); read more corners (Mapillary / street photos)
+      and add per-node radius overrides to kerb_returns.json where a corner is measured.
+- [ ] Kerb returns follow straight arms only: where an arm bends within the tangent length or is shorter than it,
+      the arc can overhang the verge; also trees / shrubs planted before the returns existed may stand on the
+      ~2 m2 corner fills (check enrich_trees clearance against world.kerbReturns).
 - [ ] Driveway / car-park mouths on service-kind roads (not campus-class) get no gratings at all (only campus ways carry
       them); ~1,050 of the 1,201 OSM driveway / parking_aisle ways attach to service roads. Check whether NUS service
       roads have kerbed gutters (photos) before extending.
@@ -782,6 +797,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       to the mesh height, so a patched end can miss its target by ~0.2-0.3 m (w1162462973 top: 11.25 vs 11.0).
 
 ## Done log
+- 2026-12-22: turning kerb radii: 704 circular kerb returns (R 3.0 m, median of five z19 corner reads 1.5-4.5 m; LTA RT-COP V2.0 Table 4.1 3-5 m for accesses) fill the square corners at campus junctions and driveway mouths, with the double yellow lines running round the arc (scripts/data/kerb_returns.json -> apply_yellow_line_gaps -> world.kerbReturns -> one mesh in terrain.ts, +1 draw call, ~14k tris); driveway gully inlets now sit on the drawn tangent points (247 inlets, 6,383 gratings). Left: public-road corners, per-corner radii, bent arms / planting on fills (new items).
 - 2026-12-22: driveway kerb-radius inlets: one gully grating on each side of 144 OSM driveway / parking_aisle mouths on campus ways (236 inlets) at the turning-kerb tangent point per LTA RT-COP V1.2 Fig. 7.19, 4.0 m past the square kerb corner (Table 5.1: 3-5 m, low confidence), regular stations cleared off the radius; 6,548 gratings, still one instanced mesh. Left: real corner radii (kerbs are square), mouths on service roads (new items).
 - 2026-12-22: gutter gratings to LTA SDRE14/2/DRA5 (0.86 x 0.25 m, flush with the kerb, 20 mm flats + middle bar texture) and PUB COP 3 m tightening on 138 bends + the blind kerb of 12 falling T-junctions (Drawing No. 3 note 4); 6,483 gratings (was 5,656), still one instanced mesh. Left: driveway tangent-point inlets, AS 5 photo grating size (new items); bend / DTM-slope thresholds unsourced.
 - 2026-12-22: gully gratings network-wide: 5,656 steel gratings (1.0 x 0.3 m, AS 5 photo) at 7 m along both kerbs of campus ways, stopping at junction mouths (scripts/data/gutter_gratings.json -> enrich_world.py apply_gutter_gratings -> world.gutterGratings -> one InstancedMesh in campus.ts; texture shared with buses.ts via src/engine/grating.ts). Pitch cites PUB COP 7th ed. cl. 9.8.1 (max 6 m) + the AS 5 photo; low confidence. Bend / junction tightening, SDRE size, public roads and the AS 5 inspection-chamber cover left open.

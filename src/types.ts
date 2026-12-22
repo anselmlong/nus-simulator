@@ -251,6 +251,10 @@ export interface WorldData {
   /** Steel gully gratings in the gutter along campus kerbs (enrich_world.py apply_gutter_gratings, low confidence):
    *  l x w metres, at = flat [x, z, yaw, ...] (yaw = way heading, length along the kerb) */
   gutterGratings?: { l: number; w: number; at: number[] };
+  /** Turning kerb returns at campus junction corners (enrich_world.py apply_yellow_line_gaps, kerb_returns.json, low
+   *  confidence): flat [Ox, Oz, R, nAx, nAz, nBx, nBz, clsA, clsB] per corner (arc centre, radius, unit vectors from
+   *  the centre to the two tangent points, road class of each arm: 0 service, 1 campus, 2 major, 3 expressway) */
+  kerbReturns?: number[];
   busRoutes: BusRouteDef[];
   canteens: CanteenDef[];
   areas: AreaDef[];
