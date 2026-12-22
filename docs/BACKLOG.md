@@ -537,7 +537,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       V2.0 Table 4.1 gives 3-5 m for accesses, no junction radius by road category), low confidence;
       704 returns at campus junction corners (world.kerbReturns, one mesh in terrain.ts), yellow lines follow
       the arc, driveway inlets moved onto the drawn tangent points; follow-ups below)
-- [ ] Kerb returns on public-road corners: only corners with a campus-class arm get one (kerb_returns.json);
+- [ ] Kerb returns on public-road corners (in progress 2026-12-22, scheduled run): only corners with a campus-class arm get one (kerb_returns.json);
       primary / secondary / service-only junctions (Clementi Road, South Buona Vista Road, Kent Ridge Road, car-park
       loops) keep square corners. RT-COP V1.2 Figs 8.19-8.22 label R = 15-30 m on arterial cross-junctions; measure
       a few on z19 (they are wider and less canopy-covered) before extending, and skip slip-road islands.
