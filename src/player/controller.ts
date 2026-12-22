@@ -292,9 +292,49 @@ export class PlayerController {
     this.rig.setAppearance(appearance);
   }
 
+  /** (x, z), or the nearest spot around it the player can walk 40 m away from: map clicks and area
+   *  centres can fall inside a solid building or a closed courtyard. */
+  private findOpenSpot(x: number, z: number): [number, number] {
+    const T = this.terrain;
+    const STEP = 0.5;
+    const seen = new Set<string>(); // half-metre cells already walked, shared: a closed pocket is searched once
+    const escapes = (sx: number, sz: number): boolean => {
+      const sy = T.getGroundHeight(sx, sz);
+      if (T.resolveHorizontal(sx, sy, sz, PLAYER_RADIUS, PLAYER_HEIGHT).hitWall) return false;
+      const stack: [number, number, number][] = [[sx, sy, sz]];
+      while (stack.length && seen.size < 60000) {
+        const [cx, cy, cz] = stack.pop()!;
+        if (Math.hypot(cx - sx, cz - sz) > 40) return true;
+        for (let a = 0; a < 4; a++) {
+          const nx = cx + (a === 0 ? STEP : a === 1 ? -STEP : 0);
+          const nz = cz + (a === 2 ? STEP : a === 3 ? -STEP : 0);
+          const key = `${Math.round(nx / STEP)},${Math.round(nz / STEP)}`;
+          if (seen.has(key)) continue;
+          if (T.resolveHorizontal(nx, cy, nz, PLAYER_RADIUS, PLAYER_HEIGHT).hitWall) continue;
+          const ny = T.getSurfaceHeight(nx, nz, cy + STEP_UP_HEIGHT);
+          if (Math.abs(ny - cy) > STEP_UP_HEIGHT) continue;
+          seen.add(key);
+          stack.push([nx, ny, nz]);
+        }
+      }
+      return false;
+    };
+    for (let r = 0; r <= 80; r += 2) {
+      const n = Math.max(1, Math.ceil((2 * Math.PI * r) / 3));
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2;
+        const sx = x + Math.cos(a) * r;
+        const sz = z + Math.sin(a) * r;
+        if (escapes(sx, sz)) return [sx, sz];
+      }
+    }
+    return [x, z];
+  }
+
   public teleport(x: number, z: number, yaw?: number): void {
-    const rawGround = this.terrain.getGroundHeight(x, z);
-    const resolved = this.terrain.resolveHorizontal(x, rawGround, z, PLAYER_RADIUS, PLAYER_HEIGHT);
+    const [ox, oz] = this.findOpenSpot(x, z);
+    const rawGround = this.terrain.getGroundHeight(ox, oz);
+    const resolved = this.terrain.resolveHorizontal(ox, rawGround, oz, PLAYER_RADIUS, PLAYER_HEIGHT);
     const surfaceY = this.terrain.getSurfaceHeight(resolved.x, resolved.z, rawGround + 1.5);
 
     this.position.set(resolved.x, surfaceY, resolved.z);

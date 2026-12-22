@@ -808,8 +808,14 @@ discover at the end of the relevant section. Keep items small enough for one run
 ## Known issues
 - [ ] Interiors are dark at night apart from emissive signs (no real lights).
 - [ ] South-facing walls read bluish under the hemisphere light.
-- [ ] Buildings set into a slope (Kent Ridge Guild House and Extension) stand too tall on the downhill side: campus.ts
-  stacks height on the highest ground under the footprint. Street View Mar 2025 has their roofs about 6 to 9 m above Kent Ridge Dr.
+- [x] Buildings set into a slope stood too tall downhill: campus.ts now counts storeys from the lowest ground
+      (five Street View roofs all within 1.8 m), on a bare-earth terrain (scripts/build_dtm.py).
+- [ ] `building=roof` ways in OSM (open covered walkways) are built as solid blocks. Two of them (w1204930619,
+      w1204930620) seal the courtyard by COM3, so The Terrace canteen cannot be walked into. Add an open-roof kind
+      (canopy on posts) and use it for all of them.
+- [ ] The Deck: with the real slope its south-east edge is a blank wall up to 6.4 m high. Find a photo of that side.
+- [ ] CL Forum: its south side now stands 4-9 m above the lawn, as in references/clb-forum/ref_01.jpg, which shows
+      a glazed storey and tall columns below the forum; the sim has a plain wall there.
 - [ ] Ground patches (terrain.ts patchDelta) aim the flight ends using getDtmHeight, but ground lookups add the delta
       to the mesh height, so a patched end can miss its target by ~0.2-0.3 m (w1162462973 top: 11.25 vs 11.0).
 

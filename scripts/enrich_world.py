@@ -26,6 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 BASE = ROOT / "scripts" / "data" / "world_osm_base.json.gz"
 OVERRIDES = ROOT / "scripts" / "data" / "building_overrides.json"
 BUILDING_HEIGHTS = ROOT / "scripts" / "data" / "building_heights.json"
+DTM = ROOT / "scripts" / "data" / "dtm.json"
 DEFAULTS = ROOT / "scripts" / "data" / "facade_defaults.json"
 AREA_OVERRIDES = ROOT / "scripts" / "data" / "area_overrides.json"
 ISB_NETWORK = ROOT / "scripts" / "data" / "isb_network.json"
@@ -443,6 +444,14 @@ def fix_implausible_heights(world: dict) -> None:
 
 def load_building_heights() -> dict:
     return json.loads(BUILDING_HEIGHTS.read_text()) if BUILDING_HEIGHTS.exists() else {}
+
+
+def apply_dtm(world: dict) -> None:
+    """scripts/data/dtm.json (scripts/build_dtm.py): bare-earth ground instead of build_world.py's surface model."""
+    d = json.loads(DTM.read_text())
+    world["origin"]["elevBase"] = d["elevBase"]
+    world["dtm"] = {k: d[k] for k in ("cols", "rows", "minX", "maxX", "minZ", "maxZ", "elevs")}
+    print(f"[dtm] ground from {DTM.name}")
 
 
 def apply_building_heights(world: dict) -> None:
@@ -1839,6 +1848,7 @@ def hashlib_md5(s: str) -> str:
 def main():
     world = load_base()
     rng = random.Random(20261209)
+    apply_dtm(world)
     fix_implausible_heights(world)
     apply_building_heights(world)
     apply_building_overrides(world)
