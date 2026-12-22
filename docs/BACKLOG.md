@@ -778,6 +778,8 @@ discover at the end of the relevant section. Keep items small enough for one run
 ## Known issues
 - [ ] Interiors are dark at night apart from emissive signs (no real lights).
 - [ ] South-facing walls read bluish under the hemisphere light.
+- [ ] Buildings set into a slope (Kent Ridge Guild House and Extension) stand too tall on the downhill side: campus.ts
+  stacks height on the highest ground under the footprint. Street View Mar 2025 has their roofs about 6 to 9 m above Kent Ridge Dr.
 - [ ] Ground patches (terrain.ts patchDelta) aim the flight ends using getDtmHeight, but ground lookups add the delta
       to the mesh height, so a patched end can miss its target by ~0.2-0.3 m (w1162462973 top: 11.25 vs 11.0).
 
