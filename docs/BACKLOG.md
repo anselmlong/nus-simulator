@@ -562,7 +562,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       the corner within 90 m; 16 outer corners on the 4 crosses, 9 with slip lanes (matches z19), 7 drawn at
       R 4.0 m (kerb_returns.json publicJunctionRadius, mean of two z19 reads ~5 / ~3 m +/- 2 m; no LTA junction
       radius found in RT-COP, SDRE14/3 KER or the AM Design Guide), low confidence; rest split out below)
-- [ ] Slip-lane junction corners stay square: the 9 outer corners with a *_link slip lane (Clementi Road x West Coast
+- [ ] (in progress 2026-12-22, scheduled run) Slip-lane junction corners stay square: the 9 outer corners with a *_link slip lane (Clementi Road x West Coast
       / Pasir Panjang Road S + N, South Buona Vista Road x Science Park Drive, all four of North Buona Vista Road x
       Dover Road / Ayer Rajah Avenue, one-north Gateway W) are drawn as the square corner of the two main
       carriageways, which is really the slip lane's triangular island. Model the island noses (small radius) and the
