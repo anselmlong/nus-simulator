@@ -3171,7 +3171,7 @@ export function buildCampus(
   // 1. Batch all campus buildings cleanly grouped by architectural style
   for (let i = 0; i < world.buildings.length; i++) {
     const b: BuildingDef = world.buildings[i];
-    if (skipBuildingIds?.has(b.id)) continue;
+    if (b.partsOnly || skipBuildingIds?.has(b.id)) continue;
 
     const outer = cleanRing(b.poly);
     if (outer.length < 3) continue;

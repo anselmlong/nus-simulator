@@ -25,6 +25,7 @@ from scipy import ndimage
 ROOT = Path(__file__).resolve().parent.parent
 BASE = ROOT / "scripts" / "data" / "world_osm_base.json.gz"
 OVERRIDES = ROOT / "scripts" / "data" / "building_overrides.json"
+BUILDING_HEIGHTS = ROOT / "scripts" / "data" / "building_heights.json"
 DEFAULTS = ROOT / "scripts" / "data" / "facade_defaults.json"
 AREA_OVERRIDES = ROOT / "scripts" / "data" / "area_overrides.json"
 ISB_NETWORK = ROOT / "scripts" / "data" / "isb_network.json"
@@ -437,6 +438,46 @@ def fix_implausible_heights(world: dict) -> None:
             b["height"] = round(lv * 3.9 + 1.2, 1)
             n += 1
     print(f"[buildings] fixed {n} implausible heights")
+
+
+def load_building_heights() -> dict:
+    return json.loads(BUILDING_HEIGHTS.read_text()) if BUILDING_HEIGHTS.exists() else {}
+
+
+def apply_building_heights(world: dict) -> None:
+    """scripts/data/building_heights.json: sourced storeys / heights for buildings whose OSM height tag
+    is a sea-level elevation, whose storeys build_world.py caps at 30, or that are shorter than their
+    own room numbers. Runs before the researched overrides, which win."""
+    spec = load_building_heights().get("buildings", {})
+    n = 0
+    for b in world["buildings"]:
+        h = spec.get(b["id"])
+        if h and not b.get("landmark"):
+            b["levels"], b["height"] = h["levels"], h["height"]
+            n += 1
+    print(f"[buildings] {n} sourced heights")
+
+
+def apply_building_parts(world: dict) -> None:
+    """OSM outlines fully covered by their building:part ways aren't drawn: the parts carry the real
+    massing, and the outline would fill it in as one solid block. The parts take over its look."""
+    by_id = {b["id"]: b for b in world["buildings"]}
+    n = 0
+    for oid, part_ids in load_building_heights().get("partsOnly", {}).items():
+        outline = by_id.get(oid)
+        parts = [by_id[p] for p in part_ids if p in by_id]
+        if not outline or outline.get("landmark") or len(parts) != len(part_ids):
+            print(f"[buildings] parts of {oid} changed, outline kept")
+            continue
+        for p in parts:
+            for k in ("wall", "accent", "facade", "roofColour", "wallColour"):
+                if k in outline and k not in p:
+                    p[k] = outline[k]
+        outline["partsOnly"] = True
+        outline["levels"] = max(p["levels"] for p in parts)
+        outline["height"] = max(p["height"] for p in parts)
+        n += 1
+    print(f"[buildings] {n} outlines drawn as their parts")
 
 
 def apply_building_overrides(world: dict) -> None:
@@ -1645,7 +1686,9 @@ def main():
     world = load_base()
     rng = random.Random(20261209)
     fix_implausible_heights(world)
+    apply_building_heights(world)
     apply_building_overrides(world)
+    apply_building_parts(world)
     style_offcampus_residential(world, rng)
     apply_road_overrides(world)
     apply_osm_roads(world)
