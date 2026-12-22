@@ -512,11 +512,22 @@ discover at the end of the relevant section. Keep items small enough for one run
       ~1.2 x 0.8 m steel plate) is also undrawn.
       (done 2026-12-22: 5,656 gratings at 7 m on both kerbs of campus ways, one instanced mesh; PUB COP cl. 9.8.1 max 6 m
       for new roads, AS 5 photo ~7 m; size from the photo, the SDRE drawings were not reached; follow-ups below)
-- [ ] (in progress 2026-12-22, scheduled run) Gutter gratings detail: PUB COP cl. 9.8.1/9.8.2 asks for inlets every 3 m on curves / bends and at T-junctions
+- [x] Gutter gratings detail: PUB COP cl. 9.8.1/9.8.2 asks for inlets every 3 m on curves / bends and at T-junctions
       where the side road falls to the junction, and LTA RT-COP p.138 puts drop-inlet chambers at both tangent points
       of driveway kerb radii; ours are a uniform 7 m (scripts/data/gutter_gratings.json). Get the SDRE drop-inlet /
       grating drawings (LTA/SDRE14/2/DRA6B, /4/GRA2B; LTA Transport Infrastructure Design Criteria page) for the real
       grating size and add the bend / junction tightening.
+      (done 2026-12-22: SDRE14/2/DRA5 rev C (Apr 2024; DRA6 is now the expressway sub-soil drain) gives the grating:
+      ~0.86 x 0.25 m flush against the kerb face, flats at 20 mm c/c across + a middle bar; 3 m pitch on bends and on
+      the blind kerb of 12 falling T-junctions (PUB COP Drawing No. 3 note 4: over >= 3 x side road width); bend /
+      slope thresholds unsourced, low confidence; driveway tangent points split out below)
+- [ ] Driveway kerb-radius inlets (LTA RT-COP p.138: drop-inlet chambers at both tangent points of driveway kerb
+      radii): apply_gutter_gratings can't tell driveway mouths from junction mouths (world roads carry no OSM service=*
+      subtype; yellowGaps are merged). Carry service=driveway / parking_aisle into the gap data (or a parallel
+      roads[].drivewayGaps) and place one grating at each end of a driveway gap; re-read RT-COP p.138 first.
+- [ ] AS 5 photo gratings (isb_network.json footpath.drains.gratings) are still 1.0 x 0.3 m from the pinhole estimate
+      while the campus kerbs now use SDRE14/2/DRA5's ~0.86 x 0.25 m; re-measure them on references/isb-stops/ref_01.jpg
+      against the SDRE size and align if the photo allows (keep the photo stations).
 - [ ] Gutter gratings on public roads (secondary / primary: Clementi Road, South Buona Vista Road, Kent Ridge Road...)
       are not drawn: only campus-class ways get them. Check a street photo / z19 for their pitch and extend `kinds`.
 - [ ] AS 5 brick strip inspection-chamber cover (~1.2 x 0.8 m steel plate, foreground of references/isb-stops/ref_01.jpg)
@@ -753,6 +764,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       to the mesh height, so a patched end can miss its target by ~0.2-0.3 m (w1162462973 top: 11.25 vs 11.0).
 
 ## Done log
+- 2026-12-22: gutter gratings to LTA SDRE14/2/DRA5 (0.86 x 0.25 m, flush with the kerb, 20 mm flats + middle bar texture) and PUB COP 3 m tightening on 138 bends + the blind kerb of 12 falling T-junctions (Drawing No. 3 note 4); 6,483 gratings (was 5,656), still one instanced mesh. Left: driveway tangent-point inlets, AS 5 photo grating size (new items); bend / DTM-slope thresholds unsourced.
 - 2026-12-22: gully gratings network-wide: 5,656 steel gratings (1.0 x 0.3 m, AS 5 photo) at 7 m along both kerbs of campus ways, stopping at junction mouths (scripts/data/gutter_gratings.json -> enrich_world.py apply_gutter_gratings -> world.gutterGratings -> one InstancedMesh in campus.ts; texture shared with buses.ts via src/engine/grating.ts). Pitch cites PUB COP 7th ed. cl. 9.8.1 (max 6 m) + the AS 5 photo; low confidence. Bend / junction tightening, SDRE size, public roads and the AS 5 inspection-chamber cover left open.
 - 2026-12-21: AS 5 kerb drains from its photo: open concrete U-drain (0.45 m, dark channel between concrete walls) behind the brick strip from the pad's east corner ~5.5 m east, and two steel gully gratings (0.3 x 1.0 m) in the kerb gutter at -2.2 / +4.9 m from the pad end (isb_network.json footpath.drains -> enrich_world.py offset_line -> busStops uDrain / gratings -> buses.ts; +3 draw calls). Left: drain run past the photo, gratings elsewhere, inspection cover (new items).
 - 2026-12-21: AS 5 brick kerb strip extended ~10 m west of the steps' foot to (-580, 325.8), where Esri z19 imagery still shows the brick band (isb_network.json footpath.along end + source; Esri Wayback 2015-2023 checked, all canopy-covered). Left: sidewalk (-580 -> -629) under canopy needs a street-level photo (new item).

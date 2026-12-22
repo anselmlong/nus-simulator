@@ -2868,7 +2868,8 @@ function buildShrubs(flat: number[] | undefined, terrain: TerrainSystem, parent:
   };
 }
 
-/** Steel gully gratings in the gutter along campus kerbs (world.gutterGratings, low confidence pitch): one instanced
+/** Steel gully gratings (LTA SDRE14/2/DRA5) in the gutter along campus kerbs (world.gutterGratings, PUB COP pitch,
+ *  3 m at bends / falling T-junctions, low confidence): one instanced
  *  mesh, laid on the road surface like the photo-placed AS 5 gratings (buses.ts). */
 function buildGutterGratings(world: WorldData, terrain: TerrainSystem, parent: THREE.Group): void {
   const gg = world.gutterGratings;

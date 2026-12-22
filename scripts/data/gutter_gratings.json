@@ -1,10 +1,22 @@
 {
  "pitch": 7.0,
- "length": 1.0,
- "width": 0.3,
+ "densePitch": 3.0,
+ "length": 0.86,
+ "width": 0.25,
+ "kerbGap": 0.0,
  "endMargin": 2.0,
  "gapMargin": 1.0,
- "kinds": ["campus"],
- "source": "Pitch: PUB Code of Practice on Surface Water Drainage 7th ed. (Dec 2018) cl. 9.8.1: drop-inlet chambers 'shall be provided at maximum 6 m spacings along all road carriageways' (3 m at curves / bends, cl. 9.8.2: every 3 m at T-junctions where the side road falls to the junction), designed to LTA SDRE (drawing LTA/SDRE14/2/DRA6B per LTA RT-COP v2.0 Table 5.3). That rule is for new developments; the one campus kerb photographed (AS 5, references/isb-stops/ref_01.jpg) shows ~7 m between gratings, so campus kerbs use 7 m. Grating size (~1.0 x 0.3 m, bars across) is read off the same photo (no size in the PUB / LTA codes; the SDRE drawings were not reachable). Placed on both kerbs of every campus-class way (the same ways that carry double yellow kerb lines), skipping junction mouths (yellowGaps), bridges, tunnels, landmark ways and the AS 5 stretch whose gratings are photo-placed. Uniform pitch, no 3 m tightening at bends / T-junctions, and whether every campus lane really has a kerb gutter (see the backlog item on campus lanes with no kerb) are unchecked.",
+ "bendDeg": 15.0,
+ "bendWindow": 10.0,
+ "tJunctionRise": 0.3,
+ "tJunctionSideKinds": [
+  "primary",
+  "secondary",
+  "campus"
+ ],
+ "kinds": [
+  "campus"
+ ],
+ "source": "Size + placement: LTA SDRE14/2/DRA5 rev C (Apr 2024, in SDRE14-2_DRA_1-7_September_2025.pdf, lta.gov.sg) 'Precast concrete drop-inlet chamber': the grating sits in the 250 mm band against the kerb face (no gap), bars 32 x 4.5 M.S. flats at 20 c/c across the grating with a 10 dia bar along its middle, chamber 980 mm long overall; the grating's ~860 mm length is scaled off the 1:10 plan against that 980 dimension (no length is dimensioned). Pitch: PUB Code of Practice on Surface Water Drainage 7th ed. (Dec 2018, Addendum 3 Apr 2025) cl. 9.8.1: drop-inlet chambers 'at maximum 6 m spacings along all road carriageways ... For curves and bends, inlet openings shall be provided at every 3m interval'; cl. 9.8.2 + Drawing No. 3 note 4: at T-junctions where a side road slopes down to the junction, drop-inlet chambers 'at intervals of 3.0m over a minimum distance of 3 times the side carriageway width' on the 'blind' edge opposite the side road. Those rules are for new developments; the one campus kerb photographed (AS 5, references/isb-stops/ref_01.jpg) shows ~7 m between gratings on a straight, so straights stay at 7 m. Unsourced thresholds (low confidence): a 'bend' is > bendDeg of heading change over bendWindow m (~R 38 m); a side road 'slopes down' when the coarse 96 x 96 DTM 3 x its width (>= 15 m) up the arm is > tJunctionRise m above the junction (the DTM's ~23 m cells blur short slopes); only true 3-arm nodes count as T-junctions. Placed on both kerbs of every campus-class way (the same ways that carry double yellow kerb lines), skipping junction mouths (yellowGaps), bridges, tunnels, landmark ways and the AS 5 stretch whose gratings are photo-placed. Driveway kerb-radius tangent-point inlets (LTA RT-COP) and whether every campus lane really has a kerb gutter are unchecked.",
  "confidence": "low"
 }

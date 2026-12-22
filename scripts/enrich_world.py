@@ -1064,51 +1064,206 @@ def apply_kerbside_footpaths(world: dict) -> None:
 LANDUSE_OVERRIDES = ROOT / "scripts" / "data" / "landuse_overrides.json"
 
 
+def dtm_sampler(world: dict):
+    """Bilinear sample of the coarse 96 x 96 DTM (world["dtm"]), the same grid src/engine/terrain.ts starts from."""
+    d = world["dtm"]
+    cols, rows = d["cols"], d["rows"]
+    e = d["elevs"]
+    sx = (cols - 1) / (d["maxX"] - d["minX"])
+    sz = (rows - 1) / (d["maxZ"] - d["minZ"])
+
+    def h(x: float, z: float) -> float:
+        fx = min(max((x - d["minX"]) * sx, 0.0), cols - 1.001)
+        fz = min(max((z - d["minZ"]) * sz, 0.0), rows - 1.001)
+        j, i = int(fx), int(fz)
+        tx, tz = fx - j, fz - i
+        a, b = e[i * cols + j], e[i * cols + j + 1]
+        c, dd = e[(i + 1) * cols + j], e[(i + 1) * cols + j + 1]
+        return (a * (1 - tx) + b * tx) * (1 - tz) + (c * (1 - tx) + dd * tx) * tz
+
+    return h
+
+
 def apply_gutter_gratings(world: dict) -> None:
-    """Steel gully gratings in the carriageway gutter along both kerbs of campus-class ways
-    (scripts/data/gutter_gratings.json: pitch, size and sources, low confidence). Stations run at a fixed pitch along
-    each way from endMargin, skip each side's yellowGaps (junction mouths) +/- gapMargin, and skip within 10 m of a
-    photo-placed bus-stop grating (AS 5). Writes world.gutterGratings = {l, w, at: flat [x, z, yaw, ...]} with yaw
-    the way's heading (grating length along the kerb), read by src/engine/campus.ts (one instanced mesh)."""
+    """Steel gully gratings (LTA SDRE14/2/DRA5 drop-inlet chambers) in the carriageway gutter along both kerbs of
+    campus-class ways (scripts/data/gutter_gratings.json: size, pitches and sources). Stations run at the straight
+    pitch along each way from endMargin, tighten to densePitch (PUB COP cl. 9.8.1: "for curves and bends ... every
+    3m") where the way turns more than bendDeg over bendWindow m, and on the "blind" kerb opposite a T-junction whose
+    side road slopes down to the junction (PUB COP cl. 9.8.2 + Drawing No. 3 note 4: every 3.0 m over at least 3 x the
+    side carriageway width; slope from the coarse DTM, low confidence). Each side skips its yellowGaps (junction
+    mouths) +/- gapMargin and anything within 10 m of a photo-placed bus-stop grating (AS 5). Writes
+    world.gutterGratings = {l, w, at: flat [x, z, yaw, ...]} with yaw the way's heading (grating length along the
+    kerb), read by src/engine/campus.ts (one instanced mesh)."""
     spec = json.loads(GUTTER_GRATINGS.read_text())
     pitch, gl, gw = float(spec["pitch"]), float(spec["length"]), float(spec["width"])
+    dense = float(spec["densePitch"])
     m_end, m_gap = float(spec["endMargin"]), float(spec["gapMargin"])
+    kerb_gap = float(spec.get("kerbGap", 0.0))
+    bend_deg, bend_win = float(spec["bendDeg"]), float(spec["bendWindow"])
+    t_rise, t_kinds = float(spec["tJunctionRise"]), set(spec["tJunctionSideKinds"])
     kinds = set(spec["kinds"])
     photo = [(g[0], g[1]) for st in world["busStops"] if st.get("gratings") for g in st["gratings"]["at"]]
+    dtm = dtm_sampler(world)
+
+    def chain(pts):
+        cum = [0.0]
+        for i in range(1, len(pts)):
+            cum.append(cum[-1] + math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]))
+        return cum
+
+    def at_d(pts, cum, d):
+        i = 1
+        while i < len(pts) - 1 and cum[i] < d:
+            i += 1
+        seg = (cum[i] - cum[i - 1]) or 1.0
+        t = min(max((d - cum[i - 1]) / seg, 0.0), 1.0)
+        dx, dz = (pts[i][0] - pts[i - 1][0]) / seg, (pts[i][1] - pts[i - 1][1]) / seg
+        return pts[i - 1][0] + dx * seg * t, pts[i - 1][1] + dz * seg * t, dx, dz
+
+    def arm_point(pts, i, step, dist):
+        # point `dist` m from vertex i along the way in direction step (clamped to the way's end)
+        x, z = pts[i]
+        left = dist
+        j = i
+        while 0 <= j + step < len(pts):
+            nx, nz = pts[j + step]
+            L = math.hypot(nx - x, nz - z)
+            if L >= left:
+                return x + (nx - x) * left / L, z + (nz - z) * left / L
+            left -= L
+            x, z = nx, nz
+            j += step
+        return x, z
+
+    # dense spans per campus way and side: [side, lo, hi]
+    dense_spans: dict[str, list] = {}
+    drive = {"expressway", "primary", "secondary", "campus", "service"}
+    roads = [r for r in world["roads"] if r["kind"] in drive and not r.get("tunnel") and len(r["pts"]) >= 2]
+    cums = {r["id"]: chain(r["pts"]) for r in roads}
+
+    # bends: heading change over a window centred on each metre
+    n_bend = 0
+    for r in roads:
+        if r["kind"] not in kinds:
+            continue
+        pts, cum = r["pts"], cums[r["id"]]
+        total = cum[-1]
+        if total < bend_win:
+            continue
+        lo = None
+        d = bend_win / 2
+        while d <= total - bend_win / 2 + 1e-6:
+            _, _, ax, az = at_d(pts, cum, d - bend_win / 2 + 0.01)
+            _, _, bx, bz = at_d(pts, cum, d + bend_win / 2 - 0.01)
+            turn = math.degrees(math.acos(max(-1.0, min(1.0, ax * bx + az * bz))))
+            if turn > bend_deg and lo is None:
+                lo = d - bend_win / 2
+            elif turn <= bend_deg and lo is not None:
+                for side in (0, 1):
+                    dense_spans.setdefault(r["id"], []).append([side, lo, d + bend_win / 2])
+                n_bend += 1
+                lo = None
+            d += 1.0
+        if lo is not None:
+            for side in (0, 1):
+                dense_spans.setdefault(r["id"], []).append([side, lo, total])
+            n_bend += 1
+
+    # T-junctions: a through road (two arms >= 150 deg apart, same way or same name) + a side arm rising away
+    at: dict[tuple, list] = {}
+    for r in roads:
+        for i, p in enumerate(r["pts"]):
+            at.setdefault((p[0], p[1]), []).append((r, i))
+    n_t = 0
+    for (x, z), hits in at.items():
+        arms = []
+        for r, i in hits:
+            for step in (1, -1):
+                if 0 <= i + step < len(r["pts"]):
+                    px, pz = arm_point(r["pts"], i, step, 3.0)
+                    L = math.hypot(px - x, pz - z) or 1.0
+                    arms.append((r, i, step, (px - x) / L, (pz - z) / L))
+        if len(arms) != 3:
+            continue
+        for si in range(3):
+            side_arm = arms[si]
+            m1, m2 = [arms[j] for j in range(3) if j != si]
+            ra, rb, rc = m1[0], m2[0], side_arm[0]
+            if ra["kind"] not in kinds and rb["kind"] not in kinds:
+                continue
+            if m1[3] * m2[3] + m1[4] * m2[4] > math.cos(math.radians(150)):
+                continue
+            same = ra is rb or (ra.get("name") and ra.get("name") == rb.get("name"))
+            if not same or rc is ra or rc is rb or rc["kind"] not in t_kinds:
+                continue
+            if rc.get("name") and rc.get("name") in (ra.get("name"), rb.get("name")):
+                continue  # a carriageway split / merge of the same road, not a side road
+                continue
+            wc = rc["width"]
+            fx, fz = arm_point(rc["pts"], side_arm[1], side_arm[2], max(3.0 * wc, 15.0))
+            if dtm(fx, fz) - dtm(x, z) < t_rise:
+                continue  # the side road does not slope down to the junction
+            cx, cz = side_arm[3], side_arm[4]
+            for r, i, step, dx, dz in (m1, m2):
+                if r["kind"] not in kinds:
+                    continue
+                # node-order direction of r at the node, and its side-0 normal (dz, -dx)
+                ox, oz = (dx, dz) if step > 0 else (-dx, -dz)
+                blind = 1 if (oz * cx - ox * cz) > 0 else 0
+                d0 = cums[r["id"]][i]
+                half = 1.5 * wc
+                lo, hi = (d0, d0 + half) if step > 0 else (d0 - half, d0)
+                dense_spans.setdefault(r["id"], []).append([blind, lo, hi])
+            n_t += 1
+            break
+
     out: list[float] = []
+    n_dense = 0
     for r in world["roads"]:
         if r["kind"] not in kinds or r.get("tunnel") or r.get("bridge") or r.get("landmark") or len(r["pts"]) < 2:
             continue
         pts = r["pts"]
-        cum = [0.0]
-        for i in range(1, len(pts)):
-            cum.append(cum[-1] + math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]))
+        cum = cums.get(r["id"]) or chain(pts)
         total = cum[-1]
         if total < 2 * m_end + gl:
             continue
-        off = r["width"] / 2 - gw / 2 - 0.05
+        off = r["width"] / 2 - gw / 2 - kerb_gap
         gaps = r.get("yellowGaps") or []
         n = int((total - 2 * m_end) // pitch) + 1
         start = (total - (n - 1) * pitch) / 2  # centre the run between the margins
-        i = 1
-        for k in range(n):
-            d = start + k * pitch
-            while i < len(pts) - 1 and cum[i] < d:
-                i += 1
-            seg = cum[i] - cum[i - 1] or 1.0
-            t = (d - cum[i - 1]) / seg
-            dx, dz = (pts[i][0] - pts[i - 1][0]) / seg, (pts[i][1] - pts[i - 1][1]) / seg
-            cx, cz = pts[i - 1][0] + dx * seg * t, pts[i - 1][1] + dz * seg * t
-            for side in (0, 1):
+        base = [start + k * pitch for k in range(n)]
+        for side in (0, 1):
+            spans = []
+            for sd, lo, hi in sorted(dense_spans.get(r["id"], [])):
+                if sd != side:
+                    continue
+                lo, hi = max(lo, m_end), min(hi, total - m_end)
+                if hi <= lo:
+                    continue
+                if spans and lo <= spans[-1][1]:
+                    spans[-1][1] = max(spans[-1][1], hi)
+                else:
+                    spans.append([lo, hi])
+            ds = []
+            for lo, hi in spans:
+                k = int((hi - lo) // dense) + 1
+                s0 = lo + ((hi - lo) - (k - 1) * dense) / 2
+                ds += [s0 + j * dense for j in range(k)]
+            n_dense += len(ds)
+            stations = sorted(ds + [d for d in base
+                                    if not any(lo - dense / 2 < d < hi + dense / 2 for lo, hi in spans)])
+            sg = 1.0 if side == 0 else -1.0  # u = 0 is left of the node order: normal (dz, -dx)
+            for d in stations:
                 if any(g[0] == side and g[1] - m_gap <= d <= g[2] + m_gap for g in gaps):
                     continue
-                sg = 1.0 if side == 0 else -1.0  # u = 0 is left of the node order: normal (dz, -dx)
+                cx, cz, dx, dz = at_d(pts, cum, d)
                 x, z = cx + dz * off * sg, cz - dx * off * sg
                 if any(math.hypot(x - px, z - pz) < 10.0 for px, pz in photo):
                     continue
                 out += [round(x, 2), round(z, 2), round(math.atan2(dx, dz), 3)]
     world["gutterGratings"] = {"l": gl, "w": gw, "at": out}
-    print(f"[roads] {len(out) // 3} gutter gratings on campus kerbs")
+    print(f"[roads] {len(out) // 3} gutter gratings on campus kerbs ({n_bend} bends, {n_t} falling T-junctions "
+          f"at {dense:g} m: {n_dense} dense stations before gap / photo culls)")
 
 
 def apply_landuse_overrides(world: dict) -> None:
