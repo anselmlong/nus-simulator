@@ -32,6 +32,8 @@ export interface BuildingDef {
   slopeLevels?: number;
   /** Not drawn: OSM building:part entries in the list cover this outline with the real massing */
   partsOnly?: boolean;
+  /** OSM building=roof: a canopy on posts, open underneath */
+  openRoof?: boolean;
   style: BuildingStyle;
   area?: string;
   landmark?: string;

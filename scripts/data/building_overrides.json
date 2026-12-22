@@ -1453,6 +1453,31 @@
    "remove": true,
    "source": "OSM w1151101080 is building=roof (layer=1 / shelter_type=public_transport where tagged; OSM API pull 2026-12-18), the TCOMS ISB stop's shelter roof; it rendered as a solid 3.5 m block that buried the stop shelter. The shelter itself is drawn by src/living/buses.ts at the stop.",
    "confidence": "high"
+  },
+  "w1151101067": {
+   "remove": true,
+   "source": "OSM w1151101067 is building=roof (Overpass, 2026-12-22), the Yusof Ishak House ISB stop's shelter roof; it rendered as a solid 3.5 m block beside the stop shelter that src/living/buses.ts draws.",
+   "confidence": "high"
+  },
+  "w1151101069": {
+   "remove": true,
+   "source": "OSM w1151101069 is building=roof (Overpass, 2026-12-22), the Opp University Hall ISB stop's shelter roof; it rendered as a solid 3.5 m block beside the stop shelter that src/living/buses.ts draws.",
+   "confidence": "high"
+  },
+  "w1151101081": {
+   "remove": true,
+   "source": "OSM w1151101081 is building=roof (Overpass, 2026-12-22), the Opp Hon Sui Sen Memorial Library ISB stop's shelter roof; it rendered as a solid 3.5 m block beside the stop shelter that src/living/buses.ts draws.",
+   "confidence": "high"
+  },
+  "w1151101085": {
+   "remove": true,
+   "source": "OSM w1151101085 is building=roof (Overpass, 2026-12-22), the Raffles Hall ISB stop's shelter roof; it rendered as a solid 3.5 m block beside the stop shelter that src/living/buses.ts draws.",
+   "confidence": "high"
+  },
+  "w1169280351": {
+   "remove": true,
+   "source": "OSM w1169280351 is building=roof (Overpass, 2026-12-22), the Opp University Health Centre ISB stop's shelter roof; it rendered as a solid 3.5 m block beside the stop shelter that src/living/buses.ts draws.",
+   "confidence": "high"
   }
  }
 }

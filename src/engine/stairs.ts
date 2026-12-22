@@ -86,7 +86,7 @@ function pip(px: number, pz: number, poly: [number, number][]): boolean {
 /** Point-in-footprint test over real buildings (>= 2.5 m): steps mapped inside them are indoor stairs. */
 export function makeFootprintTest(world: WorldData): (x: number, z: number) => boolean {
   const fps = world.buildings
-    .filter((b) => b.height >= 2.5 && b.poly.length >= 3)
+    .filter((b) => b.height >= 2.5 && !b.openRoof && b.poly.length >= 3)
     .map((b) => {
       let minX = Infinity;
       let maxX = -Infinity;
@@ -326,7 +326,7 @@ export const ESC_LANDING = 1.2;
  * w167631174, ...), so this returns [] and costs no draw calls until OSM maps an outdoor one.
  */
 export function planEscalators(world: WorldData, height: (x: number, z: number) => number): Escalator[] {
-  const fps = world.buildings.filter((b) => b.height >= 2.5 && b.poly.length >= 3).map((b) => b.poly as [number, number][]);
+  const fps = world.buildings.filter((b) => b.height >= 2.5 && !b.openRoof && b.poly.length >= 3).map((b) => b.poly as [number, number][]);
   const out: Escalator[] = [];
   for (const r of world.roads) {
     if (r.kind !== 'steps' || !r.conveying || r.bridge || r.tunnel || r.landmark || r.indoor || r.underground) continue;

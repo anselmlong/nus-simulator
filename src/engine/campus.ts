@@ -1465,6 +1465,66 @@ function appendRooftopPlant(
   }
 }
 
+/** OSM building=roof: a thin flat canopy on slim posts, open underneath. Its height is a guess (OSM has
+ *  none): head room over the highest ground, more for the big ones that cover plazas and driveways. */
+function appendOpenRoof(
+  batch: GeoBatch,
+  colliders: ColliderBox[],
+  b: BuildingDef,
+  ring: [number, number][],
+  maxGroundY: number,
+  terrain: TerrainSystem,
+  onPath: (x: number, z: number) => boolean
+): void {
+  const underY = maxGroundY + (Math.abs(signedAreaXZ(ring)) > 300 ? 4.6 : 3.1);
+  const topY = underY + 0.25;
+  const xs = ring.map((p) => p[0]);
+  const zs = ring.map((p) => p[1]);
+  const box = { minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) };
+  colliders.push({ id: b.id, ...box, minY: underY, maxY: topY, poly: ring, isRoof: true });
+
+  // Both windings, so orientation never matters
+  const tri = (p: number[], q: number[], r: number[], c: number): void => {
+    batch.addFlatTri(p[0], p[1], p[2], q[0], q[1], q[2], r[0], r[1], r[2], c, c * 1.01, c * 1.02);
+    batch.addFlatTri(q[0], q[1], q[2], p[0], p[1], p[2], r[0], r[1], r[2], c, c * 1.01, c * 1.02);
+  };
+  const quad = (x0: number, z0: number, x1: number, z1: number, y0: number, y1: number, c: number): void => {
+    tri([x0, y0, z0], [x1, y0, z1], [x1, y1, z1], c);
+    tri([x0, y0, z0], [x1, y1, z1], [x0, y1, z0], c);
+  };
+  for (const t of THREE.ShapeUtils.triangulateShape(ring.map((p) => new THREE.Vector2(p[0], p[1])), [])) {
+    for (const [y, c] of [[topY, 0.74], [underY, 0.82]]) {
+      const [p, q, r] = t.map((i) => [ring[i][0], y, ring[i][1]]);
+      tri(p, q, r, c);
+    }
+  }
+
+  const POST = 0.09;
+  for (let i = 0; i < ring.length; i++) {
+    const [ax, az] = ring[i];
+    const [bx, bz] = ring[(i + 1) % ring.length];
+    quad(ax, az, bx, bz, underY, topY, 0.36);
+    const len = Math.hypot(bx - ax, bz - az);
+    if (len < 2) continue;
+    const ux = (bx - ax) / len;
+    const uz = (bz - az) / len;
+    const n = Math.max(1, Math.round((len - 0.8) / 6));
+    for (let k = 0; k <= n; k++) {
+      const s = 0.4 + ((len - 0.8) * k) / n;
+      const side = pointInRingXZ(ax + ux * s - uz * 0.35, az + uz * s + ux * 0.35, ring) ? 1 : -1;
+      const x = ax + ux * s - uz * 0.35 * side;
+      const z = az + uz * s + ux * 0.35 * side;
+      if (!pointInRingXZ(x, z, ring) || onPath(x, z)) continue;
+      const y0 = terrain.getGroundHeight(x, z) - 0.3;
+      quad(x - POST, z - POST, x + POST, z - POST, y0, underY, 0.3);
+      quad(x + POST, z - POST, x + POST, z + POST, y0, underY, 0.3);
+      quad(x + POST, z + POST, x - POST, z + POST, y0, underY, 0.3);
+      quad(x - POST, z + POST, x - POST, z - POST, y0, underY, 0.3);
+      colliders.push({ id: `${b.id}-post-${i}-${k}`, minX: x - POST, maxX: x + POST, minY: y0, maxY: underY, minZ: z - POST, maxZ: z + POST });
+    }
+  }
+}
+
 function appendFlatRoofAndParapet(
   roofBatch: GeoBatch,
   outer: [number, number][],
@@ -3169,6 +3229,20 @@ export function buildCampus(
   const ovAccent = new THREE.Color();
   const tmpWallTint = new THREE.Color();
 
+  // On a road or path: open roofs keep their posts off it
+  const onPath = (x: number, z: number): boolean =>
+    world.roads.some((r) => {
+      const w = r.width / 2 + 0.3;
+      for (let i = 0; i + 1 < r.pts.length; i++) {
+        const [ax, az] = r.pts[i];
+        const dx = r.pts[i + 1][0] - ax;
+        const dz = r.pts[i + 1][1] - az;
+        const t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1);
+        if ((x - ax - dx * t) ** 2 + (z - az - dz * t) ** 2 < w * w) return true;
+      }
+      return false;
+    });
+
   // 1. Batch all campus buildings cleanly grouped by architectural style
   for (let i = 0; i < world.buildings.length; i++) {
     const b: BuildingDef = world.buildings[i];
@@ -3214,6 +3288,11 @@ export function buildCampus(
       const midY = terrain.getGroundHeight((px + nx) * 0.5, (pz + nz) * 0.5);
       if (midY < minGroundY) minGroundY = midY;
       if (midY > maxGroundY) maxGroundY = midY;
+    }
+
+    if (b.openRoof) {
+      appendOpenRoof(pitchedBatch, colliders, b, outer, maxGroundY, terrain, onPath);
+      continue;
     }
 
     const bldgHeight = Math.max(b.height || 8, 3.2);
