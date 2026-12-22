@@ -512,7 +512,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       ~1.2 x 0.8 m steel plate) is also undrawn.
       (done 2026-12-22: 5,656 gratings at 7 m on both kerbs of campus ways, one instanced mesh; PUB COP cl. 9.8.1 max 6 m
       for new roads, AS 5 photo ~7 m; size from the photo, the SDRE drawings were not reached; follow-ups below)
-- [ ] Gutter gratings detail: PUB COP cl. 9.8.1/9.8.2 asks for inlets every 3 m on curves / bends and at T-junctions
+- [ ] (in progress 2026-12-22, scheduled run) Gutter gratings detail: PUB COP cl. 9.8.1/9.8.2 asks for inlets every 3 m on curves / bends and at T-junctions
       where the side road falls to the junction, and LTA RT-COP p.138 puts drop-inlet chambers at both tangent points
       of driveway kerb radii; ours are a uniform 7 m (scripts/data/gutter_gratings.json). Get the SDRE drop-inlet /
       grating drawings (LTA/SDRE14/2/DRA6B, /4/GRA2B; LTA Transport Infrastructure Design Criteria page) for the real
