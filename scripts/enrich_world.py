@@ -35,6 +35,7 @@ OSM_STEPS = ROOT / "scripts" / "data" / "osm_steps.json"
 OSM_ROADS = ROOT / "scripts" / "data" / "osm_roads.json"
 GROUND_PATCHES = ROOT / "scripts" / "data" / "ground_patches.json"
 GUTTER_GRATINGS = ROOT / "scripts" / "data" / "gutter_gratings.json"
+KERB_RETURNS = ROOT / "scripts" / "data" / "kerb_returns.json"
 OUT_DIR = ROOT / "public" / "data"
 
 RES = 2.0  # metres per mask pixel
@@ -746,14 +747,29 @@ def apply_yellow_line_gaps(world: dict) -> None:
     LTA SDRE14/8/RMS3 sets type I lines 400 mm off the kerb line, so they follow the kerb and turn into a side road
     with it; nothing is painted across a mouth. For each junction node (>= 3 driveable arms, shared OSM node) and
     each campus arm side, the line stops where its inset (YELLOW_INSET) meets the neighbouring arm's inset line on
-    that side (its kerb face if that arm is not campus-class, as only campus ways carry yellow lines): a square
-    corner, no kerb radius (unsourced). Arms of the same way / same named road (a bend or a carriageway split)
+    that side (its kerb face if that arm is not campus-class, as only campus ways carry yellow lines). Where the
+    corner gets a turning kerb radius (kerb_returns.json: imagery-measured, low confidence) the line instead runs to
+    the return's tangent point and follows the arc (drawn by src/engine/terrain.ts from world.kerbReturns =
+    flat [Ox, Oz, R, nAx, nAz, nBx, nBz, clsA, clsB] per corner: arc centre, radius, unit vectors from the centre to
+    the two tangent points, road class of each arm). Arms of the same way / same named road (a bend or a carriageway split)
     don't break each other, nor do neighbours >= 150 deg apart (straight through). Driveways and parking aisles
     break the lines too (low confidence: whether the real lines run across dropped-kerb driveway crossings is
     unchecked; z19 imagery doesn't resolve 100 mm lines). Writes roads[].yellowGaps = [[side, from_m, to_m]]
     (side 0 = left of the node order (u = 0), 1 = right), read by src/engine/terrain.ts."""
     kinds = {"expressway", "primary", "secondary", "campus", "service"}
     roads = [r for r in world["roads"] if r["kind"] in kinds and not r.get("tunnel") and len(r["pts"]) >= 2]
+    kr = json.loads(KERB_RETURNS.read_text())
+    k_rad, k_drive = float(kr["radius"]), float(kr["drivewayRadius"])
+    k_min = math.radians(float(kr["minAngleDeg"]))
+    k_tmax = float(kr["maxTangent"])
+    k_pub = float(kr["publicAccessRadius"])
+    osm_tags = json.loads(OSM_ROADS.read_text()).get("ways", {}) if OSM_ROADS.exists() else {}
+    drive_ids = {r["id"] for r in roads
+                 if r["kind"] == "service" and osm_tags.get(r["id"], {}).get("service") in set(kr["drivewayServices"])}
+    cls_code = {"service": 0, "campus": 1, "secondary": 2, "primary": 2, "expressway": 3}
+    returns: list[float] = []
+    seen: set = set()
+    n_ret = 0
     cum: dict[str, list[float]] = {}
     at: dict[tuple, list] = {}
     for r in roads:
@@ -775,6 +791,75 @@ def apply_yellow_line_gaps(world: dict) -> None:
         n = math.hypot(dx, dz) or 1.0
         return dx / n, dz / n
 
+    def add_return(x, z, a, b, side, delta, det, nax, naz, nbx, nbz, rad):
+        """Circular return of radius rad tangent to the kerb faces of arms a and b (corner on a's `side`).
+        Returns the distance along a from the node to the tangent point, or None if the corner stays square."""
+        nonlocal n_ret
+        ra, rb = a["r"], b["r"]
+        ka, kb = a["h"], b["h"]
+        rkx, rkz = nbx * kb - nax * ka, nbz * kb - naz * ka
+        tc = (rkx * -b["dz"] + b["dx"] * rkz) / det  # along a: where the two kerb faces meet (square corner)
+        tl = rad / math.tan(delta / 2) if delta > 1e-3 else 1e9
+        if not (delta >= k_min and tl <= k_tmax and not ra.get("bridge") and not rb.get("bridge")
+                and not ra.get("landmark") and not rb.get("landmark")):
+            return None
+        key = (x, z, frozenset([(ra["id"], a["i"], a["step"]), (rb["id"], b["i"], b["step"])]))
+        if key not in seen:
+            seen.add(key)
+            cx, cz = x + nax * ka + a["dx"] * tc, z + naz * ka + a["dz"] * tc
+            bx_, bz_ = a["dx"] + b["dx"], a["dz"] + b["dz"]
+            bl = math.hypot(bx_, bz_) or 1.0
+            oc = rad / math.sin(delta / 2)
+            ox, oz = cx + bx_ / bl * oc, cz + bz_ / bl * oc
+            t1x, t1z = cx + a["dx"] * tl, cz + a["dz"] * tl
+            t2x, t2z = cx + b["dx"] * tl, cz + b["dz"] * tl
+            returns.extend([round(ox, 3), round(oz, 3), rad,
+                            round((t1x - ox) / rad, 4), round((t1z - oz) / rad, 4),
+                            round((t2x - ox) / rad, 4), round((t2z - oz) / rad, 4),
+                            cls_code[ra["kind"]], cls_code[rb["kind"]]])
+            n_ret += 1
+        return tc + tl
+
+    n_pub = 0
+    pub_kinds = {"primary", "secondary"}
+    pub_links = {"primary_link", "secondary_link", "tertiary_link", "trunk_link", "motorway_link"}
+
+    def public_returns(x, z, arms):
+        """Accesses onto public roads (kerb_returns.json publicAccessRadius, LTA RT-COP Table 4.1): a service way
+        (driveway, car-park access, bus terminal road) meeting a single named public through road gets a return on
+        both kerb corners. Junctions of two public roads, slip roads / links and expressway ramps stay square (their
+        radii, islands and tapers are unmeasured); on a one-way carriageway half only a single access arm is taken,
+        so no return is drawn towards the central median."""
+        nonlocal n_pub
+        pub = [a for a in arms if a["r"]["kind"] in pub_kinds]
+        acc = [a for a in arms if a["r"]["kind"] == "service"]
+        if not pub or not acc or any(a["r"]["kind"] == "expressway" for a in arms):
+            return
+        if any(osm_tags.get(a["r"]["id"], {}).get("highway") in pub_links for a in arms):
+            return
+        names = {a["r"].get("name") for a in pub}
+        if len(names) != 1 or None in names or len(pub) != 2:
+            return
+        if any(a["r"].get("name") in names for a in acc):
+            return
+        if any(osm_tags.get(a["r"]["id"], {}).get("oneway") == "yes" for a in pub) and len(acc) != 1:
+            return
+        for a in pub:
+            for side in (1, -1):
+                b = arms[(arms.index(a) + side) % len(arms)]
+                if b["r"]["kind"] != "service" or b["r"].get("tunnel"):
+                    continue
+                delta = (b["ang"] - a["ang"]) * side % (2 * math.pi)
+                if delta >= math.radians(150):
+                    continue
+                nax, naz = -a["dz"] * side, a["dx"] * side
+                nbx, nbz = b["dz"] * side, -b["dx"] * side
+                det = -a["dx"] * b["dz"] + a["dz"] * b["dx"]
+                if abs(det) < 1e-3:
+                    continue
+                if add_return(x, z, a, b, side, delta, det, nax, naz, nbx, nbz, k_pub) is not None:
+                    n_pub += 1
+
     gaps: dict[str, list] = {}
     n_nodes = 0
     for (x, z), hits in at.items():
@@ -785,9 +870,12 @@ def apply_yellow_line_gaps(world: dict) -> None:
                     dx, dz = arm_dir(r["pts"], i, step)
                     arms.append({"r": r, "i": i, "step": step, "dx": dx, "dz": dz,
                                  "ang": math.atan2(dz, dx), "h": max(r["width"], 3.6) * 0.5})
-        if len(arms) < 3 or not any(a["r"]["kind"] == "campus" for a in arms):
+        if len(arms) < 3:
             continue
         arms.sort(key=lambda a: a["ang"])
+        public_returns(x, z, arms)
+        if not any(a["r"]["kind"] == "campus" for a in arms):
+            continue
         hit_any = False
         for k, a in enumerate(arms):
             if a["r"]["kind"] != "campus":
@@ -812,6 +900,12 @@ def apply_yellow_line_gaps(world: dict) -> None:
                 if abs(det) < 1e-3:
                     continue
                 t = (rx * -b["dz"] + b["dx"] * rz) / det
+                # turning kerb radius: circular return tangent to both kerb faces (kerb_returns.json)
+                delta = (b["ang"] - a["ang"]) * side % (2 * math.pi)
+                rad = k_drive if (ra["id"] in drive_ids or rb["id"] in drive_ids) else k_rad
+                tt = add_return(x, z, a, b, side, delta, det, nax, naz, nbx, nbz, rad)
+                if tt is not None:
+                    t = max(t, tt)  # the line runs to the return's tangent point, then follows the arc
                 t = min(max(t, 0.0), YELLOW_GAP_MAX)
                 if t < 0.3:
                     continue
@@ -834,7 +928,10 @@ def apply_yellow_line_gaps(world: dict) -> None:
                 merged.append([side, lo, hi])
         r["yellowGaps"] = merged
         n_gaps += len(merged)
-    print(f"[roads] {n_gaps} double-yellow kerb-line breaks at {n_nodes} junction mouths on {len(gaps)} campus ways")
+    world["kerbReturns"] = returns
+    print(f"[roads] {n_gaps} double-yellow kerb-line breaks at {n_nodes} junction mouths on {len(gaps)} campus ways; "
+          f"{n_ret} turning kerb returns (R {k_rad:g} m, driveways {k_drive:g} m; {n_pub} at accesses onto public "
+          f"roads, R {k_pub:g} m)")
 
 
 # LTA SDRE14/11/BUS1 rev C (Apr 2019) "Bus stop without bus bay": a 3000 mm wide yellow-outlined box along the kerb,
@@ -1259,10 +1356,12 @@ def apply_gutter_gratings(world: dict) -> None:
             break
 
     # driveway / car-park mouths: LTA RT-COP V1.2 (Fig. 7.19 + the frontage-plan checklist) puts a drop-inlet chamber
-    # on both sides at the tangent point of the turning kerb radii. The world kerb has a square corner (no radius drawn),
-    # so each inlet sits on the main kerb kerbRadius m past the point where that kerb meets the driveway's kerb face.
+    # on both sides at the tangent point of the turning kerb radii: each inlet sits on the main kerb at the tangent
+    # point of the drawn return (kerb_returns.json drivewayRadius; R / tan(angle / 2) past the square corner).
     svc = set(spec.get("drivewayServices", []))
-    k_rad, d_clear = float(spec.get("drivewayKerbRadius", 4.0)), float(spec.get("drivewayClear", 2.0))
+    # the radius is the one drawn (kerb_returns.json drivewayRadius), so the inlet sits on the drawn tangent point
+    k_rad = float(json.loads(KERB_RETURNS.read_text())["drivewayRadius"])
+    d_clear = float(spec.get("drivewayClear", 2.0))
     osm_tags = json.loads(OSM_ROADS.read_text()).get("ways", {}) if OSM_ROADS.exists() else {}
     drive_ids = {r["id"] for r in roads if r["kind"] == "service" and osm_tags.get(r["id"], {}).get("service") in svc}
     inlets: dict[str, list] = {}  # campus way id -> [side, d]
@@ -1298,7 +1397,8 @@ def apply_gutter_gratings(world: dict) -> None:
                         ox, oz = (ax, az) if step > 0 else (-ax, -az)
                         side = 0 if (oz * bx - ox * bz) > 0 else 1
                         t = (hb + ha * cos_t) / sin_t  # main kerb meets the driveway's kerb face
-                        d = d0 + step * (max(t, 0.0) + k_rad)
+                        tl = k_rad / math.tan(math.acos(max(-1.0, min(1.0, cos_t))) / 2)  # tangent length
+                        d = d0 + step * (max(t, 0.0) + tl)
                         if m_end <= d <= tot - m_end:
                             inlets.setdefault(r["id"], []).append([side, d, -step])
                             hit = True
@@ -1347,7 +1447,7 @@ def apply_gutter_gratings(world: dict) -> None:
                                    if not any(-d_clear < (d - q) * tw < k_rad + 1.0 for q, tw in mine)] + tp)
             sg = 1.0 if side == 0 else -1.0  # u = 0 is left of the node order: normal (dz, -dx)
             for d in stations:
-                if any(g[0] == side and g[1] - m_gap <= d <= g[2] + m_gap for g in gaps):
+                if d not in tp and any(g[0] == side and g[1] - m_gap <= d <= g[2] + m_gap for g in gaps):
                     continue
                 cx, cz, dx, dz = at_d(pts, cum, d)
                 x, z = cx + dz * off * sg, cz - dx * off * sg

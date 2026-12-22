@@ -493,6 +493,8 @@ export class TerrainSystem implements TerrainQuery {
     // 6. Razor-sharp 3D vector driveable asphalt roads with analytical markings (order 8)
     const roadsMesh = this.buildVectorRoadsMesh();
     if (roadsMesh) this.mesh.add(roadsMesh);
+    const returnsMesh = this.buildKerbReturnsMesh();
+    if (returnsMesh) this.mesh.add(returnsMesh);
   }
 
   addGroundPads(pads: { poly: [number, number][]; y: number }[]): void {
@@ -2850,6 +2852,176 @@ roughnessFactor = clamp(0.89 - wearMask * 0.14 - (paintMask + yellowMask) * 0.12
     mesh.receiveShadow = true;
     mesh.castShadow = false;
     mesh.renderOrder = 8;
+    return mesh;
+  }
+
+  /**
+   * Turning kerb returns (world.kerbReturns, enrich_world.py apply_yellow_line_gaps + kerb_returns.json): fills the
+   * square corner where two road ribbons' kerbs meet with asphalt out to a circular kerb of radius R tangent to both,
+   * and carries the LTA type I double yellow kerb lines (0.45 / 0.70 m off the kerb) round the arc between the two
+   * tangent points, where the ribbons' own lines stop. One strip per corner: for each angle between the tangent
+   * rays, from the arc (r = R) out to the square corner's kerb lines (or at least R + 1 m, for the yellow lines that
+   * lie over the ribbons near the tangent points). The fragment paints asphalt only on the pavement side of both
+   * ribbon kerbs (plus their feather band); over the opaque ribbons it paints just the yellow lines.
+   */
+  private buildKerbReturnsMesh(): THREE.Mesh | null {
+    const kr = this.world.kerbReturns;
+    if (!kr || kr.length < 9) return null;
+    const positions: number[] = [];
+    const normals: number[] = [];
+    const aA: number[] = [];
+    const aB: number[] = [];
+    const indices: number[] = [];
+    const tmpN = new THREE.Vector3();
+    const yOff = 0.097;
+    const SEG = 10;
+    for (let k = 0; k + 8 < kr.length; k += 9) {
+      const [ox, oz, R, nax, naz, nbx, nbz, ca] = kr.slice(k, k + 9);
+      const angA = Math.atan2(naz, nax);
+      let dAng = Math.atan2(nbz, nbx) - angA;
+      while (dAng > Math.PI) dAng -= 2 * Math.PI;
+      while (dAng < -Math.PI) dAng += 2 * Math.PI;
+      const base = positions.length / 3;
+      const angs: number[] = [];
+      for (let s = 0; s <= SEG; s++) angs.push(angA + (dAng * s) / SEG);
+      // the bisector (square corner) is a kink in the outer edge: SEG is even, so s = SEG / 2 lands on it
+      for (const ang of angs) {
+        const ux = Math.cos(ang);
+        const uz = Math.sin(ang);
+        // ray from the centre to the nearer of the two kerb lines (tangent at A / B): R / cos(angle to the normal)
+        const cA = ux * nax + uz * naz;
+        const cB = ux * nbx + uz * nbz;
+        const rOut = Math.max(R + 1.0, Math.min(R / Math.max(cA, 0.2), R / Math.max(cB, 0.2)) + 1.0);
+        for (const r of [R - 0.05, rOut]) {
+          const x = ox + ux * r;
+          const z = oz + uz * r;
+          positions.push(x, this.getGroundHeight(x, z) + yOff, z);
+          this.getGroundNormal(x, z, tmpN);
+          normals.push(tmpN.x, tmpN.y, tmpN.z);
+          aA.push(ox, oz, R, ca);
+          aB.push(nax, naz, nbx, nbz);
+        }
+      }
+      for (let s = 0; s < SEG; s++) {
+        const i0 = base + s * 2;
+        const i1 = i0 + 2;
+        // wind upward (+Y) whichever way the arc turns
+        if (dAng < 0) indices.push(i0, i0 + 1, i1, i0 + 1, i1 + 1, i1);
+        else indices.push(i0, i1, i0 + 1, i0 + 1, i1, i1 + 1);
+      }
+    }
+    if (indices.length === 0) return null;
+    // class of arm B (constant per corner; arm A's rides in aKrA.w)
+    const clsB: number[] = [];
+    for (let k = 0; k + 8 < kr.length; k += 9) for (let v = 0; v < (SEG + 1) * 2; v++) clsB.push(kr[k + 8]);
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+    geo.setAttribute('aKrA', new THREE.Float32BufferAttribute(aA, 4));
+    geo.setAttribute('aKrB', new THREE.Float32BufferAttribute(aB, 4));
+    geo.setAttribute('aKrClsB', new THREE.Float32BufferAttribute(clsB, 1));
+    geo.setIndex(indices);
+
+    const mat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.88,
+      metalness: 0.02,
+      transparent: true,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -8,
+      polygonOffsetUnits: -14,
+    });
+    mat.customProgramCacheKey = () => 'nus-kerb-returns-v2';
+    mat.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+attribute vec4 aKrA;
+attribute vec4 aKrB;
+attribute float aKrClsB;
+varying vec4 vKrA;
+varying vec4 vKrB;
+varying float vKrClsB;
+varying vec3 vKrWorldPos;`
+        )
+        .replace(
+          '#include <uv_vertex>',
+          `#include <uv_vertex>
+vKrA = aKrA;
+vKrB = aKrB;
+vKrClsB = aKrClsB;`
+        )
+        .replace(
+          '#include <worldpos_vertex>',
+          `#include <worldpos_vertex>
+vKrWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;`
+        );
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+varying vec4 vKrA;
+varying vec4 vKrB;
+varying float vKrClsB;
+varying vec3 vKrWorldPos;
+${GLSL_NOISE_HELPERS}`
+        )
+        .replace(
+          '#include <map_fragment>',
+          `#include <map_fragment>
+vec2 q = vKrWorldPos.xz - vKrA.xy;
+float R = vKrA.z;
+float clsA = floor(vKrA.w + 0.5);
+float clsB = floor(vKrClsB + 0.5);
+vec2 nA = vKrB.xy;
+vec2 nB = vKrB.zw;
+float r = length(q);
+// distance past each ribbon kerb line into that road (> 0 = over the ribbon)
+float inA = dot(q, nA) - R;
+float inB = dot(q, nB) - R;
+float fw = max(fwidth(r), 0.015);
+// asphalt: outside the kerb arc, and not over either ribbon's opaque interior (its feather + kerb trim band
+// lie within ~1 m of its edge and are covered too)
+float over = max(inA, inB);
+float asphalt = smoothstep(0.0, 0.3 + fw, r - R) * (1.0 - smoothstep(0.9, 1.0 + fw, over));
+// arm colours (same tones as the road ribbons), blended across the bisector
+vec3 colS = vec3(0.112, 0.120, 0.136);
+vec3 colC = vec3(0.072, 0.080, 0.095);
+vec3 colM = vec3(0.056, 0.062, 0.075);
+vec3 colE = vec3(0.046, 0.052, 0.064);
+vec3 cA = clsA > 2.5 ? colE : (clsA > 1.5 ? colM : (clsA > 0.5 ? colC : colS));
+vec3 cB = clsB > 2.5 ? colE : (clsB > 1.5 ? colM : (clsB > 0.5 ? colC : colS));
+vec3 baseCol = mix(cA, cB, smoothstep(-1.0, 1.0, inB - inA));
+vec2 rwp = vKrWorldPos.xz;
+float camDistR = length(vViewPosition);
+float grainFade = 1.0 - smoothstep(14.0, 58.0, camDistR);
+float coarseTex = nusVNoise(rwp * 0.35);
+float fineTex = nusVNoise(rwp * 4.5) * 0.6 + nusVNoise(rwp * 13.0) * 0.4;
+baseCol *= 0.94 + coarseTex * 0.12;
+baseCol *= 1.0 + (fineTex - 0.5) * 0.16 * grainFade;
+// LTA type I double yellow lines round the arc, only between the two tangent rays
+float crossAB = nA.x * nB.y - nA.y * nB.x;
+float wedge = step(0.0, (nA.x * q.y - nA.y * q.x) * crossAB) * step(0.0, (q.x * nB.y - q.y * nB.x) * crossAB);
+float y1 = 1.0 - smoothstep(max(0.05 - fw, 0.0), 0.05 + fw, abs(r - R - 0.45));
+float y2 = 1.0 - smoothstep(max(0.05 - fw, 0.0), 0.05 + fw, abs(r - R - 0.70));
+float markFade = 1.0 - smoothstep(0.22, 0.65, fw);
+// only campus-class arms (class 1) carry the lines; accesses onto public roads (class 2 x service 0) get none
+float campusArm = max(1.0 - step(0.5, abs(clsA - 1.0)), 1.0 - step(0.5, abs(clsB - 1.0)));
+float yellow = max(y1, y2) * 0.9 * wedge * markFade * campusArm;
+vec3 yellowPaint = vec3(0.85, 0.62, 0.14);
+diffuseColor.rgb = mix(baseCol, yellowPaint, yellow);
+diffuseColor.a = max(asphalt, yellow);`
+        );
+      applyTerrainCut(shader, 'vKrWorldPos');
+    };
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.name = 'nus-kerb-returns';
+    mesh.receiveShadow = true;
+    mesh.castShadow = false;
+    mesh.renderOrder = 8.5;
     return mesh;
   }
 
