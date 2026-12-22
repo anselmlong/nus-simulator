@@ -2,6 +2,8 @@
  "radius": 3.0,
  "drivewayRadius": 3.0,
  "publicAccessRadius": 3.0,
+ "publicJunctionRadius": 4.0,
+ "publicJunctionSlipSearch": 90.0,
  "drivewayServices": ["driveway", "parking_aisle"],
  "minAngleDeg": 35.0,
  "maxTangent": 8.0,
@@ -17,7 +19,10 @@
  "overrideMatch": 2.5,
  "overrides": [
   {"corner": [480.0, 604.8], "radius": 4.5, "measured": "Prince George's Park x service road, west corner", "note": "z19 read 4.5 m (+/- 1 m); wide flare on the bus side road"},
-  {"corner": [484.6, 607.4], "radius": 1.5, "measured": "Prince George's Park x service road, east corner (island nose)", "note": "z19 read 1.5 m (+/- 1 m)"}
+  {"corner": [484.6, 607.4], "radius": 1.5, "measured": "Prince George's Park x service road, east corner (island nose)", "note": "z19 read 1.5 m (+/- 1 m)"},
+  {"corner": [-951.1, 460.8], "radius": 5.0, "measured": "Clementi Road x West Coast Road, north-west corner", "note": "z19 read ~5 m (+/- 2 m): faint kerb curve beside the forecourt, 2026-12-22"},
+  {"corner": [470.4, -1018.7], "radius": 3.0, "measured": "Dover Road x Dover Avenue, north corner", "note": "z19 read ~3 m (+/- 2 m), half in tree shadow, 2026-12-22"}
  ],
- "overridesSource": "Per-corner overrides (2026-12-22): corner = the square kerb corner where the two drawn kerb faces meet (world coords), matched to a drawn return within overrideMatch m; the radius replaces the class default for that one corner (and the driveway inlet tangent point if it is a driveway mouth). Only measurements[] whose read position maps unambiguously onto a drawn corner are applied: Kent Ridge Drive x Hon Sui Sen Drive (3.0 m) equals the default; 'Kent Ridge Drive x Computing Drive, west corner' (3.5 m) is labelled west but its read point (-469, 346) lies east of Computing Drive's mouth (drawn corners (-478.8, 349.1) W / (-473.8, 350.2) E), so it is not applied until re-read; 'service road by Computing Drive (w142086306), east corner' (2.5 m) at (-380, 390) has no drawn corner within 20 m (w142086306 meets Kent Ridge Drive at (-469, 355)), so it is not applied either."
+ "overridesSource": "Per-corner overrides (2026-12-22): corner = the square kerb corner where the two drawn kerb faces meet (world coords), matched to a drawn return within overrideMatch m; the radius replaces the class default for that one corner (and the driveway inlet tangent point if it is a driveway mouth). Only measurements[] whose read position maps unambiguously onto a drawn corner are applied: Kent Ridge Drive x Hon Sui Sen Drive (3.0 m) equals the default; 'Kent Ridge Drive x Computing Drive, west corner' (3.5 m) is labelled west but its read point (-469, 346) lies east of Computing Drive's mouth (drawn corners (-478.8, 349.1) W / (-473.8, 350.2) E), so it is not applied until re-read; 'service road by Computing Drive (w142086306), east corner' (2.5 m) at (-380, 390) has no drawn corner within 20 m (w142086306 meets Kent Ridge Drive at (-469, 355)), so it is not applied either.",
+ "publicJunctionSource": "Public x public junctions (2026-12-22): returns only on corners where both kerb faces are outer kerbs (one-way halves of dual carriageways keep their median faces square; Singapore drives on the left, so a half's outer kerb is left of travel) and no OSM *_link way lies inside the corner within publicJunctionSlipSearch m. On the four crosses that rule finds 16 outer corners, 9 of them with slip lanes, which matches Esri z19 (North Buona Vista Road x Dover Road / Ayer Rajah Avenue has slip-lane islands on all four corners). Radius: no LTA source gives a junction kerb radius by road category (RT-COP V1.2 / V2.0, SDRE14/3 KER, Active Mobility Design Guide v1.0 checked; the R 15-30 m labels on RT-COP arterial figures are slip-lane curves). Two readable z19 corners read ~5 m (Clementi Road x West Coast Road NW) and ~3 m (Dover Road x Dover Avenue N), each +/- 2 m; the rest are under canopy or misaligned with OSM, so the default is their mean, 4.0 m, low confidence."
 }

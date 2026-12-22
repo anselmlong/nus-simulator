@@ -905,6 +905,58 @@ def apply_yellow_line_gaps(world: dict) -> None:
                 if add_return(x, z, a, b, side, delta, det, nax, naz, nbx, nbz, k_pub) is not None:
                     n_pub += 1
 
+    n_pj = 0
+    k_pj = float(kr["publicJunctionRadius"])
+    k_pj_slip = float(kr["publicJunctionSlipSearch"])
+    link_pts = [(p[0], p[1]) for r in roads if osm_tags.get(r["id"], {}).get("highway") in pub_links for p in r["pts"]]
+
+    def outer_kerb(arm, s):
+        """True if arm's kerb face on side s (+1 right of the arm leaving the node) is an outer kerb, not the
+        median face of a one-way carriageway half. Singapore drives on the left, so a one-way half's median is on
+        the right of travel and its outer kerb on the left; two-way roads have outer kerbs both sides."""
+        ow = osm_tags.get(arm["r"]["id"], {}).get("oneway")
+        if ow not in ("yes", "-1"):
+            return True
+        outbound = (arm["step"] > 0) == (ow == "yes")
+        return s == (-1 if outbound else 1)
+
+    def public_junction_returns(x, z, arms):
+        """Junctions of two named public roads (primary / secondary incl. tertiary; kerb_returns.json
+        publicJunctionRadius, low confidence). Only corners where both kerb faces are outer kerbs get a return
+        (dual-carriageway crosses split into 4 nodes, so this keeps returns off the medians and leaves each cross
+        with its outer corners only); corners with a slip road (*_link way) inside the corner's sector within
+        publicJunctionSlipSearch m stay square, as the drawn corner there is the slip lane's island."""
+        nonlocal n_pj
+        if not all(a["r"]["kind"] in pub_kinds for a in arms):
+            return
+        if any(osm_tags.get(a["r"]["id"], {}).get("highway") in pub_links for a in arms):
+            return
+        names = {a["r"].get("name") for a in arms}
+        if len(names) < 2 or None in names:
+            return
+        for k, a in enumerate(arms):
+            b = arms[(k + 1) % len(arms)]
+            if a["r"].get("name") == b["r"].get("name") or a["r"].get("tunnel") or b["r"].get("tunnel"):
+                continue
+            delta = (b["ang"] - a["ang"]) % (2 * math.pi)
+            if delta >= math.radians(150) or not (outer_kerb(a, 1) and outer_kerb(b, -1)):
+                continue
+            slip = False
+            for px_, pz_ in link_pts:
+                dd = math.hypot(px_ - x, pz_ - z)
+                if 3.0 < dd < k_pj_slip and 0 < (math.atan2(pz_ - z, px_ - x) - a["ang"]) % (2 * math.pi) < delta:
+                    slip = True
+                    break
+            if slip:
+                continue
+            nax, naz = -a["dz"], a["dx"]
+            nbx, nbz = b["dz"], -b["dx"]
+            det = -a["dx"] * b["dz"] + a["dz"] * b["dx"]
+            if abs(det) < 1e-3:
+                continue
+            if add_return(x, z, a, b, 1, delta, det, nax, naz, nbx, nbz, k_pj) is not None:
+                n_pj += 1
+
     gaps: dict[str, list] = {}
     n_nodes = 0
     for (x, z), hits in at.items():
@@ -919,6 +971,7 @@ def apply_yellow_line_gaps(world: dict) -> None:
             continue
         arms.sort(key=lambda a: a["ang"])
         public_returns(x, z, arms)
+        public_junction_returns(x, z, arms)
         if not any(a["r"]["kind"] == "campus" for a in arms):
             continue
         hit_any = False
@@ -976,7 +1029,7 @@ def apply_yellow_line_gaps(world: dict) -> None:
     world["kerbReturns"] = returns
     print(f"[roads] {n_gaps} double-yellow kerb-line breaks at {n_nodes} junction mouths on {len(gaps)} campus ways; "
           f"{n_ret} turning kerb returns (R {k_rad:g} m, driveways {k_drive:g} m; {n_pub} at accesses onto public "
-          f"roads, R {k_pub:g} m); {len(k_over.used)}/{k_over.n} measured-corner radius overrides applied")
+          f"roads, R {k_pub:g} m; {n_pj} at public x public junction corners, R {k_pj:g} m); {len(k_over.used)}/{k_over.n} measured-corner radius overrides applied")
 
 
 # LTA SDRE14/11/BUS1 rev C (Apr 2019) "Bus stop without bus bay": a 3000 mm wide yellow-outlined box along the kerb,

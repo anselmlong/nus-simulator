@@ -551,12 +551,26 @@ discover at the end of the relevant section. Keep items small enough for one run
       and add per-node radius overrides to kerb_returns.json where a corner is measured.
       (done 2026-12-22: overrides[] keyed by the square kerb corner, applied to returns + driveway inlets; the two
       PGP side-road reads (4.5 / 1.5 m) applied, the other measurements were ambiguous; re-reads split out below)
-- [ ] (in progress 2026-12-22, scheduled run) Kerb returns at public x public junctions are still square: dual-carriageway crosses (Clementi Road x West
+- [x] Kerb returns at public x public junctions are still square: dual-carriageway crosses (Clementi Road x West
       Coast / Pasir Panjang Road, North Buona Vista x Dover Road / Ayer Rajah Avenue, Commonwealth Avenue West x
       Dover Avenue, South Buona Vista x Science Park Drive), *_link slip roads and expressway ramps (74 nodes).
       Needs per-junction modelling (the OSM nodes are split across carriageway halves, so the generic corner
       pairing would draw returns towards medians), measured radii (RT-COP figures label R 15-30 m) and slip-lane
       island noses; z19 shows the Clementi x West Coast corners but under heavy markings.
+      (done 2026-12-22 for outer corners without slip lanes: a corner gets a return only where both kerb faces are
+      outer kerbs (a one-way half's outer kerb is left of travel, so medians stay square) and no *_link way lies in
+      the corner within 90 m; 16 outer corners on the 4 crosses, 9 with slip lanes (matches z19), 7 drawn at
+      R 4.0 m (kerb_returns.json publicJunctionRadius, mean of two z19 reads ~5 / ~3 m +/- 2 m; no LTA junction
+      radius found in RT-COP, SDRE14/3 KER or the AM Design Guide), low confidence; rest split out below)
+- [ ] Slip-lane junction corners stay square: the 9 outer corners with a *_link slip lane (Clementi Road x West Coast
+      / Pasir Panjang Road S + N, South Buona Vista Road x Science Park Drive, all four of North Buona Vista Road x
+      Dover Road / Ayer Rajah Avenue, one-north Gateway W) are drawn as the square corner of the two main
+      carriageways, which is really the slip lane's triangular island. Model the island noses (small radius) and the
+      slip lane's own curved kerb (RT-COP R 15-30 m labels), plus the 74 link / ramp merge-diverge nodes.
+- [ ] Public junction corners misaligned with OSM: North Buona Vista Road x one-north Gateway (square corner
+      (1253.9, -775.3)) sits ~5 m inside the real kerb on Esri z19 (pedestrian crossing NE of it), and Commonwealth
+      Avenue West x Dover Avenue (740.1, -1329.6) lands on a building footprint. Check the OSM geometry there and
+      move / drop those returns (kerb_returns.json overrides) once a photo or clearer imagery confirms.
 - [ ] Accesses onto a one-way public carriageway half with service arms on both sides (e.g. Kent Ridge Terminal x
       Clementi Road (-796, 299), (-738, -336)) get no return at all (skipped so no return faces the median);
       handle per side.
@@ -836,6 +850,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       to the mesh height, so a patched end can miss its target by ~0.2-0.3 m (w1162462973 top: 11.25 vs 11.0).
 
 ## Done log
+- 2026-12-22: kerb returns at public x public junctions: outer-kerb rule (one-way halves keep median faces square, corners with a slip-lane link within 90 m skipped) draws 7 returns at R 4.0 m (two z19 reads, low confidence; kerb_returns.json publicJunctionRadius + 2 per-corner overrides) on Clementi x West Coast, Dover Road x Dover Avenue, Commonwealth Ave West x Dover Avenue, NBV x one-north Gateway; same mesh, no new draw call. Left: slip-lane islands / link nodes, two misaligned corners (new items).
 - 2026-12-22: per-corner kerb radii: kerb_returns.json overrides[] (square kerb corner + radius, matched within 2.5 m) replace the class default on that corner's return and driveway inlet tangent point (enrich_world.py kerb_radius_lookup); PGP side road west 4.5 m / east island nose 1.5 m applied from the existing z19 reads, the Computing Drive / w142086306 reads didn't map onto a drawn corner (new re-read item).
 - 2026-12-22: turning kerb returns at 199 accesses onto public roads (service way x one named public road, R 3.0 m per
   RT-COP Table 4.1, low confidence); public x public junctions / slip roads still square (new item).
