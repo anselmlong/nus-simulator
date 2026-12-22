@@ -528,7 +528,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       (done 2026-12-22: RT-COP V1.2 Fig. 7.19 (PDF p.36) + frontage checklist; apply_gutter_gratings reads
       service=driveway / parking_aisle from osm_roads.json directly, puts one inlet per side 4.0 m (Table 5.1: 3-5 m
       radius) past the square kerb corner and clears regular stations off the radius; 236 inlets at 144 mouths)
-- [ ] Turning kerb radii are not drawn: every junction / driveway mouth has a square kerb corner (yellowGaps, road
+- [ ] (in progress 2026-12-22, scheduled run) Turning kerb radii are not drawn: every junction / driveway mouth has a square kerb corner (yellowGaps, road
       ribbons), while RT-COP V1.2 Table 5.1 recommends 3.0-5.0 m driveway radii (6-8 m schools, lorries 5-6 m) and the
       driveway inlets now assume 4.0 m. Measure a few real NUS corner radii on Esri z19 / OneMap imagery, then round
       the kerb + yellow line corners (and set drivewayKerbRadius in gutter_gratings.json from the measurements).
