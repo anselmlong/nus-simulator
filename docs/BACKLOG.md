@@ -521,7 +521,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       ~0.86 x 0.25 m flush against the kerb face, flats at 20 mm c/c across + a middle bar; 3 m pitch on bends and on
       the blind kerb of 12 falling T-junctions (PUB COP Drawing No. 3 note 4: over >= 3 x side road width); bend /
       slope thresholds unsourced, low confidence; driveway tangent points split out below)
-- [ ] Driveway kerb-radius inlets (LTA RT-COP p.138: drop-inlet chambers at both tangent points of driveway kerb
+- [ ] (in progress 2026-12-22, scheduled run) Driveway kerb-radius inlets (LTA RT-COP p.138: drop-inlet chambers at both tangent points of driveway kerb
       radii): apply_gutter_gratings can't tell driveway mouths from junction mouths (world roads carry no OSM service=*
       subtype; yellowGaps are merged). Carry service=driveway / parking_aisle into the gap data (or a parallel
       roads[].drivewayGaps) and place one grating at each end of a driveway gap; re-read RT-COP p.138 first.
