@@ -506,10 +506,21 @@ discover at the end of the relevant section. Keep items small enough for one run
       photo shows it running on east toward Computing Drive and Esri z19 imagery is canopy-covered there. Extend it
       (and check whether it also runs west of the pad, behind the planter) once a street-level photo shows its run.
       (blocked: needs a street-level photo)
-- [ ] Gully gratings along other campus kerbs (in progress 2026-12-22, scheduled run): only the two seen at AS 5 are drawn (pitch ~7 m there). Check photos /
+- [x] Gully gratings along other campus kerbs: only the two seen at AS 5 are drawn (pitch ~7 m there). Check photos /
       LTA SDRE drainage sheets for the standard gully pitch and grating size on campus roads before adding them
       network-wide (one instanced mesh); the brick strip's inspection-chamber cover (foreground of the AS 5 photo,
       ~1.2 x 0.8 m steel plate) is also undrawn.
+      (done 2026-12-22: 5,656 gratings at 7 m on both kerbs of campus ways, one instanced mesh; PUB COP cl. 9.8.1 max 6 m
+      for new roads, AS 5 photo ~7 m; size from the photo, the SDRE drawings were not reached; follow-ups below)
+- [ ] Gutter gratings detail: PUB COP cl. 9.8.1/9.8.2 asks for inlets every 3 m on curves / bends and at T-junctions
+      where the side road falls to the junction, and LTA RT-COP p.138 puts drop-inlet chambers at both tangent points
+      of driveway kerb radii; ours are a uniform 7 m (scripts/data/gutter_gratings.json). Get the SDRE drop-inlet /
+      grating drawings (LTA/SDRE14/2/DRA6B, /4/GRA2B; LTA Transport Infrastructure Design Criteria page) for the real
+      grating size and add the bend / junction tightening.
+- [ ] Gutter gratings on public roads (secondary / primary: Clementi Road, South Buona Vista Road, Kent Ridge Road...)
+      are not drawn: only campus-class ways get them. Check a street photo / z19 for their pitch and extend `kinds`.
+- [ ] AS 5 brick strip inspection-chamber cover (~1.2 x 0.8 m steel plate, foreground of references/isb-stops/ref_01.jpg)
+      is undrawn; place it from the photo (pinhole estimate as for the gratings) in isb_network.json footpath.drains.
 - [ ] Bus-stop shelters and the AS 5 planter have no colliders (the player walks through posts, benches and the
       0.7 m planter wall); add one box collider per shelter pad / planter like other street furniture.
 - [ ] Audit OSM amenity=parking polygons that run past their aisles / bays to a road edge (Carpark 14 did, over
@@ -742,6 +753,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       to the mesh height, so a patched end can miss its target by ~0.2-0.3 m (w1162462973 top: 11.25 vs 11.0).
 
 ## Done log
+- 2026-12-22: gully gratings network-wide: 5,656 steel gratings (1.0 x 0.3 m, AS 5 photo) at 7 m along both kerbs of campus ways, stopping at junction mouths (scripts/data/gutter_gratings.json -> enrich_world.py apply_gutter_gratings -> world.gutterGratings -> one InstancedMesh in campus.ts; texture shared with buses.ts via src/engine/grating.ts). Pitch cites PUB COP 7th ed. cl. 9.8.1 (max 6 m) + the AS 5 photo; low confidence. Bend / junction tightening, SDRE size, public roads and the AS 5 inspection-chamber cover left open.
 - 2026-12-21: AS 5 kerb drains from its photo: open concrete U-drain (0.45 m, dark channel between concrete walls) behind the brick strip from the pad's east corner ~5.5 m east, and two steel gully gratings (0.3 x 1.0 m) in the kerb gutter at -2.2 / +4.9 m from the pad end (isb_network.json footpath.drains -> enrich_world.py offset_line -> busStops uDrain / gratings -> buses.ts; +3 draw calls). Left: drain run past the photo, gratings elsewhere, inspection cover (new items).
 - 2026-12-21: AS 5 brick kerb strip extended ~10 m west of the steps' foot to (-580, 325.8), where Esri z19 imagery still shows the brick band (isb_network.json footpath.along end + source; Esri Wayback 2015-2023 checked, all canopy-covered). Left: sidewalk (-580 -> -629) under canopy needs a street-level photo (new item).
 - 2026-12-21: AS 5 surroundings: brick kerb strip extended over the OSM-mapped north sidewalk (~90 m, steps w849670879 -> Computing Drive; footpath.along in isb_network.json), raised concrete planter behind the shelter (low confidence, buses.ts), Carpark 14 clipped off the bank via new landuse_overrides.json. Left: sidewalk west of the steps, kerb drains, shelter colliders, parking-polygon audit.

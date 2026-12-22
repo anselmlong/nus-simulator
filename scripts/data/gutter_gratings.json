@@ -1,0 +1,10 @@
+{
+ "pitch": 7.0,
+ "length": 1.0,
+ "width": 0.3,
+ "endMargin": 2.0,
+ "gapMargin": 1.0,
+ "kinds": ["campus"],
+ "source": "Pitch: PUB Code of Practice on Surface Water Drainage 7th ed. (Dec 2018) cl. 9.8.1: drop-inlet chambers 'shall be provided at maximum 6 m spacings along all road carriageways' (3 m at curves / bends, cl. 9.8.2: every 3 m at T-junctions where the side road falls to the junction), designed to LTA SDRE (drawing LTA/SDRE14/2/DRA6B per LTA RT-COP v2.0 Table 5.3). That rule is for new developments; the one campus kerb photographed (AS 5, references/isb-stops/ref_01.jpg) shows ~7 m between gratings, so campus kerbs use 7 m. Grating size (~1.0 x 0.3 m, bars across) is read off the same photo (no size in the PUB / LTA codes; the SDRE drawings were not reachable). Placed on both kerbs of every campus-class way (the same ways that carry double yellow kerb lines), skipping junction mouths (yellowGaps), bridges, tunnels, landmark ways and the AS 5 stretch whose gratings are photo-placed. Uniform pitch, no 3 m tightening at bends / T-junctions, and whether every campus lane really has a kerb gutter (see the backlog item on campus lanes with no kerb) are unchecked.",
+ "confidence": "low"
+}

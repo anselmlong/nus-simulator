@@ -246,6 +246,9 @@ export interface WorldData {
   /** [x, z, radius, speciesIdx] (0=raintree, 1=palm, 2=tropical, 3=shrub, 4=ornamental) */
   trees: [number, number, number, number][];
   busStops: BusStopDef[];
+  /** Steel gully gratings in the gutter along campus kerbs (enrich_world.py apply_gutter_gratings, low confidence):
+   *  l x w metres, at = flat [x, z, yaw, ...] (yaw = way heading, length along the kerb) */
+  gutterGratings?: { l: number; w: number; at: number[] };
   busRoutes: BusRouteDef[];
   canteens: CanteenDef[];
   areas: AreaDef[];

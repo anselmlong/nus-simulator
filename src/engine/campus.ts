@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { makeGratingMaterial, makeGratingTexture } from './grating';
 import { BRIDGE_DECK_THICK } from './bridges';
 import { buildCampusSigns } from './signs';
 import type {
@@ -2867,6 +2868,35 @@ function buildShrubs(flat: number[] | undefined, terrain: TerrainSystem, parent:
   };
 }
 
+/** Steel gully gratings in the gutter along campus kerbs (world.gutterGratings, low confidence pitch): one instanced
+ *  mesh, laid on the road surface like the photo-placed AS 5 gratings (buses.ts). */
+function buildGutterGratings(world: WorldData, terrain: TerrainSystem, parent: THREE.Group): void {
+  const gg = world.gutterGratings;
+  if (!gg || gg.at.length < 3) return;
+  const n = Math.floor(gg.at.length / 3);
+  const geo = new THREE.PlaneGeometry(gg.w, gg.l);
+  geo.rotateX(-Math.PI / 2);
+  const mesh = new THREE.InstancedMesh(geo, makeGratingMaterial(makeGratingTexture()), n);
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const up = new THREE.Vector3(0, 1, 0);
+  const p = new THREE.Vector3();
+  const one = new THREE.Vector3(1, 1, 1);
+  for (let i = 0; i < n; i++) {
+    const x = gg.at[i * 3];
+    const z = gg.at[i * 3 + 1];
+    q.setFromAxisAngle(up, gg.at[i * 3 + 2]);
+    p.set(x, terrain.getGroundHeight(x, z) + 0.045, z);
+    m.compose(p, q, one);
+    mesh.setMatrixAt(i, m);
+  }
+  mesh.instanceMatrix.needsUpdate = true;
+  mesh.computeBoundingSphere();
+  mesh.name = 'nus-gutter-gratings';
+  mesh.receiveShadow = true;
+  parent.add(mesh);
+}
+
 /** Singapore open concrete monsoon drains along campus/secondary road verges (one merged mesh) */
 function buildMonsoonDrains(roads: WorldData['roads'], terrain: TerrainSystem, parent: THREE.Group): void {
   const pos: number[] = [];
@@ -3373,6 +3403,7 @@ export function buildCampus(
   const shrubLod = buildShrubs(world.shrubs, terrain, group);
 
   buildMonsoonDrains(world.roads, terrain, group);
+  buildGutterGratings(world, terrain, group);
 
   // 4c. NUS wayfinding pylons (navy/orange building signs) — one merged mesh
   buildCampusSigns(world, terrain, group);

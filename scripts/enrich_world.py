@@ -33,6 +33,7 @@ CANTEEN_OVERRIDES = ROOT / "scripts" / "data" / "canteen_overrides.json"
 OSM_STEPS = ROOT / "scripts" / "data" / "osm_steps.json"
 OSM_ROADS = ROOT / "scripts" / "data" / "osm_roads.json"
 GROUND_PATCHES = ROOT / "scripts" / "data" / "ground_patches.json"
+GUTTER_GRATINGS = ROOT / "scripts" / "data" / "gutter_gratings.json"
 OUT_DIR = ROOT / "public" / "data"
 
 RES = 2.0  # metres per mask pixel
@@ -1063,6 +1064,53 @@ def apply_kerbside_footpaths(world: dict) -> None:
 LANDUSE_OVERRIDES = ROOT / "scripts" / "data" / "landuse_overrides.json"
 
 
+def apply_gutter_gratings(world: dict) -> None:
+    """Steel gully gratings in the carriageway gutter along both kerbs of campus-class ways
+    (scripts/data/gutter_gratings.json: pitch, size and sources, low confidence). Stations run at a fixed pitch along
+    each way from endMargin, skip each side's yellowGaps (junction mouths) +/- gapMargin, and skip within 10 m of a
+    photo-placed bus-stop grating (AS 5). Writes world.gutterGratings = {l, w, at: flat [x, z, yaw, ...]} with yaw
+    the way's heading (grating length along the kerb), read by src/engine/campus.ts (one instanced mesh)."""
+    spec = json.loads(GUTTER_GRATINGS.read_text())
+    pitch, gl, gw = float(spec["pitch"]), float(spec["length"]), float(spec["width"])
+    m_end, m_gap = float(spec["endMargin"]), float(spec["gapMargin"])
+    kinds = set(spec["kinds"])
+    photo = [(g[0], g[1]) for st in world["busStops"] if st.get("gratings") for g in st["gratings"]["at"]]
+    out: list[float] = []
+    for r in world["roads"]:
+        if r["kind"] not in kinds or r.get("tunnel") or r.get("bridge") or r.get("landmark") or len(r["pts"]) < 2:
+            continue
+        pts = r["pts"]
+        cum = [0.0]
+        for i in range(1, len(pts)):
+            cum.append(cum[-1] + math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]))
+        total = cum[-1]
+        if total < 2 * m_end + gl:
+            continue
+        off = r["width"] / 2 - gw / 2 - 0.05
+        gaps = r.get("yellowGaps") or []
+        n = int((total - 2 * m_end) // pitch) + 1
+        start = (total - (n - 1) * pitch) / 2  # centre the run between the margins
+        i = 1
+        for k in range(n):
+            d = start + k * pitch
+            while i < len(pts) - 1 and cum[i] < d:
+                i += 1
+            seg = cum[i] - cum[i - 1] or 1.0
+            t = (d - cum[i - 1]) / seg
+            dx, dz = (pts[i][0] - pts[i - 1][0]) / seg, (pts[i][1] - pts[i - 1][1]) / seg
+            cx, cz = pts[i - 1][0] + dx * seg * t, pts[i - 1][1] + dz * seg * t
+            for side in (0, 1):
+                if any(g[0] == side and g[1] - m_gap <= d <= g[2] + m_gap for g in gaps):
+                    continue
+                sg = 1.0 if side == 0 else -1.0  # u = 0 is left of the node order: normal (dz, -dx)
+                x, z = cx + dz * off * sg, cz - dx * off * sg
+                if any(math.hypot(x - px, z - pz) < 10.0 for px, pz in photo):
+                    continue
+                out += [round(x, 2), round(z, 2), round(math.atan2(dx, dz), 3)]
+    world["gutterGratings"] = {"l": gl, "w": gw, "at": out}
+    print(f"[roads] {len(out) // 3} gutter gratings on campus kerbs")
+
+
 def apply_landuse_overrides(world: dict) -> None:
     """Re-cut OSM landuse polygons that are mapped coarser than the ground they cover (landuse_overrides.json):
     each override swaps one vertex of the polygon matched by kind + name for a list of vertices."""
@@ -1455,6 +1503,7 @@ def main():
     apply_bus_stop_boxes(world)
     enrich_trees(world, rng)
     enrich_shrubs(world, rng)
+    apply_gutter_gratings(world)
     apply_kerbside_footpaths(world)  # after planting: no hedge runs along it, rng stream unchanged
     apply_landuse_overrides(world)  # after planting too: rng stream unchanged
     clear_bus_stop_planting(world)
