@@ -8,6 +8,7 @@ import type {
   TerrainQuery,
   WorldData,
 } from '../types';
+import { freezeStatic, mergeStatic } from '../engine/batching';
 
 // Game palette (official ISB colours are not published in text; see scripts/data/isb_network.json).
 const ROUTE_COLORS: Record<IsbRouteId, string> = {
@@ -552,6 +553,8 @@ export class IsbBusSystem {
         }
       }
     }
+    mergeStatic(this.sheltersGroup, [], 60);
+    freezeStatic(this.sheltersGroup);
   }
 
   /** Open concrete U-drain (AS 5 photo): thin concrete walls either side of a dark wet channel, laid on the
@@ -1003,8 +1006,10 @@ export class IsbBusSystem {
       wGroup.add(spoke2);
 
       bus.add(wGroup);
+      mergeStatic(wGroup);
       wheels.push(wGroup);
     }
+    mergeStatic(bus, [...wheels, beamGroup]);
 
     return {
       mesh: bus,

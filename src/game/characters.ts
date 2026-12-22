@@ -9,6 +9,7 @@ import { defaultAppearance } from '../constants';
 import type { CharacterRig, MoveMode, TerrainQuery } from '../types';
 import type { NamedNpcDef, NpcProp } from './content';
 import { mergeStaticRig } from './mergeRig';
+import { skipHiddenMatrices } from '../engine/batching';
 
 export type NpcMarker = 'offer' | 'target' | null;
 
@@ -215,6 +216,7 @@ export class NamedNpcSystem {
     }
     if (def.props) for (const p of def.props) this.addProp(rig, p.kind, p.color);
     mergeStaticRig(rig);
+    skipHiddenMatrices(rig.root);
 
     const markerSprite = new THREE.Sprite(this.offerMat);
     markerSprite.scale.set(0.5, 0.5, 1);

@@ -1258,7 +1258,53 @@ def apply_gutter_gratings(world: dict) -> None:
             n_t += 1
             break
 
+    # driveway / car-park mouths: LTA RT-COP V1.2 (Fig. 7.19 + the frontage-plan checklist) puts a drop-inlet chamber
+    # on both sides at the tangent point of the turning kerb radii. The world kerb has a square corner (no radius drawn),
+    # so each inlet sits on the main kerb kerbRadius m past the point where that kerb meets the driveway's kerb face.
+    svc = set(spec.get("drivewayServices", []))
+    k_rad, d_clear = float(spec.get("drivewayKerbRadius", 4.0)), float(spec.get("drivewayClear", 2.0))
+    osm_tags = json.loads(OSM_ROADS.read_text()).get("ways", {}) if OSM_ROADS.exists() else {}
+    drive_ids = {r["id"] for r in roads if r["kind"] == "service" and osm_tags.get(r["id"], {}).get("service") in svc}
+    inlets: dict[str, list] = {}  # campus way id -> [side, d]
+    n_mouth = 0
+    for (x, z), hits in at.items():
+        dws = [(r, i) for r, i in hits if r["id"] in drive_ids]
+        mains = [(r, i) for r, i in hits if r["kind"] in kinds and not r.get("bridge") and not r.get("landmark")]
+        if not dws or not mains:
+            continue
+        for rd, j in dws:
+            for dstep in (1, -1):
+                if not 0 <= j + dstep < len(rd["pts"]):
+                    continue
+                px, pz = arm_point(rd["pts"], j, dstep, 3.0)
+                L = math.hypot(px - x, pz - z) or 1.0
+                bx, bz = (px - x) / L, (pz - z) / L
+                hb = max(rd["width"], 3.0) * 0.5
+                hit = False
+                for r, i in mains:
+                    ha = r["width"] * 0.5
+                    d0, tot = cums[r["id"]][i], cums[r["id"]][-1]
+                    for step in (1, -1):
+                        if not 0 <= i + step < len(r["pts"]):
+                            continue
+                        qx, qz = arm_point(r["pts"], i, step, 3.0)
+                        M = math.hypot(qx - x, qz - z) or 1.0
+                        ax, az = (qx - x) / M, (qz - z) / M
+                        cos_t = ax * bx + az * bz
+                        sin_t = abs(ax * bz - az * bx)
+                        if sin_t < math.sin(math.radians(25)) or cos_t < math.cos(math.radians(155)):
+                            continue  # the driveway runs (nearly) along this arm: no mouth on it
+                        # side of r (node order) the driveway leaves on: side 0 = left of node order, normal (dz, -dx)
+                        ox, oz = (ax, az) if step > 0 else (-ax, -az)
+                        side = 0 if (oz * bx - ox * bz) > 0 else 1
+                        t = (hb + ha * cos_t) / sin_t  # main kerb meets the driveway's kerb face
+                        d = d0 + step * (max(t, 0.0) + k_rad)
+                        if m_end <= d <= tot - m_end:
+                            inlets.setdefault(r["id"], []).append([side, d, -step])
+                            hit = True
+                n_mouth += hit
     out: list[float] = []
+    n_inlet = 0
     n_dense = 0
     for r in world["roads"]:
         if r["kind"] not in kinds or r.get("tunnel") or r.get("bridge") or r.get("landmark") or len(r["pts"]) < 2:
@@ -1293,6 +1339,12 @@ def apply_gutter_gratings(world: dict) -> None:
             n_dense += len(ds)
             stations = sorted(ds + [d for d in base
                                     if not any(lo - dense / 2 < d < hi + dense / 2 for lo, hi in spans)])
+            mine = [(round(d, 2), tw) for sd, d, tw in inlets.get(r["id"], []) if sd == side]
+            tp = sorted({d for d, _ in mine})
+            if tp:
+                # no regular station on the kerb radius itself (between the inlet and the mouth) or within d_clear of it
+                stations = sorted([d for d in stations
+                                   if not any(-d_clear < (d - q) * tw < k_rad + 1.0 for q, tw in mine)] + tp)
             sg = 1.0 if side == 0 else -1.0  # u = 0 is left of the node order: normal (dz, -dx)
             for d in stations:
                 if any(g[0] == side and g[1] - m_gap <= d <= g[2] + m_gap for g in gaps):
@@ -1302,9 +1354,11 @@ def apply_gutter_gratings(world: dict) -> None:
                 if any(math.hypot(x - px, z - pz) < 10.0 for px, pz in photo):
                     continue
                 out += [round(x, 2), round(z, 2), round(math.atan2(dx, dz), 3)]
+                n_inlet += d in tp
     world["gutterGratings"] = {"l": gl, "w": gw, "at": out}
     print(f"[roads] {len(out) // 3} gutter gratings on campus kerbs ({n_bend} bends, {n_t} falling T-junctions "
-          f"at {dense:g} m: {n_dense} dense stations before gap / photo culls)")
+          f"at {dense:g} m: {n_dense} dense stations before gap / photo culls; {n_inlet} driveway tangent-point inlets "
+          f"at {n_mouth} driveway / car-park mouths)")
 
 
 def apply_landuse_overrides(world: dict) -> None:
