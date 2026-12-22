@@ -546,9 +546,11 @@ discover at the end of the relevant section. Keep items small enough for one run
       (kerb_returns.json publicAccessRadius: RT-COP Table 4.1 is the table for exactly these accesses; z19 reads of
       Pasir Panjang / Dover Road driveways look ~2-4 m, +/- 1 m), no yellow lines on them; public x public
       junctions, links and ramps split out below)
-- [ ] Kerb-return radius per corner: every return uses 3.0 m. Driveway mouths were not readable on z19 and bus
+- [x] Kerb-return radius per corner: every return uses 3.0 m. Driveway mouths were not readable on z19 and bus
       routes need larger returns (e.g. the PGP side road reads ~4.5 m); read more corners (Mapillary / street photos)
       and add per-node radius overrides to kerb_returns.json where a corner is measured.
+      (done 2026-12-22: overrides[] keyed by the square kerb corner, applied to returns + driveway inlets; the two
+      PGP side-road reads (4.5 / 1.5 m) applied, the other measurements were ambiguous; re-reads split out below)
 - [ ] Kerb returns at public x public junctions are still square: dual-carriageway crosses (Clementi Road x West
       Coast / Pasir Panjang Road, North Buona Vista x Dover Road / Ayer Rajah Avenue, Commonwealth Avenue West x
       Dover Avenue, South Buona Vista x Science Park Drive), *_link slip roads and expressway ramps (74 nodes).
@@ -796,6 +798,12 @@ discover at the end of the relevant section. Keep items small enough for one run
       Centre for Life Sciences, Frontier Phase 2): derived from sea-level roof heights minus the coarse DTM, about
       +/- 1 storey. Replace with storeys from photos or NUS pages.
 
+- [ ] Kerb-return re-reads: the 'Kent Ridge Drive x Computing Drive, west corner' (3.5 m) read point (-469, 346) lies
+      east of the mouth (drawn corners (-478.8, 349.1) W / (-473.8, 350.2) E) and the 'service road w142086306, east
+      corner' (2.5 m) read point (-380, 390) matches no drawn corner; z19 there sits ~3-4 m off OSM and is partly under
+      canopy, so re-read both from a street photo and add them to kerb_returns.json overrides[] (corner = drawn square
+      kerb corner). More bus-route corners (UTown College Ave, Kent Ridge Crescent) would help too.
+
 ## Gameplay
 - [ ] ISB timetable: K has no Sun/PH service, R1/R2 weekdays 07:40-19:30 only, all end 23:00
       (hours in scripts/data/isb_network.json); park buses off-hours using the in-game SGT clock.
@@ -820,6 +828,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       to the mesh height, so a patched end can miss its target by ~0.2-0.3 m (w1162462973 top: 11.25 vs 11.0).
 
 ## Done log
+- 2026-12-22: per-corner kerb radii: kerb_returns.json overrides[] (square kerb corner + radius, matched within 2.5 m) replace the class default on that corner's return and driveway inlet tangent point (enrich_world.py kerb_radius_lookup); PGP side road west 4.5 m / east island nose 1.5 m applied from the existing z19 reads, the Computing Drive / w142086306 reads didn't map onto a drawn corner (new re-read item).
 - 2026-12-22: turning kerb returns at 199 accesses onto public roads (service way x one named public road, R 3.0 m per
   RT-COP Table 4.1, low confidence); public x public junctions / slip roads still square (new item).
 - 2026-12-22: turning kerb radii: 704 circular kerb returns (R 3.0 m, median of five z19 corner reads 1.5-4.5 m; LTA RT-COP V2.0 Table 4.1 3-5 m for accesses) fill the square corners at campus junctions and driveway mouths, with the double yellow lines running round the arc (scripts/data/kerb_returns.json -> apply_yellow_line_gaps -> world.kerbReturns -> one mesh in terrain.ts, +1 draw call, ~14k tris); driveway gully inlets now sit on the drawn tangent points (247 inlets, 6,383 gratings). Left: public-road corners, per-corner radii, bent arms / planting on fills (new items).
