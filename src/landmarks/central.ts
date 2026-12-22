@@ -637,7 +637,7 @@ export function buildCentralLandmarks(
     const matClbWhite = new THREE.MeshStandardMaterial({ color: 0xf0efea, roughness: 0.78 });
     const matRail = new THREE.MeshStandardMaterial({ color: 0x8d949a, roughness: 0.5, metalness: 0.3 });
 
-    const buildClbBlock = (b: BuildingDef, levels: number, id: string, carveKey?: string): void => {
+    const buildClbBlock = (b: BuildingDef, levels: number, id: string, carveKey?: string, level1Y?: number): void => {
       replacedIds.add(b.id);
       const poly0 = cleanPoly(b.poly);
       // The Chinese Library block (w140087374, 6 storeys / 24 m like the main block in OSM) shares
@@ -649,7 +649,7 @@ export function buildCentralLandmarks(
       if (chinese && merged) replacedIds.add(chinese.id);
       const poly = merged ? cleanPoly(merged) : poly0;
       const elev = sampleFootprintElevation(poly0, b.cx, b.cz, terrain);
-      const datumY = elev.midY + 0.2;
+      const datumY = level1Y ?? elev.midY + 0.2;
       const foundBottom = elev.minY - 6.0;
       const roofY = datumY + levels * clbFloorH;
       const inset = 1.6;
@@ -657,7 +657,7 @@ export function buildCentralLandmarks(
       const wallBase = Math.min(datumY, elev.minY - 0.3);
       // Level 1 interior (library.ts): a hall carved out of the block behind the colonnade
       const slabs = Array.from({ length: levels }, (_, i) => datumY + (i + 1) * clbFloorH);
-      const carve = carveKey ? planCanteenCarve(carveKey, poly, terrain, slabs, { minFloor: -Infinity, hostInset: inset }) : null;
+      const carve = carveKey ? planCanteenCarve(carveKey, poly, terrain, slabs, { minFloor: -Infinity, hostInset: inset, floorY: level1Y }) : null;
       // Level 1 north of the east arm, in the Chinese Library part (same floor + slab as the hall)
       const ne =
         carve && merged
@@ -705,12 +705,13 @@ export function buildCentralLandmarks(
         addPerimeterTrim(root, poly, fy + 0.95, fy + 1.05, 0.0, 0.06, matRail, false, false);
       }
       // Big square columns standing proud of the facade, full height
+      const colBase = level1Y === undefined ? datumY : wallBase;
       addPerimeterInstances(
         root,
         poly,
         7.2,
-        new THREE.BoxGeometry(1.05, roofY - datumY, 1.05),
-        datumY + (roofY - datumY) * 0.5,
+        new THREE.BoxGeometry(1.05, roofY - colBase, 1.05),
+        (roofY + colBase) * 0.5,
         0.2,
         matClbWhite,
         { minEdgeLen: 6.0, castShadow: true }
@@ -738,8 +739,45 @@ export function buildCentralLandmarks(
       }
     };
 
-    if (mainClb) buildClbBlock(mainClb, 6, 'clb-main', 'clb-l1');
+    // Level 1 is the open CL Forum's floor, level with the forecourt on Kent Ridge Crescent's side and the lawn at
+    // the lifts on the garden side (360-degree photos, see SPOTS in scripts/build_dtm.py); Level 2 is one 4 m storey
+    // up. The hill rises over the north and south ends.
+    if (mainClb) buildClbBlock(mainClb, 6, 'clb-main', 'clb-l1', terrain.getGroundHeight(-404, 8) + 0.05);
     if (annexeClb) buildClbBlock(annexeClb, 5, 'clb-annexe');
+
+    // Glazed lift tower on the garden face, outside the forum's two lifts (OSM elevator nodes (-358.7, 37.2) and
+    // (-360, 41.5)): ochre sides, dark mullions, a band at every floor, grey plinth with a blank grey wall beside
+    // it (user panorama from the garden, Nov 2012; ochre side also in references/clb-forum/ref_01.jpg)
+    if (mainClb) {
+      const baseY = terrain.getGroundHeight(-404, 8) + 0.05;
+      const topY = baseY + 6 * clbFloorH;
+      const rot = Math.atan2(-0.3252, 0.9456); // local x = out of the face, local z = along it
+      const tower = new THREE.Group();
+      tower.name = 'clb-lift-tower';
+      tower.position.set(-354.3, 0, 38.9);
+      tower.rotation.y = rot;
+      const matOchre = new THREE.MeshStandardMaterial({ color: 0xc9995a, roughness: 0.8 });
+      const matBand = new THREE.MeshStandardMaterial({ color: 0x5d5a55, roughness: 0.8 });
+      const matPlinth = new THREE.MeshStandardMaterial({ color: 0x8b8e90, roughness: 0.85 });
+      const matPane = new THREE.MeshStandardMaterial({ color: 0x3c5f80, roughness: 0.15, metalness: 0.5 });
+      const box = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, m: THREE.Material): void => {
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), m);
+        mesh.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+        mesh.castShadow = mesh.receiveShadow = true;
+        tower.add(mesh);
+      };
+      box(-1.4, 1.3, baseY - 1.5, topY, -2, -1.85, matOchre);
+      box(-1.4, 1.3, baseY - 1.5, topY, 1.85, 2, matOchre);
+      box(-1.3, 1.2, baseY + 1.2, topY, -1.85, 1.85, matPane);
+      box(-1.4, 1.36, baseY - 1.5, baseY + 1.2, -2.05, 2.05, matPlinth);
+      box(-1.4, 0.9, baseY - 1.5, baseY + 4, 2, 4.6, matPlinth);
+      for (let f = 1; f <= 6; f++) box(-1.3, 1.32, baseY + f * clbFloorH - 0.25, baseY + f * clbFloorH + 0.1, -1.85, 1.85, matBand);
+      for (const z of [-0.62, 0.62]) box(1.1, 1.3, baseY + 1.2, topY, z - 0.14, z + 0.14, matBand);
+      root.add(tower);
+      colliders.push(makeRotatedBoxCollider('clb-lift-tower', -354.3, 38.9, rot, 0, 0, 2.7, 4.1, baseY - 1.5, topY, { isRoof: true }));
+      const [wx, wz] = [-354.3 - 0.25 * 0.9456 - 3.3 * 0.3252, 38.9 - 0.25 * 0.3252 + 3.3 * 0.9456];
+      colliders.push(makeRotatedBoxCollider('clb-lift-tower-wall', wx, wz, rot, 0, 0, 2.3, 2.6, baseY - 1.5, baseY + 4, { isRoof: true }));
+    }
 
     // (The invented "CENTRAL FORUM" stepped plaza + canopy that stood east of the block at
     // (-332, 26) is gone: the real CL Forum is the open ground floor under the block, built in

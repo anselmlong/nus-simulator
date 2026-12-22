@@ -825,8 +825,13 @@ discover at the end of the relevant section. Keep items small enough for one run
       railed stair, green awnings, white band, teal glass, grey flat roof.
 - [ ] The Deck: only the road side is sourced. The upper floor behind the glass, the louvred east wall and the inside
       levels need photos.
-- [ ] CL Forum: its south side now stands 4-9 m above the lawn, as in references/clb-forum/ref_01.jpg, which shows
-      a glazed storey and tall columns below the forum; the sim has a plain wall there.
+- [x] CL Forum: stood 4-9 m above the lawn on a solid base. 360-degree photos from both sides show its floor at
+      grade, so the block was 6 m too high rather than missing a storey (done 2026-12-22)
+- [ ] CL Forum aisle steps: the garden panorama (Nov 2012) shows red-paved steps with steel rails on the garden
+      edge climbing about 3.3 m with a double-height opening over them; the sim's climb 1.8 m under the slab.
+- [ ] Central Library Annexe level: still at its footprint's mean ground; check it against the main block's new floors.
+- [ ] Kent Ridge Crescent by the CLB / AS8 stop is red-paved with white chevrons in Street View (Jul 2024, seen
+      from (-448, 6)); the sim draws plain asphalt. Find how far the red surface runs.
 - [ ] Ground patches (terrain.ts patchDelta) aim the flight ends using getDtmHeight, but ground lookups add the delta
       to the mesh height, so a patched end can miss its target by ~0.2-0.3 m (w1162462973 top: 11.25 vs 11.0).
 
@@ -1099,6 +1104,10 @@ discover at the end of the relevant section. Keep items small enough for one run
   services in one auto-fitted row, grey info panel; flat dark metal canopy with downlights replaces
   the invented curved white roof / blue totem. One design everywhere (low confidence off AS 5).
   Left: shelters clipping buildings, LTA-road stops' public bus plates (new items).
+- 2026-12-22: Central Library lowered to its true level. Level 1 and the CL Forum are at 33.8 m (was 39.8 m), level
+  with the forecourt and the garden lawn, read against the road from Street View (-448, 6) Jul 2024 and a user
+  panorama from the garden (Nov 2012); Level 2 comes out one 4 m storey up, as in the same view. Terrain gets spot
+  heights there (SPOTS in scripts/build_dtm.py). Glazed lift tower with ochre sides added on the garden face.
 - 2026-12-22: photographed surface grain on ground, roads, paths, walls, roofs, bark and foliage
   (src/engine/surfaceDetail.ts, public/textures/*.webp, ~400 KB). Greyscale detail tiles made from Poly Haven
   scans, CC0: leafy_grass, asphalt_04, white_plaster_rough_01, forest_leaves_03, bark_brown_02. Base colours

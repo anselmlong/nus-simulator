@@ -40,6 +40,17 @@ SILL, NUGGET = 5.0**2, 1.5**2
 NEIGHBOURS = 60
 ROAD_KINDS = ("primary", "secondary", "campus")
 MAX_GRADE = 0.10
+# Ground read off 360-degree photos against a nearby road, where a building hides a step the sources smooth over.
+SPOTS = [  # x, z, m
+    # Central Library: the open CL Forum is level with its forecourt, 0.45 m above Kent Ridge Crescent (Street View,
+    # Jul 2024, from (-448, 6)), and with the lawn at the lifts on its garden side (user panorama, Nov 2012).
+    (-399, -6, 33.8),
+    (-403, 4, 33.7),
+    (-406, 13, 33.7),
+    (-411, 24, 33.8),
+    (-347, 24, 33.7),
+    (-351, 37, 33.7),
+]
 
 
 def load_gedtm():
@@ -95,8 +106,8 @@ def load_contours():
     return np.array(xz), np.array(elev)
 
 
-def grade_roads(grid, roads, g):
-    """Least change to the grid that keeps the roads within MAX_GRADE along their length."""
+def cell_weights(g):
+    """(x, z) -> the four grid points around it and their bilinear weights."""
     cw = (g["maxX"] - g["minX"]) / (g["cols"] - 1)
     ch = (g["maxZ"] - g["minZ"]) / (g["rows"] - 1)
 
@@ -106,6 +117,26 @@ def grade_roads(grid, roads, g):
         p, q, k = u - i, v - j, j * g["cols"] + i
         return ((k, (1 - p) * (1 - q)), (k + 1, p * (1 - q)), (k + g["cols"], (1 - p) * q), (k + g["cols"] + 1, p * q))
 
+    return corners
+
+
+def fit_spots(grid, spots, g):
+    """Least change to the grid that puts the ground at each spot height."""
+    corners, h = cell_weights(g), np.array(grid)
+    W = np.zeros((len(spots), len(h)))
+    for i, (x, z, _) in enumerate(spots):
+        for k, w in corners(x, z):
+            W[i, k] = w
+    miss = np.array([y for *_, y in spots]) - W @ h
+    move = W.T @ np.linalg.solve(W @ W.T + 0.02 * np.eye(len(spots)), miss)
+    print(f"[dtm] {len(spots)} spot heights, off by up to {np.abs(miss).max():.1f} -> {np.abs(miss - W @ move).max():.1f} m, "
+          f"ground moved up to {np.abs(move).max():.1f} m")
+    return h + move
+
+
+def grade_roads(grid, roads, g):
+    """Least change to the grid that keeps the roads within MAX_GRADE along their length."""
+    corners = cell_weights(g)
     r, c, val, limit = [], [], [], []
     for road in roads:
         if road.get("bridge") or road.get("tunnel"):
@@ -154,7 +185,7 @@ def main():
     zs = np.linspace(old["minZ"], old["maxZ"], old["rows"])
     grid = [ground(x, z) for z in zs for x in xs]
     roads = [r for r in world["roads"] if r["kind"] in ROAD_KINDS] + world["busRoutes"]  # bus loops are service roads
-    grid = grade_roads(grid, roads, old).tolist()
+    grid = fit_spots(grade_roads(grid, roads, old), SPOTS, old).tolist()
     low = round(min(grid), 2)
     OUT.write_text(
         json.dumps(
