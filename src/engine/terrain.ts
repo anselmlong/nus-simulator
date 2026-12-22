@@ -2933,7 +2933,7 @@ roughnessFactor = clamp(0.89 - wearMask * 0.14 - (paintMask + yellowMask) * 0.12
       polygonOffsetFactor: -8,
       polygonOffsetUnits: -14,
     });
-    mat.customProgramCacheKey = () => 'nus-kerb-returns-v1';
+    mat.customProgramCacheKey = () => 'nus-kerb-returns-v2';
     mat.onBeforeCompile = (shader) => {
       shader.vertexShader = shader.vertexShader
         .replace(
@@ -3008,7 +3008,9 @@ float wedge = step(0.0, (nA.x * q.y - nA.y * q.x) * crossAB) * step(0.0, (q.x * 
 float y1 = 1.0 - smoothstep(max(0.05 - fw, 0.0), 0.05 + fw, abs(r - R - 0.45));
 float y2 = 1.0 - smoothstep(max(0.05 - fw, 0.0), 0.05 + fw, abs(r - R - 0.70));
 float markFade = 1.0 - smoothstep(0.22, 0.65, fw);
-float yellow = max(y1, y2) * 0.9 * wedge * markFade * step(0.5, max(clsA, clsB)) * step(min(clsA, clsB), 1.5);
+// only campus-class arms (class 1) carry the lines; accesses onto public roads (class 2 x service 0) get none
+float campusArm = max(1.0 - step(0.5, abs(clsA - 1.0)), 1.0 - step(0.5, abs(clsB - 1.0)));
+float yellow = max(y1, y2) * 0.9 * wedge * markFade * campusArm;
 vec3 yellowPaint = vec3(0.85, 0.62, 0.14);
 diffuseColor.rgb = mix(baseCol, yellowPaint, yellow);
 diffuseColor.a = max(asphalt, yellow);`

@@ -762,6 +762,7 @@ def apply_yellow_line_gaps(world: dict) -> None:
     k_rad, k_drive = float(kr["radius"]), float(kr["drivewayRadius"])
     k_min = math.radians(float(kr["minAngleDeg"]))
     k_tmax = float(kr["maxTangent"])
+    k_pub = float(kr["publicAccessRadius"])
     osm_tags = json.loads(OSM_ROADS.read_text()).get("ways", {}) if OSM_ROADS.exists() else {}
     drive_ids = {r["id"] for r in roads
                  if r["kind"] == "service" and osm_tags.get(r["id"], {}).get("service") in set(kr["drivewayServices"])}
@@ -790,6 +791,75 @@ def apply_yellow_line_gaps(world: dict) -> None:
         n = math.hypot(dx, dz) or 1.0
         return dx / n, dz / n
 
+    def add_return(x, z, a, b, side, delta, det, nax, naz, nbx, nbz, rad):
+        """Circular return of radius rad tangent to the kerb faces of arms a and b (corner on a's `side`).
+        Returns the distance along a from the node to the tangent point, or None if the corner stays square."""
+        nonlocal n_ret
+        ra, rb = a["r"], b["r"]
+        ka, kb = a["h"], b["h"]
+        rkx, rkz = nbx * kb - nax * ka, nbz * kb - naz * ka
+        tc = (rkx * -b["dz"] + b["dx"] * rkz) / det  # along a: where the two kerb faces meet (square corner)
+        tl = rad / math.tan(delta / 2) if delta > 1e-3 else 1e9
+        if not (delta >= k_min and tl <= k_tmax and not ra.get("bridge") and not rb.get("bridge")
+                and not ra.get("landmark") and not rb.get("landmark")):
+            return None
+        key = (x, z, frozenset([(ra["id"], a["i"], a["step"]), (rb["id"], b["i"], b["step"])]))
+        if key not in seen:
+            seen.add(key)
+            cx, cz = x + nax * ka + a["dx"] * tc, z + naz * ka + a["dz"] * tc
+            bx_, bz_ = a["dx"] + b["dx"], a["dz"] + b["dz"]
+            bl = math.hypot(bx_, bz_) or 1.0
+            oc = rad / math.sin(delta / 2)
+            ox, oz = cx + bx_ / bl * oc, cz + bz_ / bl * oc
+            t1x, t1z = cx + a["dx"] * tl, cz + a["dz"] * tl
+            t2x, t2z = cx + b["dx"] * tl, cz + b["dz"] * tl
+            returns.extend([round(ox, 3), round(oz, 3), rad,
+                            round((t1x - ox) / rad, 4), round((t1z - oz) / rad, 4),
+                            round((t2x - ox) / rad, 4), round((t2z - oz) / rad, 4),
+                            cls_code[ra["kind"]], cls_code[rb["kind"]]])
+            n_ret += 1
+        return tc + tl
+
+    n_pub = 0
+    pub_kinds = {"primary", "secondary"}
+    pub_links = {"primary_link", "secondary_link", "tertiary_link", "trunk_link", "motorway_link"}
+
+    def public_returns(x, z, arms):
+        """Accesses onto public roads (kerb_returns.json publicAccessRadius, LTA RT-COP Table 4.1): a service way
+        (driveway, car-park access, bus terminal road) meeting a single named public through road gets a return on
+        both kerb corners. Junctions of two public roads, slip roads / links and expressway ramps stay square (their
+        radii, islands and tapers are unmeasured); on a one-way carriageway half only a single access arm is taken,
+        so no return is drawn towards the central median."""
+        nonlocal n_pub
+        pub = [a for a in arms if a["r"]["kind"] in pub_kinds]
+        acc = [a for a in arms if a["r"]["kind"] == "service"]
+        if not pub or not acc or any(a["r"]["kind"] == "expressway" for a in arms):
+            return
+        if any(osm_tags.get(a["r"]["id"], {}).get("highway") in pub_links for a in arms):
+            return
+        names = {a["r"].get("name") for a in pub}
+        if len(names) != 1 or None in names or len(pub) != 2:
+            return
+        if any(a["r"].get("name") in names for a in acc):
+            return
+        if any(osm_tags.get(a["r"]["id"], {}).get("oneway") == "yes" for a in pub) and len(acc) != 1:
+            return
+        for a in pub:
+            for side in (1, -1):
+                b = arms[(arms.index(a) + side) % len(arms)]
+                if b["r"]["kind"] != "service" or b["r"].get("tunnel"):
+                    continue
+                delta = (b["ang"] - a["ang"]) * side % (2 * math.pi)
+                if delta >= math.radians(150):
+                    continue
+                nax, naz = -a["dz"] * side, a["dx"] * side
+                nbx, nbz = b["dz"] * side, -b["dx"] * side
+                det = -a["dx"] * b["dz"] + a["dz"] * b["dx"]
+                if abs(det) < 1e-3:
+                    continue
+                if add_return(x, z, a, b, side, delta, det, nax, naz, nbx, nbz, k_pub) is not None:
+                    n_pub += 1
+
     gaps: dict[str, list] = {}
     n_nodes = 0
     for (x, z), hits in at.items():
@@ -800,9 +870,12 @@ def apply_yellow_line_gaps(world: dict) -> None:
                     dx, dz = arm_dir(r["pts"], i, step)
                     arms.append({"r": r, "i": i, "step": step, "dx": dx, "dz": dz,
                                  "ang": math.atan2(dz, dx), "h": max(r["width"], 3.6) * 0.5})
-        if len(arms) < 3 or not any(a["r"]["kind"] == "campus" for a in arms):
+        if len(arms) < 3:
             continue
         arms.sort(key=lambda a: a["ang"])
+        public_returns(x, z, arms)
+        if not any(a["r"]["kind"] == "campus" for a in arms):
+            continue
         hit_any = False
         for k, a in enumerate(arms):
             if a["r"]["kind"] != "campus":
@@ -829,29 +902,10 @@ def apply_yellow_line_gaps(world: dict) -> None:
                 t = (rx * -b["dz"] + b["dx"] * rz) / det
                 # turning kerb radius: circular return tangent to both kerb faces (kerb_returns.json)
                 delta = (b["ang"] - a["ang"]) * side % (2 * math.pi)
-                ka, kb = a["h"], b["h"]
-                rkx, rkz = nbx * kb - nax * ka, nbz * kb - naz * ka
-                tc = (rkx * -b["dz"] + b["dx"] * rkz) / det  # along a: where the two kerb faces meet (square corner)
                 rad = k_drive if (ra["id"] in drive_ids or rb["id"] in drive_ids) else k_rad
-                tl = rad / math.tan(delta / 2) if delta > 1e-3 else 1e9
-                if (delta >= k_min and tl <= k_tmax and not ra.get("bridge") and not rb.get("bridge")
-                        and not ra.get("landmark") and not rb.get("landmark")):
-                    t = max(t, tc + tl)  # the line runs to the return's tangent point, then follows the arc
-                    key = (x, z, frozenset([(ra["id"], a["i"], a["step"]), (rb["id"], b["i"], b["step"])]))
-                    if key not in seen:
-                        seen.add(key)
-                        cx, cz = x + nax * ka + a["dx"] * tc, z + naz * ka + a["dz"] * tc
-                        bx_, bz_ = a["dx"] + b["dx"], a["dz"] + b["dz"]
-                        bl = math.hypot(bx_, bz_) or 1.0
-                        oc = rad / math.sin(delta / 2)
-                        ox, oz = cx + bx_ / bl * oc, cz + bz_ / bl * oc
-                        t1x, t1z = cx + a["dx"] * tl, cz + a["dz"] * tl
-                        t2x, t2z = cx + b["dx"] * tl, cz + b["dz"] * tl
-                        returns += [round(ox, 3), round(oz, 3), rad,
-                                    round((t1x - ox) / rad, 4), round((t1z - oz) / rad, 4),
-                                    round((t2x - ox) / rad, 4), round((t2z - oz) / rad, 4),
-                                    cls_code[ra["kind"]], cls_code[rb["kind"]]]
-                        n_ret += 1
+                tt = add_return(x, z, a, b, side, delta, det, nax, naz, nbx, nbz, rad)
+                if tt is not None:
+                    t = max(t, tt)  # the line runs to the return's tangent point, then follows the arc
                 t = min(max(t, 0.0), YELLOW_GAP_MAX)
                 if t < 0.3:
                     continue
@@ -876,7 +930,8 @@ def apply_yellow_line_gaps(world: dict) -> None:
         n_gaps += len(merged)
     world["kerbReturns"] = returns
     print(f"[roads] {n_gaps} double-yellow kerb-line breaks at {n_nodes} junction mouths on {len(gaps)} campus ways; "
-          f"{n_ret} turning kerb returns (R {k_rad:g} m, driveways {k_drive:g} m)")
+          f"{n_ret} turning kerb returns (R {k_rad:g} m, driveways {k_drive:g} m; {n_pub} at accesses onto public "
+          f"roads, R {k_pub:g} m)")
 
 
 # LTA SDRE14/11/BUS1 rev C (Apr 2019) "Bus stop without bus bay": a 3000 mm wide yellow-outlined box along the kerb,
