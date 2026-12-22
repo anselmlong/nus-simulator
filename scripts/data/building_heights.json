@@ -529,6 +529,24 @@
    "height": 136.5,
    "confidence": "low",
    "source": "OSM building:levels 39 (build_world.py caps at 30); 3.5 m per storey like the towers beside it"
+  },
+  "w628777635": {
+   "levels": 5,
+   "height": 20.7,
+   "confidence": "low",
+   "source": "Google Maps photo, Aug 2019: three office floors over an open undercroft about two storeys high; timetabled rooms on levels 2 to 4"
+  },
+  "w54619685": {
+   "levels": 4,
+   "height": 16,
+   "confidence": "low",
+   "source": "Google Maps photo, Apr 2023: about 16 m scaled from the plaza door; storey count not visible"
+  },
+  "w142080252": {
+   "levels": 6,
+   "height": 24,
+   "confidence": "low",
+   "source": "Google Maps photo, May 2022: about 23 m scaled from the balcony railing; storey count not visible"
   }
  }
 }
