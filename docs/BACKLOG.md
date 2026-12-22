@@ -546,7 +546,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       (kerb_returns.json publicAccessRadius: RT-COP Table 4.1 is the table for exactly these accesses; z19 reads of
       Pasir Panjang / Dover Road driveways look ~2-4 m, +/- 1 m), no yellow lines on them; public x public
       junctions, links and ramps split out below)
-- [ ] Kerb-return radius per corner: every return uses 3.0 m. Driveway mouths were not readable on z19 and bus
+- [ ] Kerb-return radius per corner (in progress 2026-12-22, scheduled run): every return uses 3.0 m. Driveway mouths were not readable on z19 and bus
       routes need larger returns (e.g. the PGP side road reads ~4.5 m); read more corners (Mapillary / street photos)
       and add per-node radius overrides to kerb_returns.json where a corner is measured.
 - [ ] Kerb returns at public x public junctions are still square: dual-carriageway crosses (Clementi Road x West
