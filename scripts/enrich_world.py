@@ -26,6 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 BASE = ROOT / "scripts" / "data" / "world_osm_base.json.gz"
 OVERRIDES = ROOT / "scripts" / "data" / "building_overrides.json"
 BUILDING_HEIGHTS = ROOT / "scripts" / "data" / "building_heights.json"
+OPEN_ROOFS = ROOT / "scripts" / "data" / "open_roofs.json"
 DTM = ROOT / "scripts" / "data" / "dtm.json"
 DEFAULTS = ROOT / "scripts" / "data" / "facade_defaults.json"
 AREA_OVERRIDES = ROOT / "scripts" / "data" / "area_overrides.json"
@@ -466,6 +467,15 @@ def apply_building_heights(world: dict) -> None:
             b["levels"], b["height"] = h["levels"], h["height"]
             n += 1
     print(f"[buildings] {n} sourced heights")
+
+
+def apply_open_roofs(world: dict) -> None:
+    """scripts/data/open_roofs.json: OSM building=roof ways, drawn as a canopy on posts you can walk under."""
+    ids = set(json.loads(OPEN_ROOFS.read_text())["ids"])
+    roofs = [b for b in world["buildings"] if b["id"] in ids]
+    for b in roofs:
+        b["openRoof"] = True
+    print(f"[buildings] {len(roofs)} open roofs")
 
 
 def apply_building_parts(world: dict) -> None:
@@ -1852,6 +1862,7 @@ def main():
     fix_implausible_heights(world)
     apply_building_heights(world)
     apply_building_overrides(world)
+    apply_open_roofs(world)
     apply_building_parts(world)
     style_offcampus_residential(world, rng)
     apply_road_overrides(world)

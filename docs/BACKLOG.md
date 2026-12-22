@@ -810,9 +810,9 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [ ] South-facing walls read bluish under the hemisphere light.
 - [x] Buildings set into a slope stood too tall downhill: campus.ts now counts storeys from the lowest ground
       (five Street View roofs all within 1.8 m), on a bare-earth terrain (scripts/build_dtm.py).
-- [ ] `building=roof` ways in OSM (open covered walkways) are built as solid blocks. Two of them (w1204930619,
-      w1204930620) seal the courtyard by COM3, so The Terrace canteen cannot be walked into. Add an open-roof kind
-      (canopy on posts) and use it for all of them.
+- [x] `building=roof` ways in OSM are canopies on posts you can walk under (scripts/data/open_roofs.json), so The
+      Terrace can be walked into.
+- [ ] Open roofs: heights are guesses (3.1 m head room, 4.6 m over 300 m2). Measure the campus ones from photos.
 - [ ] The Deck: with the real slope its south-east edge is a blank wall up to 6.4 m high. Find a photo of that side.
 - [ ] CL Forum: its south side now stands 4-9 m above the lawn, as in references/clb-forum/ref_01.jpg, which shows
       a glazed storey and tall columns below the forum; the sim has a plain wall there.
