@@ -417,10 +417,10 @@
    "source": "no usable height: the ground model is too high here; same default as other untagged blocks"
   },
   "w141907104": {
-   "levels": 4,
-   "height": 16.8,
+   "levels": 3,
+   "height": 11,
    "confidence": "low",
-   "source": "OSM height 28.56117 is the roof's sea-level elevation; minus the ground, calibrated on blocks with known storeys"
+   "source": "Same sea-level roof tag as LT 29 (28.6 m), which measures 11 m in Street View Dec 2017"
   },
   "w141907703": {
    "levels": 1,
@@ -471,16 +471,16 @@
    "source": "OSM height 29.27676 is the roof's sea-level elevation; minus the ground, calibrated on blocks with known storeys"
   },
   "w141907010": {
-   "levels": 4,
-   "height": 16.8,
-   "confidence": "low",
-   "source": "OSM height 28.60120 is the roof's sea-level elevation; minus the ground, calibrated on blocks with known storeys"
+   "levels": 3,
+   "height": 11,
+   "confidence": "medium",
+   "source": "Street View Dec 2017: roof angle at a known camera position over the distance to the OSM footprint; 11 m at three points on the wall; storey count not visible"
   },
   "w141910272": {
-   "levels": 14,
-   "height": 55.8,
+   "levels": 17,
+   "height": 70,
    "confidence": "medium",
-   "source": "21,000 m2 gross floor area (MINDEF 2005-06-11, nas.gov.sg MINDEF_20050611001.pdf) over the 1550 m2 OSM footprint; the 93 m sea-level height tag is not consistent with it"
+   "source": "Street View Jul 2022: roof angle at a known camera position over the distance to the OSM footprint; about 70 m, floors 4.05 m apart. Agrees with the 93 m sea-level height tag, so the earlier 14 storeys from floor area was too low"
   },
   "w141910561": {
    "levels": 4,
@@ -529,6 +529,36 @@
    "height": 136.5,
    "confidence": "low",
    "source": "OSM building:levels 39 (build_world.py caps at 30); 3.5 m per storey like the towers beside it"
+  },
+  "w628777635": {
+   "levels": 5,
+   "height": 20.7,
+   "confidence": "low",
+   "source": "Google Maps photo, Aug 2019: three office floors over an open undercroft about two storeys high; timetabled rooms on levels 2 to 4"
+  },
+  "w54619685": {
+   "levels": 4,
+   "height": 16,
+   "confidence": "low",
+   "source": "Google Maps photo, Apr 2023: about 16 m scaled from the plaza door; storey count not visible"
+  },
+  "w142080252": {
+   "levels": 6,
+   "height": 24,
+   "confidence": "low",
+   "source": "Google Maps photo, May 2022: about 23 m scaled from the balcony railing; storey count not visible"
+  },
+  "w54619694": {
+   "levels": 1,
+   "height": 3.5,
+   "confidence": "low",
+   "source": "Street View Mar 2025: roof angle at a known camera position over the distance to the OSM footprint; roof about 6 m above Kent Ridge Dr, set into the slope, so near the minimum above the highest ground"
+  },
+  "w858981035": {
+   "levels": 1,
+   "height": 5,
+   "confidence": "low",
+   "source": "Street View Mar 2025: roof angle at a known camera position over the distance to the OSM footprint; roof edge about 9 m above Kent Ridge Dr, set into the slope, so about 5 m above the highest ground"
   }
  }
 }
