@@ -17,6 +17,7 @@ import type {
   TerrainQuery,
   WorldData,
 } from '../types';
+import { skipHiddenMatrices } from '../engine/batching';
 
 export interface InteractableCat {
   id: string;
@@ -613,6 +614,7 @@ export class NpcAndWildlifeSystem {
     const rig = createCharacterMesh(appearance);
     // Students never change outfit: bake static parts to cut ~130 meshes to ~25
     mergeStaticRig(rig);
+    skipHiddenMatrices(rig.root);
     rig.root.position.set(cfg.x, cfg.y, cfg.z);
     rig.root.rotation.y = cfg.yaw;
     this.root.add(rig.root);

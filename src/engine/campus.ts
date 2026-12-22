@@ -11,6 +11,7 @@ import type {
 } from '../types';
 import type { TerrainSystem } from './terrain';
 import { makeFootprintTest, mostlyInside } from './stairs';
+import { splitInstanced, splitMesh } from './batching';
 
 export interface CampusBuildResult {
   group: THREE.Group;
@@ -2116,7 +2117,7 @@ function buildCoveredWalkways(
     roofMesh.setMatrixAt(i, dummy.matrix);
   }
   roofMesh.instanceMatrix.needsUpdate = true;
-  parent.add(roofMesh);
+  parent.add(splitInstanced(roofMesh));
 
   // Slim round dark steel columns (~120 mm CHS)
   const pillarGeo = new THREE.CylinderGeometry(0.06, 0.06, 1, 10);
@@ -2141,7 +2142,7 @@ function buildCoveredWalkways(
     pillarMesh.setMatrixAt(i, dummy.matrix);
   }
   pillarMesh.instanceMatrix.needsUpdate = true;
-  parent.add(pillarMesh);
+  parent.add(splitInstanced(pillarMesh));
 }
 
 /** Merge several BufferGeometries (each colored with a uniform/vertical gradient) into one indexed BufferGeometry */
@@ -2978,7 +2979,7 @@ function buildMonsoonDrains(roads: WorldData['roads'], terrain: TerrainSystem, p
   const mesh = new THREE.Mesh(geo, mat);
   mesh.name = 'nus-monsoon-drains';
   mesh.receiveShadow = true;
-  parent.add(mesh);
+  parent.add(splitMesh(mesh, 320));
 }
 
 /** Place stylized NUS campus streetlamps along major campus & covered roads */
@@ -3086,8 +3087,8 @@ function buildStreetlamps(
   poleMesh.instanceMatrix.needsUpdate = true;
   globeMesh.instanceMatrix.needsUpdate = true;
 
-  parent.add(poleMesh);
-  parent.add(globeMesh);
+  parent.add(splitInstanced(poleMesh, 320));
+  parent.add(splitInstanced(globeMesh, 320));
 
   // Warm sodium/LED light pools on the ground beneath each lamp (fade in at night)
   const c = document.createElement('canvas');
@@ -3375,7 +3376,7 @@ export function buildCampus(
     roofMesh.name = 'nus-building-roofs';
     roofMesh.castShadow = true;
     roofMesh.receiveShadow = true;
-    group.add(roofMesh);
+    group.add(splitMesh(roofMesh, 400));
   }
 
   const pitchedGeo = pitchedBatch.toBufferGeometry();

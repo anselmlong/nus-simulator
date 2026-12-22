@@ -18,6 +18,7 @@ import { MinimapSystem } from './ui/minimap';
 import { CampusAudio } from './ui/audio';
 import { MultiplayerClient } from './net/client';
 import { CampusGame, type PlayerPose } from './game';
+import { freezeStatic, mergeStatic } from './engine/batching';
 
 function isTypingTarget(el: Element | null): boolean {
   if (!el) return false;
@@ -154,6 +155,10 @@ async function boot() {
   const landmarks = buildNusLandmarks(scene, world, terrain);
   const campus = buildCampus(scene, world, terrain, landmarks.replacedIds);
   terrain.addColliders(landmarks.colliders);
+  for (const child of scene.children) {
+    if (child.name.startsWith('nus-landmarks')) mergeStatic(child, [], 500);
+    if (/^nus-(landmarks|canteens|campus|terrain)/.test(child.name)) freezeStatic(child);
+  }
 
   titleUI.setLoadProgress(0.92);
 

@@ -20,6 +20,7 @@ import type {
   TerrainQuery,
   WorldData,
 } from '../types';
+import { splitInstanced, splitMesh } from './batching';
 
 interface IndexedCollider {
   box: ColliderBox;
@@ -88,6 +89,7 @@ function applyTerrainCut(shader: THREE.WebGLProgramParametersWithUniforms, world
 }
 
 const STAIR_CELL = 8;
+const PATCH_CELL = 32;
 
 /** A ground patch resolved for height lookups (see GroundPatchDef). */
 interface GroundPatch {
@@ -414,6 +416,8 @@ export class TerrainSystem implements TerrainQuery {
   private readonly stairGrid = new Map<number, StairTread[]>();
   /** local ground shaping under steps flights (world.groundPatches) */
   private readonly patches: GroundPatch[] = [];
+  /** patches by PATCH_CELL map cell: patchDelta runs hundreds of thousands of times while the campus is built */
+  private readonly patchGrid = new Map<number, GroundPatch[]>();
 
   constructor(world: WorldData) {
     this.world = world;
@@ -428,13 +432,23 @@ export class TerrainSystem implements TerrainQuery {
     this.invSpanZ = 1 / (this.maxZ - this.minZ);
     this.elevs = Float32Array.from(dtm.elevs);
     this.initGroundPatches();
+    for (const p of this.patches) {
+      for (let cx = Math.floor(p.minX / PATCH_CELL); cx <= Math.floor(p.maxX / PATCH_CELL); cx++) {
+        for (let cz = Math.floor(p.minZ / PATCH_CELL); cz <= Math.floor(p.maxZ / PATCH_CELL); cz++) {
+          const key = hashCellKey(cx, cz);
+          const list = this.patchGrid.get(key);
+          if (list) list.push(p);
+          else this.patchGrid.set(key, [p]);
+        }
+      }
+    }
 
     this.mesh = new THREE.Group();
     this.mesh.name = 'nus-terrain';
 
     // 1. 192x192 smooth Kent Ridge DTM base mesh with analytical tropical hillside GLSL shader
     const baseTerrainMesh = this.buildBaseTerrainMesh();
-    this.mesh.add(baseTerrainMesh);
+    this.mesh.add(splitMesh(baseTerrainMesh, 320));
 
     // 2. Wide 4.2km seamless equatorial horizon skirt
     this.skirtMesh = this.buildOuterSkirtMesh();
@@ -468,7 +482,7 @@ export class TerrainSystem implements TerrainQuery {
     const escMesh = this.buildEscalatorMesh();
     if (escMesh) this.mesh.add(escMesh);
     const stairMesh = this.buildStairMesh();
-    if (stairMesh) this.mesh.add(stairMesh);
+    if (stairMesh) this.mesh.add(splitInstanced(stairMesh, 320));
     const railMesh = this.buildStairRailMesh();
     if (railMesh) this.mesh.add(railMesh);
 
@@ -788,8 +802,7 @@ export class TerrainSystem implements TerrainQuery {
     for (const im of [railMesh, postMesh]) {
       im.instanceMatrix.needsUpdate = true;
       im.castShadow = true;
-      im.computeBoundingSphere();
-      group.add(im);
+      group.add(splitInstanced(im));
     }
     return group;
   }
@@ -912,7 +925,8 @@ export class TerrainSystem implements TerrainQuery {
    * (the bilinear DTM by default, the base-mesh height for the fine mesh); only 'grade' patches use it.
    */
   private patchDelta(x: number, z: number, base?: number): number {
-    const ps = this.patches;
+    const ps = this.patchGrid.get(hashCellKey(Math.floor(x / PATCH_CELL), Math.floor(z / PATCH_CELL)));
+    if (!ps) return 0;
     let d = 0;
     for (let i = 0; i < ps.length; i++) {
       const p = ps[i];
