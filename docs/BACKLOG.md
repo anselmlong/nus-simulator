@@ -551,7 +551,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       and add per-node radius overrides to kerb_returns.json where a corner is measured.
       (done 2026-12-22: overrides[] keyed by the square kerb corner, applied to returns + driveway inlets; the two
       PGP side-road reads (4.5 / 1.5 m) applied, the other measurements were ambiguous; re-reads split out below)
-- [ ] Kerb returns at public x public junctions are still square: dual-carriageway crosses (Clementi Road x West
+- [ ] (in progress 2026-12-22, scheduled run) Kerb returns at public x public junctions are still square: dual-carriageway crosses (Clementi Road x West
       Coast / Pasir Panjang Road, North Buona Vista x Dover Road / Ayer Rajah Avenue, Commonwealth Avenue West x
       Dover Avenue, South Buona Vista x Science Park Drive), *_link slip roads and expressway ramps (74 nodes).
       Needs per-junction modelling (the OSM nodes are split across carriageway halves, so the generic corner
