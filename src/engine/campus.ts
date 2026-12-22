@@ -3218,9 +3218,11 @@ export function buildCampus(
 
     const bldgHeight = Math.max(b.height || 8, 3.2);
     const hasMinH = typeof b.minHeight === 'number' && b.minHeight > 0.4;
-    // Anchor 5.0m below lowest ground point on Kent Ridge's steep hills
-    const bottomY = hasMinH ? maxGroundY + b.minHeight! : minGroundY - 5.0;
-    const topY = maxGroundY + Math.max(bldgHeight, hasMinH ? b.minHeight! + 3.0 : 3.2);
+    // Storeys count up from the lowest side of a slope: roofs measured in Street View fit that, and stacking on
+    // the highest side made hillside blocks up to 11 m too tall. The roof still clears the uphill ground.
+    // Walls start 5.0m below the lowest ground point on Kent Ridge's steep hills.
+    const bottomY = hasMinH ? minGroundY + b.minHeight! : minGroundY - 5.0;
+    const topY = Math.max(minGroundY + Math.max(bldgHeight, hasMinH ? b.minHeight! + 3.0 : 3.2), maxGroundY + 3.2);
 
     const style: BuildingStyle = STYLE_SPECS[b.style] ? b.style : 'generic';
     const spec = STYLE_SPECS[style];
@@ -3261,7 +3263,7 @@ export function buildCampus(
     }
     // Facade grid references the LOWEST ground point so hillside buildings get real downhill
     // storeys (as at NUS) instead of a blank plinth wall; elevated buildings keep their datum.
-    const facadeRefY = hasMinH ? maxGroundY : minGroundY;
+    const facadeRefY = minGroundY;
     appendWallRing(wallBatch, outer, bottomY, facadeRefY, topY, tintR, tintG, tintB);
     for (let h = 0; h < holes.length; h++) {
       appendWallRing(

@@ -388,9 +388,9 @@
   },
   "w141912946": {
    "levels": 6,
-   "height": 24.6,
+   "height": 23.8,
    "confidence": "low",
-   "source": "OSM height 51.37676 is the roof's sea-level elevation; minus the ground, calibrated on blocks with known storeys"
+   "source": "OSM height 51.4 is the roof's sea-level elevation: minus 4.5 m (its offset on three roofs measured in Street View) and the lowest ground under the block (dtm.json); storeys inferred from the height"
   },
   "w141912951": {
    "levels": 4,
@@ -399,10 +399,10 @@
    "source": "CPG / RMJM project pages: MD2 vivarium, four storeys"
   },
   "w141913023": {
-   "levels": 5,
-   "height": 10.4,
+   "levels": 6,
+   "height": 27.0,
    "confidence": "low",
-   "source": "OSM height 63.79172 is the roof's sea-level elevation; minus the ground, calibrated on blocks with known storeys. 5 storeys from the low side; the renderer stacks height on the highest ground under the footprint (16 m of slope here), so height is what stands above that"
+   "source": "OSM height 63.8 is the roof's sea-level elevation: minus 4.5 m (its offset on three roofs measured in Street View) and the lowest ground under the block (dtm.json); storeys inferred from the height"
   },
   "w141906024": {
    "levels": 2,
@@ -418,7 +418,7 @@
   },
   "w141907104": {
    "levels": 3,
-   "height": 11,
+   "height": 12,
    "confidence": "low",
    "source": "Same sea-level roof tag as LT 29 (28.6 m), which measures 11 m in Street View Dec 2017"
   },
@@ -429,10 +429,10 @@
    "source": "OSM height 19.89058 is the roof's sea-level elevation; minus the ground, calibrated on blocks with known storeys"
   },
   "w141908093": {
-   "levels": 5,
-   "height": 20.7,
+   "levels": 4,
+   "height": 17.6,
    "confidence": "low",
-   "source": "OSM height 36.13684 is the roof's sea-level elevation; minus the ground, calibrated on blocks with known storeys"
+   "source": "OSM height 36.1 is the roof's sea-level elevation: minus 4.5 m (its offset on three roofs measured in Street View) and the lowest ground under the block (dtm.json); storeys inferred from the height"
   },
   "w141910213": {
    "levels": 2,
@@ -442,27 +442,27 @@
   },
   "w141910214": {
    "levels": 3,
-   "height": 12.9,
+   "height": 11.9,
    "confidence": "low",
-   "source": "OSM height 31.90106 is the roof's sea-level elevation; minus the ground, calibrated on blocks with known storeys"
+   "source": "OSM height 31.9 is the roof's sea-level elevation: minus 4.5 m (its offset on three roofs measured in Street View) and the lowest ground under the block (dtm.json); storeys inferred from the height"
   },
   "w141910273": {
    "levels": 6,
-   "height": 24.6,
+   "height": 23.1,
    "confidence": "low",
-   "source": "OSM height 44.88118 is the roof's sea-level elevation; minus the ground, calibrated on blocks with known storeys"
+   "source": "OSM height 44.9 is the roof's sea-level elevation: minus 4.5 m (its offset on three roofs measured in Street View) and the lowest ground under the block (dtm.json); storeys inferred from the height"
   },
   "w141910523": {
-   "levels": 7,
-   "height": 28.5,
+   "levels": 5,
+   "height": 22.2,
    "confidence": "low",
-   "source": "OSM height 47.05176 is the roof's sea-level elevation; minus the ground, calibrated on blocks with known storeys"
+   "source": "OSM height 47.1 is the roof's sea-level elevation: minus 4.5 m (its offset on three roofs measured in Street View) and the lowest ground under the block (dtm.json); storeys inferred from the height"
   },
   "w141910559": {
-   "levels": 7,
-   "height": 28.5,
+   "levels": 5,
+   "height": 22.6,
    "confidence": "low",
-   "source": "OSM height 47.05176 is the roof's sea-level elevation; minus the ground, calibrated on blocks with known storeys"
+   "source": "OSM height 47.1 is the roof's sea-level elevation: minus 4.5 m (its offset on three roofs measured in Street View) and the lowest ground under the block (dtm.json); storeys inferred from the height"
   },
   "w1086101788": {
    "levels": 2,
@@ -472,7 +472,7 @@
   },
   "w141907010": {
    "levels": 3,
-   "height": 11,
+   "height": 12,
    "confidence": "medium",
    "source": "Street View Dec 2017: roof angle at a known camera position over the distance to the OSM footprint; 11 m at three points on the wall; storey count not visible"
   },
@@ -549,16 +549,76 @@
    "source": "Google Maps photo, May 2022: about 23 m scaled from the balcony railing; storey count not visible"
   },
   "w54619694": {
-   "levels": 1,
-   "height": 3.5,
+   "levels": 2,
+   "height": 7,
    "confidence": "low",
-   "source": "Street View Mar 2025: roof angle at a known camera position over the distance to the OSM footprint; roof about 6 m above Kent Ridge Dr, set into the slope, so near the minimum above the highest ground"
+   "source": "Street View Mar 2025: roof angle at a known camera position over the distance to the OSM footprint; roof about 6 m above Kent Ridge Dr"
   },
   "w858981035": {
-   "levels": 1,
-   "height": 5,
+   "levels": 2,
+   "height": 8.5,
    "confidence": "low",
-   "source": "Street View Mar 2025: roof angle at a known camera position over the distance to the OSM footprint; roof edge about 9 m above Kent Ridge Dr, set into the slope, so about 5 m above the highest ground"
+   "source": "Street View Mar 2025: roof angle at a known camera position over the distance to the OSM footprint; roof edge about 9 m above Kent Ridge Dr"
+  },
+  "w141905799": {
+   "levels": 6,
+   "height": 23.4,
+   "confidence": "medium",
+   "source": "OSM height 56.3 is the roof's sea-level elevation: minus 4.5 m (its offset on three roofs measured in Street View) and the lowest ground under the block (dtm.json)"
+  },
+  "w141905829": {
+   "levels": 5,
+   "height": 21.4,
+   "confidence": "medium",
+   "source": "OSM height 53.0 is the roof's sea-level elevation: minus 4.5 m (its offset on three roofs measured in Street View) and the lowest ground under the block (dtm.json)"
+  },
+  "w141905956": {
+   "levels": 6,
+   "height": 23.2,
+   "confidence": "medium",
+   "source": "OSM height 51.1 is the roof's sea-level elevation: minus 4.5 m (its offset on three roofs measured in Street View) and the lowest ground under the block (dtm.json)"
+  },
+  "w141913009": {
+   "levels": 6,
+   "height": 27.9,
+   "confidence": "medium",
+   "source": "OSM height 58.9 is the roof's sea-level elevation: minus 4.5 m (its offset on three roofs measured in Street View) and the lowest ground under the block (dtm.json)"
+  },
+  "w141905434": {
+   "levels": 4,
+   "height": 18.9,
+   "confidence": "medium",
+   "source": "OSM height 41.0 is the roof's sea-level elevation: minus 4.5 m (its offset on three roofs measured in Street View) and the lowest ground under the block (dtm.json)"
+  },
+  "w141905474": {
+   "levels": 5,
+   "height": 23.1,
+   "confidence": "medium",
+   "source": "OSM height 45.5 is the roof's sea-level elevation: minus 4.5 m (its offset on three roofs measured in Street View) and the lowest ground under the block (dtm.json)"
+  },
+  "w141905252": {
+   "levels": 4,
+   "height": 14.9,
+   "confidence": "medium",
+   "source": "OSM height 38.8 is the roof's sea-level elevation: minus 4.5 m (its offset on three roofs measured in Street View) and the lowest ground under the block (dtm.json)"
+  },
+  "w141905202": {
+   "levels": 4,
+   "height": 15.4,
+   "confidence": "medium",
+   "source": "OSM height 38.8 is the roof's sea-level elevation: minus 4.5 m (its offset on three roofs measured in Street View) and the lowest ground under the block (dtm.json)"
+  },
+  "w141905403": {
+   "levels": 5,
+   "height": 24.1,
+   "confidence": "medium",
+   "source": "OSM height 43.2 is the roof's sea-level elevation: minus 4.5 m (its offset on three roofs measured in Street View) and the lowest ground under the block (dtm.json)"
+  },
+  "w141910336": {
+   "levels": 8,
+   "height": 36.1,
+   "confidence": "medium",
+   "source": "OSM height 56.8 is the roof's sea-level elevation: minus 4.5 m (its offset on three roofs measured in Street View) and the lowest ground under the block (dtm.json)"
   }
  }
 }
