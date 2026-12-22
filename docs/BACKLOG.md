@@ -813,7 +813,10 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [x] `building=roof` ways in OSM are canopies on posts you can walk under (scripts/data/open_roofs.json), so The
       Terrace can be walked into.
 - [ ] Open roofs: heights are guesses (3.1 m head room, 4.6 m over 300 m2). Measure the campus ones from photos.
-- [ ] The Deck: with the real slope its south-east edge is a blank wall up to 6.4 m high. Find a photo of that side.
+- [x] The Deck's road side rebuilt from Street View (Computing Drive, Dec 2022): level balcony 8 m above the road,
+      railed stair, green awnings, white band, teal glass, grey flat roof.
+- [ ] The Deck: only the road side is sourced. The upper floor behind the glass, the louvred east wall and the inside
+      levels need photos.
 - [ ] CL Forum: its south side now stands 4-9 m above the lawn, as in references/clb-forum/ref_01.jpg, which shows
       a glazed storey and tall columns below the forum; the sim has a plain wall there.
 - [ ] Ground patches (terrain.ts patchDelta) aim the flight ends using getDtmHeight, but ground lookups add the delta

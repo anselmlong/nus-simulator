@@ -75,6 +75,11 @@ interface CanteenSpec {
    */
   terraces?: { ux: number; uz: number; cuts: number[]; stairsAt: number[] };
   /**
+   * The lowest terrace is one level balcony hanging over the slope, under a flat roof shared by all
+   * the terraces: `rise` above the ground at `road`, and a stair from `foot` by the road up to `landing`, reached at `top`.
+   */
+  balcony?: { road: P2; rise: number; landing: P2[]; top: P2; foot: P2 };
+  /**
    * Enclosed, air-conditioned hall carved out of a host building (see planCanteenCarve).
    * `doorsAt`: sourced entrance points (e.g. OSM entrance nodes); each becomes a door on the
    * nearest outer wall of the hall instead of the automatic door plan.
@@ -571,9 +576,19 @@ const SPECS: CanteenSpec[] = [
     },
     ceilH: 5.2,
     // Uphill is ~north (least-squares fit of the DTM over the footprint); the decks step up
-    // towards AS1/AS3. Cuts every 4 stall slots (12.5 m) from the slot boundary next to
-    // Auntie Rosie's stall (p = -303.3); the top two keep the earlier upper-deck split.
-    terraces: { ux: 0.236, uz: -0.972, cuts: [-326.8, -314.3, -301.7, -291], stairsAt: [0.28, 0.7] },
+    // towards AS1/AS3. Cuts sit on stall-slot boundaries either side of Auntie Rosie's stall
+    // (p = -303.3); the top two keep the earlier upper-deck split.
+    terraces: { ux: 0.236, uz: -0.972, cuts: [-314.3, -301.7, -291], stairsAt: [0.28, 0.7] },
+    // Street View, Computing Drive, Dec 2022 (pano at -414, 258): the front is one balcony about 8 m
+    // above the road, with a railed stair up to its south-east corner. Measured from that single
+    // view and the OSM outline, so heights are good to about a metre.
+    balcony: {
+      road: [-414, 258],
+      rise: 8,
+      landing: [[-409.5, 237], [-410.9, 235.4], [-414.3, 235.4], [-411.59, 232.2], [-408, 234.4]],
+      top: [-410.2, 236.2],
+      foot: [-421.5, 245.8],
+    },
     floorTint: 0xcfc6b6,
     stoolColor: 0xd9682b,
     signToward: [-440, 270],
@@ -1117,6 +1132,16 @@ function drawMenu(c: CanvasRenderingContext2D, w: number, h: number, name: strin
   }
 }
 
+/** Spaced metal letters on the white band (The Deck, Street View Dec 2022). */
+function drawBandLetters(c: CanvasRenderingContext2D, title: string): void {
+  c.clearRect(0, 0, 1024, 160);
+  c.fillStyle = '#7d8689';
+  c.font = 'bold 88px Arial, sans-serif';
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.fillText([...title].join(' '), 512, 84, 980);
+}
+
 function drawNameSign(c: CanvasRenderingContext2D, w: number, h: number, title: string): void {
   c.fillStyle = '#003d7c';
   c.fillRect(0, 0, w, h);
@@ -1288,6 +1313,7 @@ export function buildCanteenLandmarks(scene: THREE.Scene, world: WorldData, terr
     emissiveIntensity: 0.35,
     roughness: 0.4,
     metalness: 0.0,
+    alphaTest: 0.4, // letters fixed straight to a wall have a clear background
   });
   glowTargets.push({ material: matSigns, dayEmissive: 0.35, nightEmissive: 0.95 });
   const matTables = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.1 });
@@ -1414,9 +1440,16 @@ export function buildCanteenLandmarks(scene: THREE.Scene, world: WorldData, terr
         for (let x = b.minX; x <= b.maxX; x += 0.75)
           for (let z = b.minZ; z <= b.maxZ; z += 0.75) if (pointInPoly(x, z, poly)) maxT = Math.max(maxT, ghTop(x, z));
         for (const [x, z] of poly) maxT = Math.max(maxT, ghTop(x, z));
-        const fy = maxT + 0.12;
+        const front = spec.balcony && i === 0;
+        const fy = front ? gh(...spec.balcony!.road) + spec.balcony!.rise : maxT + 0.12;
+        if (front) terrain.addTerrainCuts?.([{ poly, y: fy - 0.04 }]);
         const cy = fy + spec.ceilH;
         zones.push({ poly, floor: () => fy, ceil: () => cy, kind: 'deck', band: i });
+      }
+      if (spec.balcony) {
+        // one flat roof, clear of the stalls on the highest terrace
+        const cy = Math.max(...zones.map((zn) => zn.floor(0, 0))) + STALL_TOP + 0.1;
+        for (const zn of zones) zn.ceil = () => cy;
       }
     } else {
       zones.push({ poly: fp, floor: gh, ceil: (x, z) => gh(x, z) + spec.ceilH, kind: 'terrain' });
@@ -1609,7 +1642,12 @@ export function buildCanteenLandmarks(scene: THREE.Scene, world: WorldData, terr
         const fy = zn.floor(0, 0);
         addSurface(floorB, zn.poly, () => fy + 0.02, true, new THREE.Color(spec.floorTint), 1 / 1.2);
         // Retaining walls / podium edge down to the terrain
-        addSkirt(shellB, zn.poly, (x, z) => gh(x, z) - 0.4, () => fy + 0.02, new THREE.Color(0xb8b2a6));
+        if (spec.balcony && zn.band === 0) {
+          // Slab edge over a planted bank
+          addSkirt(shellB, zn.poly, () => fy - 0.45, () => fy + 0.02, new THREE.Color(0xe4e5e1));
+          addSurface(shellB, zn.poly, () => fy - 0.45, false, new THREE.Color(0xc9cac6), 0);
+          addSkirt(shellB, offsetPoly(zn.poly, -1.2), (x, z) => Math.min(gh(x, z), fy) - 0.6, () => fy - 0.45, new THREE.Color(0x7f9f62));
+        } else addSkirt(shellB, zn.poly, (x, z) => gh(x, z) - 0.4, () => fy + 0.02, new THREE.Color(0xb8b2a6));
         let lo = Infinity;
         for (const [x, z] of zn.poly) lo = Math.min(lo, gh(x, z));
         colliders.push(makePolygonCollider(`canteen-${spec.id}-deck-${zones.indexOf(zn)}`, zn.poly, lo - 1.5, fy, { isRoof: true }));
@@ -1619,7 +1657,9 @@ export function buildCanteenLandmarks(scene: THREE.Scene, world: WorldData, terr
       }
       addSurface(ceilB, zn.poly, (x, z) => zn.ceil(x, z) - (indoor ? 0.02 : 0), false, new THREE.Color(0xf2f0eb), 0);
       if (!indoor) {
-        if (!spec.upper) {
+        if (spec.balcony) {
+          // drawn once over the whole hall below
+        } else if (!spec.upper) {
           addSurface(roofB, zn.poly, (x, z) => zn.ceil(x, z) + ROOF_T, true, new THREE.Color(0x5d646c), 0);
           addSkirt(roofB, zn.poly, (x, z) => zn.ceil(x, z) - 0.35, (x, z) => zn.ceil(x, z) + ROOF_T + 0.25, new THREE.Color(0xf3f1ec));
         } else {
@@ -1707,6 +1747,150 @@ export function buildCanteenLandmarks(scene: THREE.Scene, world: WorldData, terr
       }
     }
 
+    // ---------------- Balcony front: rails, awnings, glazed band, shared roof, road stair ----------------
+    const front = spec.balcony ? zones.find((zn) => zn.band === 0) : undefined;
+    if (spec.balcony && front) {
+      const B = spec.balcony;
+      const fy = front.floor(0, 0);
+      const cy = front.ceil(0, 0);
+      const box = (x: number, y0: number, z: number, y1: number, rot: number, w: number, l: number, c: number): void =>
+        shellB.addGeo(UNIT_BOX, boxMatrix(x, (y0 + y1) / 2, z, rot, w, y1 - y0, l), c);
+      let rn = 0;
+      /** Railing along a-b with its foot at ya..yb. */
+      const rail = (a: P2, b: P2, ya: number, yb: number): void => {
+        const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (L < 0.3) return;
+        const rot = Math.atan2(b[0] - a[0], b[1] - a[1]);
+        const n = Math.max(1, Math.round(L / 1.5));
+        for (let k = 0; k <= n; k++) {
+          const t = k / n;
+          const y = ya + (yb - ya) * t;
+          box(a[0] + (b[0] - a[0]) * t, y - 0.1, a[1] + (b[1] - a[1]) * t, y + 1.05, rot, 0.06, 0.06, 0xb9bdbd);
+          if (k === n) break;
+          const tm = (k + 0.5) / n;
+          const ym = ya + (yb - ya) * tm;
+          colliders.push(makeRotatedBoxCollider(`canteen-${spec.id}-rail-${rn++}`, a[0] + (b[0] - a[0]) * tm, a[1] + (b[1] - a[1]) * tm, rot, 0, 0, 0.1, L / n, ym - 0.2, ym + 1.1));
+        }
+        for (const h of [0.35, 0.7, 1.05]) {
+          const m = new THREE.Matrix4()
+            .makeTranslation((a[0] + b[0]) / 2, (ya + yb) / 2 + h, (a[1] + b[1]) / 2)
+            .multiply(new THREE.Matrix4().makeRotationY(rot))
+            .multiply(new THREE.Matrix4().makeRotationX(-Math.atan2(yb - ya, L)))
+            .multiply(new THREE.Matrix4().makeScale(0.05, 0.05, Math.hypot(L, yb - ya)));
+          shellB.addGeo(UNIT_BOX, m, 0xb9bdbd);
+        }
+      };
+
+      const P = front.poly;
+      const sgn = signedAreaXZ(P) >= 0 ? 1 : -1;
+      const BAND0 = fy + 2.9; // white band, then teal glass up to the roof
+      const BAND1 = fy + 4.2;
+      const awning = new THREE.Color(0x8fbfa4);
+      const both = (a: number[], b: number[], c: number[]): void => {
+        shellB.addTri(a, b, c, awning, 0);
+        shellB.addTri(a, c, b, awning, 0);
+      };
+      for (let i = 0; i < P.length; i++) {
+        const [ax, az] = P[i];
+        const [bx, bz] = P[(i + 1) % P.length];
+        const len = Math.hypot(bx - ax, bz - az);
+        if (len < 0.4) continue;
+        const ex = (bx - ax) / len;
+        const ez = (bz - az) / len;
+        const nx = ez * sgn;
+        const nz = -ex * sgn;
+        const mx = (ax + bx) / 2;
+        const mz = (az + bz) / 2;
+        if (pointInPoly(mx + nx * 0.4, mz + nz * 0.4, fp)) continue; // shared with the next terrace
+        const rot = Math.atan2(ex, ez);
+        box(mx, BAND0, mz, BAND1, rot, 0.24, len + 0.1, 0xe9ebe8);
+        box(mx, BAND1, mz, cy, rot, 0.16, len + 0.05, 0x4f8d8b);
+        const mull = Math.max(1, Math.round(len / 1.6));
+        for (let k = 0; k <= mull; k++) box(ax + ex * len * (k / mull), BAND1, az + ez * len * (k / mull), cy, rot, 0.22, 0.07, 0xd9dfdd);
+        const bays = Math.max(1, Math.round(len / 4.2));
+        for (let k = 0; k < bays; k++) {
+          const at = (t: number, out: number, y: number): number[] => [ax + ex * len * t + nx * out, y, az + ez * len * t + nz * out];
+          const t0 = k / bays;
+          const t1 = (k + 1) / bays;
+          const tm = (t0 + t1) / 2;
+          if (fy - gh(ax + ex * len * tm + nx, az + ez * len * tm + nz) < 0.45) continue; // uphill side
+          const [w0, w1] = [at(t0, 0.1, BAND0 + 0.05), at(t1, 0.1, BAND0 + 0.05)];
+          const [o0, om, o1] = [at(t0, 1.8, BAND0 - 0.6), at(tm, 1.8, BAND0), at(t1, 1.8, BAND0 - 0.6)];
+          both(w0, o0, om);
+          both(w0, om, w1);
+          both(w1, om, o1);
+        }
+        const chunks = Math.max(1, Math.round(len / 1.5));
+        for (let c = 0; c < chunks; c++) {
+          const s0 = (len * c) / chunks;
+          const s1 = (len * (c + 1)) / chunks;
+          const sm = (s0 + s1) / 2;
+          const x = ax + ex * sm;
+          const z = az + ez * sm;
+          const g = gh(x + nx * 0.4, z + nz * 0.4);
+          if (Math.abs(fy - g) < 0.45) continue; // level with the path: a way in
+          if (pointInPoly(x + nx * 0.5, z + nz * 0.5, B.landing)) continue;
+          if (g > fy) {
+            // cut into the hill
+            box(x, fy - 0.2, z, g + 0.15, rot, 0.25, s1 - s0 + 0.05, 0xb8b2a6);
+            colliders.push(makeRotatedBoxCollider(`canteen-${spec.id}-cut-${rn++}`, x, z, rot, 0, 0, 0.25, s1 - s0, fy - 0.2, g + 1.1));
+          }
+          const y = Math.max(fy, g + 0.1);
+          rail([ax + ex * s0 - nx * 0.08, az + ez * s0 - nz * 0.08], [ax + ex * s1 - nx * 0.08, az + ez * s1 - nz * 0.08], y, y);
+        }
+      }
+
+      const eaves = offsetPoly(fp, 1);
+      addSurface(roofB, eaves, () => cy + ROOF_T, true, new THREE.Color(0x8d9294), 0);
+      addSurface(roofB, eaves, () => cy - 0.06, false, new THREE.Color(0xe4e5e1), 0);
+      addSkirt(roofB, eaves, () => cy - 0.06, () => cy + ROOF_T + 0.15, new THREE.Color(0x8d9294));
+
+      // Stair from the road side: two flights with a landing between, 0.165 m risers
+      const slab = (poly: P2[], y: number, id: string): void => {
+        addSurface(shellB, poly, () => y, true, new THREE.Color(0xc9c9c4), 0);
+        addSurface(shellB, poly, () => y - 0.3, false, new THREE.Color(0xc9c9c4), 0);
+        addSkirt(shellB, poly, () => y - 0.3, () => y, new THREE.Color(0xdcddd9));
+        colliders.push(makePolygonCollider(id, poly, y - 0.3, y, { isRoof: true }));
+      };
+      slab(B.landing, fy, `canteen-${spec.id}-landing`);
+      const [o, inn, , corner, far] = B.landing;
+      rail(corner, far, fy, fy);
+      rail(far, o, fy, fy);
+      rail(inn, B.landing[2], fy, fy);
+      const D = Math.hypot(B.foot[0] - B.top[0], B.foot[1] - B.top[1]);
+      const dx = (B.foot[0] - B.top[0]) / D;
+      const dz = (B.foot[1] - B.top[1]) / D;
+      const TREAD = 0.3;
+      const REST = 1.5;
+      const W = 2;
+      let n = 1;
+      for (let it = 0; it < 6; it++) {
+        const run = n * TREAD + REST;
+        n = Math.max(2, Math.ceil((fy - gh(B.top[0] + dx * run, B.top[1] + dz * run)) / 0.165));
+      }
+      const run = n * TREAD + REST;
+      const r = (fy - gh(B.top[0] + dx * run, B.top[1] + dz * run)) / n;
+      const half = Math.floor(n / 2);
+      const rot = Math.atan2(dx, dz);
+      for (let k = 1; k < n; k++) {
+        const y = fy - k * r;
+        const rest = k === half;
+        const d0 = (k - 1) * TREAD + (k > half ? REST : 0);
+        const l = rest ? TREAD + REST : TREAD;
+        const cx = B.top[0] + dx * (d0 + l / 2);
+        const cz = B.top[1] + dz * (d0 + l / 2);
+        box(cx, y - 0.32, cz, y, rot, W, l + 0.01, k % 2 ? 0xc9c9c4 : 0xd3d3ce);
+        colliders.push(makeRotatedBoxCollider(`canteen-${spec.id}-road-step-${k}`, cx, cz, rot, 0, 0, W, l, y - 0.32, y, { isRoof: true }));
+      }
+      for (const side of [-1, 1]) {
+        const at = (d: number): P2 => [B.top[0] + dx * d - dz * side * (W / 2), B.top[1] + dz * d + dx * side * (W / 2)];
+        const d1 = (half - 1) * TREAD;
+        rail(at(0), at(d1), fy, fy - (half - 1) * r);
+        rail(at(d1), at(d1 + TREAD + REST), fy - half * r, fy - half * r);
+        rail(at(d1 + TREAD + REST), at(run - TREAD), fy - half * r, fy - (n - 1) * r);
+      }
+    }
+
     // ---------------- Steps down from the podium decks to the ground ----------------
     // Wherever a deck's open edge stands 0.3-2.6 m above the slope, a flight of 0.2 m risers
     // runs outward along that stretch of edge until it meets the ground (higher drops stay a
@@ -1725,7 +1909,7 @@ export function buildCanteenLandmarks(scene: THREE.Scene, world: WorldData, terr
       const TREAD = 0.36;
       let sn = 0;
       for (const zn of zones) {
-        if (zn.kind !== 'deck') continue;
+        if (zn.kind !== 'deck' || (spec.balcony && zn.band === 0)) continue;
         const fy = zn.floor(0, 0);
         const P = zn.poly;
         const sgn = signedAreaXZ(P) >= 0 ? 1 : -1;
@@ -1992,16 +2176,16 @@ export function buildCanteenLandmarks(scene: THREE.Scene, world: WorldData, terr
           const score = (nx * tx + nz * tz) / (Math.hypot(tx, tz) || 1) + Math.min(len, 20) * 0.01;
           if (score > best) {
             best = score;
-            mount = { x: mx, z: mz, nx, nz, len, y: ceilAt(mx - nx * 0.5, mz - nz * 0.5) - 0.3 };
+            mount = { x: mx, z: mz, nx, nz, len, y: front ? front.floor(0, 0) + 2.9 : ceilAt(mx - nx * 0.5, mz - nz * 0.5) - 0.3 };
           }
         }
       }
       if (mount) {
-        const r = atlas.get(`name:${spec.title}`, 768, 120, (c, w, h) => (c.scale(w / 1024, h / 160), drawNameSign(c, 1024, 160, spec.title)));
+        const r = atlas.get(`name:${spec.title}`, 768, 120, (c, w, h) => (c.scale(w / 1024, h / 160), front ? drawBandLetters(c, spec.title) : drawNameSign(c, 1024, 160, spec.title)));
         const halfW = Math.min(carve ? 2.6 : 4.2, mount.len * 0.4);
         const tx = -mount.nz;
         const tz = mount.nx;
-        const off = carve ? 0.12 : 0.06;
+        const off = carve ? 0.12 : front ? 0.14 : 0.06;
         const ax = mount.x + tx * halfW + mount.nx * off;
         const az = mount.z + tz * halfW + mount.nz * off;
         const bx = mount.x - tx * halfW + mount.nx * off;
