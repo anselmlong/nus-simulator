@@ -1099,6 +1099,10 @@ discover at the end of the relevant section. Keep items small enough for one run
   services in one auto-fitted row, grey info panel; flat dark metal canopy with downlights replaces
   the invented curved white roof / blue totem. One design everywhere (low confidence off AS 5).
   Left: shelters clipping buildings, LTA-road stops' public bus plates (new items).
+- 2026-12-22: photographed surface grain on ground, roads, paths, walls, roofs, bark and foliage
+  (src/engine/surfaceDetail.ts, public/textures/*.webp, ~400 KB). Greyscale detail tiles made from Poly Haven
+  scans, CC0: leafy_grass, asphalt_04, white_plaster_rough_01, forest_leaves_03, bark_brown_02. Base colours
+  are unchanged. Interiors with their own maps, metal and glass are left alone.
 - 2026-12-12: ISB network rebuilt from sources (scripts/data/isb_network.json + apply_isb_network in
   enrich_world.py): 30 stops placed from LTA codes (sgbusdata) / OSM nodes, 6 world routes A1, A2, D1,
   D2, K and R1+R2 (one closed route, bus shows "R", HUD shows R1/R2 per leg) with LTG stop sequences;

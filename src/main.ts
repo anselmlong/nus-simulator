@@ -4,6 +4,7 @@ import './ui/styles.css';
 import type { AreaDef, FunModeConfig, PlayerAppearance, WorldData } from './types';
 import { loadAppearance, saveAppearance } from './constants';
 import { loadWorldData } from './worldLoader';
+import { applySurfaceDetail } from './engine/surfaceDetail';
 import { TerrainSystem } from './engine/terrain';
 import { SkyWeatherSystem } from './engine/sky';
 import { buildCampus } from './engine/campus';
@@ -159,6 +160,8 @@ async function boot() {
     if (child.name.startsWith('nus-landmarks')) mergeStatic(child, [], 500);
     if (/^nus-(landmarks|canteens|campus|terrain)/.test(child.name)) freezeStatic(child);
   }
+
+  applySurfaceDetail(scene);
 
   titleUI.setLoadProgress(0.92);
 
