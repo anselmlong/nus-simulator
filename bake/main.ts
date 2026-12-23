@@ -20,6 +20,8 @@ import {
   tileOrigin,
   tilesAcross,
   tileSize,
+  WORLD,
+  type AreaEntry,
   type Manifest,
   type NodeEntry,
   type TileHeader,
@@ -329,6 +331,18 @@ async function bake() {
     digest.update(d);
     write(f, d);
   }
+  const areaNames = new Map(loadWorld().areas.map((a) => [a.id, a.name])),
+    arrivals = JSON.parse(readFileSync(new URL('data/areas.json', ROOT), 'utf8')) as (Omit<AreaEntry, 'name'> & {
+      name?: string;
+    })[];
+  const areas: AreaEntry[] = arrivals.map((a) => ({ ...a, name: a.name ?? areaNames.get(a.id) ?? a.id }));
+  const gSize = 65,
+    gBuf = new Int16Array(gSize * gSize);
+  for (let j = 0; j < gSize; j++)
+    for (let i = 0; i < gSize; i++)
+      gBuf[j * gSize + i] = Math.round(
+        terrain.at(WORLD.minX + (i / (gSize - 1)) * WORLD.size, WORLD.minZ + (j / (gSize - 1)) * WORLD.size) * 10,
+      );
   const manifest: Manifest = {
     version: digest.digest('hex').slice(0, 10),
     nodes,
@@ -339,6 +353,8 @@ async function bake() {
     },
     treeMeshes: { file: 'tree-meshes.bin', lods },
     textures: { leaves: 'leaves.webp', impostors: 'impostors.webp', noise: 'noise.webp' },
+    areas,
+    ground: { size: gSize, data: Buffer.from(gBuf.buffer).toString('base64') },
   };
   writeFileSync(new URL('manifest.json', OUT), JSON.stringify(manifest));
   log(
