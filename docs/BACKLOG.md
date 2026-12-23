@@ -570,7 +570,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       (done 2026-12-22 for the island noses: the 9 apexes get a 1.0 m nose (kerb_returns.json publicJunctionIslandNose,
       guess, low confidence: SDRE ch. 9 'Channelising Islands & U-Turn' sheet not reachable); slip-lane kerb, island
       offsets and merge / diverge nodes split out below)
-- [ ] Slip-lane kerbs and island offsets: the slip lane's own outer / inner kerbs are just the OSM *_link ribbon edges
+- [ ] Slip-lane kerbs and island offsets (in progress 2026-12-23, scheduled run): the slip lane's own outer / inner kerbs are just the OSM *_link ribbon edges
       (no curve fitted at the diverge / merge with the main carriageway), and the channelising islands' apexes sit
       exactly on the main carriageway kerb lines (real islands are set back from the through lanes). Find the SDRE
       chapter 9 'Channelising Islands & U-Turn' sheet (codes look like SDRE14-9_...; chapter PDFs live under
