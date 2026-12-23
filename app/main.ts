@@ -71,20 +71,26 @@ async function start() {
     t.anisotropy = colour ? 4 : 2;
     return t;
   };
-  const [leaves, impostors, noise, inst, meshes] = await Promise.all([
+  const [leaves, impostors, normals, noise, detail, inst, meshes] = await Promise.all([
     tex(manifest.textures.leaves, true, false),
     tex(manifest.textures.impostors, true, false),
+    tex(manifest.textures.normals, false, false),
     tex(manifest.textures.noise, false, true),
+    tex(manifest.textures.detail, false, true),
     loader.load({ kind: 'floats', url: `${BASE}${manifest.trees.file}?v=${manifest.version}` }),
     loader.load({
       kind: 'meshes',
       url: `${BASE}${manifest.treeMeshes.file}?v=${manifest.version}`,
-      headers: manifest.treeMeshes.lods.map((l) => l.header),
+      headers: manifest.treeMeshes.lods,
     }),
   ]);
   M.shared.uLeaves.value = leaves;
   M.shared.uImpostors.value = impostors;
+  M.shared.uNormals.value = normals;
   M.shared.uNoise.value = noise;
+  M.shared.uDetail.value = detail;
+  detail.anisotropy = 4;
+  if (phone) M.useLite();
 
   const gl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false });
   gl.info.autoReset = false;
@@ -93,8 +99,8 @@ async function start() {
   const scene = new THREE.Scene(),
     cam = new THREE.PerspectiveCamera(57, 1, 0.25, 4200),
     tiles = new Tiles(manifest, loader, BASE),
-    forest = new Forest(manifest, inst.floats!, meshes.meshes!),
-    shadows = new Shadows(),
+    forest = new Forest(inst.floats!, meshes.meshes!),
+    shadows = new Shadows(phone),
     walk = new Walk(tiles),
     ctl = new Controls(canvas, walk);
   if (phone) {
@@ -203,7 +209,7 @@ async function start() {
     stats.geometries = gl.info.memory.geometries;
     stats.textures = gl.info.memory.textures;
     stats.programs = gl.info.programs?.length ?? 0;
-    if (frames < 3 || tiles.inflight) dirty = true;
+    if (frames < 3 || tiles.inflight || tiles.fading || shadows.busy) dirty = true;
     if (tiles.rootsReady && !window.__nus.ready) {
       window.__nus.ready = true;
       document.body.classList.add('ready');
@@ -211,7 +217,7 @@ async function start() {
   };
   requestAnimationFrame(tick);
   Object.assign(window.__nus, {
-    settled: () => frames >= 3 && !tiles.inflight,
+    settled: () => frames >= 3 && !tiles.inflight && !tiles.fading && !shadows.busy,
     stats: () => ({ ...stats }),
     setCamera: (p: number[], l: number[]) => {
       ctl.mode = 'fly';

@@ -109,27 +109,39 @@ export function finishMesh(blob: Blob, vb: Uint8Array, idx: Uint32Array): MeshHe
   return { vertexCount: count, indexCount: idx.length, vOff: v.off, vLen: v.len, iOff: i.off, iLen: i.len };
 }
 
-/** Sort triangles into tiles by centroid. */
+/**
+ * Sort triangles into tiles by centroid. One that would stick out more than a tile and a half from the centre is cut
+ * in two first, which keeps every vertex inside the int16 range.
+ */
 export function bucket(m: Mesh, level: number): Map<number, number[]> {
   const out = new Map<number, number[]>(),
-    P = m.pos.a,
-    I = m.idx.a,
     S = tileSize(level),
     n = tilesAcross(level);
-  for (let t = 0; t < m.idx.n; t += 3) {
-    const a = I[t],
-      b = I[t + 1],
-      c = I[t + 2],
-      x = (P[a * 3] + P[b * 3] + P[c * 3]) / 3,
-      z = (P[a * 3 + 2] + P[b * 3 + 2] + P[c * 3 + 2]) / 3;
-    const ix = Math.floor((x - WORLD.minX) / S),
-      iz = Math.floor((z - WORLD.minZ) / S);
-    if (ix < 0 || iz < 0 || ix >= n || iz >= n) continue;
-    const k = iz * n + ix;
-    let l = out.get(k);
-    if (!l) out.set(k, (l = []));
-    l.push(a, b, c);
-  }
+  const put = (a: number, b: number, c: number) => {
+    const P = m.pos.a,
+      ix = Math.floor(((P[a * 3] + P[b * 3] + P[c * 3]) / 3 - WORLD.minX) / S),
+      iz = Math.floor(((P[a * 3 + 2] + P[b * 3 + 2] + P[c * 3 + 2]) / 3 - WORLD.minZ) / S),
+      cx = WORLD.minX + (ix + 0.5) * S,
+      cz = WORLD.minZ + (iz + 0.5) * S;
+    if ([a, b, c].some((v) => Math.max(Math.abs(P[v * 3] - cx), Math.abs(P[v * 3 + 2] - cz)) > S * 1.5)) {
+      const far = (u: number, v: number) => Math.hypot(...[0, 1, 2].map((k) => P[u * 3 + k] - P[v * 3 + k])),
+        [e, f, g] = [
+          [a, b, c],
+          [b, c, a],
+          [c, a, b],
+        ].reduce((x, y) => (far(y[0], y[1]) > far(x[0], x[1]) ? y : x)),
+        mid = (l: { a: Float32Array }, k: number) => (l.a[e * 3 + k] + l.a[f * 3 + k]) / 2,
+        h = m.vert([mid(m.pos, 0), mid(m.pos, 1), mid(m.pos, 2)], [mid(m.nrm, 0), mid(m.nrm, 1), mid(m.nrm, 2)], m.col.a[e]);
+      put(e, h, g);
+      put(h, f, g);
+      return;
+    }
+    if (ix < 0 || iz < 0 || ix >= n || iz >= n) return;
+    const l = out.get(iz * n + ix);
+    if (l) l.push(a, b, c);
+    else out.set(iz * n + ix, [a, b, c]);
+  };
+  for (let t = 0; t < m.idx.n; t += 3) put(m.idx.a[t], m.idx.a[t + 1], m.idx.a[t + 2]);
   return out;
 }
 

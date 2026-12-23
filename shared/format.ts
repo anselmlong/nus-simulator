@@ -8,6 +8,11 @@ export const WORLD = { minX: -1120, minZ: -1520, size: 2560 } as const;
 export const LEAF = 160;
 export const LEVELS = 4;
 export const GROUND_TEX = 512;
+/** The map of what each ground surface is made of (bake/ground.ts), two bytes a texel. */
+export const GROUND_KIND_TEX = 256;
+export const DRIVE_KIND = { asphalt: 0, carpark: 1, red: 2 } as const;
+export const PAVE_KIND = { concrete: 0, brick: 1, stone: 2, apron: 3 } as const;
+export const GREEN_KIND = { bed: 0, forest: 1, turf: 2 } as const;
 /** Ground heights are kept on one global lattice; collision and drawing read the same numbers. */
 export const GROUND_CELL = 2.5;
 
@@ -38,6 +43,8 @@ export interface TileHeader {
   ground: MeshHeader;
   /** Planar RGBA, delta filtered per row: R asphalt, G paving, B planting (signed distances), A sky visibility. */
   tex: { off: number; len: number };
+  /** GROUND_KIND_TEX squared, RG. */
+  kinds: { off: number; len: number };
   /** Level 0 only. */
   collision?: CollisionHeader;
 }
@@ -50,7 +57,7 @@ export interface CollisionHeader {
   /** Walkable decks above the ground: float32 count-prefixed rings, [n, y, x, z, x, z, ...]. */
   floorOff: number;
   floorLen: number;
-  /** Planted shrubs drawn close up: float32 x y z size. */
+  /** Low planting drawn close up: PLANT_FLOATS float32 each (shared/flora.ts). */
   shrubOff: number;
   shrubCount: number;
 }
@@ -61,6 +68,8 @@ export interface NodeEntry {
   z: number;
   y0: number;
   y1: number;
+  /** Real x0 z0 x1 z1 of its triangles: they go to a tile by centroid, so they stick out of its square. */
+  b: [number, number, number, number];
   bytes: number;
   tris: number;
   /** Content hash, so an unchanged tile stays in the browser cache across deploys. */
@@ -69,12 +78,13 @@ export interface NodeEntry {
 export interface Manifest {
   version: string;
   nodes: NodeEntry[];
-  /** Instances are TREE_FLOATS float32 each: x y z scale species yaw tint 0. */
-  trees: { file: string; count: number; species: { name: string; radius: number; height: number; extent: number }[] };
-  treeMeshes: { file: string; lods: { species: number; lod: number; header: MeshHeader }[] };
-  textures: { leaves: string; impostors: string; noise: string };
+  /** Instances are TREE_FLOATS float32 each: x y z scale species yaw tint. Meshes: two per species, then PLANTS. */
+  trees: { file: string; count: number };
+  treeMeshes: { file: string; lods: MeshHeader[] };
+  textures: { leaves: string; impostors: string; normals: string; noise: string; detail: string };
 }
-export const TREE_FLOATS = 8;
+export const TREE_FLOATS = 7;
 /** Tree and shrub meshes are authored in metres at this step. */
 export const TREE_STEP = 1 / 1024;
-export const IMPOSTOR = { az: 8, el: [2, 18, 35, 55, 80], cell: 128 } as const;
+/** Distant views: each species fills a block of `az` x `el` cells, blocks two across, 2048 square in all. */
+export const IMPOSTOR = { az: 8, el: [3, 20, 42, 75], cell: 128, across: 2, down: 4 } as const;

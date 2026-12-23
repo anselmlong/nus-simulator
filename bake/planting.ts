@@ -1,0 +1,304 @@
+import { PLANTS, TREE_SPECIES, type Plant } from '../shared/flora.ts';
+import { TREE_FLOATS, WORLD } from '../shared/format.ts';
+import { SPECIES, surf, type Builder, type TreeSpec, type TreeSpecies } from './builder.ts';
+import { bbox, clamp, clean, hash, inside, lerp, ringDist, segDist, signedDist, type P2, type Ring } from './geom.ts';
+import type { Terrain } from './terrain.ts';
+import type { WorldData } from './world.ts';
+
+/**
+ * Everything that grows. Trees outside the woods stand where the world data puts them. The woods are closed up: the
+ * data leaves a tree every 70 m2, but the photos show an unbroken canopy with growth down to the ground at the edge
+ * (docs/sources/grounds.md section 8, road-07). The exact stem positions there are a guess.
+ */
+export interface Planting {
+  /** TREE_FLOATS per tree. */
+  trees: Float32Array;
+  /** PLANT_FLOATS per plant. */
+  plants: number[];
+  /** Soil strips under loose shrubs: [a, b, half width]. */
+  strips: [P2, P2, number][];
+}
+
+/** Royal palms by photo: ea-04 and ea-05 (EA), ucc-03 (UCC), krmrt and NUH along South Buona Vista Road. */
+const ROYAL: [number, number, number][] = [
+  [-600, -440, 90],
+  [-500, -545, 90],
+  [760, 180, 260],
+];
+/** Maroon and lime hedges by photo: planting-08 (EA forecourt), planting-09 (S15). Hedges elsewhere stay green. */
+const COLOURED: [number, number, number][] = [
+  [-618, -449, 45],
+  [443, -87, 40],
+];
+const within = (set: [number, number, number][], x: number, z: number) =>
+  set.some(([a, b, r]) => Math.hypot(x - a, z - b) < r);
+
+/** Square buckets for "what is near here". */
+class Grid<T> {
+  private cells = new Map<number, T[]>();
+  private size: number;
+  constructor(size: number) {
+    this.size = size;
+  }
+  private key(x: number, z: number) {
+    return Math.floor(x / this.size) * 4096 + Math.floor(z / this.size);
+  }
+  add(x: number, z: number, v: T) {
+    const k = this.key(x, z),
+      l = this.cells.get(k);
+    if (l) l.push(v);
+    else this.cells.set(k, [v]);
+  }
+  near(x: number, z: number, r: number): T[] {
+    const out: T[] = [];
+    for (let a = Math.floor((x - r) / this.size); a <= (x + r) / this.size; a++)
+      for (let b = Math.floor((z - r) / this.size); b <= (z + r) / this.size; b++) {
+        const l = this.cells.get(a * 4096 + b);
+        if (l) out.push(...l);
+      }
+    return out;
+  }
+}
+
+/** One byte per square metre: true where nothing can grow. */
+class Paved {
+  private at = new Uint8Array(WORLD.size * WORLD.size);
+  private each(box: number[], f: (x: number, z: number) => boolean) {
+    const n = WORLD.size;
+    for (let j = Math.max(0, Math.floor(box[1] - WORLD.minZ)); j <= Math.min(n - 1, box[3] - WORLD.minZ); j++)
+      for (let i = Math.max(0, Math.floor(box[0] - WORLD.minX)); i <= Math.min(n - 1, box[2] - WORLD.minX); i++)
+        if (!this.at[j * n + i] && f(i + 0.5 + WORLD.minX, j + 0.5 + WORLD.minZ)) this.at[j * n + i] = 1;
+  }
+  ring(r: Ring) {
+    this.each(bbox(r), (x, z) => inside(r, x, z));
+  }
+  path(pts: Ring, half: number) {
+    for (let i = 0; i < pts.length - 1; i++) {
+      const b = bbox([pts[i], pts[i + 1]]);
+      this.each([b[0] - half, b[1] - half, b[2] + half, b[3] + half], (x, z) => segDist(x, z, pts[i], pts[i + 1]) < half);
+    }
+  }
+  has(x: number, z: number) {
+    return this.at[Math.floor(z - WORLD.minZ) * WORLD.size + Math.floor(x - WORLD.minX)] === 1;
+  }
+}
+
+export function plant(
+  world: WorldData,
+  b: Builder,
+  terrain: Terrain,
+  cleared: Ring[],
+  near: (x: number, z: number, pad?: number) => boolean,
+): Planting {
+  const paved = new Paved(),
+    walls = new Grid<Ring>(40);
+  for (const r of [...world.buildings.map((d) => d.poly as Ring), ...cleared].map((r) => clean(r))) {
+    if (r.length < 3) continue;
+    paved.ring(r);
+    const [x0, z0, x1, z1] = bbox(r);
+    for (let x = x0; x < x1 + 40; x += 40) for (let z = z0; z < z1 + 40; z += 40) walls.add(Math.min(x, x1), Math.min(z, z1), r);
+  }
+  for (const r of world.roads) if (!r.tunnel && !r.underground) paved.path(r.pts, r.width / 2 + 0.3);
+  for (const l of world.landuse)
+    if (l.kind !== 'forest' && l.kind !== 'grass' && l.kind !== 'park') paved.ring(clean(l.poly));
+
+  const woods = world.landuse
+    .filter((l) => l.kind === 'forest')
+    .map((l) => ({ ring: clean(l.poly), holes: (l.holes ?? []).map((h) => clean(h)), box: bbox(l.poly) }));
+  /** Metres inside a wood, negative outside all of them. */
+  const deep = (x: number, z: number) => {
+    let best = -1;
+    for (const w of woods) {
+      if (x < w.box[0] || x > w.box[2] || z < w.box[1] || z > w.box[3] || !inside(w.ring, x, z)) continue;
+      if (w.holes.some((h) => inside(h, x, z))) continue;
+      best = Math.max(best, Math.min(ringDist(w.ring, x, z), ...w.holes.map((h) => ringDist(h, x, z))));
+    }
+    return best;
+  };
+  const crowns = new Grid<{ x: number; z: number; r: number }>(12),
+    add = (t: TreeSpec) => {
+      b.tree(t);
+      crowns.add(t.x, t.z, { x: t.x, z: t.z, r: t.radius });
+    };
+  b.trees.forEach((t) => crowns.add(t.x, t.z, { x: t.x, z: t.z, r: t.radius }));
+  /** A crown may brush a wall, not grow through it. */
+  const room = (x: number, z: number) =>
+    Math.min(99, ...walls.near(x, z, 14).map((r) => -signedDist(r, x, z))) * 1.15 + 0.6;
+
+  for (const [x, z, r, s] of world.trees) {
+    if (!near(x, z) || paved.has(x, z)) continue;
+    let species: TreeSpecies = SPECIES[s],
+      radius = r;
+    if (deep(x, z) >= 0) {
+      if (species !== 'shrub') species = 'forest';
+      radius = species === 'forest' ? clamp(r * 1.1, 4, 7) : r;
+    } else {
+      if (species === 'palm' && within(ROYAL, x, z)) species = 'royalpalm';
+      // The data's radii are generic. Photos of the older rain trees show far broader crowns.
+      radius = r * ({ raintree: 1.4, broadleaf: 1.25, shrub: 0.9 }[species as string] ?? 1);
+    }
+    add({ x, z, radius: Math.max(1.6, Math.min(radius, room(x, z))), species });
+  }
+
+  const plants: number[] = [],
+    put = (kind: Plant, x: number, z: number, size: number, yaw: number, tint: number, y = terrain.at(x, z)) =>
+      plants.push(x, y, z, size, PLANTS.indexOf(kind), yaw, tint);
+  for (const w of woods) {
+    const scan = (step: number, seed: number, f: (x: number, z: number, d: number, h: number) => void) => {
+      for (let i = Math.floor(w.box[0] / step); i * step < w.box[2]; i++)
+        for (let j = Math.floor(w.box[1] / step); j * step < w.box[3]; j++) {
+          const x = (i + hash(i, j, seed)) * step,
+            z = (j + hash(j, i, seed + 1)) * step;
+          if (!near(x, z) || paved.has(x, z) || !inside(w.ring, x, z)) continue;
+          const d = deep(x, z);
+          if (d >= 0) f(x, z, d, hash(i, j, seed + 2));
+        }
+    };
+    const covered = (x: number, z: number, k: number) =>
+      crowns.near(x, z, 8).some((c) => Math.hypot(c.x - x, c.z - z) < c.r * k);
+    scan(5, 101, (x, z, _, h) => {
+      if (!covered(x, z, 0.72)) add({ x, z, radius: Math.min(lerp(3.4, 5.2, h), room(x, z)), species: 'forest' });
+    });
+    scan(4.2, 111, (x, z, d, h) => {
+      if (d < 8 && !crowns.near(x, z, 3).some((c) => Math.hypot(c.x - x, c.z - z) < 1.9))
+        b.tree({ x, z, radius: lerp(1.7, 2.9, h), species: 'shrub' });
+    });
+    scan(1.9, 121, (x, z, d, h) => {
+      if (h > (d < 10 ? 0.85 : 0.35)) return;
+      const fern = hash(x, z, 5) < 0.55;
+      put(fern ? 'fern' : 'mound', x, z, lerp(1.1, 2.1, hash(z, x, 6)), h * 40, hash(x, z, 7) * 0.6);
+    });
+  }
+
+  const strips = runs(world.shrubs ?? [], b, terrain, near, put);
+  for (let i = 0; i < b.shrubs.length; i += 4) {
+    const [x, y, z, s] = b.shrubs.slice(i, i + 4);
+    put(hash(x, z, 8) < 0.5 ? 'fern' : 'mound', x, z, s * 1.35, hash(z, x) * 6.283, hash(x, z, 9), y);
+  }
+  return { trees: instances(b, terrain), plants, strips };
+}
+
+/**
+ * The world data scatters single shrubs along paths and walls. Neighbours are linked into runs: mostly clipped ones
+ * become one continuous hedge, the rest a loose border on a strip of soil.
+ */
+function runs(
+  flat: number[],
+  b: Builder,
+  terrain: Terrain,
+  near: (x: number, z: number) => boolean,
+  put: (kind: Plant, x: number, z: number, size: number, yaw: number, tint: number) => void,
+): [P2, P2, number][] {
+  const REACH = 2.5,
+    grid = new Grid<number>(REACH),
+    s: { x: number; z: number; size: number; box: boolean; links: number[]; run: number }[] = [];
+  for (let i = 0; i < flat.length; i += 4) {
+    if (!near(flat[i], flat[i + 1])) continue;
+    grid.add(flat[i], flat[i + 1], s.length);
+    s.push({ x: flat[i], z: flat[i + 1], size: flat[i + 2], box: flat[i + 3] === 1, links: [], run: -1 });
+  }
+  const pairs: { a: number; c: number; d: number }[] = [];
+  s.forEach((p, a) => {
+    for (const c of grid.near(p.x, p.z, REACH)) {
+      const d = Math.hypot(s[c].x - p.x, s[c].z - p.z);
+      if (c > a && d < REACH && d > 0.4) pairs.push({ a, c, d });
+    }
+  });
+  pairs.sort((p, q) => p.d - q.d || p.a - q.a || p.c - q.c);
+  const bends = (from: number, to: number) =>
+    s[from].links.some((o) => {
+      const ux = s[o].x - s[from].x,
+        uz = s[o].z - s[from].z,
+        vx = s[to].x - s[from].x,
+        vz = s[to].z - s[from].z;
+      return (ux * vx + uz * vz) / (Math.hypot(ux, uz) * Math.hypot(vx, vz)) > -0.5;
+    });
+  for (const { a, c } of pairs) {
+    if (s[a].links.length > 1 || s[c].links.length > 1 || bends(a, c) || bends(c, a)) continue;
+    s[a].links.push(c);
+    s[c].links.push(a);
+  }
+  const strips: [P2, P2, number][] = [],
+    shade = (tint: number, x: number, z: number) =>
+      Math.floor(tint) + clamp((tint % 1) + 0.3 * (hash(x, z) - 0.5), 0, 0.99);
+  s.forEach((first, i) => {
+    if (first.run >= 0) return;
+    const run = [i];
+    first.run = i;
+    for (let k = 0; k < run.length; k++)
+      for (const o of s[run[k]].links)
+        if (s[o].run < 0) {
+          s[o].run = i;
+          run.push(o);
+        }
+    const clipped = run.length > 2 && run.filter((k) => s[k].box).length * 2 >= run.length,
+      coloured = within(COLOURED, first.x, first.z),
+      tint = coloured ? [0.4, 1.5, 2.5][Math.floor(hash(first.x, first.z, 71) * 3)] : hash(first.x, first.z, 72) * 0.8;
+    for (const k of run) {
+      const p = s[k];
+      if (!clipped) put('mound', p.x, p.z, p.size * 1.7, p.x * 7.1, shade(tint, p.x, p.z));
+      for (const o of p.links) {
+        if (o < k) continue;
+        const q = s[o],
+          mx = (p.x + q.x) / 2,
+          mz = (p.z + q.z) / 2,
+          d = Math.hypot(q.x - p.x, q.z - p.z);
+        if (clipped) {
+          put('hedge', mx, mz, Math.max(0.85, d / 1.9), -Math.atan2(q.z - p.z, q.x - p.x), tint);
+          hedge(b, terrain, p, q, tint, [p.links.length < 2, q.links.length < 2]);
+        } else {
+          put('mound', mx, mz, p.size * 1.3, mx * 5.3, shade(tint, mx, mz));
+          strips.push([[p.x, p.z], [q.x, q.z], 0.65]);
+        }
+      }
+    }
+  });
+  return strips;
+}
+
+interface Spot {
+  x: number;
+  z: number;
+}
+const HEDGE = [surf('hedge', '#5f7a35'), surf('hedge', '#b3b541'), surf('hedge', '#6b3a45')];
+/** The solid heart of a hedge, 0.7 m wide and 0.62 m high (EA tiers read as 0.4 to 0.8 m). Leaves cover it close up. */
+function hedge(b: Builder, terrain: Terrain, p: Spot, q: Spot, tint: number, ends: boolean[]) {
+  const d = Math.hypot(q.x - p.x, q.z - p.z),
+    dx = (q.x - p.x) / d,
+    dz = (q.z - p.z) / d,
+    s = HEDGE[tint >= 2 ? 2 : tint >= 1 ? 1 : 0],
+    W = 0.33,
+    H = 0.6;
+  const at = (o: Spot, side: number, up: number) => {
+    const x = o.x - dz * side * W,
+      z = o.z + dx * side * W;
+    return [x, terrain.at(x, z) + up, z] as const;
+  };
+  b.face([at(p, -1, H), at(q, -1, H), at(q, 1, H), at(p, 1, H)], [0, 1, 0], s, 'far');
+  for (const k of [-1, 1])
+    b.face([at(p, k, -0.1), at(q, k, -0.1), at(q, k, H), at(p, k, H)], [-dz * k, 0, dx * k], s, 'mid');
+  [p, q].forEach((o, i) => {
+    const k = i ? 1 : -1;
+    if (ends[i]) b.face([at(o, -1, -0.1), at(o, 1, -0.1), at(o, 1, H), at(o, -1, H)], [dx * k, 0, dz * k], s, 'mid');
+  });
+}
+
+function instances(b: Builder, terrain: Terrain): Float32Array {
+  const out = new Float32Array(b.trees.length * TREE_FLOATS);
+  b.trees.forEach((t, i) => {
+    const s = SPECIES.indexOf(t.species);
+    out.set(
+      [
+        t.x,
+        t.y ?? terrain.at(t.x, t.z),
+        t.z,
+        (t.radius / TREE_SPECIES[s].radius) * (0.92 + 0.16 * hash(t.x, t.z)),
+        s,
+        hash(t.z, t.x) * 6.283,
+        hash(t.x, t.z, 3),
+      ],
+      i * TREE_FLOATS,
+    );
+  });
+  return out;
+}

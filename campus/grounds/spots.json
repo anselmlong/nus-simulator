@@ -1,0 +1,11 @@
+[
+  {"id":"grounds-raintree","pos":[247,21.68,-81],"look":[271.57,24.83,-98.21],"photo":".audit/dossiers/grounds/planting-04.jpg"},
+  {"id":"grounds-lkrr","pos":[225,21.98,-93],"look":[254.54,25.13,-87.79],"photo":".audit/dossiers/grounds/road-01.jpg"},
+  {"id":"grounds-brickpath","pos":[-497,20.04,-487],"look":[-526.96,22.14,-485.43],"photo":".audit/dossiers/grounds/road-06.jpg"},
+  {"id":"grounds-forest-edge","pos":[317,63.15,195],"look":[346.96,66.31,196.57],"photo":".audit/dossiers/grounds/road-07.jpg"},
+  {"id":"grounds-field","pos":[165,10.67,-190],"look":[175.26,11.19,-218.19],"photo":".audit/dossiers/uhall/fields-01.jpg"},
+  {"id":"grounds-hedges","pos":[-618,32.07,-447],"look":[-615.39,30.5,-476.89],"photo":".audit/dossiers/grounds/planting-08.jpg"},
+  {"id":"grounds-ucc","pos":[-520,21.62,-480],"look":[-509.74,24.77,-451.81],"photo":".audit/dossiers/ucc-sports/ucc-03.jpg"},
+  {"id":"grounds-woods","pos":[-60,61.65,40],"look":[-45,63.75,14.02]},
+  {"id":"grounds-ridge","pos":[-150,78.01,330],"look":[-139.74,70.53,301.81]}
+]
