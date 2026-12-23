@@ -908,8 +908,10 @@ def apply_yellow_line_gaps(world: dict) -> None:
     n_pj = 0
     k_pj = float(kr["publicJunctionRadius"])
     k_pj_slip = float(kr["publicJunctionSlipSearch"])
-    k_nose = float(kr["publicJunctionIslandNose"])
+    k_nose = kr["publicJunctionIslandNose"]  # LTA SDRE14/9/TMM2 nosing: {R, X, Y} in m
+    k_nR, k_nX, k_nY = float(k_nose["R"]), float(k_nose["X"]), float(k_nose["Y"])
     n_nose = 0
+    tapers: list[float] = []
     link_pts = [(p[0], p[1]) for r in roads if osm_tags.get(r["id"], {}).get("highway") in pub_links for p in r["pts"]]
 
     def outer_kerb(arm, s):
@@ -922,13 +924,72 @@ def apply_yellow_line_gaps(world: dict) -> None:
         outbound = (arm["step"] > 0) == (ow == "yes")
         return s == (-1 if outbound else 1)
 
+    def island_nose(x, z, a, b, det, nax, naz, nbx, nbz):
+        """Slip-lane channelising island apex per LTA SDRE14/9/TMM2 'Nosing at channelising island' (two-way
+        traffic / diverging: R 600, X 600, Y 3600 mm): the island kerb is set back X from both carriageway edge
+        lines at the nose and tapers back onto each edge line Y from the nose; the nose is a circle of radius R
+        tangent to the two tapered faces. The square corner C (where the two main carriageway kerbs meet) stands in
+        for the nose position. Each tapered face is the line from P = C + d * Y (on the kerb, d along the arm away
+        from the node) to C + n_in * X (n_in into the island). Written as an ordinary kerb return on the tapered
+        faces (world.kerbReturns) plus the two taper ends (world.kerbReturnTapers = flat [returnIndex, slope, PAx,
+        PAz, PBx, PBz]; slope = set-back per metre of face) so terrain.ts also fills the thin asphalt wedges between each taper and the old kerb line."""
+        ka, kb = a["h"], b["h"]
+        rkx, rkz = nbx * kb - nax * ka, nbz * kb - naz * ka
+        tc = (rkx * -b["dz"] + b["dx"] * rkz) / det
+        cx, cz = x + nax * ka + a["dx"] * tc, z + naz * ka + a["dz"] * tc
+        if a["r"].get("bridge") or b["r"].get("bridge") or a["r"].get("landmark") or b["r"].get("landmark"):
+            return False
+        faces = []
+        for arm, (nx, nz) in ((a, (nax, naz)), (b, (nbx, nbz))):
+            px_, pz_ = cx + arm["dx"] * k_nY, cz + arm["dz"] * k_nY  # taper end on the kerb line
+            qx_, qz_ = cx + nx * k_nX, cz + nz * k_nX  # set back X into the island at the nose (n: road -> kerb)
+            fx, fz = px_ - qx_, pz_ - qz_
+            fl = math.hypot(fx, fz)
+            fx, fz = fx / fl, fz / fl
+            # unit normal of the tapered face pointing back into the road (against n)
+            mx, mz = -fz, fx
+            if mx * nx + mz * nz > 0:
+                mx, mz = -mx, -mz
+            faces.append((qx_, qz_, fx, fz, mx, mz, px_, pz_))
+        (qax, qaz, fax, faz, max_, maz, pax, paz), (qbx, qbz, fbx, fbz, mbx, mbz, pbx, pbz) = faces
+        # apex C' of the two tapered faces: qa + s * fa = qb + t * fb
+        dd = fax * -fbz + faz * fbx
+        if abs(dd) < 1e-3:
+            return False
+        s_ = ((qbx - qax) * -fbz + (qbz - qaz) * fbx) / dd
+        apx, apz = qax + fax * s_, qaz + faz * s_
+        cosd = max(-1.0, min(1.0, fax * fbx + faz * fbz))
+        delta = math.acos(cosd)  # angle between the faces at the apex (both point away from it)
+        if delta < k_min:
+            return False
+        rad = k_nR
+        tl = rad / math.tan(delta / 2)
+        if tl > min(k_nY, k_tmax):
+            return False
+        key = ("nose", round(cx, 2), round(cz, 2))
+        if key in seen:
+            return False
+        seen.add(key)
+        bx_, bz_ = fax + fbx, faz + fbz
+        bl = math.hypot(bx_, bz_) or 1.0
+        oc = rad / math.sin(delta / 2)
+        ox, oz = apx + bx_ / bl * oc, apz + bz_ / bl * oc
+        idx = len(returns) // 9
+        returns.extend([round(ox, 3), round(oz, 3), rad,
+                        round(max_, 4), round(maz, 4), round(mbx, 4), round(mbz, 4),
+                        cls_code[a["r"]["kind"]], cls_code[b["r"]["kind"]]])
+        # slope of the set-back: kerb-to-face distance per metre of face, towards the nose
+        slope = k_nX / max(math.hypot(pax - apx, paz - apz), 0.1)
+        tapers.extend([idx, round(slope, 4), round(pax, 3), round(paz, 3), round(pbx, 3), round(pbz, 3)])
+        return True
+
     def public_junction_returns(x, z, arms):
         """Junctions of two named public roads (primary / secondary incl. tertiary; kerb_returns.json
         publicJunctionRadius, low confidence). Only corners where both kerb faces are outer kerbs get a return
         (dual-carriageway crosses split into 4 nodes, so this keeps returns off the medians and leaves each cross
         with its outer corners only); corners with a slip road (*_link way) inside the corner's sector within
         publicJunctionSlipSearch m are the slip lane's triangular island: its apex (the square corner of the two main
-        carriageways) gets a small nose radius instead (kerb_returns.json publicJunctionIslandNose, low confidence)."""
+        carriageways) gets the LTA SDRE14/9/TMM2 nosing instead (island_nose, kerb_returns.json publicJunctionIslandNose)."""
         nonlocal n_pj, n_nose
         if not all(a["r"]["kind"] in pub_kinds for a in arms):
             return
@@ -955,11 +1016,11 @@ def apply_yellow_line_gaps(world: dict) -> None:
             det = -a["dx"] * b["dz"] + a["dz"] * b["dx"]
             if abs(det) < 1e-3:
                 continue
-            if add_return(x, z, a, b, 1, delta, det, nax, naz, nbx, nbz, k_nose if slip else k_pj) is not None:
-                if slip:
+            if slip:
+                if island_nose(x, z, a, b, det, nax, naz, nbx, nbz):
                     n_nose += 1
-                else:
-                    n_pj += 1
+            elif add_return(x, z, a, b, 1, delta, det, nax, naz, nbx, nbz, k_pj) is not None:
+                n_pj += 1
 
     gaps: dict[str, list] = {}
     n_nodes = 0
@@ -1031,9 +1092,10 @@ def apply_yellow_line_gaps(world: dict) -> None:
         r["yellowGaps"] = merged
         n_gaps += len(merged)
     world["kerbReturns"] = returns
+    world["kerbReturnTapers"] = tapers
     print(f"[roads] {n_gaps} double-yellow kerb-line breaks at {n_nodes} junction mouths on {len(gaps)} campus ways; "
           f"{n_ret} turning kerb returns (R {k_rad:g} m, driveways {k_drive:g} m; {n_pub} at accesses onto public "
-          f"roads, R {k_pub:g} m; {n_pj} at public x public junction corners, R {k_pj:g} m; {n_nose} slip-lane island noses, R {k_nose:g} m); {len(k_over.used)}/{k_over.n} measured-corner radius overrides applied")
+          f"roads, R {k_pub:g} m; {n_pj} at public x public junction corners, R {k_pj:g} m; {n_nose} slip-lane island noses, TMM2 R {k_nR:g} / X {k_nX:g} / Y {k_nY:g} m); {len(k_over.used)}/{k_over.n} measured-corner radius overrides applied")
 
 
 # LTA SDRE14/11/BUS1 rev C (Apr 2019) "Bus stop without bus bay": a 3000 mm wide yellow-outlined box along the kerb,

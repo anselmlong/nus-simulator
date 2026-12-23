@@ -257,6 +257,10 @@ export interface WorldData {
    *  confidence): flat [Ox, Oz, R, nAx, nAz, nBx, nBz, clsA, clsB] per corner (arc centre, radius, unit vectors from
    *  the centre to the two tangent points, road class of each arm: 0 service, 1 campus, 2 major, 3 expressway) */
   kerbReturns?: number[];
+  /** Channelising island tapers (LTA SDRE14/9/TMM2 nosing): flat [returnIndex, slope, PAx, PAz, PBx, PBz] per
+   *  slip-lane island nose; the kerbReturns entry returnIndex sits on the set-back faces, which meet the kerb lines at
+   *  PA / PB (slope: kerb-to-face set-back per metre of face from P) */
+  kerbReturnTapers?: number[];
   busRoutes: BusRouteDef[];
   canteens: CanteenDef[];
   areas: AreaDef[];

@@ -570,16 +570,29 @@ discover at the end of the relevant section. Keep items small enough for one run
       (done 2026-12-22 for the island noses: the 9 apexes get a 1.0 m nose (kerb_returns.json publicJunctionIslandNose,
       guess, low confidence: SDRE ch. 9 'Channelising Islands & U-Turn' sheet not reachable); slip-lane kerb, island
       offsets and merge / diverge nodes split out below)
-- [ ] Slip-lane kerbs and island offsets (in progress 2026-12-23, scheduled run): the slip lane's own outer / inner kerbs are just the OSM *_link ribbon edges
+- [x] Slip-lane kerbs and island offsets: the slip lane's own outer / inner kerbs are just the OSM *_link ribbon edges
       (no curve fitted at the diverge / merge with the main carriageway), and the channelising islands' apexes sit
       exactly on the main carriageway kerb lines (real islands are set back from the through lanes). Find the SDRE
       chapter 9 'Channelising Islands & U-Turn' sheet (codes look like SDRE14-9_...; chapter PDFs live under
       lta.gov.sg/content/dam/ltagov/upcoming_projects/SDRE/Revised/, names not guessable) or read z19 for the 9
       junctions before modelling.
+      (done 2026-12-23 for the island offsets: the sheet is SDRE14-9_TMM_1-9-MAY_2019.pdf in that folder (file names
+      follow SDRE14-<chapter>_<CODE>_1-<last sheet>-MAY_2019.pdf), page 3 = LTA/SDRE14/9/TMM2 rev B. Its 'Nosing at
+      channelising island' detail (two-way / diverging R 600, X 600, Y 3600 mm; merging R 300 / X 300 / Y 1800) now
+      drives the 9 apexes: faces set back 0.6 m at the nose, tapering onto the kerb lines 3.6 m out, R 0.6 m nose
+      (enrich_world.py island_nose, world.kerbReturnTapers); the slip lane's curved kerb split out below)
+- [ ] Slip lanes' own curved kerbs: the *_link ribbons at the 9 slip-lane corners keep their raw OSM edges (polyline
+      ribbons, no fitted curve); RT-COP V1.2 Figs 8.19-8.22 label R 15-30 m. Fit a circular kerb to each slip lane's
+      outer edge where the OSM way is visibly faceted (check the node spacing first; it may already be smooth enough).
+- [ ] Kerb-return asphalt reads darker than the road ribbons (colM 0.056 vs the lit ribbon tone) and its 1 m overlap
+      onto the ribbon hides the lane edge line round every return (most visible at the public-junction corners and
+      the slip-lane island noses). Match the ribbon's colour / grain and stop the overlap short of the edge line.
 - [ ] Link / ramp merge-diverge nodes (74): where a *_link ribbon meets its main carriageway the two ribbons overlap
       with square ends, leaving dark asphalt slabs poking past the kerb (e.g. island apex (1243.0, -758.9) one-north
       Gateway x North Buona Vista Road, (1027.8, -314.1) and (-924.5, 485.6)). Trim / taper the link ribbon ends
-      into the main carriageway edge (gore area) instead of overlapping.
+      into the main carriageway edge (gore area) instead of overlapping. Source for the island corners at the link ends:
+      LTA SDRE14/9/TMM2 nosing (diverging R 600 / X 600 / Y 3600 mm, merging R 300 / X 300 / Y 1800 mm; same
+      island_nose helper in enrich_world.py).
 - [ ] Grass polygons drawn over carriageways at the outer public junctions: a green landuse / verge polygon covers
       the road at Clementi Road x Pasir Panjang Road (around (-925, 470), whole carriageway south of the node), North
       Buona Vista Road x Dover Road (~(1031, -318), arrow-shaped patch across the slip lane) and one-north Gateway
@@ -868,6 +881,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       to the mesh height, so a patched end can miss its target by ~0.2-0.3 m (w1162462973 top: 11.25 vs 11.0).
 
 ## Done log
+- 2026-12-23: slip-lane channelising island apexes to LTA SDRE14/9/TMM2 (found: SDRE14-9_TMM_1-9-MAY_2019.pdf): 9 noses now set back 0.6 m from both carriageway kerbs with 3.6 m tapers and an R 0.6 m nose (was a 1.0 m guessed round on the square corner); kerb_returns.json publicJunctionIslandNose {R, X, Y}, world.kerbReturnTapers drawn by terrain.ts. Left: slip lanes' curved kerbs, kerb-return colour mismatch, link gore ends (TMM2 merge/diverge values noted there).
 - 2026-12-22: Slip-lane channelising island noses: the 9 public x public corners with a slip lane now round their apex with a 1.0 m nose (kerb_returns.json publicJunctionIslandNose, guessed, low confidence) instead of staying square; 919 kerb returns. Left: slip-lane kerbs / island offsets, link merge-diverge overlaps, grass polygons over junction carriageways (new items).
 - 2026-12-22: kerb returns at public x public junctions: outer-kerb rule (one-way halves keep median faces square, corners with a slip-lane link within 90 m skipped) draws 7 returns at R 4.0 m (two z19 reads, low confidence; kerb_returns.json publicJunctionRadius + 2 per-corner overrides) on Clementi x West Coast, Dover Road x Dover Avenue, Commonwealth Ave West x Dover Avenue, NBV x one-north Gateway; same mesh, no new draw call. Left: slip-lane islands / link nodes, two misaligned corners (new items).
 - 2026-12-22: per-corner kerb radii: kerb_returns.json overrides[] (square kerb corner + radius, matched within 2.5 m) replace the class default on that corner's return and driveway inlet tangent point (enrich_world.py kerb_radius_lookup); PGP side road west 4.5 m / east island nose 1.5 m applied from the existing z19 reads, the Computing Drive / w142086306 reads didn't map onto a drawn corner (new re-read item).

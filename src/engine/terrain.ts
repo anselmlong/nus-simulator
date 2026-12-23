@@ -2872,6 +2872,7 @@ roughnessFactor = clamp(0.89 - wearMask * 0.14 - (paintMask + yellowMask) * 0.12
     const aA: number[] = [];
     const aB: number[] = [];
     const indices: number[] = [];
+    const clsB: number[] = []; // class of arm B per vertex (arm A's rides in aKrA.w)
     const tmpN = new THREE.Vector3();
     const yOff = 0.097;
     const SEG = 10;
@@ -2900,6 +2901,7 @@ roughnessFactor = clamp(0.89 - wearMask * 0.14 - (paintMask + yellowMask) * 0.12
           normals.push(tmpN.x, tmpN.y, tmpN.z);
           aA.push(ox, oz, R, ca);
           aB.push(nax, naz, nbx, nbz);
+          clsB.push(kr[k + 8]);
         }
       }
       for (let s = 0; s < SEG; s++) {
@@ -2910,10 +2912,51 @@ roughnessFactor = clamp(0.89 - wearMask * 0.14 - (paintMask + yellowMask) * 0.12
         else indices.push(i0, i1, i0 + 1, i0 + 1, i1, i1 + 1);
       }
     }
+    // Channelising island tapers (world.kerbReturnTapers = [returnIndex, slope, PAx, PAz, PBx, PBz], LTA SDRE14/9/TMM2): the
+    // island's nose return sits on faces set back from the carriageway kerbs, each face tapering back onto its kerb
+    // at P. A quad strip along each face from the tangent point to P covers the thin asphalt wedge between the face
+    // and the old kerb line (set-back = slope x distance from P), plus a 0.15 m overlap onto the ribbon edge so its
+    // lane edge line stays visible; the fragment test (outside the arc) trims the island side exactly.
+    const tp = this.world.kerbReturnTapers ?? [];
+    for (let t = 0; t + 5 < tp.length; t += 6) {
+      const k = tp[t] * 9;
+      if (k + 8 >= kr.length) continue;
+      const [ox, oz, R, nax, naz, nbx, nbz, ca, cb] = kr.slice(k, k + 9);
+      const slope = tp[t + 1];
+      for (const [nx, nz, px, pz] of [
+        [nax, naz, tp[t + 2], tp[t + 3]],
+        [nbx, nbz, tp[t + 4], tp[t + 5]],
+      ]) {
+        const tx = ox + nx * R;
+        const tz = oz + nz * R;
+        const base = positions.length / 3;
+        const TS = 4;
+        for (let s = 0; s <= TS; s++) {
+          const fx = tx + ((px - tx) * s) / TS;
+          const fz = tz + ((pz - tz) * s) / TS;
+          const setBack = slope * Math.hypot(px - fx, pz - fz);
+          for (const off of [-0.05, setBack + 0.15]) {
+            const x = fx + nx * off;
+            const z = fz + nz * off;
+            positions.push(x, this.getGroundHeight(x, z) + yOff, z);
+            this.getGroundNormal(x, z, tmpN);
+            normals.push(tmpN.x, tmpN.y, tmpN.z);
+            aA.push(ox, oz, R, ca);
+            aB.push(nax, naz, nbx, nbz);
+            clsB.push(cb);
+          }
+        }
+        // wind upward (+Y): along-face direction x face normal decides the order
+        const up = (px - tx) * nz - (pz - tz) * nx > 0;
+        for (let s = 0; s < TS; s++) {
+          const i0 = base + s * 2;
+          const i1 = i0 + 2;
+          if (up) indices.push(i0, i0 + 1, i1, i0 + 1, i1 + 1, i1);
+          else indices.push(i0, i1, i0 + 1, i0 + 1, i1, i1 + 1);
+        }
+      }
+    }
     if (indices.length === 0) return null;
-    // class of arm B (constant per corner; arm A's rides in aKrA.w)
-    const clsB: number[] = [];
-    for (let k = 0; k + 8 < kr.length; k += 9) for (let v = 0; v < (SEG + 1) * 2; v++) clsB.push(kr[k + 8]);
 
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
