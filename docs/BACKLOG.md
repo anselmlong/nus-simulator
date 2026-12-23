@@ -614,7 +614,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       node get a mitred joint; a way ending inside another roof without a shared node is trimmed too. 236 mitred
       ends, 49 trimmed branches, 5 doubled branch columns dropped; same draw calls. The ~(1040, -400) example has
       no second covered way (only roads meet w1181703391 there). Follow-ups below)
-- [ ] Covered linkway joins left as they were: ends at different levels (> 0.8 m apart, e.g. a lifted footbridge
+- [ ] (in progress 2026-12-23, scheduled run) Covered linkway joins left as they were: ends at different levels (> 0.8 m apart, e.g. a lifted footbridge
       meeting a grade linkway), branches within ~17 deg of parallel to the other roof, cut edges that would run
       past the other roof's end (e.g. w1203478923 starting 1.2 m from w1203478929's start by the steps
       w157966995 at (-332, 828)), and two ways crossing mid-way (neither ends there; none checked). Also the
