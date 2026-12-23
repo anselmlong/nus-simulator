@@ -2,6 +2,7 @@
  * node bake/main.ts                      bake the whole campus
  * node bake/main.ts --around x,z,radius  rebake only the tiles touching that box, at every level
  * node bake/main.ts --textures           also redraw assets/ (needs ffmpeg): after changing tree species or leaf art
+ *   --levels 2                         with --around: leave the coarser levels as they were, which is far quicker
  *
  * Reads data/world.json and every module under campus/, writes public/campus/: a manifest, one compressed file per
  * tile, trees and textures. Nothing here runs in the browser.
@@ -200,6 +201,8 @@ async function bake() {
   // A partial bake still assembles everything, so coarse tiles stay whole; it only skips writing what cannot have changed.
   const touched = (x: number, z: number, half: number) =>
     !around || Math.max(Math.abs(x - around[0]), Math.abs(z - around[1])) < around[2] + half;
+  const cap = process.argv.indexOf('--levels'),
+    levels = around && cap > 0 ? Number(process.argv[cap + 1]) : LEVELS;
   const old = around ? (JSON.parse(readFileSync(new URL('manifest.json', OUT), 'utf8')) as Manifest) : null;
   if (!old) rmSync(OUT, { recursive: true, force: true });
   mkdirSync(OUT, { recursive: true });
@@ -254,7 +257,7 @@ async function bake() {
     for (let iz = 0; iz < n; iz++)
       for (let ix = 0; ix < n; ix++) {
         const [ox, oz] = tileOrigin(level, ix, iz);
-        if (!touched(ox + S / 2, oz + S / 2, S / 2)) {
+        if (level >= levels || !touched(ox + S / 2, oz + S / 2, S / 2)) {
           nodes.push(old!.nodes.find((q) => q.l === level && q.x === ix && q.z === iz)!);
           continue;
         }
