@@ -109,6 +109,7 @@ export async function assemble(around?: [number, number, number]): Promise<Campu
   const terrain = new Terrain(
       world.dtm,
       modules.flatMap((m) => m.grades ?? []),
+      world,
     ),
     occ = new Occluders(terrain),
     builder = new Builder(occ, terrain);
