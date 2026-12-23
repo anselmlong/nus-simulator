@@ -1,0 +1,50 @@
+[
+  {
+    "id": "medicine-krmrt-exit-a",
+    "pos": [884.0, 21.4, 240.5],
+    "look": [888.8, 22.8, 258.5],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/medicine/krmrt-exit-a-01.jpg"
+  },
+  {
+    "id": "medicine-nuh-main",
+    "pos": [912.0, 29.5, 259.0],
+    "look": [851.0, 31.0, 241.0],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/medicine/nuh-main-01.jpg"
+  },
+  {
+    "id": "medicine-nuh-mc",
+    "pos": [975.0, 33.4, 438.0],
+    "look": [892.0, 58.0, 355.0],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/medicine/nuh-mc-02.jpg"
+  },
+  {
+    "id": "medicine-nuh-krw",
+    "pos": [752.0, 37.5, 422.0],
+    "look": [800.0, 41.0, 392.0],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/medicine/nuh-krw-01.jpg"
+  },
+  {
+    "id": "medicine-nuhs-tower",
+    "pos": [848.0, 41.6, 536.0],
+    "look": [792.0, 62.0, 480.0],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/medicine/nuhs-tower-01.jpg"
+  },
+  {
+    "id": "medicine-nucohs",
+    "pos": [712.0, 16.8, 152.0],
+    "look": [762.0, 42.0, 114.0],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/medicine/nucohs-02.jpg"
+  },
+  {
+    "id": "medicine-md6-plaza",
+    "pos": [572.0, 26.2, 206.0],
+    "look": [592.0, 36.5, 174.0],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/medicine/md6-02.jpg"
+  },
+  {
+    "id": "medicine-md11-dso",
+    "pos": [654.0, 19.0, 86.0],
+    "look": [602.0, 40.0, 66.0],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/medicine/md11-01.jpg"
+  }
+]
