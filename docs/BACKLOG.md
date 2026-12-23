@@ -601,7 +601,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       imagery before moving / dropping the node via road_overrides.json pts.)
 - [ ] Footway / covered-walkway polylines are faceted the same way (e.g. the covered linkway along the North Buona
       Vista Road slip at (998, -352) shows hard corners every node). Decide whether to fillet covered / footway ways
-      too (roof segments and columns in campus.ts follow the polyline, so it needs mitred / curved roof pieces).
+      too (roof segments and columns in campus.ts follow the polyline, so it needs mitred / curved roof pieces). (in progress 2026-12-23, scheduled run)
 - [ ] Kerb-return asphalt reads darker than the road ribbons (colM 0.056 vs the lit ribbon tone) and its 1 m overlap
       onto the ribbon hides the lane edge line round every return (most visible at the public-junction corners and
       the slip-lane island noses). Match the ribbon's colour / grain and stop the overlap short of the edge line.
