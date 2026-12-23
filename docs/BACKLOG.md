@@ -614,12 +614,23 @@ discover at the end of the relevant section. Keep items small enough for one run
       node get a mitred joint; a way ending inside another roof without a shared node is trimmed too. 236 mitred
       ends, 49 trimmed branches, 5 doubled branch columns dropped; same draw calls. The ~(1040, -400) example has
       no second covered way (only roads meet w1181703391 there). Follow-ups below)
-- [ ] (in progress 2026-12-23, scheduled run) Covered linkway joins left as they were: ends at different levels (> 0.8 m apart, e.g. a lifted footbridge
-      meeting a grade linkway), branches within ~17 deg of parallel to the other roof, cut edges that would run
-      past the other roof's end (e.g. w1203478923 starting 1.2 m from w1203478929's start by the steps
-      w157966995 at (-332, 828)), and two ways crossing mid-way (neither ends there; none checked). Also the
-      hairpin w1203478923 -> w157966993 at (-339.2, 824.7) over the top of covered steps w157966995 now mitres
-      at 87 deg and reads twisted from above; check the real layout there (photo / OSM) before reshaping.
+- [x] Covered linkway joins left as they were: ends at different levels, near-parallel branches, cut edges past
+      the other roof's end, and two ways crossing mid-way (neither ends there; none checked).
+      (done 2026-12-23 for the crossings, the rest split out below: 3 same-level X crossings, all on a shared
+      OSM node (w628773208 x w647085174 (429.9, 29.8), w1561302407 x w1561302504 (757.1, 155.3), w311360827 x
+      w228622149 (-254.7, -785.2) under the Town Plaza roof); campus.ts now splits the less straight / shorter
+      way there so its halves are trimmed to the other roof's eave like T branches. New: the other roof's
+      columns standing in any branch's opening are dropped (22 campus-wide, T joins included); same draw calls)
+- [ ] Covered linkway joins still left: ends at different levels (> 0.8 m apart, e.g. a lifted footbridge
+      meeting a grade linkway; probably right to overlap, check a photo), branches within ~17 deg of parallel
+      (e.g. w874067398 + the 2.1 m stub of w628773208 at (427.9, 30.6) lie wholly under w647085174's roof),
+      cut edges that would run past the other roof's end (e.g. w1203478923 starting 1.2 m from w1203478929's
+      start by the steps w157966995 at (-332, 828)). Also the hairpin w1203478923 -> w157966993 at (-339.2,
+      824.7) over the top of covered steps w157966995 mitres at 87 deg and reads twisted from above; check the
+      real layout there (photo / OSM) before reshaping.
+- [ ] Linkway columns at branch openings: the dropped in-opening columns leave the through roof's bay on one
+      column at that eave; real T joints likely have corner columns either side of the opening (spacing not
+      sourced, needs a photo of a campus T joint, e.g. UTown (757, 155) or Town Plaza (-254.7, -785.2)).
 - [ ] Covered steps roofs (stepped level bays, campus.ts buildCoveredWalkways) and bends over 100 deg keep square
       bay ends; mitre them too (stepped bays need the mitre at each bay's own height).
 - [ ] Kerb-return asphalt reads darker than the road ribbons (colM 0.056 vs the lit ribbon tone) and its 1 m overlap
@@ -1227,3 +1238,4 @@ discover at the end of the relevant section. Keep items small enough for one run
   photo-match pass, ERC/Ventus/LT27, canteens (Techno Edge/Deck/Frontier), 15 NPCs +
   9 quests (all QA'd), camera/bus clipping fixes, fresh OSM pull.
 - 2026-12-23: covered linkway T / L joins between OSM ways: ways split at T nodes, through pair mitred, branches trimmed to the other roof's eave, end-to-end ways mitred, doubled branch columns dropped (campus.ts planCoveredJoins); level-mismatched / near-parallel / crossing joins left, see backlog.
+- 2026-12-23: covered linkway X crossings (3, shared OSM nodes) split so one way's halves trim to the other roof's eave; other roofs' columns in branch openings dropped (22); level / near-parallel / past-end joins and the (-339, 825) hairpin left, see backlog.
