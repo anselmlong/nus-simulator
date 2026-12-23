@@ -73,7 +73,8 @@ function channel(b: Builder, t: Terrain, path: P2[], width: number) {
 
 /**
  * Open drains. AS5's stands in world.busStops. Elsewhere: a guess that a 0.9 m monsoon drain runs behind the verge of
- * the public and campus roads wherever nothing mapped is in its way, as the old build had it.
+ * the public and campus roads at the foot of a bank, where it would have water to catch and nothing mapped is in its way.
+ * The old build had one on both sides of every road.
  */
 export function drains(b: Builder, world: WorldData, t: Terrain, o: Outline, roads: readonly RoadDef[], free: (x: number, z: number) => boolean, near: (x: number, z: number) => boolean) {
   for (const s of world.busStops) if (s.uDrain && near(s.x, s.z)) channel(b, t, s.uDrain.pts, s.uDrain.w);
@@ -89,7 +90,8 @@ export function drains(b: Builder, world: WorldData, t: Terrain, o: Outline, roa
       for (let s = 3; s <= tr.length - 2; s += 1.5) {
         const p = tr.at(s, off),
           d = o.dist(p[0], p[1]),
-          ok = s < tr.length - 3.5 && d < -(BACK - 0.35) && free(p[0], p[1]);
+          up = tr.at(s, off + 5 * side),
+          ok = s < tr.length - 3.5 && d < -(BACK - 0.35) && t.at(up[0], up[1]) - t.at(p[0], p[1]) > 0.5 && free(p[0], p[1]);
         if (ok && from < 0) from = s;
         if (!ok && from >= 0) {
           if (s - 1.5 - from > 9) channel(b, t, tr.run(from, s - 1.5, off), W);
