@@ -587,7 +587,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       (done 2026-12-23: node spacing 2.4-54 m with 10-23 deg turns per node, so faceted; new apply_link_fillets
       (kerb_returns.json linkFillet) fillets 196 vertices on 64 non-bridge *_link ways with tangent arcs (radius from
       the OSM geometry, no design value imposed); follow-ups below)
-- [ ] Slip lanes tighter than RT-COP's R 15-30 m after filleting: Clementi Road slip w265150882 (outer kerb ~R 11 m)
+- [ ] (in progress 2026-12-23, scheduled run) Slip lanes tighter than RT-COP's R 15-30 m after filleting: Clementi Road slip w265150882 (outer kerb ~R 11 m)
       and North Buona Vista Road slip w168241645 (~R 9 m) bend at short OSM segments (2.4 m / 2.6 m), which force
       small arcs. Read their real kerb curve off Esri z19 (ruler crops, as for kerb_returns.json measurements) and
       move / drop the kink node via road_overrides.json if the imagery shows a single wider curve.
