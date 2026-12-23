@@ -621,7 +621,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       w228622149 (-254.7, -785.2) under the Town Plaza roof); campus.ts now splits the less straight / shorter
       way there so its halves are trimmed to the other roof's eave like T branches. New: the other roof's
       columns standing in any branch's opening are dropped (22 campus-wide, T joins included); same draw calls)
-- [ ] Covered linkway joins still left: ends at different levels (> 0.8 m apart, e.g. a lifted footbridge
+- [ ] (in progress 2026-12-23, scheduled run) Covered linkway joins still left: ends at different levels (> 0.8 m apart, e.g. a lifted footbridge
       meeting a grade linkway; probably right to overlap, check a photo), branches within ~17 deg of parallel
       (e.g. w874067398 + the 2.1 m stub of w628773208 at (427.9, 30.6) lie wholly under w647085174's roof),
       cut edges that would run past the other roof's end (e.g. w1203478923 starting 1.2 m from w1203478929's
