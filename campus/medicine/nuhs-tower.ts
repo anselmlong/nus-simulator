@@ -111,10 +111,10 @@ export default defineBuilding({
     const boxY0 = podTop + 4 * upperFH; // Level 7 base
     const boxY1 = podTop + 8 * upperFH; // Level 11 top
     const boxPoly = clean([
-      [lerp(cA[0], cB[0], 0.12), lerp(cA[1], cB[1], 0.12)],
-      [lerp(cA[0], cB[0], 0.88), lerp(cA[1], cB[1], 0.88)],
-      [lerp(cA[0], cB[0], 0.88) + cN[0] * 3.6, lerp(cA[1], cB[1], 0.88) + cN[1] * 3.6],
-      [lerp(cA[0], cB[0], 0.12) + cN[0] * 3.6, lerp(cA[1], cB[1], 0.12) + cN[1] * 3.6],
+      [lerp(cA[0], cB[0], 0.25), lerp(cA[1], cB[1], 0.25)],
+      [lerp(cA[0], cB[0], 0.78), lerp(cA[1], cB[1], 0.78)],
+      [lerp(cA[0], cB[0], 0.78) + cN[0] * 3.8, lerp(cA[1], cB[1], 0.78) + cN[1] * 3.8],
+      [lerp(cA[0], cB[0], 0.25) + cN[0] * 3.8, lerp(cA[1], cB[1], 0.25) + cN[1] * 3.8],
     ]);
     b.storeys(
       boxPoly,
@@ -161,12 +161,12 @@ export default defineBuilding({
         [766.0, 512.2],
       ],
       signG - 2.0,
-      signG + 0.8,
+      signG + 1.25,
       PAL.granite,
       { reach: 'mid', occlude: false },
     );
     b.text('National University Health System', {
-      at: [768.5, signG + 0.85, 511.8],
+      at: [768.5, signG + 1.3, 511.8],
       along: [1, 0],
       height: 1.25,
       spacing: 1.04,

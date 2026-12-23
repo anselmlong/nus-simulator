@@ -153,13 +153,13 @@ export default defineBuilding({
     }
     // Silver MD6 3D sign centred on the leftmost limestone base pier facing MD6 Plaza (md6-02.jpg)
     wallText(b, sA, sB, 'MD6', {
-      fromLeft: 0.35,
+      fromLeft: 0.14,
       y: y0 + 6.6,
-      height: 0.65,
+      height: 0.48,
       out: 3.08,
       surface: PAL.signSilver,
       reach: 'mid',
-      depth: 0.14,
+      depth: 0.12,
     });
 
     // --- East/SE twin tall projecting metallic-louvre towers with open mechanical crowns & red fire stairs (md6-03.jpg)
