@@ -165,8 +165,8 @@ export default defineBuilding({
     // Bold dark-grey 3D MEDICINE MD 10 lettering on the mint-green sloped wall
     wallText(b, eastA, eastB, 'MEDICINE MD 10', {
       fromLeft: 3.1,
-      y: top - 2.3,
-      height: 0.56,
+      y: top - 3.0,
+      height: 0.52,
       out: 2.88,
       spacing: 1.03,
       surface: PAL.signDark,

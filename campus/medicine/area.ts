@@ -101,8 +101,10 @@ const serviceUtility: GenericSpec = {
 };
 
 export const specs: Record<string, GenericSpec> = {
-  w141913023: labModern, // Centre for Life Sciences (CeLS)
-  w141912951: labModern, // MD2
+  // CeLS sits on a 23.6 m hillside (g=32.4..55.9); height 31.5 m from g.min brings roof to ~64 m, matching OSM 63.8 m roof elevation
+  w141913023: { ...labModern, height: 31.5, floors: 7 }, // Centre for Life Sciences (CeLS)
+  // MD2 sits on an 11.5 m slope (g=23.8..35.4); height 23.5 m from g.min keeps 4 storeys above the uphill Medical Drive frontage
+  w141912951: { ...labModern, height: 23.5, floors: 6 }, // MD2
   w141912946: mdAcademic, // MD3
   w141910523: mdAcademic, // MD4
   w141910559: mdAcademic, // MD4A
