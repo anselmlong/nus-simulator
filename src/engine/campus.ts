@@ -1974,6 +1974,9 @@ function buildCoveredWalkways(
     pitch: number;
     len: number;
     width: number;
+    /** Mitre slopes at the bay's start / end: along-way shift per metre of left offset (0 = square end) */
+    k0: number;
+    k1: number;
   }
   interface PillarInstance {
     x: number;
@@ -2025,19 +2028,54 @@ function buildCoveredWalkways(
       return d === null ? terrain.getGroundHeight(x, z) : d - 0.35;
     };
 
-    for (let i = 0; i < road.pts.length - 1; i++) {
-      const a = road.pts[i];
-      const b = road.pts[i + 1];
+    // Drop near-duplicate nodes (< 0.3 m) so every segment gets roof bays: skipping short
+    // segments left gaps in the roof at tight corners.
+    const pts: [number, number][] = [];
+    for (const p of road.pts) {
+      const q = pts[pts.length - 1];
+      if (!q || Math.hypot(p[0] - q[0], p[1] - q[1]) >= 0.3) pts.push([p[0], p[1]]);
+    }
+    if (pts.length < 2) continue;
+    // Mitre slope at each interior node: the bays on either side end on the bisector of the turn
+    // instead of square, so the roof has no notch on the outside / overlap on the inside of a bend.
+    // A point at left offset s on a bay end shifts s * k along the bay (k = (m.u) / (m.n), m the
+    // bisector normal). Real linkways are straight bays with mitred joints (OSM nodes mark the
+    // bends), so the polyline is not filleted. Turns over 100 deg keep square ends.
+    const segDir = (i: number): [number, number] => {
+      const l = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
+      return [(pts[i + 1][0] - pts[i][0]) / l, (pts[i + 1][1] - pts[i][1]) / l];
+    };
+    const kIn: number[] = new Array(pts.length).fill(0); // for the bay ending at node i
+    const kOut: number[] = new Array(pts.length).fill(0); // for the bay starting at node i
+    for (let i = 1; i < pts.length - 1; i++) {
+      const [ux, uz] = segDir(i - 1);
+      const [vx, vz] = segDir(i);
+      const cosT = ux * vx + uz * vz;
+      if (cosT > 0.99863 || cosT < -0.17365) continue; // < 3 deg or > 100 deg
+      let mx = -uz - vz;
+      let mz = ux + vx;
+      const ml = Math.hypot(mx, mz) || 1;
+      mx /= ml;
+      mz /= ml;
+      kIn[i] = (mx * ux + mz * uz) / (mx * -uz + mz * ux);
+      kOut[i] = (mx * vx + mz * vz) / (mx * -vz + mz * vx);
+    }
+
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i];
+      const b = pts[i + 1];
       const dx = b[0] - a[0];
       const dz = b[1] - a[1];
       const segLen = Math.hypot(dx, dz);
-      if (segLen < 1.2) continue;
 
       const yaw = Math.atan2(dx, dz);
       const count = Math.max(1, Math.round(segLen / step));
       const pieceLen = segLen / count;
       const nx = -dz / segLen;
       const nz = dx / segLen;
+      // Keep a mitre within the bay: its shift at the eave (width / 2) stays under 45% of the bay
+      const kCap = (0.45 * pieceLen) / (width * 0.5);
+      const capK = (k: number) => Math.max(-kCap, Math.min(kCap, k));
 
       for (let k = 0; k < count; k++) {
         const t0 = k / count;
@@ -2055,7 +2093,17 @@ function buildCoveredWalkways(
         const pitch = Math.atan2(y1 - y0, pieceLen);
         const roofY = ym + clearance;
 
-        roofs.push({ x: xm, y: roofY, z: zm, yaw, pitch, len: pieceLen + 0.06, width });
+        roofs.push({
+          x: xm,
+          y: roofY,
+          z: zm,
+          yaw,
+          pitch,
+          len: pieceLen + 0.06,
+          width,
+          k0: k === 0 ? capK(kOut[i]) : 0,
+          k1: k === count - 1 ? capK(kIn[i + 1]) : 0,
+        });
 
         // Paired columns at mid-bay (under the cross-beam), one each side
         for (let side = -1; side <= 1; side += 2) {
@@ -2104,7 +2152,7 @@ function buildCoveredWalkways(
           top = Math.max(top, terrain.getGroundHeight(a[0] + dx * t, a[1] + dz * t));
         }
         const roofY = top + clearance;
-        roofs.push({ x: xm, y: roofY, z: zm, yaw, pitch: 0, len: pieceLen + 0.06, width });
+        roofs.push({ x: xm, y: roofY, z: zm, yaw, pitch: 0, len: pieceLen + 0.06, width, k0: 0, k1: 0 });
         if (k % 2 === 0 || k === count - 1) {
           for (let side = -1; side <= 1; side += 2) {
             const px = xm + nx * colOff * side;
@@ -2161,23 +2209,80 @@ function buildCoveredWalkways(
     side: THREE.DoubleSide,
   });
 
-  const roofMesh = new THREE.InstancedMesh(roofGeo, canopyMat, roofs.length);
-  roofMesh.name = 'nus-covered-walkway-roofs';
-  roofMesh.castShadow = true;
-  roofMesh.receiveShadow = true;
-
+  // Square-ended bays stay instanced; bays with a mitred end (next to a bend) are baked into
+  // one world-space mesh, since an instance matrix cannot taper the two ends differently.
+  const square = roofs.filter((r) => r.k0 === 0 && r.k1 === 0);
+  const mitred = roofs.filter((r) => r.k0 !== 0 || r.k1 !== 0);
   const dummy = new THREE.Object3D();
-  for (let i = 0; i < roofs.length; i++) {
-    const r = roofs[i];
-    dummy.position.set(r.x, r.y, r.z);
-    dummy.rotation.set(0, r.yaw, 0);
-    dummy.rotateX(-r.pitch);
-    dummy.scale.set(r.width, 1, r.len);
-    dummy.updateMatrix();
-    roofMesh.setMatrixAt(i, dummy.matrix);
+  if (square.length > 0) {
+    const roofMesh = new THREE.InstancedMesh(roofGeo, canopyMat, square.length);
+    roofMesh.name = 'nus-covered-walkway-roofs';
+    roofMesh.castShadow = true;
+    roofMesh.receiveShadow = true;
+    for (let i = 0; i < square.length; i++) {
+      const r = square[i];
+      dummy.position.set(r.x, r.y, r.z);
+      dummy.rotation.set(0, r.yaw, 0);
+      dummy.rotateX(-r.pitch);
+      dummy.scale.set(r.width, 1, r.len);
+      dummy.updateMatrix();
+      roofMesh.setMatrixAt(i, dummy.matrix);
+    }
+    roofMesh.instanceMatrix.needsUpdate = true;
+    parent.add(splitInstanced(roofMesh));
   }
-  roofMesh.instanceMatrix.needsUpdate = true;
-  parent.add(splitInstanced(roofMesh));
+  if (mitred.length > 0) {
+    const uPos = roofGeo.getAttribute('position');
+    const uNorm = roofGeo.getAttribute('normal');
+    const uCol = roofGeo.getAttribute('color');
+    const uIdx = roofGeo.getIndex();
+    const nv = uPos.count;
+    const pos = new Float32Array(mitred.length * nv * 3);
+    const nor = new Float32Array(mitred.length * nv * 3);
+    const col = new Float32Array(mitred.length * nv * 3);
+    const idxCount = uIdx ? uIdx.count : nv;
+    const idx = new Uint32Array(mitred.length * idxCount);
+    const v = new THREE.Vector3();
+    const nrm = new THREE.Matrix3();
+    for (let m = 0; m < mitred.length; m++) {
+      const r = mitred[m];
+      dummy.position.set(r.x, r.y, r.z);
+      dummy.rotation.set(0, r.yaw, 0);
+      dummy.rotateX(-r.pitch);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      nrm.getNormalMatrix(dummy.matrix);
+      for (let j = 0; j < nv; j++) {
+        const lx = uPos.getX(j) * r.width;
+        const lz = uPos.getZ(j);
+        // Local +x is the walkway's right side, so the left offset is -lx; shear the end by |2z|
+        const k = lz > 0 ? r.k1 : r.k0;
+        v.set(lx, uPos.getY(j), lz * r.len - lx * k * Math.abs(2 * lz)).applyMatrix4(dummy.matrix);
+        const o = (m * nv + j) * 3;
+        pos[o] = v.x;
+        pos[o + 1] = v.y;
+        pos[o + 2] = v.z;
+        v.set(uNorm.getX(j), uNorm.getY(j), uNorm.getZ(j)).applyMatrix3(nrm).normalize();
+        nor[o] = v.x;
+        nor[o + 1] = v.y;
+        nor[o + 2] = v.z;
+        col[o] = uCol.getX(j);
+        col[o + 1] = uCol.getY(j);
+        col[o + 2] = uCol.getZ(j);
+      }
+      for (let j = 0; j < idxCount; j++) idx[m * idxCount + j] = m * nv + (uIdx ? uIdx.getX(j) : j);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    geo.setIndex(new THREE.BufferAttribute(idx, 1));
+    const mesh = new THREE.Mesh(geo, canopyMat);
+    mesh.name = 'nus-covered-walkway-roofs-mitred';
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    parent.add(splitMesh(mesh));
+  }
 
   // Slim round dark steel columns (~120 mm CHS)
   const pillarGeo = new THREE.CylinderGeometry(0.06, 0.06, 1, 10);

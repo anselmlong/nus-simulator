@@ -599,9 +599,18 @@ discover at the end of the relevant section. Keep items small enough for one run
       (999.58, -352.19)). (2026-12-23, blocked: tree canopy covers the whole slip on current Esri z19 and on Wayback
       2015-08 / 2016-11 / 2018-01 / 2019-06 / 2020-12 / 2022-06 / 2024-03; needs a street-level photo or clearer
       imagery before moving / dropping the node via road_overrides.json pts.)
-- [ ] Footway / covered-walkway polylines are faceted the same way (e.g. the covered linkway along the North Buona
+- [x] Footway / covered-walkway polylines are faceted the same way (e.g. the covered linkway along the North Buona
       Vista Road slip at (998, -352) shows hard corners every node). Decide whether to fillet covered / footway ways
-      too (roof segments and columns in campus.ts follow the polyline, so it needs mitred / curved roof pieces). (in progress 2026-12-23, scheduled run)
+      too (roof segments and columns in campus.ts follow the polyline, so it needs mitred / curved roof pieces).
+      (done 2026-12-23: not filleted: linkways are built as straight bays, so OSM nodes stay as the bends; footway
+      ribbons were already mitred (terrain.ts). The faceting was the roof: square-ended bays left a notch outside /
+      overlap inside every bend. Bays next to a 3-100 deg bend now end on the turn bisector (baked into one
+      world-space mesh, the rest stay instanced), and segments < 1.2 m no longer drop their bay. Follow-ups below)
+- [ ] Covered linkway joins between different OSM ways (T / L junctions, e.g. the branch at ~(1040, -400) off
+      w1181703391) still meet with square, overlapping bay ends; trim the branch's end bay to the other roof's eave
+      and drop the doubled columns there.
+- [ ] Covered steps roofs (stepped level bays, campus.ts buildCoveredWalkways) and bends over 100 deg keep square
+      bay ends; mitre them too (stepped bays need the mitre at each bay's own height).
 - [ ] Kerb-return asphalt reads darker than the road ribbons (colM 0.056 vs the lit ribbon tone) and its 1 m overlap
       onto the ribbon hides the lane edge line round every return (most visible at the public-junction corners and
       the slip-lane island noses). Match the ribbon's colour / grain and stop the overlap short of the edge line.
@@ -899,6 +908,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       to the mesh height, so a patched end can miss its target by ~0.2-0.3 m (w1162462973 top: 11.25 vs 11.0).
 
 ## Done log
+- 2026-12-23: covered linkway roofs mitred at bends (campus.ts buildCoveredWalkways): bays next to a 3-100 deg OSM bend end on the turn bisector (306 bends; mitred bays baked into one split world-space mesh, +2 draw calls at the NBV slip view), no more notches / overlaps; short (< 1.2 m) segments keep their bay; polylines not filleted (straight-bay structures, footway ribbons already mitred). Left: joins between different ways, covered steps roofs.
 - 2026-12-23: Clementi Road slip w265150882 re-shaped from Esri z19 (road_overrides.json `pts`, new validated polyline override in enrich_world.py): kink node dropped, one node moved onto the kerb-read centre; fillet R ~11 -> ~26 m. Left: NBV Road slip w168241645 under canopy on every release (new blocked item).
 - 2026-12-23: slip lanes' curved kerbs: *_link ways (64, non-bridge) filleted at every node turning >= 3 deg with tangent arcs joining at segment midpoints (enrich_world.py apply_link_fillets, kerb_returns.json linkFillet); <= 0.33 m off OSM on slip lanes, <= 1.9 m on expressway ramps; kerb returns / island noses unchanged, planting kept on the raw OSM lines (trees / shrubs byte-identical). Left: two slip lanes tighter than R 15 m, faceted walkways.
 - 2026-12-23: slip-lane channelising island apexes to LTA SDRE14/9/TMM2 (found: SDRE14-9_TMM_1-9-MAY_2019.pdf): 9 noses now set back 0.6 m from both carriageway kerbs with 3.6 m tapers and an R 0.6 m nose (was a 1.0 m guessed round on the square corner); kerb_returns.json publicJunctionIslandNose {R, X, Y}, world.kerbReturnTapers drawn by terrain.ts. Left: slip lanes' curved kerbs, kerb-return colour mismatch, link gore ends (TMM2 merge/diverge values noted there).
