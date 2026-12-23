@@ -608,7 +608,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       world-space mesh, the rest stay instanced), and segments < 1.2 m no longer drop their bay. Follow-ups below)
 - [ ] Covered linkway joins between different OSM ways (T / L junctions, e.g. the branch at ~(1040, -400) off
       w1181703391) still meet with square, overlapping bay ends; trim the branch's end bay to the other roof's eave
-      and drop the doubled columns there.
+      and drop the doubled columns there. (in progress 2026-12-23, scheduled run)
 - [ ] Covered steps roofs (stepped level bays, campus.ts buildCoveredWalkways) and bends over 100 deg keep square
       bay ends; mitre them too (stepped bays need the mitre at each bay's own height).
 - [ ] Kerb-return asphalt reads darker than the road ribbons (colM 0.056 vs the lit ribbon tone) and its 1 m overlap
