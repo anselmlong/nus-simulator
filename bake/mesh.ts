@@ -55,12 +55,12 @@ export function scaleHex(a: string, k: number): string {
   return k <= 1 ? mixHex('#000000', a, k) : mixHex(a, '#ffffff', k - 1);
 }
 
-/** Growable indexed triangle soup in world metres. */
+/** Growable indexed triangle soup in world metres, backed by SharedArrayBuffer for zero-copy tile workers. */
 export class Mesh {
-  pos = new Grow((n) => new Float32Array(n));
-  nrm = new Grow((n) => new Float32Array(n));
-  col = new Grow((n) => new Uint32Array(n));
-  idx = new Grow((n) => new Uint32Array(n));
+  pos = new Grow((n) => new Float32Array(new SharedArrayBuffer(n * 4)));
+  nrm = new Grow((n) => new Float32Array(new SharedArrayBuffer(n * 4)));
+  col = new Grow((n) => new Uint32Array(new SharedArrayBuffer(n * 4)));
+  idx = new Grow((n) => new Uint32Array(new SharedArrayBuffer(n * 4)));
   get vertexCount() {
     return this.col.n;
   }

@@ -47,8 +47,13 @@ function sampleGrid(h: Float32Array, x: number, z: number): number {
 
 /** One heightfield for everything: drawing, draping, collision. DTM cells are ~23 m, so it is bicubic, not bilinear. */
 export class Terrain {
-  readonly h = new Float32Array(N * N);
-  constructor(dtm: DtmGrid, grades: Grade[], world?: TerrainWorld) {
+  readonly h: Float32Array;
+  constructor(dtm: DtmGrid | SharedArrayBuffer, grades: Grade[] = [], world?: TerrainWorld) {
+    if (dtm instanceof SharedArrayBuffer) {
+      this.h = new Float32Array(dtm);
+      return;
+    }
+    this.h = new Float32Array(new SharedArrayBuffer(N * N * 4));
     const { cols, rows, elevs, minX, minZ, maxX, maxZ } = dtm;
     const at = (i: number, j: number) => elevs[clamp(j, 0, rows - 1) * cols + clamp(i, 0, cols - 1)];
     const cr = (a: number, b: number, c: number, d: number, t: number) =>
