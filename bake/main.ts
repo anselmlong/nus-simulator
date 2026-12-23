@@ -80,12 +80,31 @@ export async function assemble(around?: [number, number, number]): Promise<Campu
     }
   }
   const owner = new Map<string, string>(),
-    defs = new Map(world.buildings.map((b) => [b.id, b]));
-  for (const m of modules)
+    seenModules = new Set<string>(),
+    defs = new Map(world.buildings.map((b) => [b.id, b])),
+    roadIds = new Set(world.roads.map((r) => r.id));
+  for (const m of modules) {
+    if (seenModules.has(m.id)) throw new Error(`duplicate module id ${m.id}`);
+    seenModules.add(m.id);
     for (const id of m.replaces) {
       if (owner.has(id)) throw new Error(`${m.id} and ${owner.get(id)} both replace ${id}`);
       if (!defs.has(id)) throw new Error(`${m.id} replaces unknown building ${id}`);
       owner.set(id, m.id);
+    }
+    for (const rid of m.replacesRoads ?? [])
+      if (!roadIds.has(rid)) throw new Error(`${m.id} replaces unknown road ${rid}`);
+  }
+  // Warn when two modules' grades overlap, since application order depends on filename sort.
+  const modGrades: { id: string; box: [number, number, number, number] }[] = [];
+  for (const m of modules)
+    for (const g of m.grades ?? []) {
+      const [x0, z0, x1, z1] = bbox(g.ring),
+        f = g.falloff;
+      const box: [number, number, number, number] = [x0 - f, z0 - f, x1 + f, z1 + f];
+      for (const prev of modGrades)
+        if (prev.id !== m.id && box[0] < prev.box[2] && box[2] > prev.box[0] && box[1] < prev.box[3] && box[3] > prev.box[1])
+          console.warn(`warning: overlapping grades between ${prev.id} and ${m.id}`);
+      modGrades.push({ id: m.id, box });
     }
   const terrain = new Terrain(
       world.dtm,
@@ -144,7 +163,7 @@ export async function assemble(around?: [number, number, number]): Promise<Campu
     `${modules.length} modules, ${generic} generic buildings, ${builder.trees.length} trees, ${builder.lods.map((l) => l.triCount).join(' / ')} triangles per level`,
   );
   const paving = modules.flatMap((m) => m.paving ?? []);
-  return { builder, terrain, occ, near, shapes: new GroundShapes(world, paving, builder.beds) };
+  return { builder, terrain, occ, near, shapes: new GroundShapes(world, paving, builder.beds, new Set(owner.keys())) };
 }
 
 function collision(

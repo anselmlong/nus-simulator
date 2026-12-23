@@ -87,9 +87,10 @@ export function encodeMesh(
     const o = i * VERTEX_STRIDE,
       p: P3 = [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]],
       n: P3 = [N[v * 3], N[v * 3 + 1], N[v * 3 + 2]];
+    const l = Math.hypot(n[0], n[1], n[2]) || 1;
     for (let k = 0; k < 3; k++) {
       dv.setInt16(o + k * 2, Math.max(-32768, Math.min(32767, Math.round((p[k] - origin[k]) / step))), true);
-      dv.setInt8(o + 8 + k, Math.round(n[k] * 127));
+      dv.setInt8(o + 8 + k, Math.max(-127, Math.min(127, Math.round((n[k] / l) * 127))));
     }
     dv.setUint8(o + 11, Math.round(255 * (ao ? ao(p, n) : 1)));
     dv.setUint32(o + 12, C[v], true);

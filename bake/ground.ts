@@ -19,7 +19,7 @@ const DRIVE = new Set(['expressway', 'primary', 'secondary', 'campus', 'service'
 
 export class GroundShapes {
   private shapes: Shape[] = [];
-  constructor(world: WorldData, paving: Ring[], beds: Ring[]) {
+  constructor(world: WorldData, paving: Ring[], beds: Ring[], replaced?: ReadonlySet<string>) {
     for (const r of world.roads) {
       if (r.bridge || r.tunnel || r.underground || r.indoor) continue;
       this.line(DRIVE.has(r.kind) ? 0 : 1, r.pts, r.width / 2);
@@ -29,7 +29,8 @@ export class GroundShapes {
       else if (l.kind === 'plaza') this.poly(1, l.poly);
       else if (l.kind === 'forest') this.poly(2, l.poly);
     }
-    for (const b of world.buildings) if (!b.openRoof && !b.minHeight) this.poly(1, b.poly, 1.2);
+    for (const b of world.buildings)
+      if (!b.openRoof && !b.minHeight && !b.partsOnly && !replaced?.has(b.id)) this.poly(1, b.poly, 1.2);
     paving.forEach((p) => this.poly(1, p));
     beds.forEach((p) => this.poly(2, p));
   }
