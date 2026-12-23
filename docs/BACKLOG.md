@@ -581,9 +581,19 @@ discover at the end of the relevant section. Keep items small enough for one run
       channelising island' detail (two-way / diverging R 600, X 600, Y 3600 mm; merging R 300 / X 300 / Y 1800) now
       drives the 9 apexes: faces set back 0.6 m at the nose, tapering onto the kerb lines 3.6 m out, R 0.6 m nose
       (enrich_world.py island_nose, world.kerbReturnTapers); the slip lane's curved kerb split out below)
-- [ ] (in progress 2026-12-23, scheduled run) Slip lanes' own curved kerbs: the *_link ribbons at the 9 slip-lane corners keep their raw OSM edges (polyline
+- [x] Slip lanes' own curved kerbs: the *_link ribbons at the 9 slip-lane corners keep their raw OSM edges (polyline
       ribbons, no fitted curve); RT-COP V1.2 Figs 8.19-8.22 label R 15-30 m. Fit a circular kerb to each slip lane's
       outer edge where the OSM way is visibly faceted (check the node spacing first; it may already be smooth enough).
+      (done 2026-12-23: node spacing 2.4-54 m with 10-23 deg turns per node, so faceted; new apply_link_fillets
+      (kerb_returns.json linkFillet) fillets 196 vertices on 64 non-bridge *_link ways with tangent arcs (radius from
+      the OSM geometry, no design value imposed); follow-ups below)
+- [ ] Slip lanes tighter than RT-COP's R 15-30 m after filleting: Clementi Road slip w265150882 (outer kerb ~R 11 m)
+      and North Buona Vista Road slip w168241645 (~R 9 m) bend at short OSM segments (2.4 m / 2.6 m), which force
+      small arcs. Read their real kerb curve off Esri z19 (ruler crops, as for kerb_returns.json measurements) and
+      move / drop the kink node via road_overrides.json if the imagery shows a single wider curve.
+- [ ] Footway / covered-walkway polylines are faceted the same way (e.g. the covered linkway along the North Buona
+      Vista Road slip at (998, -352) shows hard corners every node). Decide whether to fillet covered / footway ways
+      too (roof segments and columns in campus.ts follow the polyline, so it needs mitred / curved roof pieces).
 - [ ] Kerb-return asphalt reads darker than the road ribbons (colM 0.056 vs the lit ribbon tone) and its 1 m overlap
       onto the ribbon hides the lane edge line round every return (most visible at the public-junction corners and
       the slip-lane island noses). Match the ribbon's colour / grain and stop the overlap short of the edge line.
@@ -881,6 +891,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       to the mesh height, so a patched end can miss its target by ~0.2-0.3 m (w1162462973 top: 11.25 vs 11.0).
 
 ## Done log
+- 2026-12-23: slip lanes' curved kerbs: *_link ways (64, non-bridge) filleted at every node turning >= 3 deg with tangent arcs joining at segment midpoints (enrich_world.py apply_link_fillets, kerb_returns.json linkFillet); <= 0.33 m off OSM on slip lanes, <= 1.9 m on expressway ramps; kerb returns / island noses unchanged, planting kept on the raw OSM lines (trees / shrubs byte-identical). Left: two slip lanes tighter than R 15 m, faceted walkways.
 - 2026-12-23: slip-lane channelising island apexes to LTA SDRE14/9/TMM2 (found: SDRE14-9_TMM_1-9-MAY_2019.pdf): 9 noses now set back 0.6 m from both carriageway kerbs with 3.6 m tapers and an R 0.6 m nose (was a 1.0 m guessed round on the square corner); kerb_returns.json publicJunctionIslandNose {R, X, Y}, world.kerbReturnTapers drawn by terrain.ts. Left: slip lanes' curved kerbs, kerb-return colour mismatch, link gore ends (TMM2 merge/diverge values noted there).
 - 2026-12-22: Slip-lane channelising island noses: the 9 public x public corners with a slip lane now round their apex with a 1.0 m nose (kerb_returns.json publicJunctionIslandNose, guessed, low confidence) instead of staying square; 919 kerb returns. Left: slip-lane kerbs / island offsets, link merge-diverge overlaps, grass polygons over junction carriageways (new items).
 - 2026-12-22: kerb returns at public x public junctions: outer-kerb rule (one-way halves keep median faces square, corners with a slip-lane link within 90 m skipped) draws 7 returns at R 4.0 m (two z19 reads, low confidence; kerb_returns.json publicJunctionRadius + 2 per-corner overrides) on Clementi x West Coast, Dover Road x Dover Avenue, Commonwealth Ave West x Dover Avenue, NBV x one-north Gateway; same mesh, no new draw call. Left: slip-lane islands / link nodes, two misaligned corners (new items).

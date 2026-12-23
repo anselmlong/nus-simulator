@@ -756,6 +756,75 @@ def apply_osm_roads(world: dict) -> None:
     print(f"[roads] {n_cl} ways with continuous (type F) centre-line runs from road_overrides.json")
 
 
+def apply_link_fillets(world: dict) -> None:
+    """Slip lanes' curved kerbs (kerb_returns.json linkFillet): OSM *_link ways are coarse polylines (5-8 nodes,
+    6-15 m apart, 10-23 deg turns per node at the slip-lane corners), so their ribbons show faceted kerbs. Each
+    interior vertex turning more than minTurnDeg is replaced by a circular arc tangent to its two OSM segments,
+    tangent length = half the shorter neighbouring segment (so neighbouring arcs meet at the segment midpoints with
+    a common tangent: a G1 curve that stays on the OSM segments there) and at most maxTangent m; the first / last
+    segment keeps endStraight m straight at the junction node so arm directions, kerb returns and island noses are
+    unchanged. Vertices shared with another way (junctions, merges), bridges, tunnels and landmark ways keep their
+    OSM shape. No radius is imposed: it follows from the OSM node geometry (RT-COP V1.2 Figs 8.19-8.22 label
+    R 15-30 m slip lanes; the resulting outer-edge radii are printed for comparison)."""
+    kr = json.loads(KERB_RETURNS.read_text()).get("linkFillet")
+    if not kr or not OSM_ROADS.exists():
+        return
+    min_turn = math.radians(float(kr["minTurnDeg"]))
+    t_max, end_straight, step = float(kr["maxTangent"]), float(kr["endStraight"]), math.radians(float(kr["arcStepDeg"]))
+    tags = json.loads(OSM_ROADS.read_text()).get("ways", {})
+    use: dict[tuple, int] = {}
+    for r in world["roads"]:
+        for p in r["pts"]:
+            k = (p[0], p[1])
+            use[k] = use.get(k, 0) + 1
+    n_ways = n_vtx = 0
+    radii: list[tuple[float, str]] = []
+    for r in world["roads"]:
+        if not str(tags.get(r["id"], {}).get("highway", "")).endswith("_link"):
+            continue
+        if r.get("bridge") or r.get("tunnel") or r.get("landmark") or len(r["pts"]) < 3:
+            continue
+        pts = r["pts"]
+        seg = [math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]) for i in range(len(pts) - 1)]
+        out = [list(pts[0])]
+        hit = False
+        for i in range(1, len(pts) - 1):
+            p0, p1, p2 = pts[i - 1], pts[i], pts[i + 1]
+            ux, uz = (p1[0] - p0[0]) / (seg[i - 1] or 1), (p1[1] - p0[1]) / (seg[i - 1] or 1)
+            vx, vz = (p2[0] - p1[0]) / (seg[i] or 1), (p2[1] - p1[1]) / (seg[i] or 1)
+            turn = math.atan2(ux * vz - uz * vx, ux * vx + uz * vz)
+            if abs(turn) < min_turn or use.get((p1[0], p1[1]), 0) > 1:
+                out.append(list(p1))
+                continue
+            la = seg[i - 1] - end_straight if i - 1 == 0 else seg[i - 1] * 0.5
+            lb = seg[i] - end_straight if i + 1 == len(pts) - 1 else seg[i] * 0.5
+            t = min(la, lb, seg[i - 1] * 0.5 if i - 1 > 0 else la, seg[i] * 0.5 if i + 1 < len(pts) - 1 else lb, t_max)
+            if t < 0.5:
+                out.append(list(p1))
+                continue
+            rad = t / math.tan(abs(turn) / 2)
+            ax, az = p1[0] - ux * t, p1[1] - uz * t  # tangent point on the incoming segment
+            sgn = 1.0 if turn > 0 else -1.0
+            ox, oz = ax - uz * rad * sgn, az + ux * rad * sgn  # arc centre (left normal for a positive turn)
+            a0 = math.atan2(az - oz, ax - ox)
+            n = max(2, int(math.ceil(abs(turn) / step)))
+            for k in range(n + 1):
+                a = a0 + turn * k / n
+                out.append([round(ox + math.cos(a) * rad, 2), round(oz + math.sin(a) * rad, 2)])
+            radii.append((rad + max(r["width"], 3.6) * 0.5, r["id"]))
+            hit = True
+            n_vtx += 1
+        out.append(list(pts[-1]))
+        if hit:
+            r["_osmPts"] = pts  # planting keeps the OSM polyline (main(): rng stream unchanged); dropped before writing
+            r["pts"] = out
+            n_ways += 1
+    rs = sorted(x for x, _ in radii)
+    if rs:
+        print(f"[roads] {n_vtx} faceted *_link vertices on {n_ways} ways filleted into tangent arcs (outer-edge kerb "
+              f"radius median {rs[len(rs) // 2]:.0f} m, range {rs[0]:.0f}-{rs[-1]:.0f} m)")
+
+
 YELLOW_INSET = 0.575  # m from the kerb face to the middle of the LTA type I pair (lines at 0.45 / 0.70 m)
 YELLOW_GAP_MAX = 30.0  # m: cap for very shallow merges
 
@@ -2017,6 +2086,7 @@ def main():
     style_offcampus_residential(world, rng)
     apply_road_overrides(world)
     apply_osm_roads(world)
+    apply_link_fillets(world)
     apply_yellow_line_gaps(world)
     apply_osm_steps(world)
     apply_ground_patches(world)
@@ -2024,8 +2094,16 @@ def main():
     apply_canteen_overrides(world)
     apply_isb_network(world)
     apply_bus_stop_boxes(world)
+    # Planting runs on the raw OSM polylines so the filleted links (apply_link_fillets, <= ~1.9 m off the OSM
+    # segments on expressway ramps, <= 0.35 m on primary / secondary slip lanes, inside the tree / hedge road clearances) don't reshuffle
+    # the whole canopy's rng stream.
+    curved = [(r, r.pop("_osmPts")) for r in world["roads"] if "_osmPts" in r]
+    for r, osm in curved:
+        r["pts"], r["_osmPts"] = osm, r["pts"]
     enrich_trees(world, rng)
     enrich_shrubs(world, rng)
+    for r, _ in curved:
+        r["pts"] = r.pop("_osmPts")
     apply_gutter_gratings(world)
     apply_kerbside_footpaths(world)  # after planting: no hedge runs along it, rng stream unchanged
     apply_landuse_overrides(world)  # after planting too: rng stream unchanged
