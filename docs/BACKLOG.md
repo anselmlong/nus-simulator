@@ -606,9 +606,20 @@ discover at the end of the relevant section. Keep items small enough for one run
       ribbons were already mitred (terrain.ts). The faceting was the roof: square-ended bays left a notch outside /
       overlap inside every bend. Bays next to a 3-100 deg bend now end on the turn bisector (baked into one
       world-space mesh, the rest stay instanced), and segments < 1.2 m no longer drop their bay. Follow-ups below)
-- [ ] Covered linkway joins between different OSM ways (T / L junctions, e.g. the branch at ~(1040, -400) off
+- [x] Covered linkway joins between different OSM ways (T / L junctions, e.g. the branch at ~(1040, -400) off
       w1181703391) still meet with square, overlapping bay ends; trim the branch's end bay to the other roof's eave
-      and drop the doubled columns there. (in progress 2026-12-23, scheduled run)
+      and drop the doubled columns there. (done 2026-12-23: campus.ts planCoveredJoins. Ways are split where
+      another way's end lands on them; at each shared node the straightest pair runs through (mitred, or square
+      when straight) and the rest are trimmed back to its eave with the cut parallel to it; two ways ending at one
+      node get a mitred joint; a way ending inside another roof without a shared node is trimmed too. 236 mitred
+      ends, 49 trimmed branches, 5 doubled branch columns dropped; same draw calls. The ~(1040, -400) example has
+      no second covered way (only roads meet w1181703391 there). Follow-ups below)
+- [ ] Covered linkway joins left as they were: ends at different levels (> 0.8 m apart, e.g. a lifted footbridge
+      meeting a grade linkway), branches within ~17 deg of parallel to the other roof, cut edges that would run
+      past the other roof's end (e.g. w1203478923 starting 1.2 m from w1203478929's start by the steps
+      w157966995 at (-332, 828)), and two ways crossing mid-way (neither ends there; none checked). Also the
+      hairpin w1203478923 -> w157966993 at (-339.2, 824.7) over the top of covered steps w157966995 now mitres
+      at 87 deg and reads twisted from above; check the real layout there (photo / OSM) before reshaping.
 - [ ] Covered steps roofs (stepped level bays, campus.ts buildCoveredWalkways) and bends over 100 deg keep square
       bay ends; mitre them too (stepped bays need the mitre at each bay's own height).
 - [ ] Kerb-return asphalt reads darker than the road ribbons (colM 0.056 vs the lit ribbon tone) and its 1 m overlap
@@ -1215,4 +1226,4 @@ discover at the end of the relevant section. Keep items small enough for one run
   night light pools, rooftop plant, 130 researched buildings + 47 photos, landmark
   photo-match pass, ERC/Ventus/LT27, canteens (Techno Edge/Deck/Frontier), 15 NPCs +
   9 quests (all QA'd), camera/bus clipping fixes, fresh OSM pull.
-
+- 2026-12-23: covered linkway T / L joins between OSM ways: ways split at T nodes, through pair mitred, branches trimmed to the other roof's eave, end-to-end ways mitred, doubled branch columns dropped (campus.ts planCoveredJoins); level-mismatched / near-parallel / crossing joins left, see backlog.

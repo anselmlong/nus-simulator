@@ -1959,6 +1959,256 @@ function buildBridges(
   }
 }
 
+/** One end of a covered linkway that meets another linkway roof (planCoveredJoins) */
+interface CoveredEndJoin {
+  /** Shorten the way by this much at that end (m along the polyline) */
+  trim: number;
+  /** Direction of the bay end edge (unit, world xz) */
+  mx: number;
+  mz: number;
+  /** True when the end is a branch butting another roof's eave (T junction), false for a mitred L joint */
+  branch: boolean;
+}
+
+/**
+ * Joins between different covered OSM ways. Two ways ending at one node (L joint / continuation)
+ * get a mitred joint like an interior bend; a way ending on or inside another linkway (T junction,
+ * or a third way at a node where two others continue) is trimmed back to that roof's eave and its
+ * end cut parallel to it, so the roofs meet without overlapping bays.
+ */
+function planCoveredJoins(
+  ways: { pts: [number, number][]; width: number }[],
+  /** Walking-surface height of way wi at (x, z) (deck or ground), to keep lifted and grade roofs apart */
+  baseAt: (wi: number, x: number, z: number) => number,
+  /** "a:b" when way a's end and way b's start are the two halves of one OSM way split at a T node */
+  splitPairs: Set<string> = new Set()
+): Map<number, { start?: CoveredEndJoin; end?: CoveredEndJoin }> {
+  const out = new Map<number, { start?: CoveredEndJoin; end?: CoveredEndJoin }>();
+  const sameLevel = (a: number, b: number, x: number, z: number) => Math.abs(baseAt(a, x, z) - baseAt(b, x, z)) < 0.8;
+  const set = (wi: number, atEnd: boolean, j: CoveredEndJoin) => {
+    const e = out.get(wi) ?? {};
+    if (atEnd) e.end = j;
+    else e.start = j;
+    out.set(wi, e);
+  };
+  interface End {
+    wi: number;
+    atEnd: boolean;
+    x: number;
+    z: number;
+    /** Unit direction from the way into the node */
+    ox: number;
+    oz: number;
+    /** Point before the node along the way */
+    qx: number;
+    qz: number;
+  }
+  const ends: End[] = [];
+  for (let wi = 0; wi < ways.length; wi++) {
+    const p = ways[wi].pts;
+    const n = p.length;
+    for (const atEnd of [false, true]) {
+      const [x, z] = atEnd ? p[n - 1] : p[0];
+      const [qx, qz] = atEnd ? p[n - 2] : p[1];
+      const l = Math.hypot(x - qx, z - qz) || 1;
+      ends.push({ wi, atEnd, x, z, ox: (x - qx) / l, oz: (z - qz) / l, qx, qz });
+    }
+  }
+  const segDist = (x: number, z: number, ax: number, az: number, bx: number, bz: number): number => {
+    const dx = bx - ax;
+    const dz = bz - az;
+    const l2 = dx * dx + dz * dz || 1;
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2));
+    return Math.hypot(x - ax - dx * t, z - az - dz * t);
+  };
+  const wayDist = (wi: number, x: number, z: number): number => {
+    const p = ways[wi].pts;
+    let best = Infinity;
+    for (let i = 0; i + 1 < p.length; i++) best = Math.min(best, segDist(x, z, p[i][0], p[i][1], p[i + 1][0], p[i + 1][1]));
+    return best;
+  };
+  interface Seg {
+    ax: number;
+    az: number;
+    bx: number;
+    bz: number;
+    w: number;
+    /** a / b is the end of its way (the roof stops there) */
+    aEnd: boolean;
+    bEnd: boolean;
+    /** The roof runs on past b by this much (a through pair's other half), else to the way end */
+    bExt?: number;
+  }
+  const segsNear = (wi: number, x: number, z: number, r: number): Seg[] => {
+    const p = ways[wi].pts;
+    const segs: Seg[] = [];
+    for (let i = 0; i + 1 < p.length; i++) {
+      if (segDist(x, z, p[i][0], p[i][1], p[i + 1][0], p[i + 1][1]) <= r)
+        segs.push({
+          ax: p[i][0],
+          az: p[i][1],
+          bx: p[i + 1][0],
+          bz: p[i + 1][1],
+          w: ways[wi].width,
+          aEnd: i === 0,
+          bEnd: i + 2 === p.length,
+        });
+    }
+    return segs;
+  };
+  // The closest point of way wi to (x, z) is one of its ends: two ends side by side, not a T
+  const nearOwnEnd = (wi: number, x: number, z: number): boolean => {
+    const p = ways[wi].pts;
+    const d = wayDist(wi, x, z);
+    const a = p[0];
+    const b = p[p.length - 1];
+    return Math.hypot(x - a[0], z - a[1]) < d + 0.5 || Math.hypot(x - b[0], z - b[1]) < d + 0.5;
+  };
+  const wayLen = (wi: number): number => {
+    const p = ways[wi].pts;
+    let s = 0;
+    for (let i = 0; i + 1 < p.length; i++) s += Math.hypot(p[i + 1][0] - p[i][0], p[i + 1][1] - p[i][1]);
+    return s;
+  };
+  // Trim a branch end back to the nearest eave of the given roof segments
+  const branch = (e: End, segs: Seg[], main: number) => {
+    if (!sameLevel(e.wi, main, e.x, e.z)) return;
+    let best: CoveredEndJoin | null = null;
+    for (const s of segs) {
+      const sl = Math.hypot(s.bx - s.ax, s.bz - s.az);
+      if (sl < 0.3) continue;
+      const mx = (s.bx - s.ax) / sl;
+      const mz = (s.bz - s.az) / sl;
+      const nmx = -mz;
+      const nmz = mx;
+      const sP = (e.x - s.ax) * nmx + (e.z - s.az) * nmz;
+      const sQ = (e.qx - s.ax) * nmx + (e.qz - s.az) * nmz;
+      if (Math.abs(sQ) < s.w * 0.5) continue; // the branch runs inside / along this roof
+      const side = Math.sign(sQ);
+      const dn = e.ox * nmx + e.oz * nmz;
+      if (side * dn > -0.3) continue; // not heading into the roof, or within ~17 deg of parallel
+      const tau = (sP - (side * s.w) / 2) / dn;
+      if (tau < 0.05) continue;
+      // the eave crossing must lie along this segment (with a roof width of slack)
+      const cx = e.x - e.ox * tau;
+      const cz = e.z - e.oz * tau;
+      // and the whole cut edge must stay under this roof where it stops at a way end
+      const along = (cx - s.ax) * mx + (cz - s.az) * mz;
+      const bw = ways[e.wi].width * 0.5;
+      const half = bw / Math.abs(dn); // half the cut edge, which runs along the eave
+      const lo = s.aEnd ? half - 0.3 : -s.w;
+      const hi = s.bEnd ? sl - half + 0.3 : s.bExt !== undefined ? sl + s.bExt - half + 0.3 : sl + s.w;
+      if (along < lo || along > hi) continue;
+      if (!best || tau > best.trim) best = { trim: tau, mx, mz, branch: true };
+    }
+    if (best && best.trim < wayLen(e.wi) - 1.0) set(e.wi, e.atEnd, best);
+  };
+  const COS100 = -0.17365;
+  const done = new Set<End>();
+  for (const e of ends) {
+    if (done.has(e)) continue;
+    const cluster = ends.filter((f) => !done.has(f) && Math.hypot(f.x - e.x, f.z - e.z) < 0.3);
+    for (const f of cluster) done.add(f);
+    const inCluster = new Set(cluster.map((f) => f.wi));
+    // Ways passing through the node (it lies on their line but is not one of their ends)
+    let through = -1;
+    let throughD = Infinity;
+    for (let wi = 0; wi < ways.length; wi++) {
+      if (inCluster.has(wi)) continue;
+      const d = wayDist(wi, e.x, e.z);
+      if (d < 0.3 && d < throughD) {
+        through = wi;
+        throughD = d;
+      }
+    }
+    const mitre = (a: End, b: End) => {
+      // a arrives at the node, b leaves it
+      const ux = a.ox;
+      const uz = a.oz;
+      const vx = -b.ox;
+      const vz = -b.oz;
+      if (ux * vx + uz * vz < COS100 || !sameLevel(a.wi, b.wi, a.x, a.z)) return;
+      const ex = ux + vx;
+      const ez = uz + vz;
+      const l = Math.hypot(ex, ez) || 1;
+      // the joint edge is perpendicular to the mean direction
+      const j = { trim: 0, mx: -ez / l, mz: ex / l, branch: false };
+      set(a.wi, a.atEnd, j);
+      set(b.wi, b.atEnd, j);
+    };
+    if (through >= 0) {
+      const segs = segsNear(through, e.x, e.z, ways[through].width * 0.5 + 0.3);
+      for (const f of cluster) branch(f, segs, through);
+    } else if (cluster.length === 2 && cluster[0].wi !== cluster[1].wi) {
+      mitre(cluster[0], cluster[1]);
+    } else if (cluster.length >= 3) {
+      // Two ends that continue straight through carry the main roof; the rest are branches
+      let bestCos = 0.7071;
+      let pa = -1;
+      let pb = -1;
+      for (let i = 0; i < cluster.length; i++)
+        for (let j = 0; j < cluster.length; j++) {
+          if (i === j || cluster[i].wi === cluster[j].wi) continue;
+          const c = -(cluster[i].ox * cluster[j].ox + cluster[i].oz * cluster[j].oz);
+          if (c > bestCos) {
+            bestCos = c;
+            pa = i;
+            pb = j;
+          }
+        }
+      if (pa < 0) {
+        // no straight pair: the halves of the way split here keep their bend
+        for (let i = 0; i < cluster.length && pa < 0; i++)
+          for (let j = 0; j < cluster.length; j++) {
+            if (cluster[i].atEnd && !cluster[j].atEnd && splitPairs.has(`${cluster[i].wi}:${cluster[j].wi}`)) {
+              pa = i;
+              pb = j;
+              break;
+            }
+          }
+      }
+      if (pa < 0) continue;
+      mitre(cluster[pa], cluster[pb]);
+      const segs: Seg[] = [];
+      for (const [k, o] of [
+        [pa, pb],
+        [pb, pa],
+      ]) {
+        const f = cluster[k];
+        const g = cluster[o];
+        // the pair continues through the node (b) into the other half's last segment
+        segs.push({
+          ax: f.qx,
+          az: f.qz,
+          bx: f.x,
+          bz: f.z,
+          w: ways[f.wi].width,
+          aEnd: ways[f.wi].pts.length === 2,
+          bEnd: false,
+          bExt: ways[g.wi].pts.length === 2 ? Math.hypot(g.x - g.qx, g.z - g.qz) : undefined,
+        });
+      }
+      cluster.forEach((f, i) => {
+        if (i !== pa && i !== pb) branch(f, segs, cluster[pa].wi);
+      });
+    } else if (cluster.length === 1) {
+      // A way ending inside another roof without sharing a node
+      let near = -1;
+      let nearD = Infinity;
+      for (let wi = 0; wi < ways.length; wi++) {
+        if (wi === e.wi) continue;
+        const d = wayDist(wi, e.x, e.z);
+        if (d < ways[wi].width * 0.5 + 0.2 && d < nearD && !nearOwnEnd(wi, e.x, e.z)) {
+          near = wi;
+          nearD = d;
+        }
+      }
+      if (near >= 0) branch(e, segsNear(near, e.x, e.z, ways[near].width * 0.5 + 0.3), near);
+    }
+  }
+  return out;
+}
+
 /** Build instanced Singapore sheltered linkways along all 'covered' roads */
 function buildCoveredWalkways(
   roads: RoadDef[],
@@ -1993,11 +2243,138 @@ function buildCoveredWalkways(
   const step = 4.2;
   const clearance = 2.75;
 
-  for (let rIdx = 0; rIdx < roads.length; rIdx++) {
-    const road = roads[rIdx];
+  // Drop near-duplicate nodes (< 0.3 m) so every segment gets roof bays: skipping short
+  // segments left gaps in the roof at tight corners.
+  const ways: { road: RoadDef; pts: [number, number][]; width: number }[] = [];
+  for (const road of roads) {
     if (road.kind !== 'covered' || road.tunnel || road.landmark || road.pts.length < 2) continue;
+    const pts: [number, number][] = [];
+    for (const p of road.pts) {
+      const q = pts[pts.length - 1];
+      if (!q || Math.hypot(p[0] - q[0], p[1] - q[1]) >= 0.3) pts.push([p[0], p[1]]);
+    }
+    if (pts.length < 2) continue;
+    ways.push({ road, pts, width: clamp(Math.max(road.width, 2.3), 2.3, 3.8) });
+  }
+  // Split a way where another way's end lands on it (on a node or mid-segment): the T node then
+  // holds three ends, and planCoveredJoins keeps the straightest pair as the through roof (which
+  // may be the branch and one half, when OSM continues the run in the other way) and trims the rest.
+  const splitPairs = new Set<string>();
+  {
+    const cuts = new Map<number, { s: number; x: number; z: number }[]>(); // s = distance along the way
+    for (let wi = 0; wi < ways.length; wi++) {
+      const wp = ways[wi].pts;
+      for (const [x, z] of [wp[0], wp[wp.length - 1]]) {
+        for (let wj = 0; wj < ways.length; wj++) {
+          if (wj === wi) continue;
+          const q = ways[wj].pts;
+          if (Math.hypot(x - q[0][0], z - q[0][1]) < 0.6 || Math.hypot(x - q[q.length - 1][0], z - q[q.length - 1][1]) < 0.6)
+            continue;
+          let acc = 0;
+          for (let i = 0; i + 1 < q.length; i++) {
+            const dx = q[i + 1][0] - q[i][0];
+            const dz = q[i + 1][1] - q[i][1];
+            const l = Math.hypot(dx, dz);
+            const t = Math.max(0, Math.min(1, ((x - q[i][0]) * dx + (z - q[i][1]) * dz) / (l * l || 1)));
+            if (Math.hypot(x - q[i][0] - dx * t, z - q[i][1] - dz * t) < 0.3) {
+              const list = cuts.get(wj) ?? [];
+              list.push({ s: acc + t * l, x, z });
+              cuts.set(wj, list);
+              break;
+            }
+            acc += l;
+          }
+        }
+      }
+    }
+    const n0 = ways.length;
+    for (let wj = 0; wj < n0; wj++) {
+      const list = cuts.get(wj);
+      if (!list) continue;
+      list.sort((a, b) => a.s - b.s);
+      const src = ways[wj].pts;
+      const pieces: [number, number][][] = [];
+      let cur: [number, number][] = [src[0]];
+      let acc = 0;
+      let ci = 0;
+      for (let i = 0; i + 1 < src.length; i++) {
+        const l = Math.hypot(src[i + 1][0] - src[i][0], src[i + 1][1] - src[i][1]);
+        while (ci < list.length && list[ci].s <= acc + l + 1e-6) {
+          const c = list[ci++];
+          const t = l > 0 ? (c.s - acc) / l : 0;
+          const p: [number, number] = [src[i][0] + (src[i + 1][0] - src[i][0]) * t, src[i][1] + (src[i + 1][1] - src[i][1]) * t];
+          const lastP = cur[cur.length - 1];
+          if (Math.hypot(p[0] - lastP[0], p[1] - lastP[1]) < 0.3) continue; // at a node already passed
+          cur.push(p);
+          pieces.push(cur);
+          cur = [p];
+        }
+        const nxt = src[i + 1];
+        const lastP = cur[cur.length - 1];
+        if (Math.hypot(nxt[0] - lastP[0], nxt[1] - lastP[1]) >= 0.3) cur.push(nxt);
+        acc += l;
+      }
+      if (cur.length >= 2) pieces.push(cur);
+      else if (pieces.length > 0) pieces[pieces.length - 1].push(src[src.length - 1]);
+      if (pieces.length < 2) continue;
+      let prev = wj;
+      ways[wj].pts = pieces[0];
+      for (let k = 1; k < pieces.length; k++) {
+        ways.push({ road: ways[wj].road, pts: pieces[k], width: ways[wj].width });
+        splitPairs.add(`${prev}:${ways.length - 1}`);
+        prev = ways.length - 1;
+      }
+    }
+  }
+  const deckY = (wi: number, x: number, z: number): number => {
+    const deck = terrain.bridgePlan.decks.get(ways[wi].road.id);
+    if (!deck) return terrain.getGroundHeight(x, z);
+    let best = Infinity;
+    let y = 0;
+    for (let j = 0; j + 1 < deck.pts.length; j++) {
+      const [ax, az] = deck.pts[j];
+      const [bx, bz] = deck.pts[j + 1];
+      const dx = bx - ax;
+      const dz = bz - az;
+      const l2 = dx * dx + dz * dz || 1;
+      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2));
+      const d = Math.hypot(x - ax - dx * t, z - az - dz * t);
+      if (d < best) {
+        best = d;
+        y = deck.ys[j] + (deck.ys[j + 1] - deck.ys[j]) * t;
+      }
+    }
+    return y - 0.35;
+  };
+  const joins = planCoveredJoins(ways, deckY, splitPairs);
+  // Pillars of a branch's end bay (T junction): dropped below if they double up with the other roof's
+  const junctionPillars = new Set<PillarInstance>();
+  const pillarWay = new Map<PillarInstance, number>();
 
-    const width = clamp(Math.max(road.width, 2.3), 2.3, 3.8);
+  for (let wi = 0; wi < ways.length; wi++) {
+    const { road, width } = ways[wi];
+    const pts = ways[wi].pts.map((p) => [p[0], p[1]] as [number, number]);
+    const join = joins.get(wi);
+    // Trim a branch end back to the other roof's eave
+    const trimEnd = (atEnd: boolean, d: number): boolean => {
+      let left = d;
+      while (left > 0 && pts.length >= 2) {
+        const i0 = atEnd ? pts.length - 1 : 0;
+        const i1 = atEnd ? pts.length - 2 : 1;
+        const l = Math.hypot(pts[i0][0] - pts[i1][0], pts[i0][1] - pts[i1][1]);
+        if (left < l - 0.3) {
+          const t = left / l;
+          pts[i0] = [pts[i0][0] + (pts[i1][0] - pts[i0][0]) * t, pts[i0][1] + (pts[i1][1] - pts[i0][1]) * t];
+          return true;
+        }
+        if (pts.length <= 2) return false;
+        pts.splice(i0, 1);
+        left -= l;
+      }
+      return true;
+    };
+    if (join?.start && join.start.trim > 0 && !trimEnd(false, join.start.trim)) join.start = undefined;
+    if (join?.end && join.end.trim > 0 && !trimEnd(true, join.end.trim)) join.end = undefined;
     const colOff = width * 0.5 - 0.22;
     // Lifted footbridge (bridges.ts): the roof rides the deck, columns stand on it
     const deck = terrain.bridgePlan.decks.get(road.id);
@@ -2028,14 +2405,6 @@ function buildCoveredWalkways(
       return d === null ? terrain.getGroundHeight(x, z) : d - 0.35;
     };
 
-    // Drop near-duplicate nodes (< 0.3 m) so every segment gets roof bays: skipping short
-    // segments left gaps in the roof at tight corners.
-    const pts: [number, number][] = [];
-    for (const p of road.pts) {
-      const q = pts[pts.length - 1];
-      if (!q || Math.hypot(p[0] - q[0], p[1] - q[1]) >= 0.3) pts.push([p[0], p[1]]);
-    }
-    if (pts.length < 2) continue;
     // Mitre slope at each interior node: the bays on either side end on the bisector of the turn
     // instead of square, so the roof has no notch on the outside / overlap on the inside of a bend.
     // A point at left offset s on a bay end shifts s * k along the bay (k = (m.u) / (m.n), m the
@@ -2059,6 +2428,21 @@ function buildCoveredWalkways(
       mz /= ml;
       kIn[i] = (mx * ux + mz * uz) / (mx * -uz + mz * ux);
       kOut[i] = (mx * vx + mz * vz) / (mx * -vz + mz * vx);
+    }
+    // Ends joined to another way's roof (planCoveredJoins): same mitre formula with the joint edge
+    const endK = (j: CoveredEndJoin, ux: number, uz: number): number => {
+      const den = j.mx * -uz + j.mz * ux;
+      const k = Math.abs(den) < 0.2 ? 0 : (j.mx * ux + j.mz * uz) / den;
+      return Math.abs(k) < 0.03 ? 0 : k; // straight-through joints stay square (instanced)
+    };
+    const last = pts.length - 1;
+    if (join?.start) {
+      const [vx, vz] = segDir(0);
+      kOut[0] = endK(join.start, vx, vz);
+    }
+    if (join?.end) {
+      const [ux, uz] = segDir(last - 1);
+      kIn[last] = endK(join.end, ux, uz);
     }
 
     for (let i = 0; i < pts.length - 1; i++) {
@@ -2110,9 +2494,53 @@ function buildCoveredWalkways(
           const px = xm + nx * colOff * side;
           const pz = zm + nz * colOff * side;
           const pgY = deck ? ym + 0.3 : terrain.getGroundHeight(px, pz) - 0.3;
-          pillars.push({ x: px, y: pgY, z: pz, height: roofY - pgY });
+          const pl = { x: px, y: pgY, z: pz, height: roofY - pgY };
+          pillars.push(pl);
+          pillarWay.set(pl, wi);
+          const branchEnd =
+            (i === 0 && k === 0 && join?.start?.branch) || (i === last - 1 && k === count - 1 && join?.end?.branch);
+          if (branchEnd) junctionPillars.add(pl);
         }
       }
+    }
+  }
+  // A branch's end-bay columns that stand under the other roof or within 0.9 m of one of its
+  // columns are doubled: the other roof's eave carries the branch's end there.
+  if (junctionPillars.size > 0) {
+    const underRoof = (p: PillarInstance, own: number): boolean => {
+      for (let wj = 0; wj < ways.length; wj++) {
+        if (wj === own) continue;
+        const q = ways[wj].pts;
+        for (let i = 0; i + 1 < q.length; i++) {
+          const dx = q[i + 1][0] - q[i][0];
+          const dz = q[i + 1][1] - q[i][1];
+          const l2 = dx * dx + dz * dz || 1;
+          const t = ((p.x - q[i][0]) * dx + (p.z - q[i][1]) * dz) / l2;
+          if (t < 0 || t > 1) continue;
+          if (Math.hypot(p.x - q[i][0] - dx * t, p.z - q[i][1] - dz * t) < ways[wj].width * 0.5) return true;
+        }
+      }
+      return false;
+    };
+    const drop = new Set<PillarInstance>();
+    for (const p of junctionPillars) {
+      const own = pillarWay.get(p) ?? -1;
+      if (underRoof(p, own)) {
+        drop.add(p);
+        continue;
+      }
+      for (const o of pillars) {
+        if (o === p || drop.has(o) || pillarWay.get(o) === own) continue;
+        if (Math.abs(o.x - p.x) < 0.9 && Math.abs(o.z - p.z) < 0.9 && Math.hypot(o.x - p.x, o.z - p.z) < 0.9) {
+          drop.add(p);
+          break;
+        }
+      }
+    }
+    if (drop.size > 0) {
+      const kept = pillars.filter((p) => !drop.has(p));
+      pillars.length = 0;
+      pillars.push(...kept);
     }
   }
 
