@@ -12,30 +12,28 @@ import { availableParallelism } from 'node:os';
 import { deflateRawSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
+import { Worker } from 'node:worker_threads';
 import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import {
-  GROUND_CELL,
   LEAF,
   LEVELS,
-  posStep,
   TREE_FLOATS,
   tileOrigin,
   tilesAcross,
   tileSize,
   type Manifest,
   type NodeEntry,
-  type TileHeader,
 } from '../shared/format.ts';
 import { Builder, SPECIES, type BuildingModule, type Site, type TreeSpec } from './builder.ts';
 import { buildGeneric, type GenericSpec } from './generic.ts';
 import { bbox, clean, hash, inside, type P2, type Ring } from './geom.ts';
-import { GroundShapes, type SharedGroundShapes } from './ground.ts';
+import { GroundShapes } from './ground.ts';
 import { bridge, linkway, markings, steps, surfaces } from './linear.ts';
 import { Occluders } from './occluders.ts';
 import { png } from './raster.ts';
 import { Terrain } from './terrain.ts';
-import { Blob, bucket, encodeMesh, groundMesh, originOf, solidAO } from './tiles.ts';
+import { encodeTile, type SharedLod, type TileJob, type TileResult, type WorkerInit } from './tile-worker.ts';
+import { Blob, bucketPacked } from './tiles.ts';
 import {
   ATLAS,
   encodeTree,
@@ -170,115 +168,6 @@ export async function assemble(around?: [number, number, number]): Promise<Campu
   return { builder, terrain, occ, near, shapes: new GroundShapes(world, paving, builder.beds, new Set(owner.keys())) };
 }
 
-interface SharedLod {
-  pos: { a: Float32Array };
-  nrm: { a: Float32Array };
-  col: { a: Uint32Array };
-}
-interface TileJob {
-  id: number;
-  level: number;
-  ix: number;
-  iz: number;
-  tris: Uint32Array;
-  pick?: { walls: Float32Array; floors: Float32Array; shrubs: Float32Array };
-}
-interface TileResult {
-  id: number;
-  file: Uint8Array;
-  y0: number;
-  y1: number;
-  tris: number;
-  v: string;
-}
-interface WorkerInit {
-  terrainBuf: SharedArrayBuffer;
-  spansBuf: SharedArrayBuffer;
-  shadeBuf: SharedArrayBuffer;
-  lods: { pos: SharedArrayBuffer; nrm: SharedArrayBuffer; col: SharedArrayBuffer }[];
-  shapes: SharedGroundShapes;
-}
-
-function collision(
-  terrain: Terrain,
-  blob: Blob,
-  ix: number,
-  iz: number,
-  pick: { walls: Float32Array; floors: Float32Array; shrubs: Float32Array },
-) {
-  const n = LEAF / GROUND_CELL + 1,
-    h = new Float32Array(n * n),
-    i0 = ix * (n - 1),
-    j0 = iz * (n - 1);
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) h[j * n + i] = terrain.index(i0 + i, j0 + j);
-  return {
-    heightOff: blob.add(h).off,
-    wallOff: blob.add(pick.walls).off,
-    wallCount: pick.walls.length / 6,
-    floorOff: blob.add(pick.floors).off,
-    floorLen: pick.floors.length,
-    shrubOff: blob.add(pick.shrubs).off,
-    shrubCount: pick.shrubs.length / 4,
-  };
-}
-
-function encodeTile(
-  job: TileJob,
-  terrain: Terrain,
-  occ: Occluders,
-  shapes: GroundShapes,
-  lods: SharedLod[],
-): TileResult {
-  const { level, ix, iz, tris, pick } = job;
-  const blob = new Blob(),
-    origin = originOf(level, ix, iz),
-    g = groundMesh(terrain, level, ix, iz);
-  const header: TileHeader = {
-    solid: tris.length ? encodeMesh(blob, lods[level], tris, origin, posStep(level), solidAO(occ)) : null,
-    ground: encodeMesh(blob, g, g.idx.a.slice(0, g.idx.n), origin, posStep(level), null),
-    tex: blob.add(shapes.texture(level, ix, iz, terrain, occ)),
-  };
-  if (level === 0 && pick) header.collision = collision(terrain, blob, ix, iz, pick);
-  const file = Uint8Array.from(deflateRawSync(blob.finish(header), { level: 9 }));
-  const v = createHash('sha1').update(file).digest('hex').slice(0, 10);
-  let y0 = Infinity,
-    y1 = -Infinity;
-  const P = lods[level].pos.a;
-  for (let i = 0; i < tris.length; i++) {
-    const py = P[tris[i] * 3 + 1];
-    if (py < y0) y0 = py;
-    if (py > y1) y1 = py;
-  }
-  for (let i = 1; i < g.pos.n; i += 3) {
-    const gy = g.pos.a[i];
-    if (gy < y0) y0 = gy;
-    if (gy > y1) y1 = gy;
-  }
-  return { id: job.id, file, y0: Math.floor(y0), y1: Math.ceil(y1), tris: tris.length / 3 + g.idx.n / 3, v };
-}
-
-async function runWorker() {
-  await MeshoptEncoder.ready;
-  await MeshoptSimplifier.ready;
-  const init = workerData as WorkerInit;
-  const terrain = new Terrain(init.terrainBuf);
-  const occ = new Occluders(terrain, { spans: init.spansBuf, shade: init.shadeBuf });
-  const shapes = GroundShapes.fromShared(init.shapes);
-  const lods: SharedLod[] = init.lods.map((l) => ({
-    pos: { a: new Float32Array(l.pos) },
-    nrm: { a: new Float32Array(l.nrm) },
-    col: { a: new Uint32Array(l.col) },
-  }));
-  parentPort!.on('message', (job: TileJob | null) => {
-    if (!job) {
-      parentPort!.close();
-      return;
-    }
-    const res = encodeTile(job, terrain, occ, shapes, lods);
-    parentPort!.postMessage(res, [res.file.buffer as ArrayBuffer]);
-  });
-}
-
 class TilePool {
   private workers: Worker[] = [];
   private terrain: Terrain;
@@ -290,7 +179,8 @@ class TilePool {
     this.occ = occ;
     this.shapes = shapes;
     this.lods = lods;
-    const maxW = Number(process.env.BAKE_WORKERS) || Math.min(3, Math.max(1, availableParallelism() - 1));
+    // Two lean workers keep peak RSS well under 1.5 GB while cutting full-bake wall time sharply.
+    const maxW = Number(process.env.BAKE_WORKERS) || Math.min(2, Math.max(1, availableParallelism() - 1));
     if (totalJobs < 4 || maxW <= 1) return;
     const nWorkers = Math.min(maxW, totalJobs);
     const init: WorkerInit = {
@@ -305,14 +195,14 @@ class TilePool {
       shapes: shapes.shared,
     };
     const execArgv = process.execArgv.filter((a) => !a.startsWith('--input-type'));
-    for (let i = 0; i < nWorkers; i++) this.workers.push(new Worker(new URL(import.meta.url), { workerData: init, execArgv }));
+    for (let i = 0; i < nWorkers; i++)
+      this.workers.push(new Worker(new URL('./tile-worker.ts', import.meta.url), { workerData: init, execArgv }));
   }
-  async run(jobs: TileJob[]): Promise<TileResult[]> {
-    const results = new Array<TileResult>(jobs.length);
-    if (!jobs.length) return results;
+  async run(jobs: TileJob[], onResult: (res: TileResult) => void): Promise<void> {
+    if (!jobs.length) return;
     if (!this.workers.length) {
-      for (const j of jobs) results[j.id] = encodeTile(j, this.terrain, this.occ, this.shapes, this.lods);
-      return results;
+      for (const j of jobs) onResult(encodeTile(j, this.terrain, this.occ, this.shapes, this.lods[j.level]));
+      return;
     }
     let next = 0,
       done = 0;
@@ -325,11 +215,21 @@ class TilePool {
         }
       };
       const dispatch = (w: Worker) => {
-        if (next < jobs.length) w.postMessage(jobs[next++]);
+        if (next >= jobs.length) return;
+        const job = jobs[next++];
+        const transfer: ArrayBuffer[] = [job.tris.buffer as ArrayBuffer];
+        if (job.pick) {
+          transfer.push(
+            job.pick.walls.buffer as ArrayBuffer,
+            job.pick.floors.buffer as ArrayBuffer,
+            job.pick.shrubs.buffer as ArrayBuffer,
+          );
+        }
+        w.postMessage(job, transfer);
       };
       for (const w of this.workers) {
         const msg = (res: TileResult) => {
-          results[res.id] = res;
+          onResult(res);
           done++;
           if (done === jobs.length) {
             cleanup();
@@ -348,7 +248,9 @@ class TilePool {
         dispatch(w);
       }
     });
-    return results;
+  }
+  release(level: number) {
+    for (const w of this.workers) w.postMessage({ kind: 'release', level });
   }
   close() {
     for (const w of this.workers) {
@@ -429,11 +331,13 @@ async function bake() {
   const pool = new TilePool(terrain, occ, shapes, b.lods, totalTouched);
   try {
     for (let level = 0; level < LEVELS; level++) {
-      const parts = bucket(b.lods[level], level),
-        n = tilesAcross(level),
+      const { offs, tris: packed } = bucketPacked(b.lods[level], level);
+      b.lods[level].releaseIdx();
+      const n = tilesAcross(level),
         S = tileSize(level);
       const jobs: TileJob[] = [];
-      const slots: ({ kind: 'old'; node: NodeEntry } | { kind: 'job'; id: number; ix: number; iz: number })[] = [];
+      const jobCoords: [number, number][] = [];
+      const slots: ({ kind: 'old'; node: NodeEntry } | { kind: 'job'; id: number })[] = [];
       for (let iz = 0; iz < n; iz++)
         for (let ix = 0; ix < n; ix++) {
           const [ox, oz] = tileOrigin(level, ix, iz);
@@ -441,37 +345,36 @@ async function bake() {
             slots.push({ kind: 'old', node: old!.nodes.find((q) => q.l === level && q.x === ix && q.z === iz)! });
             continue;
           }
-          const id = jobs.length;
-          const raw = parts.get(iz * n + ix) ?? [];
+          const id = jobs.length,
+            k = iz * n + ix;
+          const tris = packed.slice(offs[k], offs[k + 1]);
           const pick =
             level === 0
               ? {
-                  walls: new Float32Array(leaf[iz * n + ix].walls),
-                  floors: new Float32Array(leaf[iz * n + ix].floors),
-                  shrubs: new Float32Array(leaf[iz * n + ix].shrubs),
+                  walls: new Float32Array(leaf[k].walls),
+                  floors: new Float32Array(leaf[k].floors),
+                  shrubs: new Float32Array(leaf[k].shrubs),
                 }
               : undefined;
-          jobs.push({ id, level, ix, iz, tris: new Uint32Array(raw), pick });
-          slots.push({ kind: 'job', id, ix, iz });
+          jobs.push({ kind: 'tile', id, level, ix, iz, tris, pick });
+          jobCoords.push([ix, iz]);
+          slots.push({ kind: 'job', id });
         }
-      const results = await pool.run(jobs);
+      const meta = new Array<NodeEntry>(jobs.length);
       let lt = 0,
-        lb = 0,
-        cnt = 0;
-      for (const s of slots) {
-        if (s.kind === 'old') {
-          nodes.push(s.node);
-          continue;
-        }
-        const r = results[s.id];
-        nodes.push({ l: level, x: s.ix, z: s.iz, y0: r.y0, y1: r.y1, bytes: r.file.length, tris: r.tris, v: r.v });
-        write(`${level}-${s.ix}-${s.iz}.bin`, r.file);
+        lb = 0;
+      await pool.run(jobs, (r) => {
+        const [ix, iz] = jobCoords[r.id];
+        write(`${level}-${ix}-${iz}.bin`, r.file);
+        meta[r.id] = { l: level, x: ix, z: iz, y0: r.y0, y1: r.y1, bytes: r.file.length, tris: r.tris, v: r.v };
         bytes += r.file.length;
         lt += r.tris;
         lb += r.file.length;
-        cnt++;
-      }
-      log(`level ${level}: ${cnt} tiles, ${(lt / 1e3).toFixed(0)}k triangles, ${(lb / 1e6).toFixed(2)} MB`);
+      });
+      for (const s of slots) nodes.push(s.kind === 'old' ? s.node : meta[s.id]);
+      pool.release(level);
+      b.lods[level].release();
+      log(`level ${level}: ${jobs.length} tiles, ${(lt / 1e3).toFixed(0)}k triangles, ${(lb / 1e6).toFixed(2)} MB`);
     }
   } finally {
     pool.close();
@@ -551,5 +454,4 @@ async function bake() {
     `done: ${(bytes / 1e6).toFixed(2)} MB of tiles and trees, peak rss ${(process.memoryUsage().rss / 1e6).toFixed(0)} MB`,
   );
 }
-if (!isMainThread) await runWorker();
-else if (import.meta.filename === process.argv[1]) await bake();
+if (import.meta.filename === process.argv[1]) await bake();
