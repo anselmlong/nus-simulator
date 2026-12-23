@@ -2410,6 +2410,76 @@ function buildCoveredWalkways(
       }
     }
   }
+  // Roofs lying wholly under another roof at the same level (OSM duplicates such as w1089532206 /
+  // w1198036794, reversed copies, and short stubs past a T node like w628773208's 2.2 m tail under
+  // w647085174): drawing both stacks two sheets and two column sets in one place, so the shorter
+  // is dropped. "Under" = every point of its roof (eaves and centre line, 0.5 m samples) lies within
+  // the other roof's straight bays plus 0.6 m.
+  {
+    const SLACK = 0.6;
+    const insideRoof = (o: number, x: number, z: number): boolean => {
+      const p = ways[o].pts;
+      const h = ways[o].width * 0.5 + SLACK;
+      for (let i = 0; i + 1 < p.length; i++) {
+        const dx = p[i + 1][0] - p[i][0];
+        const dz = p[i + 1][1] - p[i][1];
+        const l = Math.hypot(dx, dz);
+        if (l < 1e-6) continue;
+        const a = ((x - p[i][0]) * dx + (z - p[i][1]) * dz) / l;
+        const lat = Math.abs(-(x - p[i][0]) * dz + (z - p[i][1]) * dx) / l;
+        if (a >= -SLACK && a <= l + SLACK && lat <= h) return true;
+      }
+      return false;
+    };
+    const lens = ways.map((w) => w.pts.reduce((acc, p, i) => (i ? acc + Math.hypot(p[0] - w.pts[i - 1][0], p[1] - w.pts[i - 1][1]) : 0), 0));
+    const order = ways.map((_, i) => i).sort((a, b) => lens[a] - lens[b]);
+    const dropped = new Set<number>();
+    for (const wi of order) {
+      const p = ways[wi].pts;
+      const h = ways[wi].width * 0.5;
+      const samples: [number, number][] = [];
+      for (let i = 0; i + 1 < p.length; i++) {
+        const dx = p[i + 1][0] - p[i][0];
+        const dz = p[i + 1][1] - p[i][1];
+        const l = Math.hypot(dx, dz);
+        if (l < 1e-6) continue;
+        const nx = -dz / l;
+        const nz = dx / l;
+        const n = Math.max(1, Math.floor(l / 0.5));
+        for (let k = 0; k <= n; k++) {
+          const x = p[i][0] + (dx * k) / n;
+          const z = p[i][1] + (dz * k) / n;
+          for (const s of [-1, 0, 1]) samples.push([x + nx * h * s, z + nz * h * s]);
+        }
+      }
+      for (let o = 0; o < ways.length; o++) {
+        if (o === wi || dropped.has(o)) continue;
+        if (!samples.every(([x, z]) => insideRoof(o, x, z))) continue;
+        if (!p.every(([x, z]) => Math.abs(deckY(wi, x, z) - deckY(o, x, z)) < 0.8)) continue;
+        dropped.add(wi);
+        break;
+      }
+    }
+    if (dropped.size > 0) {
+      const remap = new Map<number, number>();
+      const kept: typeof ways = [];
+      ways.forEach((w, i) => {
+        if (dropped.has(i)) return;
+        remap.set(i, kept.length);
+        kept.push(w);
+      });
+      const pairs = [...splitPairs];
+      splitPairs.clear();
+      for (const pr of pairs) {
+        const [a, b] = pr.split(':').map(Number);
+        const ra = remap.get(a);
+        const rb = remap.get(b);
+        if (ra !== undefined && rb !== undefined) splitPairs.add(`${ra}:${rb}`);
+      }
+      ways.length = 0;
+      ways.push(...kept);
+    }
+  }
   const joins = planCoveredJoins(ways, deckY, splitPairs);
   // Pillars of a branch's end bay (T junction): dropped below if they double up with the other roof's
   const junctionPillars = new Set<PillarInstance>();
