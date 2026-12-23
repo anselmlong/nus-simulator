@@ -1,6 +1,4 @@
-scripts/
 references/
-server/
-.git/
-node_modules/
-public/data/world.json
+scripts/
+docs/
+.audit/

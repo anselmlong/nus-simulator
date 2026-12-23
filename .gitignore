@@ -13,3 +13,4 @@ scripts/.venv/
 .env*
 .impeccable/
 __pycache__/
+public/campus/

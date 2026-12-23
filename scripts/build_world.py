@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """
-Builds public/data/world.json.gz for NUS Simulator from real OpenStreetMap data
+Builds data/world.json for NUS Simulator from real OpenStreetMap data
 (NUS Kent Ridge + UTown) and real Copernicus/SRTM elevation via Open-Meteo.
 """
-import gzip
 import heapq
 import json
 import math
@@ -19,7 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CACHE_DIR = ROOT / "scripts" / "cache"
-OUT_DIR = ROOT / "public" / "data"
+OUT_DIR = ROOT / "data"
 CACHE_DIR.mkdir(parents=True, exist_ok=True)
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -1403,10 +1402,7 @@ def build_world():
     }
 
     raw = json.dumps(world, separators=(",", ":")).encode("utf-8")
-    out_gz = OUT_DIR / "world.json.gz"
     out_json = OUT_DIR / "world.json"
-    with gzip.open(out_gz, "wb", compresslevel=9) as f:
-        f.write(raw)
     out_json.write_bytes(raw)
 
     print(
@@ -1414,7 +1410,7 @@ def build_world():
         f"{len(trees)} trees, {len(bus_stops)} stops, {len(bus_routes)} ISB routes, {len(canteens)} canteens",
         flush=True,
     )
-    print(f"[WORLD] Raw: {len(raw)/1024:.1f} KB, Gzipped: {out_gz.stat().st_size/1024:.1f} KB", flush=True)
+    print(f"[WORLD] Raw: {len(raw)/1024:.1f} KB", flush=True)
     # Print detected landmarks for verification
     lms = [(b["landmark"], b.get("name"), b["cx"], b["cz"], b["height"]) for b in buildings if b.get("landmark")]
     print(f"[WORLD] Detected {len(lms)} landmark buildings:", lms[:20], flush=True)

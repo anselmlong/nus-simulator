@@ -3,6 +3,8 @@
 
   python3 tools/capture/capture.py http://localhost:4977 OUT_DIR [--only id,id] [--size 800x450] [--dpr 1]
 
+Spots come from tools/capture/spots.json and every campus/<area>/spots.json: [{"id", "pos", "look", "photo"?}].
+
 Writes OUT_DIR/<spot>.jpg and OUT_DIR/stats.json, and exits 1 on a page error, console error, or
 missing spot. A machine-wide lock keeps to one software-rendered browser at a time.
 The build must expose window.__nus = { ready, settled(), setCamera(pos, look), stats() }.
@@ -15,9 +17,8 @@ HERE = pathlib.Path(__file__).parent
 ap = argparse.ArgumentParser()
 ap.add_argument("url"); ap.add_argument("out")
 ap.add_argument("--only"); ap.add_argument("--size", default="800x450"); ap.add_argument("--dpr", type=float, default=1)
-ap.add_argument("--spots", default=str(HERE / "spots.json"))
 a = ap.parse_args()
-spots = json.load(open(a.spots))
+spots = [s for f in [HERE / "spots.json", *sorted(HERE.parents[1].glob("campus/*/spots.json"))] for s in json.load(open(f))]
 if a.only:
     want = a.only.split(",")
     spots = [s for s in spots if s["id"] in want]

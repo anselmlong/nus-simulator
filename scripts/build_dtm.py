@@ -24,7 +24,7 @@ from scipy.spatial import cKDTree
 
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "data" / "dtm.json"
-WORLD = ROOT.parent / "public" / "data" / "world.json"
+WORLD = ROOT.parent / "data" / "world.json"
 NML_CACHE = ROOT / "cache" / "national_map_line.geojson"
 GEDTM = "https://s3.opengeohub.org/global/dtm/v1.2/gedtm_rf_m_30m_s_20060101_20151231_go_epsg.4326.3855_v1.2.tif"
 NATIONAL_MAP_LINE = "https://api-open.data.gov.sg/v1/public/api/datasets/d_10480c0b59e65663dfae1028ff4aa8bb/poll-download"

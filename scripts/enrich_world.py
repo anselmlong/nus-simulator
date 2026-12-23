@@ -3,7 +3,7 @@
 Offline enrichment pass for NUS Simulator.
 
 Reads the pristine OSM-derived world (scripts/data/world_osm_base.json.gz, produced by
-build_world.py) and writes public/data/world.json(.gz) with:
+build_world.py) and writes data/world.json with:
   * a far denser, more realistic tropical canopy (roadside rain trees, forested ridge,
     woodland on undeveloped slopes) placed with raster clearance masks
   * per-building ground-truth overrides (storeys, facade colours/pattern, roof) from
@@ -38,7 +38,7 @@ OSM_ROADS = ROOT / "scripts" / "data" / "osm_roads.json"
 GROUND_PATCHES = ROOT / "scripts" / "data" / "ground_patches.json"
 GUTTER_GRATINGS = ROOT / "scripts" / "data" / "gutter_gratings.json"
 KERB_RETURNS = ROOT / "scripts" / "data" / "kerb_returns.json"
-OUT_DIR = ROOT / "public" / "data"
+OUT_DIR = ROOT / "data"
 
 RES = 2.0  # metres per mask pixel
 MAX_TREES = 17000
@@ -2129,9 +2129,6 @@ def main():
     world["v"] = 2
     js = json.dumps(world, separators=(",", ":"))
     (OUT_DIR / "world.json").write_text(js)
-    # mtime=0 -> byte-identical output for identical input (no spurious git churn)
-    with open(OUT_DIR / "world.json.gz", "wb") as raw, gzip.GzipFile(fileobj=raw, mode="wb", compresslevel=9, mtime=0) as f:
-        f.write(js.encode())
     print(f"[out] world.json {len(js)/1e6:.2f} MB")
 
 

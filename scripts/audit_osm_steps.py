@@ -16,7 +16,7 @@ Each entry lists the way id, length, DTM ends / rise, tags, and "osmRise" = step
 so it is the likelier side to be wrong on short flights; incline is what a mapper saw on site.
 
 Run after scripts/fetch_osm_steps.py (which rewrites the file without "_audit") and after
-enrich_world.py has written public/data/world.json:  python3 scripts/audit_osm_steps.py
+enrich_world.py has written data/world.json:  python3 scripts/audit_osm_steps.py
 """
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ import math
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-WORLD = ROOT / "public" / "data" / "world.json"
+WORLD = ROOT / "data" / "world.json"
 STEPS = ROOT / "scripts" / "data" / "osm_steps.json"
 FLAT = 0.3
 RISER = 0.15

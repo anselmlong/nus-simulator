@@ -14,7 +14,7 @@ the deck; a broad crest offset from it is landform or canopy).
 
 It also lists the steepest short humps on expressways that no bridge crosses ("unexplained").
 Verdicts go in "_humpReview" by hand. Run after enrich_world.py has written
-public/data/world.json:  python3 scripts/audit_road_humps.py
+data/world.json:  python3 scripts/audit_road_humps.py
 """
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ import math
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-WORLD = ROOT / "public" / "data" / "world.json"
+WORLD = ROOT / "data" / "world.json"
 PATCHES = ROOT / "scripts" / "data" / "ground_patches.json"
 SPAN = 90.0
 MIN_EXCESS = 1.5
