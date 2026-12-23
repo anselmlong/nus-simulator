@@ -102,7 +102,8 @@ export async function assemble(around?: [number, number, number]): Promise<Campu
     },
   };
   for (const m of modules)
-    if (!m.replaces.length || m.replaces.some((id) => near(defs.get(id)!.cx, defs.get(id)!.cz, 60))) m.build(builder, site);
+    if (!m.replaces.length || m.replaces.some((id) => near(defs.get(id)!.cx, defs.get(id)!.cz, 60)))
+      m.build(builder, site);
   let generic = 0;
   for (const d of world.buildings)
     if (!owner.has(d.id) && near(d.cx, d.cz)) {
