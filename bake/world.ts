@@ -168,7 +168,7 @@ export interface GroundPatchDef {
   fill?: boolean;
   /**
    * polyline 'grade': vehicle bridge ways on the ramp whose deck follows this shaped ground, even
-   * below the unshaped DTM (the DTM holds a knoll / canopy there, not the deck: bake/linear.ts)
+   * below the unshaped DTM (the DTM holds a knoll / canopy there, not the deck: bake/streets/decks.ts)
    */
   decks?: string[];
   /** low and high end of the flight [x, z] */

@@ -28,9 +28,10 @@ import { Builder, SPECIES, type BuildingModule, type Site, type TreeSpec } from 
 import { buildGeneric, type GenericSpec } from './generic.ts';
 import { bbox, clean, hash, inside, type P2, type Ring } from './geom.ts';
 import { GroundShapes } from './ground.ts';
-import { bridge, linkway, markings, steps, surfaces } from './linear.ts';
 import { Occluders } from './occluders.ts';
 import { png } from './raster.ts';
+import { streets, type Streets } from './streets/index.ts';
+import { graft } from './streets/verge.ts';
 import { Terrain } from './terrain.ts';
 import { Blob, bucket, encodeMesh, groundMesh, originOf, solidAO } from './tiles.ts';
 import {
@@ -56,6 +57,7 @@ export interface Campus {
   terrain: Terrain;
   occ: Occluders;
   shapes: GroundShapes;
+  streets: Streets;
   near(x: number, z: number, pad?: number): boolean;
 }
 
@@ -110,16 +112,7 @@ export async function assemble(around?: [number, number, number]): Promise<Campu
       buildGeneric(builder, d, terrain, specs.get(d.id));
       generic++;
     }
-  const ownRoads = new Set(modules.flatMap((m) => m.replacesRoads ?? []));
-  for (const r of world.roads) {
-    if (ownRoads.has(r.id)) continue;
-    if (!r.pts.some((p) => near(p[0], p[1])) || r.tunnel || r.underground || r.indoor || r.landmark) continue;
-    if (r.bridge) bridge(builder, r, terrain);
-    else if (r.kind === 'steps') steps(builder, r, terrain);
-    else markings(builder, r, terrain);
-    if (r.kind === 'covered' || (r.kind === 'steps' && r.covered)) if (!r.bridge) linkway(builder, r, terrain);
-  }
-  surfaces(builder, world, terrain, near);
+  const roads = streets(builder, occ, world, terrain, new Set(modules.flatMap((m) => m.replacesRoads ?? [])), near);
   // Trees: surveyed positions, minus those inside buildings or cleared by a module.
   const blocked: { ring: Ring; box: number[] }[] = [
     ...world.buildings.map((b) => b.poly),
@@ -144,7 +137,7 @@ export async function assemble(around?: [number, number, number]): Promise<Campu
     `${modules.length} modules, ${generic} generic buildings, ${builder.trees.length} trees, ${builder.lods.map((l) => l.triCount).join(' / ')} triangles per level`,
   );
   const paving = modules.flatMap((m) => m.paving ?? []);
-  return { builder, terrain, occ, near, shapes: new GroundShapes(world, paving, builder.beds) };
+  return { builder, terrain, occ, near, streets: roads, shapes: new GroundShapes(world, paving, builder.beds) };
 }
 
 function collision(
@@ -241,7 +234,7 @@ async function bake() {
         const blob = new Blob(),
           origin = originOf(level, ix, iz),
           tris = parts.get(iz * n + ix) ?? [],
-          g = groundMesh(terrain, level, ix, iz);
+          g = level ? groundMesh(terrain, level, ix, iz) : graft(groundMesh(terrain, 0, ix, iz), c.streets.verge.get(iz * n + ix));
         const header: TileHeader = {
           solid: tris.length ? encodeMesh(blob, b.lods[level], tris, origin, posStep(level), solidAO(occ)) : null,
           ground: encodeMesh(blob, g, g.idx.a.slice(0, g.idx.n), origin, posStep(level), null),
