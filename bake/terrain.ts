@@ -426,8 +426,10 @@ export class Terrain {
           const dist = inPoly ? 0 : ringDist(item.ring, x, z);
           if (dist >= f + pad) continue;
           if (inPoly || dist <= pad) {
+            // Depress pool/water basins 0.25 m inside the rim so water surfaces at perimeter height never z-fight terrain.
+            const y = inPoly && (item.kind === 'pool' || item.kind === 'water') ? targetY - 0.25 : targetY;
             const w = 1 - roadProtect[k];
-            if (w > 0) this.h[k] = lerp(this.h[k], targetY, w);
+            if (w > 0) this.h[k] = lerp(this.h[k], y, w);
           } else {
             const w = (1 - smooth((dist - pad) / f)) * (1 - roadProtect[k]);
             if (w > 0) this.h[k] = lerp(this.h[k], targetY, w);
