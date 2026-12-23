@@ -281,6 +281,11 @@
       ],
       "source": "Esri World Imagery z19 (server.arcgisonline.com World_Imagery, read 2026-12-18): straightened strips along the way, 11 m chunks scored for paint coverage along the brightest neutral line near the centre (dashed type E reads ~0.5, continuous >= 0.85), each run then checked by eye (runs at junction approaches, parking-bay edge lines and kerbs rejected). Runs [from, to] are metres along the way's node order, to 11 m resolution. LTA SDRE14/8/RMS2 (Rev May 2019): type F = continuous 150 mm white centre line on a two-way carriageway (no parking both sides); type H = two 100 mm continuous lines 150 mm apart (no crossing). z19 (~0.28 m/px) cannot tell F from H; the imaged line is no wider than the type E dashes, so F.",
       "confidence": "medium (continuous vs broken); low (F vs H)"
+    },
+    "w265150882": {
+      "pts": [[-962.76, 518.09], [-962.59, 538.49], [-962.07, 544.53], [-960.7, 557.6], [-945.58, 579.41]],
+      "source": "2026-12-23: Clementi Road slip (OSM w265150882, trunk_link, 2 lanes, from Clementi Road w74566530 onto trunk_link w635262141). Esri World Imagery z19 (server.arcgisonline.com, 10 m world grid crops at 20-34 px/m) shows one smooth kerb curve from the zebra crossing at z ~546 to the merge, turning ~30 deg over ~17 m on the east kerb (kerb read at (-959.3, 550), (-958.6, 552.9), (-957.3, 555.9), (-955.2, 560), (-951.9, 564.7); a circle fit through the longer trace gives R 50-65 m), no kink. OSM node n(-961.87, 546.88) sits 2.4 m past the crossing node and forced a ~R 11 m fillet: dropped. OSM node (-958.2, 557.62) lies ~2.5 m east of the carriageway centre read off the kerbs at that station (west kerb -965.1, east kerb -957.3 at z 556; -964.5 / -955.2 at z 560): moved to (-960.7, 557.6). End and shared nodes (crossing (-962.07, 544.53), merge node) unchanged. The fillet then gives a ~R 26 m centreline (RT-COP V1.2 Figs 8.19-8.22: R 15-30 m).",
+      "confidence": "medium-low"
     }
   },
   "shrubClear": [

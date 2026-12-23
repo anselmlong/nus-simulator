@@ -587,10 +587,18 @@ discover at the end of the relevant section. Keep items small enough for one run
       (done 2026-12-23: node spacing 2.4-54 m with 10-23 deg turns per node, so faceted; new apply_link_fillets
       (kerb_returns.json linkFillet) fillets 196 vertices on 64 non-bridge *_link ways with tangent arcs (radius from
       the OSM geometry, no design value imposed); follow-ups below)
-- [ ] (in progress 2026-12-23, scheduled run) Slip lanes tighter than RT-COP's R 15-30 m after filleting: Clementi Road slip w265150882 (outer kerb ~R 11 m)
+- [x] Slip lanes tighter than RT-COP's R 15-30 m after filleting: Clementi Road slip w265150882 (outer kerb ~R 11 m)
       and North Buona Vista Road slip w168241645 (~R 9 m) bend at short OSM segments (2.4 m / 2.6 m), which force
       small arcs. Read their real kerb curve off Esri z19 (ruler crops, as for kerb_returns.json measurements) and
       move / drop the kink node via road_overrides.json if the imagery shows a single wider curve.
+      (done 2026-12-23 for w265150882: z19 shows one smooth ~30 deg kerb curve from the zebra to the merge; new
+      road_overrides.json ids.<way>.pts (validated: end + shared nodes kept) drops the kink node and moves
+      (-958.2, 557.62) onto the kerb-read centre, fillet now ~R 26 m and the ribbon tracks both kerbs on the crop;
+      w168241645 split out below)
+- [ ] North Buona Vista Road slip w168241645 still has a ~R 9 m fillet at its 2.6 m OSM segment ((997.05, -351.56) ->
+      (999.58, -352.19)). (2026-12-23, blocked: tree canopy covers the whole slip on current Esri z19 and on Wayback
+      2015-08 / 2016-11 / 2018-01 / 2019-06 / 2020-12 / 2022-06 / 2024-03; needs a street-level photo or clearer
+      imagery before moving / dropping the node via road_overrides.json pts.)
 - [ ] Footway / covered-walkway polylines are faceted the same way (e.g. the covered linkway along the North Buona
       Vista Road slip at (998, -352) shows hard corners every node). Decide whether to fillet covered / footway ways
       too (roof segments and columns in campus.ts follow the polyline, so it needs mitred / curved roof pieces).
@@ -891,6 +899,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       to the mesh height, so a patched end can miss its target by ~0.2-0.3 m (w1162462973 top: 11.25 vs 11.0).
 
 ## Done log
+- 2026-12-23: Clementi Road slip w265150882 re-shaped from Esri z19 (road_overrides.json `pts`, new validated polyline override in enrich_world.py): kink node dropped, one node moved onto the kerb-read centre; fillet R ~11 -> ~26 m. Left: NBV Road slip w168241645 under canopy on every release (new blocked item).
 - 2026-12-23: slip lanes' curved kerbs: *_link ways (64, non-bridge) filleted at every node turning >= 3 deg with tangent arcs joining at segment midpoints (enrich_world.py apply_link_fillets, kerb_returns.json linkFillet); <= 0.33 m off OSM on slip lanes, <= 1.9 m on expressway ramps; kerb returns / island noses unchanged, planting kept on the raw OSM lines (trees / shrubs byte-identical). Left: two slip lanes tighter than R 15 m, faceted walkways.
 - 2026-12-23: slip-lane channelising island apexes to LTA SDRE14/9/TMM2 (found: SDRE14-9_TMM_1-9-MAY_2019.pdf): 9 noses now set back 0.6 m from both carriageway kerbs with 3.6 m tapers and an R 0.6 m nose (was a 1.0 m guessed round on the square corner); kerb_returns.json publicJunctionIslandNose {R, X, Y}, world.kerbReturnTapers drawn by terrain.ts. Left: slip lanes' curved kerbs, kerb-return colour mismatch, link gore ends (TMM2 merge/diverge values noted there).
 - 2026-12-22: Slip-lane channelising island noses: the 9 public x public corners with a slip lane now round their apex with a 1.0 m nose (kerb_returns.json publicJunctionIslandNose, guessed, low confidence) instead of staying square; 919 kerb returns. Left: slip-lane kerbs / island offsets, link merge-diverge overlaps, grass polygons over junction carriageways (new items).

@@ -589,15 +589,32 @@ def patch_poly(b: dict, patch: dict) -> None:
 def apply_road_overrides(world: dict) -> None:
     """scripts/data/road_overrides.json ids.<way id>: "landmark": true marks a way a hand-built
     landmark draws itself (src/landmarks/*), so the generic linkway/canopy builder skips it;
-    "maxheight": metres is OSM's signed height limit on a road under a bridge (src/engine/bridges.ts)."""
+    "maxheight": metres is OSM's signed height limit on a road under a bridge (src/engine/bridges.ts);
+    "pts": [[x, z], ...] replaces the way's polyline where imagery shows a different curve than the OSM nodes (a
+    digitising kink, a node off the kerb). The replacement must keep the end nodes and every node the way shares
+    with another way (junctions, crossings), so topology is unchanged; the OSM polyline is kept on r["_osmPts"]
+    for planting (rng stream unchanged)."""
     if not ROAD_OVERRIDES.exists():
         return
     ids = json.loads(ROAD_OVERRIDES.read_text()).get("ids", {})
+    use: dict[tuple, int] = {}
+    for r in world["roads"]:
+        for p in r["pts"]:
+            use[(p[0], p[1])] = use.get((p[0], p[1]), 0) + 1
     hit = 0
     for r in world["roads"]:
         src = ids.get(r["id"])
         if not src:
             continue
+        if isinstance(src.get("pts"), list):
+            new_pts = [[float(a), float(b)] for a, b in src["pts"]]
+            keep = {(p[0], p[1]) for p in new_pts}
+            must = [p for i, p in enumerate(r["pts"]) if i in (0, len(r["pts"]) - 1) or use[(p[0], p[1])] > 1]
+            missing = [p for p in must if (p[0], p[1]) not in keep]
+            if missing or new_pts[0] != list(r["pts"][0]) or new_pts[-1] != list(r["pts"][-1]):
+                raise SystemExit(f"road_overrides {r['id']}.pts drops shared / end nodes {missing}")
+            r["_osmPts"] = r["pts"]
+            r["pts"] = new_pts
         if src.get("landmark") is True:
             r["landmark"] = True
         if isinstance(src.get("maxheight"), (int, float)) and 2 <= src["maxheight"] <= 12:
@@ -816,7 +833,7 @@ def apply_link_fillets(world: dict) -> None:
             n_vtx += 1
         out.append(list(pts[-1]))
         if hit:
-            r["_osmPts"] = pts  # planting keeps the OSM polyline (main(): rng stream unchanged); dropped before writing
+            r.setdefault("_osmPts", pts)  # planting keeps the OSM polyline (main(): rng stream unchanged); dropped before writing
             r["pts"] = out
             n_ways += 1
     rs = sorted(x for x, _ in radii)
