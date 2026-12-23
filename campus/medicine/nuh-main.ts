@@ -294,8 +294,8 @@ export default defineBuilding({
       strut(b, [bot[0], site.ground(bot[0], bot[1]) - 0.3, bot[1]], [topP[0], canY0 + 0.3, topP[1]], 0.85, 0.85, RED_CANOPY, 'far');
     }
 
-    // Covered link canopy connecting Lobby F to Kent Ridge MRT Exit A (w1561302460)
-    const linkCan = clean(site.def('w1561302460').poly);
+    // Covered link canopy connecting Lobby F to Kent Ridge MRT Exit A (w1561302460), trimmed west of Exit A's front V-columns
+    const linkCan = clean(site.def('w1561302460').poly.map(([x, z]) => [Math.min(x, 875.5), z] as const));
     b.prism(linkCan, y0 + 3.9, y0 + 4.35, PAL.silver, {
       bottom: PAL.soffitLight,
       top: PAL.roofDeck,

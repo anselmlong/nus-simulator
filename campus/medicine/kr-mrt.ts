@@ -26,7 +26,18 @@ const GRANITE = PAL.granite;
 export default defineBuilding({
   id: 'medicine-kr-mrt',
   replaces: ['w1131873883', 'w173224989', 'w231917878', 'w167631174'],
-  replacesRoads: ['w439837569'],
+  replacesRoads: [
+    'w439837569',
+    'w1561302518',
+    'w1561302510',
+    'w1561302512',
+    'w1561302513',
+    'w1561302515',
+    'w1561302516',
+    'w1561302517',
+    'w174886375',
+    'w1561302526',
+  ],
   sources: [
     'dossiers/medicine/krmrt-exit-a-01.jpg: Exit A steps, granite parapet wall, wide overhanging wing roof, angled white V-columns, hanging dark-teal MRT CC24 Kent Ridge A lightbox, directory totem',
     'dossiers/medicine/krmrt-exit-a-02.jpg: side ramp entrance, white-tiled retaining walls, glossy crimson-red interior soffit ceiling, glass balustrade + angled V-struts',

@@ -181,7 +181,7 @@ export default defineBuilding({
         const a = swCorner[i];
         const c = swCorner[(i + 1) % swCorner.length];
         if (!facing(a, c, -0.7, 0.7, 0.1)) continue;
-        vertFins(b, a, c, 0.2, dist2(a, c) - 0.2, zy0 + 0.7, zy1 - 0.7, {
+        vertFins(b, a, c, 0.05, Math.max(0.1, dist2(a, c) - 0.05), zy0 + 0.7, zy1 - 0.7, {
           spacing: 1.05,
           width: 0.16,
           depth: 0.65,
