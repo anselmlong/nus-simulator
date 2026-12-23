@@ -223,7 +223,7 @@ export function recipeFor(d: BuildingDef, floorH: number, typo: Typology = 'camp
         sill: Math.min(0.5, floorH * 0.16),
         head: Math.max(0.7, floorH - 0.25),
         reveal: 0.06,
-        spandrel: surf('glass', scaleHex(d.wall ?? '#5e7076', 0.82)),
+        spandrel: surf('glass', scaleHex(d.accent ?? d.wall ?? '#5e7076', 0.82)),
         mullion: { width: 0.07, depth: 0.12, surface: metal },
       };
     case 'ribbon_windows':
@@ -305,7 +305,7 @@ export function recipeFor(d: BuildingDef, floorH: number, typo: Typology = 'camp
         kind: 'punched',
         bay: typo === 'hdb' ? 3.0 : 3.0,
         open: typo === 'hdb' ? 0.58 : 0.56,
-        spandrel: typo === 'hdb' ? surf('render', mixHex(wall.hex, accent.hex, 0.42)) : undefined,
+        spandrel: d.accent ? accent : typo === 'hdb' ? surf('render', mixHex(wall.hex, accent.hex, 0.42)) : undefined,
         mullion: { width: 0.06, depth: 0, surface: metal },
       };
   }
