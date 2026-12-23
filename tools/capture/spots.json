@@ -1,0 +1,907 @@
+[
+ {
+  "id": "area-utown",
+  "kind": "aerial",
+  "area": "utown",
+  "pos": [
+   -232.3,
+   74.1,
+   -749.4
+  ],
+  "look": [
+   -367.3,
+   18.1,
+   -879.4
+  ]
+ },
+ {
+  "id": "walk-utown",
+  "kind": "walk",
+  "area": "utown",
+  "pos": [
+   -367.26,
+   8.94,
+   -879.43
+  ],
+  "look": [
+   -327.26,
+   17.22,
+   -879.3299999999999
+  ]
+ },
+ {
+  "id": "area-clb",
+  "kind": "aerial",
+  "area": "clb",
+  "pos": [
+   -450.0,
+   105.0,
+   110.0
+  ],
+  "look": [
+   -345.0,
+   59.0,
+   -0.0
+  ]
+ },
+ {
+  "id": "walk-clb",
+  "kind": "walk",
+  "area": "clb",
+  "pos": [
+   -345.0,
+   35.49,
+   -0.0
+  ],
+  "look": [
+   -305.0,
+   34.47,
+   0.1
+  ]
+ },
+ {
+  "id": "area-soc",
+  "kind": "aerial",
+  "area": "soc",
+  "pos": [
+   -157.1,
+   77.7,
+   284.2
+  ],
+  "look": [
+   -267.1,
+   33.7,
+   189.2
+  ]
+ },
+ {
+  "id": "walk-soc",
+  "kind": "walk",
+  "area": "soc",
+  "pos": [
+   -267.1,
+   27.46,
+   189.24
+  ],
+  "look": [
+   -227.10000000000002,
+   24.79,
+   189.34
+  ]
+ },
+ {
+  "id": "area-sde",
+  "kind": "aerial",
+  "area": "sde",
+  "pos": [
+   -744.4,
+   87.3,
+   -4.1
+  ],
+  "look": [
+   -634.4,
+   47.3,
+   -89.1
+  ]
+ },
+ {
+  "id": "walk-sde",
+  "kind": "walk",
+  "area": "sde",
+  "pos": [
+   -634.36,
+   31.47,
+   -89.06
+  ],
+  "look": [
+   -594.36,
+   33.22,
+   -88.96000000000001
+  ]
+ },
+ {
+  "id": "area-engineering",
+  "kind": "aerial",
+  "area": "engineering",
+  "pos": [
+   -456.46000000000004,
+   80.5,
+   -251.22000000000003
+  ],
+  "look": [
+   -556.46,
+   44.04,
+   -356.22
+  ]
+ },
+ {
+  "id": "walk-engineering",
+  "kind": "walk",
+  "area": "engineering",
+  "pos": [
+   -556.46,
+   40.74,
+   -356.22
+  ],
+  "look": [
+   -516.46,
+   34.59,
+   -356.12
+  ]
+ },
+ {
+  "id": "area-fass",
+  "kind": "aerial",
+  "area": "fass",
+  "pos": [
+   -445.33000000000004,
+   74.69,
+   271.98
+  ],
+  "look": [
+   -545.33,
+   33.68,
+   166.98
+  ]
+ },
+ {
+  "id": "walk-fass",
+  "kind": "walk",
+  "area": "fass",
+  "pos": [
+   -545.33,
+   30.38,
+   166.98
+  ],
+  "look": [
+   -505.33000000000004,
+   36.72,
+   167.07999999999998
+  ]
+ },
+ {
+  "id": "area-biz",
+  "kind": "aerial",
+  "area": "biz",
+  "pos": [
+   -144.84,
+   62.37,
+   516.88
+  ],
+  "look": [
+   -244.84,
+   19.63,
+   411.88
+  ]
+ },
+ {
+  "id": "walk-biz",
+  "kind": "walk",
+  "area": "biz",
+  "pos": [
+   -244.84,
+   16.33,
+   411.88
+  ],
+  "look": [
+   -204.84,
+   23.57,
+   411.98
+  ]
+ },
+ {
+  "id": "area-science",
+  "kind": "aerial",
+  "area": "science",
+  "pos": [
+   554.0,
+   92.0,
+   110.0
+  ],
+  "look": [
+   434.0,
+   42.0,
+   -0.0
+  ]
+ },
+ {
+  "id": "walk-science",
+  "kind": "walk",
+  "area": "science",
+  "pos": [
+   434.04,
+   16.76,
+   -0.0
+  ],
+  "look": [
+   474.04,
+   19.44,
+   0.1
+  ]
+ },
+ {
+  "id": "area-uhall",
+  "kind": "aerial",
+  "area": "uhall",
+  "pos": [
+   54.7,
+   86.9,
+   17.1
+  ],
+  "look": [
+   144.7,
+   44.9,
+   -77.9
+  ]
+ },
+ {
+  "id": "walk-uhall",
+  "kind": "walk",
+  "area": "uhall",
+  "pos": [
+   144.68,
+   22.01,
+   -77.92
+  ],
+  "look": [
+   184.68,
+   25.02,
+   -77.82000000000001
+  ]
+ },
+ {
+  "id": "area-yih",
+  "kind": "aerial",
+  "area": "yih",
+  "pos": [
+   -66.94,
+   79.89,
+   -128.77
+  ],
+  "look": [
+   -166.94,
+   30.03,
+   -233.77
+  ]
+ },
+ {
+  "id": "walk-yih",
+  "kind": "walk",
+  "area": "yih",
+  "pos": [
+   -166.94,
+   26.73,
+   -233.77
+  ],
+  "look": [
+   -126.94,
+   25.26,
+   -233.67000000000002
+  ]
+ },
+ {
+  "id": "area-ucc",
+  "kind": "aerial",
+  "area": "ucc",
+  "pos": [
+   -628.1,
+   70.4,
+   -471.6
+  ],
+  "look": [
+   -523.1,
+   30.4,
+   -556.6
+  ]
+ },
+ {
+  "id": "walk-ucc",
+  "kind": "walk",
+  "area": "ucc",
+  "pos": [
+   -523.07,
+   19.77,
+   -556.6
+  ],
+  "look": [
+   -483.07000000000005,
+   22.77,
+   -556.5
+  ]
+ },
+ {
+  "id": "area-src-usc",
+  "kind": "aerial",
+  "area": "src-usc",
+  "pos": [
+   33.230000000000004,
+   55.21,
+   -273.49
+  ],
+  "look": [
+   -66.77,
+   16.49,
+   -378.49
+  ]
+ },
+ {
+  "id": "walk-src-usc",
+  "kind": "walk",
+  "area": "src-usc",
+  "pos": [
+   -66.77,
+   13.19,
+   -378.49
+  ],
+  "look": [
+   -26.769999999999996,
+   16.97,
+   -378.39
+  ]
+ },
+ {
+  "id": "area-kr-mrt",
+  "kind": "aerial",
+  "area": "kr-mrt",
+  "pos": [
+   1001.46,
+   77.66,
+   450.09
+  ],
+  "look": [
+   901.46,
+   26.28,
+   345.09
+  ]
+ },
+ {
+  "id": "walk-kr-mrt",
+  "kind": "walk",
+  "area": "kr-mrt",
+  "pos": [
+   901.46,
+   22.98,
+   345.09
+  ],
+  "look": [
+   941.46,
+   29.63,
+   345.19
+  ]
+ },
+ {
+  "id": "area-pgpr",
+  "kind": "aerial",
+  "area": "pgpr",
+  "pos": [
+   578.55,
+   64.54,
+   728.39
+  ],
+  "look": [
+   478.55,
+   25.17,
+   623.39
+  ]
+ },
+ {
+  "id": "walk-pgpr",
+  "kind": "walk",
+  "area": "pgpr",
+  "pos": [
+   478.55,
+   21.87,
+   623.39
+  ],
+  "look": [
+   518.55,
+   28.1,
+   623.49
+  ]
+ },
+ {
+  "id": "area-halls-west",
+  "kind": "aerial",
+  "area": "halls-west",
+  "pos": [
+   -41.08000000000001,
+   51.67,
+   688.12
+  ],
+  "look": [
+   -141.08,
+   22.0,
+   583.12
+  ]
+ },
+ {
+  "id": "walk-halls-west",
+  "kind": "walk",
+  "area": "halls-west",
+  "pos": [
+   -142.32,
+   20.21,
+   561.22
+  ],
+  "look": [
+   -141.08,
+   20.99,
+   583.22
+  ]
+ },
+ {
+  "id": "area-eusoff-temasek",
+  "kind": "aerial",
+  "area": "eusoff-temasek",
+  "pos": [
+   -529.94,
+   52.22,
+   506.7
+  ],
+  "look": [
+   -629.94,
+   19.02,
+   401.7
+  ]
+ },
+ {
+  "id": "walk-eusoff-temasek",
+  "kind": "walk",
+  "area": "eusoff-temasek",
+  "pos": [
+   -615.36,
+   15.22,
+   414.85
+  ],
+  "look": [
+   -629.94,
+   18.01,
+   401.8
+  ]
+ },
+ {
+  "id": "area-rc-north",
+  "kind": "aerial",
+  "area": "rc-north",
+  "pos": [
+   -211.62,
+   68.36,
+   -1008.2
+  ],
+  "look": [
+   -311.62,
+   22.41,
+   -1113.2
+  ]
+ },
+ {
+  "id": "walk-rc-north",
+  "kind": "walk",
+  "area": "rc-north",
+  "pos": [
+   -311.62,
+   19.11,
+   -1113.2
+  ],
+  "look": [
+   -271.62,
+   20.57,
+   -1113.1000000000001
+  ]
+ },
+ {
+  "id": "area-rvrc",
+  "kind": "aerial",
+  "area": "rvrc",
+  "pos": [
+   144.52,
+   65.07,
+   -84.24000000000001
+  ],
+  "look": [
+   44.52,
+   18.79,
+   -189.24
+  ]
+ },
+ {
+  "id": "walk-rvrc",
+  "kind": "walk",
+  "area": "rvrc",
+  "pos": [
+   44.52,
+   15.49,
+   -189.24
+  ],
+  "look": [
+   84.52000000000001,
+   13.04,
+   -189.14000000000001
+  ]
+ },
+ {
+  "id": "area-aye-bridge",
+  "kind": "aerial",
+  "area": "aye-bridge",
+  "pos": [
+   -311.78,
+   53.56,
+   -551.79
+  ],
+  "look": [
+   -411.78,
+   14.43,
+   -656.79
+  ]
+ },
+ {
+  "id": "walk-aye-bridge",
+  "kind": "walk",
+  "area": "aye-bridge",
+  "pos": [
+   -411.78,
+   11.13,
+   -656.79
+  ],
+  "look": [
+   -371.78,
+   13.23,
+   -656.6899999999999
+  ]
+ },
+ {
+  "id": "area-raffles-hall",
+  "kind": "aerial",
+  "area": "raffles-hall",
+  "pos": [
+   -248.63,
+   68.66,
+   -283.64
+  ],
+  "look": [
+   -348.63,
+   18.65,
+   -388.64
+  ]
+ },
+ {
+  "id": "walk-raffles-hall",
+  "kind": "walk",
+  "area": "raffles-hall",
+  "pos": [
+   -351.01,
+   14.6,
+   -399.81
+  ],
+  "look": [
+   -348.63,
+   17.67,
+   -388.53999999999996
+  ]
+ },
+ {
+  "id": "area-ke7",
+  "kind": "aerial",
+  "area": "ke7",
+  "pos": [
+   590.24,
+   81.15,
+   578.35
+  ],
+  "look": [
+   490.24,
+   41.06,
+   473.35
+  ]
+ },
+ {
+  "id": "walk-ke7",
+  "kind": "walk",
+  "area": "ke7",
+  "pos": [
+   485.26,
+   37.38,
+   458.39
+  ],
+  "look": [
+   490.24,
+   40.05,
+   473.45000000000005
+  ]
+ },
+ {
+  "id": "ref-utown-erc-green",
+  "kind": "ref",
+  "area": "utown-erc-green",
+  "pos": [
+   -362,
+   22,
+   -930
+  ],
+  "look": [
+   -390,
+   26,
+   -1040
+  ],
+  "photos": [
+   "references/utown-erc-green/ref_01.jpg",
+   "references/utown-erc-green/ref_02.jpg",
+   "references/utown-erc-green/ref_03.jpg",
+   "references/utown-erc-green/ref_04.jpg",
+   "references/utown-erc-green/ref_05.jpg"
+  ]
+ },
+ {
+  "id": "ref-utown-src-pool",
+  "kind": "ref",
+  "area": "utown-src-pool",
+  "pos": [
+   -385,
+   34,
+   -905
+  ],
+  "look": [
+   -435,
+   24,
+   -924
+  ],
+  "photos": []
+ },
+ {
+  "id": "ref-utown-create-plaza",
+  "kind": "ref",
+  "area": "utown-create-plaza",
+  "pos": [
+   -350,
+   48,
+   -895
+  ],
+  "look": [
+   -305,
+   42,
+   -815
+  ],
+  "photos": [
+   "references/utown-create-plaza/ref_01.jpg",
+   "references/utown-create-plaza/ref_02.jpg",
+   "references/utown-create-plaza/ref_03.jpg",
+   "references/utown-create-plaza/ref_04.jpg"
+  ]
+ },
+ {
+  "id": "ref-clb-forum",
+  "kind": "ref",
+  "area": "clb-forum",
+  "pos": [
+   -315,
+   62,
+   55
+  ],
+  "look": [
+   -360,
+   56,
+   -10
+  ],
+  "photos": [
+   "references/clb-forum/ref_01.jpg",
+   "references/clb-forum/ref_02.jpg",
+   "references/clb-forum/ref_03.jpg",
+   "references/clb-forum/ref_04.jpg"
+  ]
+ },
+ {
+  "id": "ref-sde4",
+  "kind": "ref",
+  "area": "sde4",
+  "pos": [
+   -615,
+   62,
+   25
+  ],
+  "look": [
+   -670,
+   54,
+   -35
+  ],
+  "photos": [
+   "references/sde4/ref_01.jpg"
+  ]
+ },
+ {
+  "id": "ref-soc-com",
+  "kind": "ref",
+  "area": "soc-com",
+  "pos": [
+   -235,
+   58,
+   265
+  ],
+  "look": [
+   -245,
+   45,
+   200
+  ],
+  "photos": [
+   "references/soc-com/ref_01.jpg",
+   "references/soc-com/ref_02.jpg",
+   "references/soc-com/ref_03.jpg",
+   "references/soc-com/ref_04.jpg"
+  ]
+ },
+ {
+  "id": "ref-ucc-museum",
+  "kind": "ref",
+  "area": "ucc-museum",
+  "pos": [
+   -515,
+   44,
+   -520
+  ],
+  "look": [
+   -462,
+   34,
+   -568
+  ],
+  "photos": [
+   "references/ucc-museum/ref_01.jpg",
+   "references/ucc-museum/ref_02.jpg",
+   "references/ucc-museum/ref_03.jpg",
+   "references/ucc-museum/ref_04.jpg"
+  ]
+ },
+ {
+  "id": "ref-uhall",
+  "kind": "ref",
+  "area": "uhall",
+  "pos": [
+   95,
+   76,
+   10
+  ],
+  "look": [
+   132,
+   66,
+   -55
+  ],
+  "photos": [
+   "references/uhall/ref_01.jpg",
+   "references/uhall/ref_02.jpg",
+   "references/uhall/ref_03.jpg",
+   "references/uhall/ref_04.jpg"
+  ]
+ },
+ {
+  "id": "ref-yih",
+  "kind": "ref",
+  "area": "yih",
+  "pos": [
+   -115,
+   52,
+   -175
+  ],
+  "look": [
+   -170,
+   44,
+   -211
+  ],
+  "photos": [
+   "references/yih/ref_01.jpg",
+   "references/yih/ref_02.jpg",
+   "references/yih/ref_03.jpg",
+   "references/yih/ref_04.jpg"
+  ]
+ },
+ {
+  "id": "ref-usc-src",
+  "kind": "ref",
+  "area": "usc-src",
+  "pos": [
+   -30,
+   56,
+   -290
+  ],
+  "look": [
+   -85,
+   34,
+   -355
+  ],
+  "photos": [
+   "references/usc-src/ref_01.jpg"
+  ]
+ },
+ {
+  "id": "ref-kr-mrt",
+  "kind": "ref",
+  "area": "kr-mrt",
+  "pos": [
+   845,
+   42,
+   295
+  ],
+  "look": [
+   892,
+   32,
+   260
+  ],
+  "photos": [
+   "references/kr-mrt/ref_01.jpg",
+   "references/kr-mrt/ref_02.jpg",
+   "references/kr-mrt/ref_03.jpg",
+   "references/kr-mrt/ref_04.jpg"
+  ]
+ },
+ {
+  "id": "ref-fass-eng-sci-halls",
+  "kind": "ref",
+  "area": "fass-eng-sci-halls",
+  "pos": [
+   -420,
+   66,
+   255
+  ],
+  "look": [
+   -434,
+   48,
+   209
+  ],
+  "photos": [
+   "references/fass-eng-sci-halls/ref_01.jpg",
+   "references/fass-eng-sci-halls/ref_02.jpg",
+   "references/fass-eng-sci-halls/ref_03.jpg",
+   "references/fass-eng-sci-halls/ref_04.jpg"
+  ]
+ },
+ {
+  "id": "ref-kent-ridge-hall",
+  "kind": "ref",
+  "area": "kent-ridge-hall",
+  "pos": [
+   -120,
+   40,
+   520
+  ],
+  "look": [
+   -158,
+   30,
+   553
+  ],
+  "photos": [
+   "references/kent-ridge-hall/ref_01.jpg"
+  ]
+ },
+ {
+  "id": "campus-aerial",
+  "kind": "aerial",
+  "area": "all",
+  "pos": [
+   0,
+   260,
+   500
+  ],
+  "look": [
+   0,
+   20,
+   -300
+  ]
+ }
+]
