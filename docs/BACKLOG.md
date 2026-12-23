@@ -581,7 +581,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       channelising island' detail (two-way / diverging R 600, X 600, Y 3600 mm; merging R 300 / X 300 / Y 1800) now
       drives the 9 apexes: faces set back 0.6 m at the nose, tapering onto the kerb lines 3.6 m out, R 0.6 m nose
       (enrich_world.py island_nose, world.kerbReturnTapers); the slip lane's curved kerb split out below)
-- [ ] Slip lanes' own curved kerbs: the *_link ribbons at the 9 slip-lane corners keep their raw OSM edges (polyline
+- [ ] (in progress 2026-12-23, scheduled run) Slip lanes' own curved kerbs: the *_link ribbons at the 9 slip-lane corners keep their raw OSM edges (polyline
       ribbons, no fitted curve); RT-COP V1.2 Figs 8.19-8.22 label R 15-30 m. Fit a circular kerb to each slip lane's
       outer edge where the OSM way is visibly faceted (check the node spacing first; it may already be smooth enough).
 - [ ] Kerb-return asphalt reads darker than the road ribbons (colM 0.056 vs the lit ribbon tone) and its 1 m overlap
