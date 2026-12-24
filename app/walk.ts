@@ -5,23 +5,131 @@ interface Leaves {
   leaves: Map<string, LoadedLeaf>;
 }
 
+export interface CoarseGround {
+  size: number;
+  /** Heights in decimetres (0.1 m), row-major over WORLD. */
+  heights: Int16Array;
+}
+
+interface FloorEntry {
+  y: number;
+  o: number;
+  n: number;
+  box: [number, number, number, number];
+}
+
+interface LeafIndex {
+  walls: Map<number, number[]>;
+  floors: FloorEntry[];
+}
+
+export interface MoveResult {
+  x: number;
+  z: number;
+  y: number;
+  blocked: boolean;
+  unloaded: boolean;
+}
+
+const CELL = 8;
+const MAX_SUBSTEP = 0.14;
+const cellKey = (a: number, b: number) => (a + 2048) * 4096 + (b + 2048);
+
+/** Even-odd point-in-polygon that normalises every edge by z so double-walked hole seams cancel bit-for-bit. */
+function inFloor(F: Float32Array, o: number, n: number, x: number, z: number): boolean {
+  let c = false;
+  for (let i = 0, j = n - 1; i < n; j = i++) {
+    let xi = F[o + i * 2],
+      zi = F[o + i * 2 + 1],
+      xj = F[o + j * 2],
+      zj = F[o + j * 2 + 1];
+    if (zi === zj) continue;
+    if (zi > zj) {
+      const tx = xi;
+      xi = xj;
+      xj = tx;
+      const tz = zi;
+      zi = zj;
+      zj = tz;
+    }
+    if (z >= zi && z < zj && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) c = !c;
+  }
+  return c;
+}
+
+/** True when open segment a->b crosses segment c->d. */
+function segCross(
+  ax: number,
+  az: number,
+  bx: number,
+  bz: number,
+  cx: number,
+  cz: number,
+  dx: number,
+  dz: number,
+): boolean {
+  const rx = bx - ax,
+    rz = bz - az,
+    sx = dx - cx,
+    sz = dz - cz,
+    denom = rx * sz - rz * sx;
+  if (Math.abs(denom) < 1e-9) return false;
+  const qx = cx - ax,
+    qz = cz - az,
+    t = (qx * sz - qz * sx) / denom,
+    u = (qx * rz - qz * rx) / denom;
+  return t >= 0 && t <= 1 && u >= 0 && u <= 1;
+}
+
+/** Ray-segment hit distance along unit dir (dx, dz), or Infinity if no hit. */
+function raySeg(
+  ox: number,
+  oz: number,
+  dx: number,
+  dz: number,
+  ax: number,
+  az: number,
+  bx: number,
+  bz: number,
+): number {
+  const sx = bx - ax,
+    sz = bz - az,
+    denom = dx * sz - dz * sx;
+  if (Math.abs(denom) < 1e-9) return Infinity;
+  const qx = ax - ox,
+    qz = az - oz,
+    t = (qx * sz - qz * sx) / denom,
+    u = (qx * dz - qz * dx) / denom;
+  return t >= 0 && u >= 0 && u <= 1 ? t : Infinity;
+}
+
+const DIRS_8: readonly [number, number][] = Array.from({ length: 8 }, (_, i) => {
+  const a = (i * Math.PI) / 4;
+  return [Math.cos(a), Math.sin(a)];
+});
+
 /** People-scale queries on the baked collision of the loaded leaf tiles. */
 export class Walk {
   static readonly STEP = 0.6;
   static readonly RADIUS = 0.35;
   static readonly TALL = 1.75;
   private tiles: Leaves;
-  private grids = new WeakMap<
-    LoadedLeaf,
-    { walls: Map<number, number[]>; floors: { y: number; o: number; n: number; box: number[] }[] }
-  >();
-  constructor(t: Leaves) {
+  private coarse?: CoarseGround;
+  private grids = new WeakMap<LoadedLeaf, LeafIndex>();
+  constructor(t: Leaves, coarse?: CoarseGround) {
     this.tiles = t;
+    this.coarse = coarse;
+  }
+  setTiles(t: Leaves) {
+    this.tiles = t;
+  }
+  loaded(x: number, z: number): boolean {
+    return !!this.leaf(x, z);
   }
   private leaf(x: number, z: number) {
     return this.tiles.leaves.get(`0-${Math.floor((x - WORLD.minX) / LEAF)}-${Math.floor((z - WORLD.minZ) / LEAF)}`);
   }
-  private index(l: LoadedLeaf) {
+  private index(l: LoadedLeaf): LeafIndex {
     let g = this.grids.get(l);
     if (g) return g;
     g = { walls: new Map(), floors: [] };
@@ -29,23 +137,23 @@ export class Walk {
       F = l.collision.floors;
     for (let i = 0; i < W.length; i += 6)
       for (
-        let a = Math.floor((Math.min(W[i], W[i + 2]) - 0.5) / 8);
-        a <= Math.floor((Math.max(W[i], W[i + 2]) + 0.5) / 8);
+        let a = Math.floor((Math.min(W[i], W[i + 2]) - 0.5) / CELL);
+        a <= Math.floor((Math.max(W[i], W[i + 2]) + 0.5) / CELL);
         a++
       )
         for (
-          let b = Math.floor((Math.min(W[i + 1], W[i + 3]) - 0.5) / 8);
-          b <= Math.floor((Math.max(W[i + 1], W[i + 3]) + 0.5) / 8);
+          let b = Math.floor((Math.min(W[i + 1], W[i + 3]) - 0.5) / CELL);
+          b <= Math.floor((Math.max(W[i + 1], W[i + 3]) + 0.5) / CELL);
           b++
         ) {
-          const k = a * 4096 + b,
+          const k = cellKey(a, b),
             q = g.walls.get(k);
           if (q) q.push(i);
           else g.walls.set(k, [i]);
         }
-    for (let o = 0; o < F.length;) {
+    for (let o = 0; o < F.length; ) {
       const n = F[o],
-        box = [Infinity, Infinity, -Infinity, -Infinity];
+        box: [number, number, number, number] = [Infinity, Infinity, -Infinity, -Infinity];
       for (let k = 0; k < n; k++) {
         const x = F[o + 2 + k * 2],
           z = F[o + 3 + k * 2];
@@ -60,6 +168,21 @@ export class Walk {
     this.grids.set(l, g);
     return g;
   }
+  /** Coarse ground fallback from manifest (for shadow cascades and fly mode over unloaded tiles). */
+  coarseGround(x: number, z: number): number | null {
+    if (!this.coarse) return null;
+    const { size: n, heights: h } = this.coarse,
+      u = Math.max(0, Math.min(n - 1.001, ((x - WORLD.minX) / WORLD.size) * (n - 1))),
+      v = Math.max(0, Math.min(n - 1.001, ((z - WORLD.minZ) / WORLD.size) * (n - 1))),
+      i = Math.floor(u),
+      j = Math.floor(v),
+      s = u - i,
+      t = v - j,
+      k = j * n + i;
+    const y0 = h[k] * (1 - s) + h[k + 1] * s,
+      y1 = h[k + n] * (1 - s) + h[k + n + 1] * s;
+    return (y0 * (1 - t) + y1 * t) * 0.1;
+  }
   ground(x: number, z: number): number | null {
     const l = this.leaf(x, z);
     if (!l) return null;
@@ -67,43 +190,74 @@ export class Walk {
       n = LEAF / GROUND_CELL + 1,
       u = (x - ox) / GROUND_CELL,
       v = (z - oz) / GROUND_CELL,
-      i = Math.min(n - 2, u | 0),
-      j = Math.min(n - 2, v | 0),
-      s = u - i,
-      t = v - j,
+      i = Math.max(0, Math.min(n - 2, Math.floor(u))),
+      j = Math.max(0, Math.min(n - 2, Math.floor(v))),
+      s = Math.max(0, Math.min(1, u - i)),
+      t = Math.max(0, Math.min(1, v - j)),
       h = l.collision.heights,
       k = j * n + i;
     return s + t <= 1
       ? h[k] + (h[k + 1] - h[k]) * s + (h[k + n] - h[k]) * t
       : h[k + n + 1] + (h[k + n] - h[k + n + 1]) * (1 - s) + (h[k + 1] - h[k + n + 1]) * (1 - t);
   }
-  /** Highest surface a person with feet at y can stand on. */
+  /** Exact leaf ground when loaded, otherwise coarse manifest height. */
+  approxGround(x: number, z: number): number | null {
+    return this.ground(x, z) ?? this.coarseGround(x, z);
+  }
+  /** Highest surface a person with feet at y can stand on (within step height). */
   floor(x: number, z: number, y: number): number | null {
+    return this.surfaceBelow(x, z, y + Walk.STEP);
+  }
+  /** Highest walkable surface (ground or deck/roof) at or below maxY. */
+  surfaceBelow(x: number, z: number, maxY: number): number | null {
     let best = this.ground(x, z);
     if (best === null) return null;
     const l = this.leaf(x, z)!,
       F = l.collision.floors;
     for (const f of this.index(l).floors) {
-      if (f.y > y + Walk.STEP || f.y <= best || x < f.box[0] || x > f.box[2] || z < f.box[1] || z > f.box[3]) continue;
-      let c = false;
-      for (let i = 0, j = f.n - 1; i < f.n; j = i++) {
-        const xi = F[f.o + i * 2],
-          zi = F[f.o + i * 2 + 1],
-          xj = F[f.o + j * 2],
-          zj = F[f.o + j * 2 + 1];
-        if (zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) c = !c;
-      }
-      if (c) best = f.y;
+      if (f.y > maxY || f.y <= best || x < f.box[0] || x > f.box[2] || z < f.box[1] || z > f.box[3]) continue;
+      if (inFloor(F, f.o, f.n, x, z)) best = f.y;
     }
     return best;
   }
+  /** Collect nearby wall indices for one or two points inside leaf l. */
+  private nearWalls(l: LoadedLeaf, x0: number, z0: number, x1 = x0, z1 = z0): number[] {
+    const idx = this.index(l).walls,
+      k0 = cellKey(Math.floor(x0 / CELL), Math.floor(z0 / CELL)),
+      k1 = cellKey(Math.floor(x1 / CELL), Math.floor(z1 / CELL));
+    const a = idx.get(k0);
+    if (k0 === k1) return a ?? [];
+    const b = idx.get(k1);
+    if (!a) return b ?? [];
+    if (!b) return a;
+    const out = a.slice();
+    for (const i of b) if (!out.includes(i)) out.push(i);
+    return out;
+  }
+  /** First active wall crossed by a->b, returning its wall array offset or -1. */
+  private crossedWall(
+    l: LoadedLeaf,
+    ax: number,
+    az: number,
+    bx: number,
+    bz: number,
+    y: number,
+  ): number {
+    const W = l.collision.walls,
+      near = this.nearWalls(l, ax, az, bx, bz);
+    for (const i of near) {
+      if (W[i + 5] <= y + Walk.STEP || W[i + 4] >= y + Walk.TALL) continue;
+      if (segCross(ax, az, bx, bz, W[i], W[i + 1], W[i + 2], W[i + 3])) return i;
+    }
+    return -1;
+  }
   /** Slide a body out of any wall it overlaps. */
   resolve(x: number, z: number, y: number): [number, number] {
-    for (let pass = 0; pass < 3; pass++) {
+    for (let pass = 0; pass < 6; pass++) {
       const l = this.leaf(x, z);
       if (!l) break;
       const W = l.collision.walls,
-        near = this.index(l).walls.get(Math.floor(x / 8) * 4096 + Math.floor(z / 8));
+        near = this.index(l).walls.get(cellKey(Math.floor(x / CELL), Math.floor(z / CELL)));
       if (!near) break;
       let hit = false;
       for (const i of near) {
@@ -123,5 +277,140 @@ export class Walk {
       if (!hit) break;
     }
     return [x, z];
+  }
+  /**
+   * Substepped walk motion: prevents tunneling through walls at sprint speed or lag spikes,
+   * slides cleanly along walls and corners, and refuses to step into unloaded tiles.
+   */
+  move(x0: number, z0: number, x1: number, z1: number, y: number): MoveResult {
+    if (!this.leaf(x0, z0)) return { x: x0, z: z0, y, blocked: false, unloaded: true };
+    const total = Math.hypot(x1 - x0, z1 - z0);
+    if (total < 1e-6) {
+      const [rx, rz] = this.resolve(x0, z0, y);
+      return { x: rx, z: rz, y, blocked: false, unloaded: false };
+    }
+    const steps = Math.max(1, Math.ceil(total / MAX_SUBSTEP)),
+      sx = (x1 - x0) / steps,
+      sz = (z1 - z0) / steps;
+    let cx = x0,
+      cz = z0,
+      cy = y,
+      blocked = false;
+    for (let k = 0; k < steps; k++) {
+      let nx = cx + sx,
+        nz = cz + sz;
+      const nl = this.leaf(nx, nz);
+      if (!nl) return { x: cx, z: cz, y: cy, blocked: true, unloaded: true };
+      const hit = this.crossedWall(nl, cx, cz, nx, nz, cy);
+      if (hit >= 0) {
+        blocked = true;
+        // Slide along the struck wall's tangent instead of sticking.
+        const W = nl.collision.walls,
+          tx = W[hit + 2] - W[hit],
+          tz = W[hit + 3] - W[hit + 1],
+          tl = Math.hypot(tx, tz) || 1,
+          ux = tx / tl,
+          uz = tz / tl,
+          proj = sx * ux + sz * uz;
+        nx = cx + ux * proj;
+        nz = cz + uz * proj;
+        const sl = this.leaf(nx, nz);
+        if (!sl || this.crossedWall(sl, cx, cz, nx, nz, cy) >= 0) {
+          nx = cx;
+          nz = cz;
+        }
+      }
+      const [rx, rz] = this.resolve(nx, nz, cy);
+      const rl = this.leaf(rx, rz);
+      if (!rl) return { x: cx, z: cz, y: cy, blocked: true, unloaded: true };
+      // Guard against corner squeezes pushing through an adjacent wall.
+      if (this.crossedWall(rl, cx, cz, rx, rz, cy) >= 0) {
+        blocked = true;
+        continue;
+      }
+      if (Math.hypot(rx - nx, rz - nz) > 1e-3) blocked = true;
+      cx = rx;
+      cz = rz;
+      const nf = this.floor(cx, cz, cy);
+      if (nf !== null && nf > cy && nf <= cy + Walk.STEP) cy = nf;
+    }
+    return { x: cx, z: cz, y: cy, blocked, unloaded: false };
+  }
+  /** True when (x, z, y) sits inside an enclosed building mass (overhead roof + surrounding full-height walls). */
+  isInsideBuilding(x: number, z: number, y: number): boolean {
+    const l = this.leaf(x, z);
+    if (!l) return false;
+    const idx = this.index(l),
+      F = l.collision.floors;
+    let roof: FloorEntry | null = null;
+    for (const f of idx.floors) {
+      if (f.y < y + Walk.TALL || x < f.box[0] || x > f.box[2] || z < f.box[1] || z > f.box[3]) continue;
+      if (inFloor(F, f.o, f.n, x, z) && (!roof || f.y < roof.y)) roof = f;
+    }
+    if (!roof) return false;
+    const maxDist = Math.min(80, Math.hypot(roof.box[2] - roof.box[0], roof.box[3] - roof.box[1]) + 2),
+      needTop = Math.min(roof.y, y + Walk.TALL) - 0.15;
+    // Gather unique leaves touching the roof bbox so buildings spanning a tile edge still register all walls.
+    const leaves = new Set<LoadedLeaf>([l]);
+    for (const [bx, bz] of [
+      [roof.box[0], roof.box[1]],
+      [roof.box[2], roof.box[1]],
+      [roof.box[0], roof.box[3]],
+      [roof.box[2], roof.box[3]],
+    ]) {
+      const nl = this.leaf(bx, bz);
+      if (nl) leaves.add(nl);
+    }
+    let hits = 0;
+    for (const [dx, dz] of DIRS_8) {
+      let hit = false;
+      for (const leaf of leaves) {
+        const W = leaf.collision.walls;
+        for (let i = 0; i < W.length; i += 6) {
+          if (W[i + 5] < needTop || W[i + 4] >= y + Walk.TALL) continue;
+          const d = raySeg(x, z, dx, dz, W[i], W[i + 1], W[i + 2], W[i + 3]);
+          if (d <= maxDist) {
+            hit = true;
+            break;
+          }
+        }
+        if (hit) break;
+      }
+      if (hit) hits++;
+    }
+    return hits >= 7;
+  }
+  /**
+   * Land from fly mode onto the surface below `fromY` (roof, deck or ground).
+   * If that spot is inside a solid building, slide horizontally to the nearest free spot.
+   * Returns null when the leaf tile is not loaded yet.
+   */
+  land(x: number, z: number, fromY: number): { x: number; z: number; y: number } | null {
+    const s = this.surfaceBelow(x, z, fromY);
+    if (s === null) return null;
+    if (!this.isInsideBuilding(x, z, s)) {
+      const [rx, rz] = this.resolve(x, z, s),
+        rs = this.floor(rx, rz, s) ?? s;
+      if (!this.isInsideBuilding(rx, rz, rs)) return { x: rx, z: rz, y: rs };
+    }
+    // Search outward in expanding rings for the nearest clear spot outside the building.
+    for (let r = 1; r <= 50; r += r < 12 ? 1 : 2) {
+      const n = r < 6 ? 12 : 16;
+      for (let k = 0; k < n; k++) {
+        const a = (k / n) * Math.PI * 2,
+          cx = x + Math.cos(a) * r,
+          cz = z + Math.sin(a) * r,
+          cs = this.surfaceBelow(cx, cz, fromY);
+        if (cs === null || this.isInsideBuilding(cx, cz, cs)) continue;
+        const [rx, rz] = this.resolve(cx, cz, cs);
+        if (Math.hypot(rx - cx, rz - cz) > 0.25) continue;
+        const rs = this.floor(rx, rz, cs) ?? cs;
+        if (!this.isInsideBuilding(rx, rz, rs)) return { x: rx, z: rz, y: rs };
+      }
+    }
+    // Fallback: land on the highest roof right above (x, z).
+    const top = this.surfaceBelow(x, z, Infinity) ?? s;
+    const [rx, rz] = this.resolve(x, z, top);
+    return { x: rx, z: rz, y: top };
   }
 }

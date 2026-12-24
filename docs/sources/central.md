@@ -199,3 +199,29 @@ Coordinates use `world.json` convention: `x` = east, `z` = south (metres from or
 | https://www.mkpl.sg/ | Copyrighted (text only) | MKPL Architects | Ventus wind-scoop atrium, tiered 2–3 storey bars, green roof/walls |
 | https://www.avista.com.sg/ | Copyrighted (text only) | Architects Vista | Shaw Foundation Alumni House architect & hillside terrace concept |
 | https://www.openstreetmap.org/ | ODbL | OpenStreetMap contributors | Building footprints, `building:levels`, addresses (`w54583490`, `w54583491`, `w54619685`, `w142080252`, `w54583487`, `w503403831`, `w140087374`, `w140087398`) |
+
+---
+
+## What the baked models rest on (`campus/central/`)
+
+Camera positions are `x, y, z`; bearings are clockwise from north. "Fit" is the root mean square error in photo pixels.
+
+| Photo | Solved camera | Fit | What it settled |
+|---|---|---|---|
+| `clb-03.jpg` (1600 px) | -426.1, 34.9, 11.1, bearing 82, up 15, 47 deg tall | 6.3 px | Library slab edges at 45.6 and 49.0 m, column pitch 7.6 m, overhangs 2.3 and 3.0 m, letters 4.5 m long on the Level 3 beam |
+| `clb-04.jpg` (1280 px) | -368.6, 35.5, 13.0, bearing 33, up 1, 65 deg tall | 4.3 px | Entrance bay lies between column lines 5 and 6, soffit 39.5 m, door head 2.6 m |
+| `chinese-lib-01.jpg` (360 deg) | -408, 38.7, -43 | by horizon | Storeys of 3.78 m in the north wing, tower heights |
+| `yih-04.jpg` (1280 px) | -168.2, 25.6, -274.9, bearing 198, up 7.6, 53 deg tall | 1.6 px | Middle tower is 10.2 m wide, slab tops at 28.0, 31.25, 34.85, 38.4 and 41.95 m, vaults 4.2 m apart |
+| `uhc-01.jpg` (1600 px) | 19.4, 16.2, -215.8, bearing 350, up 9, 52 deg tall | 10.7 px | Four 6 m gables face the road |
+
+Corrections to the notes above:
+
+- `yih-04.jpg` looks south-south-west from the mouth of the drive at (-168, -275). The vaults climb the hill west of the middle tower, not on the north-east wing.
+- The University Health Centre fronts Lower Kent Ridge Road on its south side. `uhc-01.jpg` looks north across the road.
+- The block with the name on Hon Sui Sen Memorial Library is taken to be the 15.5 m wide projection on the west side of the footprint. The camera would not solve cleanly, so this is an inference from its width and its neighbours.
+- `w876473740` (between AS8 and the Forum) and `w762169606` (Central Square) are covered areas in OSM. A roof round their outline is wrong, so neither is drawn as a linkway. No photo shows what covers them.
+- `w628774812`, a covered way to the middle tower of Yusof Ishak House, is absent from `yih-04.jpg` (October 2025) and is not drawn.
+
+| URL | Licence | What it backs |
+|---|---|---|
+| https://lib.nus.edu.sg/learning/gen_pub/outreach/cl/CLMap_2024.pdf | Copyrighted (facts only) | Central Library floor plans, all six levels |

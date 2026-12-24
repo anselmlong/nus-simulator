@@ -66,6 +66,14 @@ export interface NodeEntry {
   /** Content hash, so an unchanged tile stays in the browser cache across deploys. */
   v: string;
 }
+export interface AreaEntry {
+  id: string;
+  name: string;
+  mode: 'walk' | 'fly';
+  pos: [number, number, number];
+  look: [number, number, number];
+  fly?: { pos: [number, number, number]; look: [number, number, number] };
+}
 export interface Manifest {
   version: string;
   nodes: NodeEntry[];
@@ -73,6 +81,9 @@ export interface Manifest {
   trees: { file: string; count: number; species: { name: string; radius: number; height: number; extent: number }[] };
   treeMeshes: { file: string; lods: { species: number; lod: number; header: MeshHeader }[] };
   textures: { leaves: string; impostors: string; noise: string };
+  areas: AreaEntry[];
+  /** Coarse ground grid (size x size Int16 decimetres, base64) for shadows and fly mode before leaf tiles load. */
+  ground: { size: number; data: string };
 }
 export const TREE_FLOATS = 8;
 /** Tree and shrub meshes are authored in metres at this step. */

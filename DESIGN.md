@@ -1,33 +1,51 @@
-# NUS Simulator — Design System (`DESIGN.md`)
+# Design
 
-Recorded from the live production build at `https://nus.anselmlong.com` (seed key `599b790d`).
+The campus is the interface. Controls stay at the edges and there are as few as possible.
 
-## Visual World: GTA VI × Singapore Kent Ridge
-- **Thesis:** Replace centered frosted-glass campus clones with a Rockstar/GTA VI–inspired tropical chapter interface where the sunlit 1:1 3D OpenStreetMap campus fills the viewport and opaque humid-night matte plates with tropical sunset coral-orange and dusk pink accents carry orientation, telemetry, and missions.
-- **Anti-patterns refused:** Zero `backdrop-filter: blur` glass decoration, zero Unicode emoji icons, zero eyebrow/kicker labels above headings, zero gradient text, zero puffy `999px` pill blobs, zero `>1px` colored left/right card borders, zero raster satellite ground textures.
+## Screen
 
-## Color Tokens (`src/ui/styles.css`)
-- **Grounds & Surfaces:**
-  - `--bg: #0B0A10` (primary opaque humid-night charcoal plate)
-  - `--surface: #0E0C15` (drawer & pause modal ground)
-  - `--surface-elevated: #13111C` / `#1B1828` (interactive controls, inputs, hover states)
-- **Foreground & Text:**
-  - `--ink: #F7EBD9` (warm equatorial sand primary text)
-  - `--ink-secondary: #BFB2A2` (warm-tinted secondary copy, ≥ 4.5:1 on `#0B0A10`)
-  - `--ink-muted: #8C8074` (subordinate captions and separators)
-- **Accents:**
-  - `--accent: #FF6B35` (tropical sunset coral-orange primary CTA, active tab rule, keycaps, radar chevron; dark `#0B0A10` ink on fill for ~6.55:1 contrast)
-  - `--dusk: #F45B93` (GTA VI Vice dusk pink secondary horizon accent rule)
-  - `--teal: #2DD4BF` (live online indicator & active status dot)
-- **Borders:** `--border: rgba(247, 235, 217, 0.14)`, `--border-strong: rgba(247, 235, 217, 0.28)`
+- The 3D view fills the window.
+- Top left: a button naming the current area. It opens the list of areas, and picking one takes you there.
+- Bottom right: a Walk and Fly switch.
+- Bottom left: one short hint about the controls, shown on the first visit and removed on the first input.
+- Phones: the left half of the screen moves and the right half looks. The thumbstick is drawn only while a thumb is on it.
+- Loading and failure messages sit in the middle of the screen. A failure the visitor can fix by trying again has a Retry button.
 
-## Typography
-- **Display:** `Barlow Condensed` (700, 800, 800 italic) — uppercase, tight `-0.01em` tracking for `NUS SIMULATOR` title block, GTA zone-entry stamps, and drawer/modal headings.
-- **UI / Body:** `Archivo` (400, 500, 600, 700) — crisp neo-grotesk for buttons, labels, subtitles, and chat.
-- **Telemetry / Data:** `JetBrains Mono` (400, 500, 600) with `font-variant-numeric: tabular-nums` strictly for live SGT clock, Canteen Hop stopwatch, online counts, FPS, ISB route codes (`D1`, `D2`, `A1`, `A2`), and keycaps.
+Nothing else is drawn over the campus. The address bar holds the area, mode, position and direction, so any view can be shared by copying the link.
 
-## Iconography, Geometry & Motion
-- **Icons:** Authored inline `16×16` / `18×18` SVGs (`stroke="currentColor"`, `stroke-width="1.85"`, `stroke-linecap="square"`, `stroke-linejoin="miter"`).
-- **Corners & Elevation:** Sharp `2px–4px` architectural radii; soft offset dark shadows (`0 12px 32px rgba(0, 0, 0, 0.5)`) with no zero-offset neon halos.
-- **Browser Surfaces:** Custom `::selection` (`#FF6B35` / `#0B0A10`), `caret-color: #FF6B35`, dark themed scrollbars, and `2px solid #FF6B35` `focus-visible` outlines.
-- **Motion:** Compositor-only `transform` and `opacity` transitions (exponential ease-out); zero layout-thrashing property animations.
+## Colour
+
+Defined in `app/ui.css`.
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--bg` | `#0b0a10` | Buttons and messages |
+| `--surface` | `#0e0c15` | Area list |
+| `--surface-hover` | `#1b1828` | Hover and current row |
+| `--ink` | `#f7ebd9` | Text |
+| `--ink-muted` | `#bfb2a2` | The hint |
+| `--accent` | `#ff6b35` | The active mode, the current area, Retry and focus rings |
+| `--border` | `rgba(247, 235, 217, 0.2)` | Edges against the 3D view |
+
+Plates are opaque. There is no blur, glow or gradient.
+
+## Type and shape
+
+- The system font at 14 px, weight 500. No web fonts are downloaded.
+- Corners are 3 px. Controls are at least 44 px high.
+- Icons are inline SVG with square ends.
+- Motion is limited to opacity fades of 0.25 s.
+
+## Keyboard and screen readers
+
+- The area list opens with Enter or the down arrow, moves with the arrow keys, Home and End, and closes with Escape.
+- The current area is marked with `aria-current` and the active mode with `aria-pressed`.
+- Focus is always visible.
+
+## The campus
+
+- Clear daytime light with one sun, sky light and a light haze in the distance.
+- Colours come from photos of each building, or from the dossier in `docs/sources/` that names the source. Surfaces nobody has a photo for use a plain neutral material.
+- Signs copy the real wording. No sign is invented.
+- Distant buildings lose detail before they lose shape, so the skyline stays the same from any distance.
+- Shared materials and textures are listed in `shared/materials.ts`. `docs/BUILDING.md` explains how to use them.
