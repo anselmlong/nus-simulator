@@ -653,15 +653,31 @@ discover at the end of the relevant section. Keep items small enough for one run
       level-0 footway = a dogleg stair with two side-by-side flights 1.37 m apart; build_world.py's 1.5 m road
       simplifier had dropped its NE corner. New road_overrides.json ids.<way>.centre redraws it as one 2.8 m way
       on the U's centreline (one straight stepped roof); the level 0 -> 1 rise is still unmodelled, split out below)
-- [ ] (in progress 2026-12-24, scheduled run) Bridge w883108098 (covered footbridge over Medical Drive, level 1) lands at its north end (716.4, 391.7) at
+- [ ] Bridge w883108098 (covered footbridge over Medical Drive, level 1) lands at its north end (716.4, 391.7) at
       grade (DTM ~27.4 m), but OSM puts that landing on level 1 with the dogleg stair w1561302418 down to the
       level-0 linkways (and level-1 arm w1561302420 west). Find the deck height there (photo / Street View of the
       Medical Drive footbridge, NUH side) and lift the deck end + give the dogleg real treads if it is elevated.
-- [ ] build_world.py drops interior road / footway nodes closer than 1.5 m to the previous kept node (section 2,
+      (2026-12-24, blocked: fresh OSM API pull: no step_count on w1561302418, no maxheight / ele anywhere in the
+      bbox; an elevator n14206033731 (level 0;1) at the landing confirms an elevated level 1, and the south end
+      n4941538233 lies on building:part w1560211595 (3 levels), so both ends are building-relative. NUH and NCIS
+      directions pages (2026) mention only the Level 8 Kent Ridge Wing -> Tower Block bridge and MRT Exit C.
+      Needs a photo of the bridge / stair to read the rise.)
+- [x] build_world.py drops interior road / footway nodes closer than 1.5 m to the previous kept node (section 2,
       `simp`), which deletes real corners on short ways (w1561302418 lost its U corner, turning it into a twisted
       triangle). Audit with a fresh OSM pull which ways lose a node deviating > 0.5 m from the simplified line
       and switch the simplifier to a deviation test (rebuilding world_osm_base.json.gz changes the canopy rng
       stream: check the planting diff).
+      (done 2026-12-24: new scripts/fetch_osm_road_nodes.py pulls every base way's OSM nodes, checks the 1.5 m
+      spacing test reproduces the base (all 4,674 ways do), and Douglas-Peuckers each dropped run at 0.5 m: 36
+      corner nodes on 32 ways (up to 1.48 m off) go back in via scripts/data/road_nodes.json + enrich_world.py
+      apply_road_nodes (base kept for planting: trees / shrubs byte-identical; w1561302418 skipped, its centre
+      override wins). Base left unrebuilt; switchbacks this exposed split out below)
+- [ ] Switchback / dogleg ways the restored nodes now show as overlapping legs (legs 1.2-2 m apart, 2.6-3.4 m wide
+      ribbons, drawn as stacked slabs): steps w1308256617 (3-leg switchback at UTown (494-510, 699-705)), steps
+      w1315971816 (U at (549, 666-671)), covered w1203478924 (hairpin by the Kent Ridge Road footbridge (-322..-344,
+      794-800)) and footway w439015411 (zigzag at (-229..-253, -897..-906)). Check each on imagery / OSM (ramp vs
+      stair, flight widths) and redraw like w1561302418 (road_overrides.json ids.<way>.centre + width) or narrow
+      the legs to their real width.
 - [ ] w874067395 (OSM building=roof, layer=1, 23 nodes, (374-501, -10..44) at the Science Drive 2 cul-de-sac end) is
       not in open_roofs.json, so it renders as a solid 3.5 m block standing over the road and the covered linkways
       w647085174 / w874067398. Esri z19 shows asphalt (road on a deck?) over most of it. Find what it is (canopy over
@@ -1293,3 +1309,4 @@ discover at the end of the relevant section. Keep items small enough for one run
 - 2026-12-23: covered linkway roofs wholly under another same-level roof dropped (3: OSM duplicate w1089532206 / w1198036794, reversed copy at UTown (884, 133), w628773208's tail); near-parallel partial overlaps, level-mismatched ends, past-end branches and hairpins split into new backlog items.
 - 2026-12-24: near-parallel covered linkway pairs: (716, 391) split junction merged into one node (2 duplicate edges dropped, 1 tail cut) via new road_overrides.json nodeMerges / drop / endAt (enrich_world.py apply_road_merges); w874067398 under the Science Drive 2 canopy re-classed an open footway (low confidence); looped covered steps there and the solid building=roof w874067395 over Science Drive 2 split out.
 - 2026-12-24: looped covered steps w1561302418 (OSM dogleg stair drawn as a U, NE corner lost to the 1.5 m simplifier) redrawn as one 2.8 m covered flight on its centreline via new road_overrides.json ids.<way>.centre; bridge landing level and the road-node simplifier split out.
+- 2026-12-24: road simplifier audit: 36 OSM corner nodes the 1.5 m spacing test dropped (> 0.5 m off the line, 32 ways) restored via new scripts/fetch_osm_road_nodes.py + road_nodes.json + enrich_world.py apply_road_nodes; planting unchanged. Bridge w883108098 landing height noted blocked (no source); switchback ways now showing overlapping legs split out.
