@@ -79,7 +79,7 @@ export default defineBuilding({
         }
       }
     }
-    shelter(b, at(HALF + WALK - 1.9), y.map((v) => v + 0.12));
+    shelter(b, at(HALF + WALK - 1.9), y.map((v) => v + 0.12), 1.8, surf('metal', '#8b9499'));
     // piers, kept off the carriageways by standing them at even thirds of the clear runs
     p.forEach((q, i) => {
       const g = site.ground(q[0], q[1]);
@@ -95,7 +95,7 @@ export default defineBuilding({
     const t = resample([at(HALF + WALK / 2)[0], ...TAIL], 5),
       ty = t.map((q) => site.ground(q[0], q[1]) + 0.1);
     slabBetween(b, shift(t, -1.6), shift(t, 1.6), ty, 0.5, PAL.granite, PAL.whiteShade);
-    shelter(b, t, ty);
+    shelter(b, t, ty, 1.6, surf('metal', '#8b9499'));
   },
 });
 
@@ -122,14 +122,14 @@ function slabBetween(b: Builder, l: P2[], r: P2[], y: number[], thick: number, t
 }
 
 /** Flat white roof on single posts, following the deck. */
-export function shelter(b: Builder, path: P2[], y: number[], half = 1.6) {
+export function shelter(b: Builder, path: P2[], y: number[], half = 1.6, roof: Surface = PAL.white) {
   const [l, r] = [shift(path, -half), shift(path, half)];
   for (let i = 0; i < path.length - 1; i++) {
     const h = [y[i] + 3, y[i + 1] + 3],
       c = (k: number): [P3, P3, P3, P3] => [[l[i][0], h[0] + k, l[i][1]], [l[i + 1][0], h[1] + k, l[i + 1][1]], [r[i + 1][0], h[1] + k, r[i + 1][1]], [r[i][0], h[0] + k, r[i][1]]],
       up = c(0.2),
       lo = c(0);
-    quad(b, up, [0, 1, 0], PAL.white, 'always');
+    quad(b, up, [0, 1, 0], roof, 'always');
     quad(b, lo, [0, -1, 0], PAL.whiteShade, 'far');
     quad(b, [lo[0], lo[1], up[1], up[0]], null, PAL.white, 'far');
     quad(b, [lo[2], lo[3], up[3], up[2]], null, PAL.white, 'far');

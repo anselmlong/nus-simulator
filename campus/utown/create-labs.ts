@@ -87,18 +87,16 @@ function wing(b: Builder, { name, ring, floors }: Bar) {
   // west end: glazed shops, planted balcony, set-back glazing under a timber soffit
   const west = clean([nw, sw, along(END, 's'), along(END, 'n')]),
     shop = clean([nw, sw, along(END + 0.2, 's'), along(END + 0.2, 'n')]),
-    inner = offset(shop, -4.2);
+    inner = shopGlass(ring, END + 0.2);
   b.prism(offset(west, 1.4), 9, G - 0.006, PAL.stone, { top: PAL.granite, occlude: false });
   b.glazing(inner, { y0: G, y1: 19.2, bay: 2, glass: PAL.shopGlass, mullion: { width: 0.07, depth: 0.1, surface: PAL.iron }, transoms: [G + 3.3], closed: true });
   b.prism(offset(inner, -0.3), G, 19.3, surf('interior', '#4a413a'), { collide: false, reach: 'far' });
   const balcony = clean([along(-1.6, 'n'), along(-1.6, 's'), along(END, 's'), along(END, 'n')]),
     lip = offset(balcony, 0.9);
   b.prism(lip, 19.3, 20.7, surf('concrete', '#a8a8a4'), { bottom: PAL.timber, top: PAL.hedge });
-  const rim = resampleRing(lip, 1.7);
-  rim.forEach((p, i) => {
-    if (inside(east, p[0], p[1])) return;
-    b.box([p[0], 19.5 + (i % 3) * 0.2, p[1]], [1.5, 1.35 - (i % 3) * 0.2, 0.7], surf('hedge', '#5c7f3a'), { yaw: i, reach: 'far' });
-  });
+  const fringe = lip.filter((p) => !inside(offset(east, 1.6), p[0], p[1]));
+  if (fringe.length > 1) b.planting(offset(lip, 0.25), { y: 20.35, size: 1.1, density: 1.1 });
+  b.sweep(offset(shop, 2.4), [[0, 20.05], [0.28, 20.3], [0.24, 20.75], [-0.5, 21]], surf('hedge', '#5c7f3a'), 'far');
   b.glazing(offset(west, -3), { y0: 20.7, y1: LIFT - 0.5, bay: 2.2, glass: PAL.blackGlass, mullion: { width: 0.07, depth: 0.1, surface: PAL.iron }, closed: true });
   for (const side of ['n', 's'] as const) colonnade(b, [inset(along(0.8, side), body), inset(along(END - 2, side), body)], 8.2, 0.55, G - 0.5, LIFT - 0.5, WHITE);
 
@@ -120,6 +118,13 @@ function wing(b: Builder, { name, ring, floors }: Bar) {
 
   roofscape(b, body, sw, se, top + PARAPET, L);
 }
+/** Glass line of the ground floor: 3.2 m back from the plaza end, an arcade 4 m deep on the south, nearly flush on the north. */
+function shopGlass([nw, sw, se]: Bar['ring'], end: number): P2[] {
+  const f = frame(sw, se),
+    w = dist2(nw, sw),
+    s = f.n[0] * (nw[0] - sw[0]) + f.n[1] * (nw[1] - sw[1]) > 0 ? 1 : -1;
+  return clean([f.at(3.2, s * 4), f.at(end, s * 4), f.at(end, s * (w - 1)), f.at(3.2, s * (w - 1))]);
+}
 function inset(p: P2, ring: P2[]): P2 {
   const e = offset(ring, -1.3);
   let best = p,
@@ -136,14 +141,6 @@ function inset(p: P2, ring: P2[]): P2 {
   });
   return best;
 }
-function resampleRing(r: P2[], step: number): P2[] {
-  return r.flatMap((p, i) => {
-    const q = r[(i + 1) % r.length],
-      n = Math.max(1, Math.round(dist2(p, q) / step));
-    return Array.from({ length: n }, (_, k): P2 => [lerp(p[0], q[0], k / n), lerp(p[1], q[1], k / n)]);
-  });
-}
-
 /** Solar arrays on white frames, exhaust stacks, white plant rooms. */
 function roofscape(b: Builder, body: P2[], a: P2, c: P2, y: number, L: number) {
   const t: P2 = [(c[0] - a[0]) / L, (c[1] - a[1]) / L],
@@ -175,21 +172,37 @@ function roofscape(b: Builder, body: P2[], a: P2, c: P2, y: number, L: number) {
 /** The corner restaurant under the north bar and the fritted glass canopy along its south side (town-plaza-01). */
 function restaurant(b: Builder, { ring }: Bar) {
   const [nw, sw, se] = ring,
+    inner = shopGlass(ring, 27.2),
     f = frame(sw, nw),
     g = f.n[0] < 0 ? f : frame(nw, sw);
-  const wallEnd: [P2, P2] = [g.at(3.9, -4.05), g.at(g.L - 3.9, -4.05)];
+  const face: P2 = [(nw[0] + sw[0]) / 2, (nw[1] + sw[1]) / 2],
+    [e0, e1] = inner.slice().sort((p, q) => dist2(p, face) - dist2(q, face)),
+    n0 = edgeNormal(e0, e1),
+    wallEnd: [P2, P2] = n0[0] < 0 ? [e0, e1] : [e1, e0];
   b.prism(cell(frame(...wallEnd), 0, dist2(...wallEnd), 0.02, 0.2), 18, 19.2, PAL.darkMetal, { collide: false, reach: 'far' });
   sign(b, wallEnd, 'Jollibee', { y: 18.2, height: 0.62, surface: PAL.signWhite, out: 0.25, reach: 'mid' });
+  const lit = surf('sign', '#a8261f');
+  b.prism(cell(frame(...wallEnd), 0.3, dist2(...wallEnd) - 0.3, 0.01, 0.04), G + 2.4, 17.95, lit, { collide: false, reach: 'mid' });
+  // chairs and tables between the glass and the pool
+  for (let i = 0; i < 6; i++) {
+    const c = g.at(2 + (i % 3) * 3.6, 1.2 + Math.floor(i / 3) * 2.6);
+    b.box([c[0], G + 0.7, c[1]], [0.75, 0.04, 0.75], PAL.offWhite, { yaw: 0.45, reach: 'near' });
+    b.box([c[0], G, c[1]], [0.07, 0.7, 0.07], PAL.iron, { reach: 'near' });
+    for (const [x, z] of [[0.75, 0.2], [-0.75, -0.2], [0.2, -0.75]]) {
+      b.box([c[0] + x, G + 0.42, c[1] + z], [0.45, 0.05, 0.45], surf('interior', '#b7ab93'), { yaw: 0.45, reach: 'near' });
+      b.box([c[0] + x * 1.28, G + 0.42, c[1] + z * 1.28], [0.42, 0.42, 0.05], surf('interior', '#b7ab93'), { yaw: Math.atan2(z, x) + Math.PI / 2, reach: 'near' });
+    }
+  }
   const L = dist2(sw, se),
     t: P2 = [(se[0] - sw[0]) / L, (se[1] - sw[1]) / L],
     n: P2 = [-t[1], t[0]],
     at = (u: number, v: number): P2 => [sw[0] + t[0] * u + n[0] * v, sw[1] + t[1] * u + n[1] * v],
     glass = surf('glass', '#b9c8c6');
   for (let u = -1; u < 26; u += 2.7) {
-    const q = [at(u, -0.6), at(u + 2.62, -0.6), at(u + 2.62, 4.6), at(u, 4.6)];
-    b.prism(q, 20.9, 20.95 + 0.04, glass, { bottom: glass, collide: false, reach: 'far', occlude: false });
-    const a = at(u, -0.8),
-      c = at(u, 4.7);
-    strut(b, [a[0], 21.25, a[1]], [c[0], 21.1, c[1]], 0.16, WHITE, 'mid');
+    const q = [at(u, -0.4), at(u + 2.62, -0.4), at(u + 2.62, 5.6), at(u, 5.6)];
+    b.prism(q, 18.85, 18.92, glass, { bottom: glass, collide: false, reach: 'far', occlude: false });
+    const a = at(u, -0.4),
+      c = at(u, 5.7);
+    strut(b, [a[0], 18.75, a[1]], [c[0], 18.75, c[1]], 0.16, WHITE, 'mid');
   }
 }
