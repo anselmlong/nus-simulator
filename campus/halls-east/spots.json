@@ -13,7 +13,7 @@
   },
   {
     "id": "halls-east-uhall-tct",
-    "pos": [96.0, 17.5, -124.0],
+    "pos": [96.0, 15.0, -124.0],
     "look": [124.0, 34.5, -78.0],
     "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/uhall/uhall-05.jpg"
   },
@@ -25,13 +25,13 @@
   },
   {
     "id": "halls-east-rvrc-rva",
-    "pos": [100.0, 15.5, -138.0],
+    "pos": [100.0, 14.5, -138.0],
     "look": [48.0, 22.0, -102.0],
     "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/halls/rvrc-rva-01.jpg"
   },
   {
     "id": "halls-east-rvrc-tower",
-    "pos": [70.0, 16.5, -212.0],
+    "pos": [65.0, 11.4, -200.0],
     "look": [44.0, 30.5, -147.0],
     "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/halls/rvrc-01.jpg"
   },

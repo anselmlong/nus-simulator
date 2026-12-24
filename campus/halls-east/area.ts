@@ -69,8 +69,8 @@ export const specs: Record<string, GenericSpec> = {
   w238933471: { ...keviiHall, height: 16.5, floors: 4 }, // Communal Hall (g=34.3..43.4)
 
   // Surrounding named institutional buildings in halls-east.json (no exterior photo)
-  w351136507: institutional, // IMS Auditorium
-  w351136506: institutional, // Office of Safety, Health and Environment
+  w351136507: { ...institutional, height: 11.5, floors: 3 }, // IMS Auditorium (g=22.3..26.6)
+  w351136506: { ...institutional, height: 10.5, floors: 3 }, // Office of Safety, Health and Environment (g=20.5..23.5)
   w173059405: institutional, // Investigation Division Multi-Purpose Room
   w1136599404: institutional, // OCS Command Centre
   r4548823_0: institutional, // ISEAS-Yusof Ishak Institute
