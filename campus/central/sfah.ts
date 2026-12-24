@@ -33,7 +33,8 @@ export default defineBuilding({
     'OSM w142080252 footprint, w142086194 bridge',
   ],
   guesses: ['heights scaled from OSM levels; the photos give proportions only', 'north side facing the Guild House', 'the triangles follow the photo in size and colours, not one by one'],
-  paving: [[[-344, 372], [-312.6, 421.5], [-316, 424], [-349, 375]]],
+  paving: [[[-342.4, 372], [-337, 375.5], [-331.5, 382], [-321, 401.5], [-311.6, 420], [-318, 424], [-328, 405], [-337.5, 387], [-349, 377]]],
+  clearTrees: [[[-345, 368], [-309, 420], [-322, 428], [-352, 382]]],
   build(b, s) {
     rear(b);
     point(b);

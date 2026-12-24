@@ -78,7 +78,7 @@ export function levelOne(b: Builder, d: Draft) {
   d.bit(-356, 118.3, -327, 118.4, L1 + 3.35, SOFFIT - 0.35, WOOD, 'mid');
   for (let r = 0; r <= 4; r++) d.bit(-356, 118.4, -327, 118.95, L1 + 3.5 + r * 0.55, L1 + 3.55 + r * 0.55, WOOD);
   for (let u = -356; u <= -327; u += 1.45) d.bit(u - 0.05, 118.4, u + 0.05, 118.97, L1 + 3.5, L1 + 5.75, WOOD);
-  bookRow(b, [-327, 118.8], [-356, 118.8], L1 + 3.57, 4, 0.55);
+  bookRow(b, [-327, 118.8], [-356, 118.8], L1 + 3.57, 4, 0.55, 0.18);
 
   // --- Kent Ridge Crescent end: art space, book drop outside, piano by the glass.
   sign('COMMUNITY ART SPACE', -371.2, 118.34, L1 + 3.1, [1, 0], 0.2);
@@ -261,7 +261,7 @@ function shelf(d: Draft, u: number, v0: number, v1: number) {
   bookRow(d.b, [u + 0.24, v0 + 0.05], [u + 0.24, v1 - 0.05], L1 + 0.14, 5, 0.38);
   bookRow(d.b, [u - 0.24, v1 - 0.05], [u - 0.24, v0 + 0.05], L1 + 0.14, 5, 0.38);
 }
-const bookRow = (b: Builder, a: P2, c: P2, y: number, rows: number, pitch: number) => books(b, LIB.at(...a), LIB.at(...c), y, rows, pitch);
+const bookRow = (b: Builder, a: P2, c: P2, y: number, rows: number, pitch: number, run = 0.42) => books(b, LIB.at(...a), LIB.at(...c), y, rows, pitch, run);
 /** Steel speed gate, people walking along u (clb-05). */
 function gate(d: Draft, u: number, v: number) {
   d.box(u - 0.7, v - 0.12, u + 0.7, v + 0.12, L1, L1 + 1, STEEL, { collide: true });

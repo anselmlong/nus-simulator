@@ -8,8 +8,8 @@ const PLAZA = 18.4,
   BAND = 28.8,
   CUBE = 35,
   BACK = 36.4;
-const GRANITE = surf('render', '#c9c3bd'),
-  JOINT = surf('render', '#aaa49e'),
+const GRANITE = surf('render', '#b9b2ab'),
+  JOINT = surf('render', '#99928b'),
   DECK = surf('membrane', '#a9a7a0'),
   TINT = surf('glass', '#1f2220'),
   SOFFIT_WHITE = surf('render', '#b9b8b4'),
@@ -57,13 +57,14 @@ export default defineBuilding({
     { ring: H.ring([[-406, 233], [-374.5, 233], [-374.5, 264], [-406, 264]]), y: PLAZA - 0.1, falloff: 6 },
   ],
   paving: [H.ring([[-398, 226], [-376, 226], [-376, 247], [-398, 247]])],
-  clearTrees: [H.ring([[-412, 232], [-390, 232], [-390, 268], [-412, 268]])],
+  clearTrees: [H.ring([[-436, 238], [-390, 238], [-390, 268], [-436, 268]])],
   build(b) {
     const d = new Draft(b, H);
     cube(b, box(-398.2, 247, -386, 262.5), SOFFIT, CUBE, SOFFIT_WHITE);
-    cube(b, box(-393.6, 262.4, -374, 288), 10, BACK);
-    d.box(-394.2, 262.2, -393.5, 262.7, PLAZA, CUBE, INK, { reach: 'mid' });
-    cube(b, [[-393.3, 288], [-374, 288], [-374, 281], [-339, 281], [-339, 294], [-393.3, 294.6]], 10, 29.5);
+    cube(b, box(-388.1, 262.4, -374, 272.8), 10, BACK);
+    cube(b, box(-393.5, 272.8, -374, 288), 10, 27);
+    d.box(-388.8, 262.3, -388, 262.7, PLAZA, CUBE, INK, { reach: 'mid' });
+    cube(b, [[-393.3, 288], [-374, 288], [-374, 281], [-339, 281], [-339, 294], [-393.3, 294.6]], 10, 25.6);
     // Low band joining the cube to the wing on the left, over the entrance.
     cube(b, box(-391.4, 243.4, -375, 247.2), SOFFIT, BAND, SOFFIT_WHITE);
     cube(b, box(-381, 233.9, -375, 243.4), SOFFIT, BAND, SOFFIT_WHITE);
@@ -82,7 +83,7 @@ export default defineBuilding({
     // Business Link side: reading room window behind nine bronze fins.
     glaze(b, clean(H.rect(-334, 261.5, -329.9, 276.8)), { y0: 23.6, y1: 31, bay: 1.7, glass: TINT, collide: false }, 0.05);
     for (let i = 0; i < 9; i++) d.box(-329.9, 262.4 + i * 1.7, -329, 262.6 + i * 1.7, 23.4, 31.4, BRONZE, { reach: 'far' });
-    wall(b, H.at(-339, 294), H.at(-393.3, 294.6), 18.5, 2, 4.2, 27, { kind: 'ribbon', wall: GRANITE, glass: TINT, bay: 1.6, sill: 1, head: 2.9, reveal: 0.4, endPier: 5 });
+    wall(b, H.at(-339, 294), H.at(-393.3, 294.6), 12, 3, 4.2, 25.5, { kind: 'ribbon', wall: GRANITE, glass: TINT, bay: 1.6, sill: 1, head: 2.9, reveal: 0.4, endPier: 5 });
 
     const say = (t: string, v: number, y: number) =>
       d.text(t, -398.28, v, y, [0, 1], 0.46, INK, { depth: 0.16, reach: 'far', spacing: 1.08 });
