@@ -677,7 +677,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       w1315971816 (U at (549, 666-671)), covered w1203478924 (hairpin by the Kent Ridge Road footbridge (-322..-344,
       794-800)) and footway w439015411 (zigzag at (-229..-253, -897..-906)). Check each on imagery / OSM (ramp vs
       stair, flight widths) and redraw like w1561302418 (road_overrides.json ids.<way>.centre + width) or narrow
-      the legs to their real width.
+      the legs to their real width. (in progress 2026-12-24, scheduled run)
 - [ ] w874067395 (OSM building=roof, layer=1, 23 nodes, (374-501, -10..44) at the Science Drive 2 cul-de-sac end) is
       not in open_roofs.json, so it renders as a solid 3.5 m block standing over the road and the covered linkways
       w647085174 / w874067398. Esri z19 shows asphalt (road on a deck?) over most of it. Find what it is (canopy over
