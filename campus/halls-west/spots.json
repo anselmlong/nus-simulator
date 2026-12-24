@@ -1,0 +1,49 @@
+[
+  {
+    "id": "halls-west-raffles-entrance",
+    "pos": [-253, 21.0, -371],
+    "look": [-267, 21.8, -378],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/halls/raffles-01.jpg"
+  },
+  {
+    "id": "halls-west-raffles-dining",
+    "pos": [-305, 16.5, -342],
+    "look": [-276, 20.4, -352],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/halls/raffles-dining-01.jpg"
+  },
+  {
+    "id": "halls-west-raffles-court",
+    "pos": [-344, 18.8, -368],
+    "look": [-337, 20.6, -395],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/halls/raffles-03.jpg"
+  },
+  {
+    "id": "halls-west-kuok",
+    "pos": [-235, 34.0, -322],
+    "look": [-308, 33.5, -414],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/halls/kuok-01.jpg"
+  },
+  {
+    "id": "halls-west-eusoff-court",
+    "pos": [-724, 12.2, 353],
+    "look": [-694, 17.0, 358],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/halls/eusoff-03.jpg"
+  },
+  {
+    "id": "halls-west-temasek",
+    "pos": [-561, 19.8, 384],
+    "look": [-567, 23.2, 408],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/halls/temasek-01.jpg"
+  },
+  {
+    "id": "halls-west-krh",
+    "pos": [-179, 17.8, 513],
+    "look": [-187, 22.8, 535],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/halls/krh-01.jpg"
+  },
+  {
+    "id": "halls-west-sheares",
+    "pos": [-72, 21.3, 548],
+    "look": [-70, 25.5, 578]
+  }
+]
