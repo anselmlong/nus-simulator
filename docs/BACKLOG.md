@@ -648,7 +648,7 @@ discover at the end of the relevant section. Keep items small enough for one run
 - [ ] Covered steps w1561302418 at (718.5-723.4, 390.3-391.7) are an OSM loop ((718.45, 391.69) -> (723.4, 391.7)
       -> (718.49, 390.34)) whose covered-steps roof renders as a twisted, doubled stepped roof east of the merged
       junction (716.4, 391.0). Check whether the steps are really covered (OSM tags, imagery shows no roof there)
-      and collapse the loop to one flight (road_overrides.json nodeMerges / endAt).
+      and collapse the loop to one flight (road_overrides.json nodeMerges / endAt). (in progress 2026-12-24, scheduled run)
 - [ ] w874067395 (OSM building=roof, layer=1, 23 nodes, (374-501, -10..44) at the Science Drive 2 cul-de-sac end) is
       not in open_roofs.json, so it renders as a solid 3.5 m block standing over the road and the covered linkways
       w647085174 / w874067398. Esri z19 shows asphalt (road on a deck?) over most of it. Find what it is (canopy over
