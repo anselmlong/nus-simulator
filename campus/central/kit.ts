@@ -222,3 +222,79 @@ export function porthole(b: Builder, f: Frame, u: number, v: number, y: number, 
     };
   for (let i = 0; i < 16; i += 2) b.face([[c[0], y, c[1]], p(i), p(i + 1), p(i + 2)], n, s, reach);
 }
+
+/** Rounds the corners named by index into arcs of radius r. */
+export function fillet(ring: readonly P2[], corners: readonly number[], r: number, steps = 5): P2[] {
+  return ring.flatMap((p, i): P2[] => {
+    if (!corners.includes(i)) return [p];
+    const toward = (q: P2): P2 => {
+        const L = dist2(p, q);
+        return [p[0] + ((q[0] - p[0]) * r) / L, p[1] + ((q[1] - p[1]) * r) / L];
+      },
+      a = toward(ring[(i + ring.length - 1) % ring.length]!),
+      c = toward(ring[(i + 1) % ring.length]!);
+    return Array.from({ length: steps + 1 }, (_, k): P2 => {
+      const t = k / steps,
+        m = 1 - t;
+      return [m * m * a[0] + 2 * m * t * p[0] + t * t * c[0], m * m * a[1] + 2 * m * t * p[1] + t * t * c[1]];
+    });
+  });
+}
+
+/** Points every `pitch` metres along an edge, ends left clear by half a pitch, with the edge normal. */
+export function along(a: P2, c: P2, pitch: number): { p: P2; n: P2; t: P2 }[] {
+  const L = dist2(a, c),
+    k = Math.floor(L / pitch),
+    n = edgeNormal(a, c),
+    t: P2 = [(c[0] - a[0]) / L, (c[1] - a[1]) / L];
+  return Array.from({ length: k }, (_, i) => {
+    const s = L / 2 + (i - (k - 1) / 2) * pitch;
+    return { p: [a[0] + t[0] * s, a[1] + t[1] * s] as P2, n, t };
+  });
+}
+
+/** Vertical fin whose head flares out to carry the slab above. */
+export function flaredFin(b: Builder, at: { p: P2; n: P2; t: P2 }, y0: number, y1: number, depth: number, head: number, w: number, s: Surface) {
+  const { p, n, t } = at,
+    q = (o: number, y: number, k: number): P3 => [p[0] + n[0] * o + t[0] * k * w * 0.5, y, p[1] + n[1] * o + t[1] * k * w * 0.5],
+    bend = y1 - 1.05,
+    lip = y1 - 0.3;
+  for (const k of [-1, 1]) {
+    const N: P3 = [t[0] * k, 0, t[1] * k];
+    b.face([q(0, y0, k), q(depth, y0, k), q(depth, bend, k), q(0, bend, k)], N, s, 'near');
+    b.face([q(0, bend, k), q(depth, bend, k), q(head, lip, k), q(0, lip, k)], N, s, 'near');
+    b.face([q(0, lip, k), q(head, lip, k), q(head, y1, k), q(0, y1, k)], N, s, 'near');
+  }
+  const F: P3 = [n[0], 0, n[1]];
+  b.face([q(depth, y0, -1), q(depth, y0, 1), q(depth, bend, 1), q(depth, bend, -1)], F, s, 'mid');
+  b.face([q(depth, bend, -1), q(depth, bend, 1), q(head, lip, 1), q(head, lip, -1)], [n[0] * 0.8, -0.6, n[1] * 0.8], s, 'near');
+  b.face([q(head, lip, -1), q(head, lip, 1), q(head, y1, 1), q(head, y1, -1)], F, s, 'near');
+}
+
+/** Upright ribs on a slab edge, seen close up only. */
+export function flutes(b: Builder, a: P2, c: P2, y0: number, y1: number, pitch: number, s: Surface) {
+  for (const { p, n, t } of along(a, c, pitch)) {
+    const h = pitch * 0.2,
+      q = (k: number, o: number, y: number): P3 => [p[0] + t[0] * k * h + n[0] * o, y, p[1] + t[1] * k * h + n[1] * o];
+    b.face([q(-1, 0, y0), q(1, 0.07, y0), q(1, 0.07, y1), q(-1, 0, y1)], [n[0] * 0.6 - t[0] * 0.8, 0, n[1] * 0.6 - t[1] * 0.8], s, 'near');
+  }
+}
+
+/** Barrel vault along `axis`, open underneath: shell, soffit and the ring seen at its mouth. */
+export function vault(b: Builder, mouth: P2, axis: P2, length: number, y: number, r: number, thick: number, s: Surface, soffit: Surface) {
+  const side: P2 = [-axis[1], axis[0]],
+    K = 12,
+    q = (i: number, R: number, l: number): P3 => {
+      const a = (Math.PI * i) / K;
+      return [mouth[0] + side[0] * Math.cos(a) * R + axis[0] * l, y + Math.sin(a) * R, mouth[1] + side[1] * Math.cos(a) * R + axis[1] * l];
+    },
+    N = (i: number, k: number): P3 => {
+      const a = (Math.PI * (i + 0.5)) / K;
+      return [side[0] * Math.cos(a) * k, Math.sin(a) * k, side[1] * Math.cos(a) * k];
+    };
+  for (let i = 0; i < K; i++) {
+    b.face([q(i, r, 0), q(i + 1, r, 0), q(i + 1, r, length), q(i, r, length)], N(i, 1), s, 'far');
+    b.face([q(i, r - thick, 0), q(i + 1, r - thick, 0), q(i + 1, r - thick, length), q(i, r - thick, length)], N(i, -1), soffit, 'far');
+    b.face([q(i, r - thick, 0), q(i, r, 0), q(i + 1, r, 0), q(i + 1, r - thick, 0)], [-axis[0], 0, -axis[1]], s, 'far');
+  }
+}
