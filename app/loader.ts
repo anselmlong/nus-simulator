@@ -10,6 +10,7 @@ export class Loader {
   private wait = new Map<number, (r: Reply) => void>();
   pending = 0;
   onDone?: () => void;
+  onError?: () => void;
 
   constructor() {
     this.workers = [0, 1].map((slot) => this.spawn(slot));
@@ -25,6 +26,7 @@ export class Loader {
       this.jobs[slot].delete(id);
       this.pending--;
       f(e.data);
+      if (e.data.error) this.onError?.();
       this.onDone?.();
     };
     const fail = (reason: string) => {
@@ -43,6 +45,7 @@ export class Loader {
         // ignore termination error on already-dead worker
       }
       this.workers[slot] = this.spawn(slot);
+      this.onError?.();
       this.onDone?.();
     };
     w.onerror = (e: ErrorEvent) => {

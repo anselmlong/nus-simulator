@@ -381,6 +381,12 @@ async function boot() {
     dirty = true;
     wake();
   };
+  loader.onError = () => {
+    window.setTimeout(() => {
+      dirty = true;
+      wake();
+    }, 4200);
+  };
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       if (rafId) {
@@ -437,7 +443,10 @@ async function boot() {
     const moving = ctl.update(dt),
       at = `${ctl.pos.x.toFixed(3)},${ctl.pos.y.toFixed(3)},${ctl.pos.z.toFixed(3)},${ctl.yaw.toFixed(4)},${ctl.pitch.toFixed(4)}`,
       didPump = tiles.pump();
-    if (didPump) dirty = true;
+    if (didPump) {
+      dirty = true;
+      frames = 0;
+    }
     if (at !== view) {
       view = at;
       dirty = true;
@@ -535,17 +544,17 @@ async function boot() {
           window.__nus.ready = true;
         }
       }
-      if (frames < 3 || tiles.inflight > 0) dirty = true;
+      if (frames < 2 && tiles.inflight === 0 && forestReady) dirty = true;
     }
 
     // Stop rendering completely when idle and settled; wake() restarts on input or tile completion.
-    if (dirty || ctl.active() || tiles.inflight > 0 || !forestReady || frames < 3) {
+    if (dirty || didPump || ctl.active()) {
       rafId = requestAnimationFrame(tick);
     }
   };
 
   Object.assign(window.__nus, {
-    settled: () => forestReady && frames >= 3 && tiles.inflight === 0 && !ctl.active(),
+    settled: () => forestReady && frames >= 2 && tiles.inflight === 0 && !ctl.active(),
     stats: () => ({ ...stats }),
     setCamera: (p: [number, number, number], l: [number, number, number]) => {
       ctl.mode = 'fly';

@@ -139,7 +139,6 @@ canvas {
 
 #places-btn svg {
   flex: none;
-  transition: transform 0.16s ease-out;
 }
 
 #places-btn[aria-expanded='true'] svg {
