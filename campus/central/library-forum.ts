@@ -15,7 +15,7 @@ const TERRACE = L1 + 2,
 
 export function forum(b: Builder, d: Draft) {
   d.box(u0 - 1, 117.5, u1 + 1.2, TIER0, L1 - 0.7, L1, LIGHT, { reach: 'always', collide: false });
-  b.floor(LIB.rect(u0 - 1, 117.5, u1 + 1.2, TIER0), L1);
+  b.floor(LIB.rect(u0 - 1, 117.5, u1 + 1.2, TIER0 + 0.3), L1);
   d.bit(u0 + 1, GLASS_V + 0.05, u1, GLASS_V + 1.7, L1, L1 + 0.012, BAND);
   for (let u = u0 + 1.5, k = 0; u < u1 - 1; k++) {
     const w = [0.5, 0.75, 0.45, 0.9][k % 4];
@@ -66,10 +66,10 @@ export function forum(b: Builder, d: Draft) {
   d.box(AISLE[1], TIER0 + 5, u1, v1, L1 - 0.5, SOFFIT, WHITE, { reach: 'mid', collide: true }); // plant room behind the lift lobby
   const mid = (AISLE[0] + AISLE[1]) / 2;
   b.stairs(LIB.at(mid, TIER0 - 0.5), LIB.at(mid, TIER0 + 4.5), AISLE[1] - AISLE[0], L1, TERRACE, STAIR);
-  d.box(AISLE[0], TIER0 + 4.5, AISLE[1], 170, L1, TERRACE, TILE, { reach: 'mid', collide: true });
-  b.stairs(LIB.at(mid, 170), LIB.at(mid, 175.4), AISLE[1] - AISLE[0], TERRACE, EXIT, STAIR);
-  d.box(AISLE[0], 175.4, AISLE[1], v1 + 0.4, L1, EXIT, STAIR, { reach: 'mid', collide: true });
-  d.rail([[AISLE[0], 170], [AISLE[0], v1]], TERRACE + 0.7, 1.1, STEEL);
+  d.box(AISLE[0], TIER0 + 4.5, AISLE[1], 175.2, L1, TERRACE, TILE, { reach: 'mid', collide: true });
+  b.stairs(LIB.at(mid, 175.1), LIB.at(mid, 180.5), AISLE[1] - AISLE[0], TERRACE, EXIT, STAIR);
+  d.box(AISLE[0], 180.4, AISLE[1], 183, L1, EXIT, STAIR, { reach: 'mid', collide: true });
+  d.rail([[AISLE[0], 176], [AISLE[0], 180.4]], TERRACE + 0.7, 1.1, STEEL);
   d.rail([[AISLE[0], TIER0], [AISLE[0], 165]], L1 + 1.4, 1.5, STEEL);
   d.box(u0, v1, AISLE[0], v1 + 0.35, L1, TERRACE + 1.2, WHITE, { reach: 'far', collide: true });
   d.box(u0 - 0.2, TIER0 + 4.5, u0 + 0.15, v1, L1, TERRACE + 1, WHITE, { reach: 'far', collide: true });

@@ -26,8 +26,8 @@ export default defineBuilding({
     b.roof(ring, L6, 0.7, surf('membrane', '#aeb0ac'), WHITE);
     for (const [u, v] of [[-340, 183.3], [-333.3, 183.3], [-327.7, 183.3], [-332.3, 190], [-327.7, 190], [-332.3, 196.3], [-327.7, 196.3]] as const)
       d.box(u - 0.3, v - 0.3, u + 0.3, v + 0.3, 35, L4 - 0.6, WHITE, { reach: 'far', collide: true });
-    d.box(-332.4, 178.4, -329, 183, 35.5, WALK, surf('paver', '#a5a29a'), { reach: 'mid', collide: false });
-    b.floor(LIB.rect(-332.4, 178.4, -329, 183), WALK);
+    d.box(-332.4, 180.4, -329, 183.1, 35.5, WALK, surf('paver', '#a5a29a'), { reach: 'mid', collide: false });
+    b.floor(LIB.rect(-332.4, 180.4, -329, 183.1), WALK);
     b.stairs(LIB.at(-330.7, 183), LIB.at(-330.7, 196.5), 2.6, WALK, 40.1, surf('concrete', '#a9a59b'));
     d.rail([[-332.2, 183], [-332.2, 196.3]], 40, 0.9, RAIL);
   },

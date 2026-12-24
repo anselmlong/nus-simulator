@@ -170,7 +170,7 @@ export function levelOne(b: Builder, d: Draft) {
   // --- Study floor: tub chairs in blue and maroon round dark tables (ref_02).
   let k = 0;
   for (let v = 64; v < 115; v += 3.5)
-    for (let u = -346.6; u < -331; u += 3.7) {
+    for (const u of [-346.4, -343.5, -338.5, -335.2]) {
       k++;
       if (inBox([-352, 91, -344, 118], u, v) || (u > -334.5 && v > 74 && v < 89) || GRID_U.some((g) => Math.abs(g - u) < 1.7 && near(v) < 1.7)) continue;
       study(d, u, v, (k * 7) % 5 < 2 ? MAROON : BLUE);
