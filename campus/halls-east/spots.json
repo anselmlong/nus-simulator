@@ -1,0 +1,50 @@
+[
+  {
+    "id": "halls-east-uhall-lkc",
+    "pos": [202.0, 23.0, -91.0],
+    "look": [155.0, 35.5, -76.0],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/uhall/uhall-01.jpg"
+  },
+  {
+    "id": "halls-east-uhall-portal",
+    "pos": [174.0, 22.4, -101.0],
+    "look": [154.0, 33.0, -73.0],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/uhall/uhall-06.jpg"
+  },
+  {
+    "id": "halls-east-uhall-tct",
+    "pos": [96.0, 17.5, -124.0],
+    "look": [124.0, 34.5, -78.0],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/uhall/uhall-05.jpg"
+  },
+  {
+    "id": "halls-east-spectator",
+    "pos": [157.0, 11.4, -181.0],
+    "look": [151.0, 12.2, -238.0],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/uhall/spectator-gallery-01.jpg"
+  },
+  {
+    "id": "halls-east-rvrc-rva",
+    "pos": [100.0, 15.5, -138.0],
+    "look": [48.0, 22.0, -102.0],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/halls/rvrc-rva-01.jpg"
+  },
+  {
+    "id": "halls-east-rvrc-tower",
+    "pos": [70.0, 16.5, -212.0],
+    "look": [44.0, 30.5, -147.0],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/halls/rvrc-01.jpg"
+  },
+  {
+    "id": "halls-east-pgpr-drive",
+    "pos": [518.0, 27.3, 611.0],
+    "look": [450.0, 35.0, 616.0],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/halls/pgpr-01.jpg"
+  },
+  {
+    "id": "halls-east-pgpr-foyer",
+    "pos": [525.0, 27.8, 620.5],
+    "look": [529.0, 30.2, 633.0],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/halls/pgpr-04.jpg"
+  }
+]
