@@ -711,7 +711,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       ground under stair flights (drapeUnderStairs; treads cover them where they meet): 54 ways had a sample
       lifted > 0.3 m, the worst 5-8 m (w174886385, w167293144, w431715546, w162218918, w1203478923). Real fall
       split out below.)
-- [ ] Audit other switchbacks: scan all footway / steps / covered ways for parallel legs < their width apart
+- [ ] (in progress 2026-12-24, scheduled run) Audit other switchbacks: scan all footway / steps / covered ways for parallel legs < their width apart
       (the four fixed here came from the restored corner nodes; base ways may hold more) and add switchback
       overrides; stair handrails on switchbacks run diagonally across the turn landings (planStairRails joins
       the last tread of one leg to the first of the next).
