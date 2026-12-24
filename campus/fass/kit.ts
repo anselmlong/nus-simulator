@@ -243,6 +243,8 @@ export function barrelRoof(
     c[1] + u[1] * pu + v[1] * pv,
   ];
   const archY = (t: number) => rise * (1 - t * t); // t in [-1, 1]
+  const thick = 0.28;
+  const gInset = Math.min(0.35, Math.max(0.0, (u1 - u0) * 0.03));
   for (let i = 0; i < segs; i++) {
     const t0 = -1 + (2 * i) / segs;
     const t1 = -1 + (2 * (i + 1)) / segs;
@@ -255,21 +257,35 @@ export function barrelRoof(
     const nv = (2 * rise * tm) / Math.max(0.5, hv);
     const nL = Math.hypot(nv, 1);
     const N: P3 = [(v[0] * nv) / nL, 1 / nL, (v[1] * nv) / nL];
+    const nDown: P3 = [-N[0], -N[1], -N[2]];
     const p00 = pt(u0, v0, y0);
     const p10 = pt(u1, v0, y0);
     const p11 = pt(u1, v1, y1);
     const p01 = pt(u0, v1, y1);
-    // Outward/upward CCW winding in XZ (+v x +u = +y) so WebGL front-face culling keeps the roof solid
+    const q00 = pt(u0, v0, y0 - thick);
+    const q10 = pt(u1, v0, y0 - thick);
+    const q11 = pt(u1, v1, y1 - thick);
+    const q01 = pt(u0, v1, y1 - thick);
+    // Solid thick barrel-vault roof shell: top metal skin + underside soffit (visible from street level)
     b.face([p00, p01, p11, p10], N, metal, reach);
+    b.face([q00, q10, q11, q01], nDown, PAL.soffitLight, reach);
+    // Curved overhanging fascia rims at both ends of the shell
+    b.face([q00, q01, p01, p00], [-u[0], 0, -u[1]], PAL.metalLight, reach);
+    b.face([q11, q10, p10, p11], [u[0], 0, u[1]], PAL.metalLight, reach);
+    // Side eave closure strips
+    if (i === 0) b.face([q00, p00, p10, q10], [-v[0], 0, -v[1]], PAL.metalMid, reach);
+    if (i === segs - 1) b.face([q11, p11, p01, q01], [v[0], 0, v[1]], PAL.metalMid, reach);
     // Standing-seam rib along arch at intermediate stations (near/mid)
     if (i > 0 && i < segs) {
       const ribP = pt((u0 + u1) / 2, v0, y0 + 0.04);
       const yaw = Math.atan2(u[1], u[0]);
       b.box([ribP[0], ribP[1], ribP[2]], [u1 - u0, 0.08, 0.1], PAL.metalLight, { yaw, reach: 'near' });
     }
-    // End gables closing both ends of the barrel vault
-    b.face([pt(u0, v0, 0), pt(u0, v1, 0), pt(u0, v1, y1), pt(u0, v0, y0)], [-u[0], 0, -u[1]], gable, reach);
-    b.face([pt(u1, v1, 0), pt(u1, v0, 0), pt(u1, v0, y0), pt(u1, v1, y1)], [u[0], 0, u[1]], gable, reach);
+    // End gables recessed slightly inside the curved roof overhang
+    const gu0 = u0 + gInset;
+    const gu1 = u1 - gInset;
+    b.face([pt(gu0, v0, -thick), pt(gu0, v1, -thick), pt(gu0, v1, y1 - thick), pt(gu0, v0, y0 - thick)], [-u[0], 0, -u[1]], gable, reach);
+    b.face([pt(gu1, v1, -thick), pt(gu1, v0, -thick), pt(gu1, v0, y0 - thick), pt(gu1, v1, y1 - thick)], [u[0], 0, u[1]], gable, reach);
   }
 }
 

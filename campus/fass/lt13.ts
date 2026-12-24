@@ -92,12 +92,14 @@ export default defineBuilding({
     });
 
     // --- 2. Shallow curved standing-seam silver-grey metal barrel-vault roof (lt13-01.jpg, lt-fass-01.jpg) ---
-    // Centered over the auditorium body: span ~22 m along uN, arching boldly across ~22 m E-W span
+    // Ridge runs E-W (-nW) while the standing-seam metal roof arches N-S (uN), showing its curved
+    // grey fascia gable end toward Kent Ridge Drive & sweeping down toward Arts Link (lt13-01.jpg)
+    const uE: P2 = [-nW[0], -nW[1]];
     const roofCenter: P2 = [
-      (wA[0] + wB[0]) / 2 - nW[0] * 11.4,
-      (wA[1] + wB[1]) / 2 - nW[1] * 11.4,
+      (wA[0] + wB[0]) / 2 + uE[0] * 11.4,
+      (wA[1] + wB[1]) / 2 + uE[1] * 11.4,
     ];
-    barrelRoof(b, roofCenter, uN, -12.2, 11.0, 11.1, yCorniceTop - 0.02, 2.95, PAL.roofBarrel, PAL.tileOffWhite, 12);
+    barrelRoof(b, roofCenter, uE, -11.0, 11.0, 9.8, yCorniceTop + 0.2, 2.35, PAL.roofBarrel, PAL.tileOffWhite, 12);
 
     // --- 3. West facade details: high grey louver vent, lower timber service door & `LT13` sign ---
     // High recessed grey rectangular metal louver vent near left/NW corner of e10 (lt13-01.jpg)

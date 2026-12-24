@@ -469,15 +469,16 @@ export default defineBuilding({
         yaw,
         reach: 'mid',
       });
-      // Crisp white stall signage on the maroon fascia
+      // Crisp white stall signage centered on the maroon fascia
+      const halfLabel = Math.min(1.42, stallNames[i].length * 0.088);
       b.text(stallNames[i], {
         at: [
-          sx + inN[0] * 0.44 - along[0] * 1.35,
-          floorY + 2.74,
-          sz + inN[1] * 0.44 - along[1] * 1.35,
+          sx + inN[0] * 0.44 - along[0] * halfLabel,
+          floorY + 2.76,
+          sz + inN[1] * 0.44 - along[1] * halfLabel,
         ],
         along,
-        height: 0.24,
+        height: 0.19,
         surface: PAL.signWhite,
         depth: 0.04,
         reach: 'near',
