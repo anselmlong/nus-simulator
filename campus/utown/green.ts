@@ -99,8 +99,10 @@ const ROAD_LINE = ROAD.map(([x, z]): P2 => [x, z]);
 
 const PROMENADE: P2[] = [
   [-394, -971.5],
-  [-403, -971.6],
-  ...STRIP.slice(1),
+  [-403, -970.4],
+  [-409, -967.8],
+  [-413.3, -965],
+  ...STRIP.slice(5),
   [-422.6, -942],
   ...KERB.slice(KERB.findIndex((p) => p[1] > -936)).map((p): P2 => [p[0] - 0.3, p[1] + 0.3]),
   [-342.5, -868],

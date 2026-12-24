@@ -67,7 +67,7 @@ export default defineBuilding({
     };
     shield(1, 0.02, PAL.signWhite);
     shield(0.88, 0.035, surf('sign', '#c8642c'));
-    b.planting(at(-3.6, -0.3, -0.6, 1.2), { size: 1.5, density: 2 });
+    b.planting(at(-4.4, -1.3, -0.6, 1.2), { size: 1.5, density: 2 });
     b.planting(at(1, 6, -2.4, -0.7), { size: 1, density: 1.6 });
     b.planting(spline([f.at(-2.4, 0.4), f.at(-5, -0.5), f.at(-7, 1.4), f.at(-4, 2.4)], 3), { size: 1, density: 1.4 });
     for (const [u, o, r] of [

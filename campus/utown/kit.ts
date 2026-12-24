@@ -405,9 +405,9 @@ export function stall(
   for (let i = 0; i < 3; i++)
     put((i - 1) * v.width * 0.3, 0.14, 1.65, [v.width * 0.26, 0.7, 0.05], surf('sign', '#f1ead2'));
   put(0, 0.45, 0, [v.width - 0.4, 0.9, 0.7], steel);
-  const h = Math.min(0.42, (v.width - 0.3) / v.name.length / 0.77),
+  const h = Math.min(0.42, (v.width - 0.5) / v.name.length / 0.86),
     n = f.n,
-    width = v.name.length * h * 0.77,
+    width = v.name.length * h * 0.82,
     p = f.at(u, o + 2.97);
   const along: P2 = [n[1], -n[0]];
   b.text(v.name, {

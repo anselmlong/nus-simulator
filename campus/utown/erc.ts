@@ -669,7 +669,7 @@ function courtyards(b: Builder) {
     );
 
   bed(b, oval([-389.5, -1035.6], 7.4, 3.6, -0.25), 0.14);
-  b.tree({ x: -386, z: -1036, y: T, radius: 7, species: 'broadleaf' });
+  b.tree({ x: -394.5, z: -1036.8, y: T, radius: 5, species: 'broadleaf' });
   bed(b, oval([-400.5, -1057], 6.2, 4.4, 0.35), 0.14);
   b.tree({ x: -400, z: -1056, y: T, radius: 10, species: 'broadleaf' });
   for (const [x, z] of [
