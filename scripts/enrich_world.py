@@ -629,7 +629,10 @@ def apply_road_merges(world: dict) -> None:
     Each nodeMerges entry moves every listed node ("from", exact base coords) to "at" on every way, so the ways
     meet at one shared node; ids.<way>.drop removes a way that duplicates another after the merge; ids.<way>.kind
     re-classes a way (a "covered" way whose roof imagery doesn't show becomes a plain "footway", width 2.6 m);
-    ids.<way>.endAt [x, z] (a node of the way after the merges) drops the way's tail past that node.
+    ids.<way>.endAt [x, z] (a node of the way after the merges) drops the way's tail past that node;
+    ids.<way>.centre [[x, z], ...] replaces a way OSM traced as a looped outline (a dogleg stair drawn as a U whose
+    two legs are its side-by-side flights) by one centreline whose width covers both legs; allowed only when no
+    remaining way shares the outline's nodes, so topology is unchanged.
     Runs after planting so the canopy's rng stream is unchanged."""
     if not ROAD_OVERRIDES.exists():
         return
@@ -672,8 +675,20 @@ def apply_road_merges(world: dict) -> None:
     if moves and moved < len(moves):
         print(f"[roads] WARNING nodeMerges: {moved} node moves for {len(moves)} listed nodes")
     world["roads"] = out
+    for r in out:
+        centre = ids.get(r["id"], {}).get("centre")
+        if isinstance(centre, list) and len(centre) >= 2:
+            mine = {(p[0], p[1]) for p in r["pts"]}
+            shared = [o["id"] for o in out if o is not r
+                      and any((p[0], p[1]) in mine for p in o["pts"])]
+            if shared:
+                raise SystemExit(f"road_overrides {r['id']}.centre: outline nodes shared with {shared}")
+            r["pts"] = [[float(a), float(b)] for a, b in centre]
+            if isinstance(ids[r["id"]].get("width"), (int, float)):
+                r["width"] = float(ids[r["id"]]["width"])
+            seen = rekind = rekind + 1
     if seen:
-        print(f"[roads] merges: {moved} nodes moved, {dropped} duplicate ways dropped, {rekind} re-classed")
+        print(f"[roads] merges: {moved} nodes moved, {dropped} duplicate ways dropped, {rekind} re-classed / re-drawn")
 
 
 # Lane widths: LTA circular LTA/DBC/D45.002.001 (2 Jul 2018, CORENET "Revised road cross-section details of

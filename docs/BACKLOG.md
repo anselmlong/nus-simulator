@@ -645,10 +645,23 @@ discover at the end of the relevant section. Keep items small enough for one run
       so the N-S roof runs through as a clean T (imagery: one N-S roof, no E-W roof). w874067398 is re-classed an
       open footway (low confidence: only one canopy line reads, but tall-building lean blurs that corner).
       enrich_world.py apply_road_merges runs after planting (rng stream unchanged). Follow-ups below.)
-- [ ] Covered steps w1561302418 at (718.5-723.4, 390.3-391.7) are an OSM loop ((718.45, 391.69) -> (723.4, 391.7)
+- [x] Covered steps w1561302418 at (718.5-723.4, 390.3-391.7) are an OSM loop ((718.45, 391.69) -> (723.4, 391.7)
       -> (718.49, 390.34)) whose covered-steps roof renders as a twisted, doubled stepped roof east of the merged
       junction (716.4, 391.0). Check whether the steps are really covered (OSM tags, imagery shows no roof there)
-      and collapse the loop to one flight (road_overrides.json nodeMerges / endAt). (in progress 2026-12-24, scheduled run)
+      and collapse the loop to one flight (road_overrides.json nodeMerges / endAt).
+      (done 2026-12-24: OSM API pull: a 4-node U (covered=yes, level 0;1) from the level-1 bridge landing to the
+      level-0 footway = a dogleg stair with two side-by-side flights 1.37 m apart; build_world.py's 1.5 m road
+      simplifier had dropped its NE corner. New road_overrides.json ids.<way>.centre redraws it as one 2.8 m way
+      on the U's centreline (one straight stepped roof); the level 0 -> 1 rise is still unmodelled, split out below)
+- [ ] Bridge w883108098 (covered footbridge over Medical Drive, level 1) lands at its north end (716.4, 391.7) at
+      grade (DTM ~27.4 m), but OSM puts that landing on level 1 with the dogleg stair w1561302418 down to the
+      level-0 linkways (and level-1 arm w1561302420 west). Find the deck height there (photo / Street View of the
+      Medical Drive footbridge, NUH side) and lift the deck end + give the dogleg real treads if it is elevated.
+- [ ] build_world.py drops interior road / footway nodes closer than 1.5 m to the previous kept node (section 2,
+      `simp`), which deletes real corners on short ways (w1561302418 lost its U corner, turning it into a twisted
+      triangle). Audit with a fresh OSM pull which ways lose a node deviating > 0.5 m from the simplified line
+      and switch the simplifier to a deviation test (rebuilding world_osm_base.json.gz changes the canopy rng
+      stream: check the planting diff).
 - [ ] w874067395 (OSM building=roof, layer=1, 23 nodes, (374-501, -10..44) at the Science Drive 2 cul-de-sac end) is
       not in open_roofs.json, so it renders as a solid 3.5 m block standing over the road and the covered linkways
       w647085174 / w874067398. Esri z19 shows asphalt (road on a deck?) over most of it. Find what it is (canopy over
@@ -1279,3 +1292,4 @@ discover at the end of the relevant section. Keep items small enough for one run
 - 2026-12-23: covered linkway X crossings (3, shared OSM nodes) split so one way's halves trim to the other roof's eave; other roofs' columns in branch openings dropped (22); level / near-parallel / past-end joins and the (-339, 825) hairpin left, see backlog.
 - 2026-12-23: covered linkway roofs wholly under another same-level roof dropped (3: OSM duplicate w1089532206 / w1198036794, reversed copy at UTown (884, 133), w628773208's tail); near-parallel partial overlaps, level-mismatched ends, past-end branches and hairpins split into new backlog items.
 - 2026-12-24: near-parallel covered linkway pairs: (716, 391) split junction merged into one node (2 duplicate edges dropped, 1 tail cut) via new road_overrides.json nodeMerges / drop / endAt (enrich_world.py apply_road_merges); w874067398 under the Science Drive 2 canopy re-classed an open footway (low confidence); looped covered steps there and the solid building=roof w874067395 over Science Drive 2 split out.
+- 2026-12-24: looped covered steps w1561302418 (OSM dogleg stair drawn as a U, NE corner lost to the 1.5 m simplifier) redrawn as one 2.8 m covered flight on its centreline via new road_overrides.json ids.<way>.centre; bridge landing level and the road-node simplifier split out.

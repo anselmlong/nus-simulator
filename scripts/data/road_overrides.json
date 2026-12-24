@@ -330,6 +330,21 @@
       ],
       "source": "After nodeMerges (716.4, 391.0) w1561302417's last 2.1 m (the merged junction -> steps w1561302418 end (718.49, 390.34)) turns 90 deg east and lies all but 0.4 m under the N-S roof's eave; Esri World Imagery z19 (2026-12-24 crop) shows no E-W roof there. Cut at the junction so the N-S roof (w1561302417 + w1561302420's T + w883108098) meets as a clean T; the steps stay drawn from both their end nodes.",
       "confidence": "medium"
+    },
+    "w1561302418": {
+      "centre": [
+        [
+          718.47,
+          391.02
+        ],
+        [
+          723.42,
+          391.02
+        ]
+      ],
+      "width": 2.8,
+      "source": "OSM w1561302418 (covered=yes, highway=steps, incline=down, level=0;1; v1 2026-09-22, API pull 2026-12-24) is a U of 4 nodes: n14206033730 (718.45, 391.69, on level-1 footway w1561302419 from the bridge w883108098 landing) -> 4.96 m east -> 1.37 m north -> 4.96 m back west -> n14206033727 (718.49, 390.34, on level-0 footway w1561302417), i.e. a dogleg stair whose two side-by-side flights (centrelines 1.37 m apart) turn at an east landing; the base build dropped the NE corner node, so it drew as a twisted triangle with a doubled stepped roof. Both connectors are gone after the (716.4, 391.0) nodeMerges, so the stair is redrawn as one 2.8 m way along the U's centreline (one roof over both flights). Esri World Imagery z19 (2026-12-24) shows a dark grey roof east of the white N-S linkway roof there (consistent with covered, but shadowed and offset). The flights' rise (level 0 -> 1) is not modelled: the DTM is flat there (~27.1-27.4 m) and the bridge deck end sits at grade.",
+      "confidence": "medium"
     }
   },
   "shrubClear": [
