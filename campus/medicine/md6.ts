@@ -1,13 +1,4 @@
-import {
-  clean,
-  defineBuilding,
-  dist2,
-  lerp,
-  offset,
-  surf,
-  type FacadeRecipe,
-  type P2,
-} from '../../bake/builder.ts';
+import { clean, defineBuilding, dist2, lerp, offset, surf, type FacadeRecipe, type P2 } from '../../bake/builder.ts';
 import { groundRange, horizLouvres, localRect, outwardEdge, PAL, wallBox, wallText } from './kit.ts';
 
 /**
@@ -119,9 +110,33 @@ export default defineBuilding({
       // Ground-to-L5 base pier
       wallBox(b, sA, sB, u, u + bw, low, y0 + 5 * floorH, -0.3, 3.0, LIMESTONE, 'always', true);
       // L5-L9 stepped cantilever out further
-      wallBox(b, sA, sB, u, u + bw, y0 + 5 * floorH, y0 + 9 * floorH, -0.3, bi % 2 === 0 ? 4.4 : 3.2, LIMESTONE, 'always');
+      wallBox(
+        b,
+        sA,
+        sB,
+        u,
+        u + bw,
+        y0 + 5 * floorH,
+        y0 + 9 * floorH,
+        -0.3,
+        bi % 2 === 0 ? 4.4 : 3.2,
+        LIMESTONE,
+        'always',
+      );
       // L9-L13 stepped
-      wallBox(b, sA, sB, u, u + bw, y0 + 9 * floorH, y0 + 13 * floorH, -0.3, bi % 2 === 0 ? 3.0 : 4.5, LIMESTONE, 'always');
+      wallBox(
+        b,
+        sA,
+        sB,
+        u,
+        u + bw,
+        y0 + 9 * floorH,
+        y0 + 13 * floorH,
+        -0.3,
+        bi % 2 === 0 ? 3.0 : 4.5,
+        LIMESTONE,
+        'always',
+      );
       // L13-Crown extending 3.8 m past roof parapet
       wallBox(b, sA, sB, u, u + bw, y0 + 13 * floorH, top + 3.8, -0.3, 3.6, LIMESTONE, 'always');
     }
