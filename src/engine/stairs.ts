@@ -258,6 +258,28 @@ export function planStairFlights(
  * midpoints RAIL_H above the tread (so it slopes with the flight and crosses landings), from the
  * first tread's outer end to the last tread's far end; a gap between treads breaks it.
  */
+/** cut `d0` / `d1` metres (plan length) off the start / end of a rail polyline; [] when nothing is left */
+function trimRun<P extends { x: number; z: number; y: number }>(run: P[], d0: number, d1: number): P[] {
+  const cut = (pts: P[], d: number): P[] => {
+    let left = d;
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const a = pts[i];
+      const b = pts[i + 1];
+      const l = Math.hypot(b.x - a.x, b.z - a.z);
+      if (l > left) {
+        const t = left / l;
+        return [{ ...a, x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t, y: a.y + (b.y - a.y) * t }, ...pts.slice(i + 1)];
+      }
+      left -= l;
+    }
+    return [];
+  };
+  let total = 0;
+  for (let i = 0; i + 1 < run.length; i++) total += Math.hypot(run[i + 1].x - run[i].x, run[i + 1].z - run[i].z);
+  if (total <= d0 + d1 + 0.3) return [];
+  return cut(cut(run, d0).reverse(), d1).reverse();
+}
+
 export function planStairRails(flights: StairFlight[]): { rails: StairRail[]; posts: StairPost[] } {
   const rails: StairRail[] = [];
   const posts: StairPost[] = [];
@@ -286,22 +308,43 @@ export function planStairRails(flights: StairFlight[]): { rails: StairRail[]; po
       };
       // far end of the previous tread (centre line) and its rail point
       let prevEnd: { x: number; z: number; rail: P } | null = null;
+      let prev: StairTread | null = null;
+      // an inner-side rail ending at a sharp turn would run on across the turn landing (blocking the
+      // way into the next leg) for a tread half-width, and one starting at a sharp turn sits across
+      // the previous leg's end: those ends are trimmed off, so a switchback / dogleg turn landing
+      // keeps only the stretch facing the gap between its legs (none where the legs abut)
+      let runFromTurn = false;
       for (const t of f.treads) {
         const ox = -t.dz * (t.hw - RAIL_INSET) * side;
         const oz = t.dx * (t.hw - RAIL_INSET) * side;
         const sx = t.cx - t.dx * t.hl;
         const sz = t.cz - t.dz * t.hl;
-        if (prevEnd && Math.hypot(sx - prevEnd.x, sz - prevEnd.z) > 0.5) {
+        // a sharp turn (> 60 deg) between treads: the rail on its inner side stops at the turn instead
+        // of cutting diagonally across the landing to the next leg (it joined the last tread of one
+        // switchback leg to the first of the next); the outer rail carries on round the landing
+        const turn = prev !== null && prev.dx * t.dx + prev.dz * t.dz < 0.5;
+        const inner = turn && Math.sign(prev!.dx * t.dz - prev!.dz * t.dx) === side;
+        if (prevEnd && (inner || Math.hypot(sx - prevEnd.x, sz - prevEnd.z) > 0.5)) {
           run.push(prevEnd.rail);
+          if (inner || runFromTurn) run = trimRun(run, runFromTurn ? prev!.hw : 0, inner ? prev!.hw : 0);
           flushRun();
+          runFromTurn = inner;
         }
         if (run.length === 0) run.push({ x: sx + ox, z: sz + oz, y: t.y });
+        else if (prevEnd && prev && prev.dx * t.dx + prev.dz * t.dz < 0.94) {
+          // a bend (> 20 deg) on the outer side: follow the edges round the corner (previous tread's
+          // end, this one's start) instead of a chord between the two tread midpoints, which cut
+          // diagonally across long switchback legs / landings
+          run.push(prevEnd.rail, { x: sx + ox, z: sz + oz, y: t.y });
+        }
+        prev = t;
         run.push({ x: t.cx + ox, z: t.cz + oz, y: t.y });
         const ex = t.cx + t.dx * t.hl;
         const ez = t.cz + t.dz * t.hl;
         prevEnd = { x: ex, z: ez, rail: { x: ex + ox, z: ez + oz, y: t.y } };
       }
       if (prevEnd) run.push(prevEnd.rail);
+      if (runFromTurn && prev) run = trimRun(run, prev.hw, 0);
       flushRun();
     }
   }

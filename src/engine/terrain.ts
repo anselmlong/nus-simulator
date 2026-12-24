@@ -3112,7 +3112,9 @@ diffuseColor.a = max(asphalt, yellow);`
       const spec = pathSpec[p.kind]!;
       this.appendRoadRibbon(
         p.pts,
-        Math.max(p.width, 2.2),
+        // switchback legs (road_overrides.json switchback) keep their narrow leg width so side-by-side
+        // legs abut instead of overlapping (z-fighting) as stairs.ts does for their treads
+        p.switchback ? p.width : Math.max(p.width, 2.2),
         spec.yOff,
         p.kind === 'footway' && p.surface === 'brick' ? 4.0 : spec.kind,
         positions,

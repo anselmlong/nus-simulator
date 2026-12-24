@@ -711,19 +711,41 @@ discover at the end of the relevant section. Keep items small enough for one run
       ground under stair flights (drapeUnderStairs; treads cover them where they meet): 54 ways had a sample
       lifted > 0.3 m, the worst 5-8 m (w174886385, w167293144, w431715546, w162218918, w1203478923). Real fall
       split out below.)
-- [ ] (in progress 2026-12-24, scheduled run) Audit other switchbacks: scan all footway / steps / covered ways for parallel legs < their width apart
+- [x] Audit other switchbacks: scan all footway / steps / covered ways for parallel legs < their width apart
       (the four fixed here came from the restored corner nodes; base ways may hold more) and add switchback
       overrides; stair handrails on switchbacks run diagonally across the turn landings (planStairRails joins
       the last tread of one leg to the first of the next).
+      (done 2026-12-24: new scripts/audit_switchbacks.py lists antiparallel side-by-side legs closer than the drawn
+      width; 7 more got switchback overrides from a fresh OSM API pull: steps w1135080139 (2.2 m), w174886393
+      (covered, 2.4 m), w459364016 (2.4 m), footways w1186360525 (wheelchair zigzag, 1.6 m), w1315971819 (2.45 m),
+      w1315975137 (PGPR layer -1 zigzag, 0.85 m, low) and covered ramp w1203478923 (0.97 m + one hairpin roof, low).
+      planStairRails now follows the edges round bends (no chord between long tread midpoints) and trims the
+      inner rail a tread half-width each side of sharp (> 60 deg) turns, so turn landings keep only the stretch
+      facing the gap between legs. Leftovers split out below)
 - [ ] Hairpin ramp w1203478924's real fall and the AYE footbridge w157966993 landing: the ramp (wheelchair=yes,
       incline=down from the deck end node) is drawn at grade, but OSM starts it at the deck landing, ~6.9 m up on
       the game's 5.4 m-clearance deck: 38 m of ramp can't fall that at 1:12, so the deck is probably lower over the
       kerb, or the ramp meets a lift / the stair's landing. Esri z19 shadows (low confidence): the deck's shadow
       falls ~4.5 m west on the AYE, the north kerb wall's ~2 m, hinting the AYE runs ~2-3 m below the kerb here
       (the DTM sees no cutting). Find a photo / LTA drawing of this footbridge's north landing.
-- [ ] Switchback footpath ribbons keep the 2.2 m width floor (terrain.ts buildVectorPathsMesh Math.max(width,
+- [x] Switchback footpath ribbons keep the 2.2 m width floor (terrain.ts buildVectorPathsMesh Math.max(width,
       2.2)), so the narrowed legs of w1203478924 (1.26 m) / w439015411 (1.1 m) still draw as overlapping ribbons
       (z-fight under one roof); use r.width for switchback ways as stairs.ts does.
+      (done 2026-12-24: buildVectorPathsMesh draws switchback ways at r.width, no 2.2 m floor)
+- [ ] Bridge hairpin ramp w1214527783 (bridge=yes, footway, incline=up, (92-118, 291-324)): OSM draws a 35.8 m leg
+      out and a 37.6 m leg back 0.27-0.3 m apart (scripts/audit_switchbacks.py), so its two bridge decks overlap.
+      Find what it is (photo / imagery: a ramp up to a link bridge?) and give it real leg spacing or a centre
+      override; switchback.legWidth can't go below 0.8 m.
+- [ ] Tiny looped covered stairs w1561302427 (level 1) / w1561302429 (level 0) at (885-887, 134-136): ~2 x 3 m
+      U loops with legs 0.4-0.85 m apart, drawn as 2.8 m tread slabs stacked in one spot. Probably a stair core
+      (check OSM tags around it / NUH-side buildings); hide them (indoor) or model one flight.
+- [ ] Inner handrails now break a tread half-width each side of any sharp (> 60 deg) bend (stairs.ts
+      planStairRails), which suits switchback landings but also gaps the inner rail of plain L-shaped flights;
+      check an L flight in game and keep the inner corner continuous there if it looks wrong (e.g. only trim when
+      the next turn folds back within a few metres).
+- [ ] Minor folded ways the switchback audit leaves: w1284887844 (indoor=yes footway drawn out to entrance
+      n11252774940 and back, a ribbon spur; indoor footways still draw as outdoor ribbons) and w144373279 (Varsity
+      Park Path 3, a 2.3 m wiggle; OSM edited it 2026-12-23 after the base pull).
 - [ ] Re-run scripts/audit_osm_steps.py: the "_audit" block in osm_steps.json is from 2026-12-15 and stale after
       the DTM / ground-patch changes (a re-run now finds 10 opposite, 31 flat, 1 step_count mismatch: the PGP
       w1310581360, 47 steps on a 0.5 m DTM rise); review the new flat / opposite ways for patches.
@@ -1361,3 +1383,4 @@ discover at the end of the relevant section. Keep items small enough for one run
 - 2026-12-24: road simplifier audit: 36 OSM corner nodes the 1.5 m spacing test dropped (> 0.5 m off the line, 32 ways) restored via new scripts/fetch_osm_road_nodes.py + road_nodes.json + enrich_world.py apply_road_nodes; planting unchanged. Bridge w883108098 landing height noted blocked (no source); switchback ways now showing overlapping legs split out.
 - 2026-12-24: switchback / dogleg ways with overlapping legs (w1308256617, w1315971816, w1203478924, w439015411) narrowed to their OSM leg spacing via new road_overrides.json switchback {legWidth, roof}; switchback stairs climb by arc length, the covered hairpin ramp gets one roof; switchback rise / ramp fall / wider audit left as new items.
 - 2026-12-24: PGP switchback rise blocked (no level source; the parallel 47-step flight w1310581360 suggests ~7 m but the OSM lines don't fit one ground; findings in the item). Hairpin ramp w1203478924 spike fixed: path ribbons no longer drape onto stair treads (54 ways, up to 8 m sheets beside deck-lifted footbridge stairs); ramp fall, switchback ribbon width and a stale steps audit added as items.
+- 2026-12-24: switchback audit: new scripts/audit_switchbacks.py; 7 more folded ways narrowed to their OSM leg spacing (road_overrides.json switchback: w1135080139, w174886393, w459364016, w1186360525, w1315971819, w1315975137, w1203478923 + hairpin roof); switchback footpath ribbons drop the 2.2 m floor; stair handrails follow bends and trim inner rails at sharp turns (no diagonals across switchback landings). Left: bridge hairpin w1214527783, stair loops w1561302427/429, L-flight inner rail check.
