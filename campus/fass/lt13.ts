@@ -122,9 +122,9 @@ export default defineBuilding({
     });
 
     // --- 4. Iconic multi-colour 3D FASS monument sign on the grass verge (fass-sign-01.jpg) ---
-    // Sits ~3.8 m in front of LT 13's west wall directly below `LT13` on the SW grass verge (fass-sign-01.jpg)
-    const signCx = (wA[0] + wB[0]) / 2 + nW[0] * 4.0 - uN[0] * 6.8;
-    const signCz = (wA[1] + wB[1]) / 2 + nW[1] * 4.0 - uN[1] * 6.8;
+    // Sits on the open SW grass verge clear of covered linkway w1556704610, directly facing Kent Ridge Drive (fass-sign-01.jpg)
+    const signCx = (wA[0] + wB[0]) / 2 + nW[0] * 6.4 - uN[0] * 10.5;
+    const signCz = (wA[1] + wB[1]) / 2 + nW[1] * 6.4 - uN[1] * 10.5;
     const gSign = site.ground(signCx, signCz);
     const plinthRing = localRect([signCx, signCz], uN, -2.5, 2.5, -0.35, 0.35);
     b.prism(plinthRing, gSign - 0.8, gSign + 0.85, PAL.whiteWall, { reach: 'mid', occlude: false });

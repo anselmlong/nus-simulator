@@ -138,9 +138,9 @@ export default defineBuilding({
       bottom: false,
       reach: 'always',
     });
-    // Crisp dark foyer doors & glazing band on NW L1 face (behind the porte-cochere)
+    // Crisp dark foyer doors & glazing band on NW L1 face (behind the porte-cochere; east flank stays crisp white render per as8-02.jpg)
     const nwL1 = offset(nwArc, -1.55);
-    b.glazing(nwL1.slice(1, nwL1.length - 1), {
+    b.glazing(nwL1.slice(2, 8), {
       y0: yL1 + 0.1,
       y1: yL1 + 3.8,
       bay: 2.0,
