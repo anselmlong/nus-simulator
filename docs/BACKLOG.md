@@ -638,7 +638,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       roof width apart): w874067398 beside w647085174 (Science Drive 2, (425-428, 24-31), 2.2 m apart); the
       UTown pairs w1561302416 / w1561302420 and w1561302419 / w1561302417 at (712-718, 390-392), ~1.3 m apart
       (possibly the two edges of one wider linkway mapped as two ways). Check imagery / a photo: merge each
-      pair into one wider roof, or trim one where they overlap.
+      pair into one wider roof, or trim one where they overlap. (in progress 2026-12-24, scheduled run)
 - [ ] Covered linkway ends at different levels (> 0.8 m, e.g. footbridge decks meeting grade linkways:
       w146928003 deck end on w876477001 at (-400.5, -123.2), w991613505 deck -> w991613506 at (-788.2, -914.9),
       w142076344 -> w546382547 at (-138.5, -240.5)): roofs overlap / stack with square ends. Probably right
