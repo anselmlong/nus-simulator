@@ -19,6 +19,19 @@ const PANELS = ['#7697a9', '#587488', '#b9ccd2', '#8fb0b4', '#6f9aa0', '#d3dcdd'
 
 /** Drive side from the porch round to the point over Hon Sui Sen Drive, bowed as in sfah-01. */
 const DRIVE: P2[] = [[-341.6, 371.2], [-337.2, 374.2], [-332.6, 379.6], [-328.4, 386.6], [-322.4, 397.8], [-316.2, 409.2], [-310.6, 418.8]];
+/** Ground beside each point of DRIVE, with the dips of the coarse terrain taken out. */
+const DRIVE_Y = [19.4, 19.4, 19.4, 19.3, 17.8, 14.3, 10.6];
+function driveY(x: number, z: number) {
+  let best = Infinity,
+    y = DRIVE_Y[0]!;
+  for (let i = 0; i + 1 < DRIVE.length; i++) {
+    const [a, c] = [DRIVE[i]!, DRIVE[i + 1]!],
+      t = Math.min(1, Math.max(0, ((x - a[0]) * (c[0] - a[0]) + (z - a[1]) * (c[1] - a[1])) / dist2(a, c) ** 2)),
+      d = Math.hypot(a[0] + (c[0] - a[0]) * t - x, a[1] + (c[1] - a[1]) * t - z);
+    if (d < best) [best, y] = [d, DRIVE_Y[i]! + (DRIVE_Y[i + 1]! - DRIVE_Y[i]!) * t];
+  }
+  return y;
+}
 const POINT: P2[] = [...DRIVE, [-293.6, 401.8], [-292.8, 393]];
 const REAR: P2[] = [[-306.2, 327.1], [-280.4, 383.3], [-292.5, 392.9], [-300, 398], [-339.8, 367.4], [-329.1, 351.8], [-325.5, 347.4], [-312.1, 331.1]];
 
@@ -34,6 +47,7 @@ export default defineBuilding({
   ],
   guesses: ['heights scaled from OSM levels; the photos give proportions only', 'north side facing the Guild House', 'the triangles follow the photo in size and colours, not one by one'],
   paving: [[[-341, 370], [-335.5, 374], [-330, 380.5], [-319.5, 400], [-309, 418], [-318, 424], [-328, 405], [-337.5, 387], [-349, 377]]],
+  grades: [{ ring: [...DRIVE.map((_, i) => shift(DRIVE, i, -2.5)), ...DRIVE.map((_, i) => shift(DRIVE, i, 5)).reverse()], y: driveY, falloff: 3 }],
   clearTrees: [[[-345, 368], [-309, 420], [-322, 428], [-352, 382]]],
   build(b, s) {
     rear(b);
@@ -53,7 +67,7 @@ function point(b: Builder) {
   b.glazing(front.map((p, i): P2 => shift(front, i, -0.7)).reverse(), { y0: GLASS0, y1: LIP, bay: 1.4, glass: GREEN, mullion: { width: 0.07, depth: 0.06, surface: FRAME }, transoms: [GLASS0 + 2.4] });
   for (const i of [0, 1, 2, 3, 4]) {
     const p = shift(front, i, 0.35);
-    b.column(p[0], p[1], 0.34, FLOOR - 1.5, LIP + 0.1, WHITE, 'far');
+    b.column(p[0], p[1], 0.34, FLOOR - 4, LIP + 0.1, WHITE, 'far');
   }
   const blank = clean([[-322.4, 397.8], [-316.2, 409.2], [-310.6, 418.8], [-300.5, 408.8], [-304, 400]]);
   b.prism(blank, 8, LIP, WHITE);
