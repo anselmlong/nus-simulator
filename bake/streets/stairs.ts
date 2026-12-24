@@ -1,10 +1,11 @@
 import { surf, type Builder } from '../builder.ts';
-import { dist2, edgeNormal, lerp, resample, smooth, type P2, type P3 } from '../geom.ts';
+import { edgeNormal, lerp, smooth, type P2, type P3 } from '../geom.ts';
 import { packSurface } from '../mesh.ts';
 import type { Terrain } from '../terrain.ts';
 import type { RoadDef, WorldData } from '../world.ts';
 import { groundAt, simplify3 } from './drape.ts';
 import { RAIL } from './parts.ts';
+import { closed, type Passages } from './passages.ts';
 import { Track } from './path.ts';
 import { flat, railing, sides } from './solids.ts';
 
@@ -99,7 +100,7 @@ export function planFlights(
   return out;
 }
 
-export function flight(b: Builder, t: Terrain, f: Flight) {
+export function flight(b: Builder, t: Terrain, f: Flight, ways: Passages) {
   const c = packSurface(concrete),
     d = packSurface(side),
     m = b.lods[0],
@@ -125,6 +126,9 @@ export function flight(b: Builder, t: Terrain, f: Flight) {
     }
     if (bottom > q.low) m.quad(P(L[i], bottom), P(L[i + 1], bottom), P(R[i + 1], bottom), P(R[i], bottom), [0, -1, 0], d);
     b.floor([L[i], L[i + 1], R[i + 1], R[i]], q.y);
+    // Nobody walks in through the side of a solid flight.
+    if (q.y - q.low > 0.6)
+      for (const E of [L, R]) if (!ways.through(f.road.id, [(E[i][0] + E[i + 1][0]) / 2, q.y, (E[i][1] + E[i + 1][1]) / 2])) b.barrier([E[i], E[i + 1]], bottom, q.y - 0.05);
   });
   // From further off a flight is a ramp with sides.
   const mid = simplify3([[T[0].a[0], T[0].y, T[0].a[1]], ...T.map((q): P3 => [q.b[0], q.y, q.b[1]])], 0.3),
@@ -150,15 +154,14 @@ export function flight(b: Builder, t: Terrain, f: Flight) {
       foot: P3[] = T.map((q, i): P3 => [(e[i][0] + e[i + 1][0]) / 2, q.y, (e[i][1] + e[i + 1][1]) / 2]);
     foot.unshift([e[0][0], T[0].y, e[0][1]]);
     foot.push([e[T.length][0], T[T.length - 1].y, e[T.length][1]]);
-    const run = simplify3(foot, 0.06);
-    railing(b, run, RAIL.stair, false);
-    // Finely stepped walls: a long sloping rail must not reach over the head of someone below it.
-    const p = resample(run.map(flat), 1);
-    for (let i = 0, k = 0; i < p.length - 1; i++) {
-      const mid2: P2 = [(p[i][0] + p[i + 1][0]) / 2, (p[i][1] + p[i + 1][1]) / 2];
-      while (k < run.length - 2 && dist2(flat(run[0]), mid2) > dist2(flat(run[0]), flat(run[k + 1]))) k++;
-      const y = lerp(run[k][1], run[k + 1][1], dist2(flat(run[k]), mid2) / (dist2(flat(run[k]), flat(run[k + 1])) || 1));
-      b.barrier([p[i], p[i + 1]], y - 0.2, y + 0.9);
+    for (const part of closed(foot, (p) => ways.through(f.road.id, p))) {
+      const run = simplify3(part, 0.06);
+      railing(b, run, RAIL.stair, false);
+      // Finely stepped walls: a long sloping rail must not reach over the head of someone below it.
+      for (let i = 1; i < part.length; i++) {
+        const [p, q] = [part[i - 1], part[i]];
+        b.barrier([flat(p), flat(q)], Math.min(p[1], q[1]) - 0.2, Math.max(p[1], q[1]) + 0.9);
+      }
     }
   }
 }

@@ -8,6 +8,7 @@ import { deckAt, type DeckPlan } from './decks.ts';
 import { planJoins, splitCovers, type Cover } from './joins.ts';
 import type { Outline } from './outline.ts';
 import type { Flight } from './stairs.ts';
+import type { Passages } from './passages.ts';
 import { pole } from './solids.ts';
 
 /**
@@ -112,6 +113,7 @@ export interface Shelter {
   flights: readonly Flight[];
   outline: Outline;
   inBuilding(x: number, z: number): boolean;
+  ways: Passages;
   near(x: number, z: number, pad?: number): boolean;
 }
 
@@ -222,7 +224,7 @@ export function linkways(b: Builder, occ: Occluders, t: Terrain, c: Shelter) {
   const under = (p: P2, own: Cover) =>
     covers.some((w) => w !== own && Math.abs(w.at(...(p as [number, number])) - own.at(...(p as [number, number]))) < 1 && w.pts.some((q, i) => i && segDist(p[0], p[1], w.pts[i - 1], q) < w.width / 2 - 0.02));
   const kept = posts.filter(({ p, bay }) => {
-    if (bay.branch && under(p, bay.cover)) return false;
+    if ((bay.branch && under(p, bay.cover)) || c.ways.through(bay.cover.id.split('/')[0], [p[0], bay.ya, p[1]])) return false;
     return !openings.some((o) => {
       if (o.w === bay.cover) return false;
       const x = p[0] - o.p[0],

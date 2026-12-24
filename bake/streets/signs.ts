@@ -86,8 +86,11 @@ function universityTown(b: Builder, f: Frame) {
 
 export function signs(b: Builder, world: WorldData, t: Terrain, free: (x: number, z: number) => boolean, near: (x: number, z: number) => boolean) {
   for (const s of world.signs ?? []) {
-    if (!near(s.x, s.z) || !free(s.x, s.z)) continue;
-    const f = frame(s.x, t.at(s.x, s.z), s.z, s.rot);
+    if (!near(s.x, s.z)) continue;
+    // The survey point may lie on a path or a kerb: step aside, back from the road first, by up to 4 m.
+    const spot = [0, 1, 2, 3, 4].flatMap((r) => (r ? [Math.PI, Math.PI / 2, -Math.PI / 2, 0.75 * Math.PI, -0.75 * Math.PI, 0].map((a): P2 => [s.x + Math.sin(s.rot + a) * r, s.z + Math.cos(s.rot + a) * r]) : [[s.x, s.z] as P2])).find((p) => free(p[0], p[1]));
+    if (!spot) continue;
+    const f = frame(spot[0], t.at(spot[0], spot[1]), spot[1], s.rot);
     blade(b, f, s.name);
     const [a, e] = [f.at(-0.6, 0, 0), f.at(0.6, 0, 0)];
     b.barrier([[a[0], a[2]], [e[0], e[2]]], a[1] - 0.4, a[1] + 1.45);

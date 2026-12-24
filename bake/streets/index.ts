@@ -14,6 +14,7 @@ import { kerbs } from './kerbs.ts';
 import { linkways } from './linkways.ts';
 import { markings } from './markings.ts';
 import { atGrade, carriageway, footprints, Grid, PATHS, traceOutline } from './outline.ts';
+import { Passages } from './passages.ts';
 import { signs } from './signs.ts';
 import { flight, planFlights, type Flight } from './stairs.ts';
 import { cutVerge, type Verge } from './verge.ts';
@@ -38,7 +39,8 @@ export function streets(b: Builder, occ: Occluders, world: WorldData, t: Terrain
     byId = new Map(world.roads.map((r) => [r.id, r])),
     outline = traceOutline(carriageway(world), near),
     plan = planDecks(world, ground, (x, z) => survey.at(x, z), own),
-    flights = planFlights(world, t, plan.steps, inBuilding, own);
+    flights = planFlights(world, t, plan.steps, inBuilding, own),
+    ways = new Passages(world, t, plan, flights);
 
   // What street furniture has to keep clear of.
   const taken = new Grid<{ a: P2; b: P2; half: number; roof: boolean }>(16);
@@ -59,9 +61,9 @@ export function streets(b: Builder, occ: Occluders, world: WorldData, t: Terrain
   const cross = zebras(byId);
   markings(b, world, t, near, zebraCuts(cross));
   crossings(b, place, cross);
-  bridges(b, plan, t, outline, world.roads, near);
-  for (const f of flights) if (f.road.pts.some((p) => near(p[0], p[1]))) flight(b, t, f);
-  linkways(b, occ, t, { roads, plan, flights: flights.filter((f) => f.road.pts.some((p) => near(p[0], p[1]))), outline, inBuilding, near });
+  bridges(b, plan, t, outline, world.roads, ways, near);
+  for (const f of flights) if (f.road.pts.some((p) => near(p[0], p[1]))) flight(b, t, f, ways);
+  linkways(b, occ, t, { roads, plan, flights: flights.filter((f) => f.road.pts.some((p) => near(p[0], p[1]))), outline, inBuilding, ways, near });
   busStops(b, { world, terrain: t, outline, inBuilding, roofed, near });
   const g = world.gutterGratings;
   if (g)
@@ -73,7 +75,7 @@ export function streets(b: Builder, occ: Occluders, world: WorldData, t: Terrain
   lamps(b, place);
   barriers(b, place);
   bollards(b, place);
-  signs(b, world, t, (x, z) => !inBuilding(x, z), near);
+  signs(b, world, t, (x, z) => free(x, z, 0.75) && outline.dist(x, z) < -0.8, near);
   courts(b, world, t, inBuilding, near);
   return { verge: cutVerge(verge), plan, flights };
 }

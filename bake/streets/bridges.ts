@@ -3,10 +3,12 @@ import { bbox, dist2, edgeNormal, segDist, type P2, type P3 } from '../geom.ts';
 import { packSurface } from '../mesh.ts';
 import type { Terrain } from '../terrain.ts';
 import type { RoadDef } from '../world.ts';
+import { simplify3 } from './drape.ts';
 import type { Deck, DeckPlan } from './decks.ts';
 import { deckAt } from './decks.ts';
-import { DRIVE, Grid, type Outline } from './outline.ts';
+import { DRIVE, Grid, PATHS, type Outline } from './outline.ts';
 import { RAIL } from './parts.ts';
+import { closed, type Passages } from './passages.ts';
 import { Track } from './path.ts';
 import { extrude, flat, railing, rect, sides } from './solids.ts';
 
@@ -19,14 +21,15 @@ const asphalt = surf('membrane', '#5d5f61'),
 /** Guess: pier spacing is typical for each kind; collegelink photos show haunched piers but not where they stand. */
 const SPAN = { vehicle: 24, foot: 14 };
 
-export function bridges(b: Builder, plan: DeckPlan, t: Terrain, o: Outline, roads: readonly RoadDef[], near: (x: number, z: number, pad?: number) => boolean) {
+export function bridges(b: Builder, plan: DeckPlan, t: Terrain, o: Outline, roads: readonly RoadDef[], ways: Passages, near: (x: number, z: number, pad?: number) => boolean) {
   const all = [...plan.decks.values()],
     grid = new Grid<{ d: Deck; a: P2; b: P2; half: number }>(16),
     below = new Grid<{ a: P2; b: P2; half: number }>(16);
   for (const d of all) for (let i = 1; i < d.pts.length; i++) grid.add(bbox([d.pts[i - 1], d.pts[i]]), { d, a: d.pts[i - 1], b: d.pts[i], half: d.road.width / 2 }, d.road.width / 2 + 1);
   for (const r of roads)
-    if (DRIVE.has(r.kind) && !r.bridge && !r.tunnel)
+    if ((DRIVE.has(r.kind) || PATHS.has(r.kind)) && (!r.bridge || r.kind === 'steps') && !r.tunnel && !r.indoor)
       for (let i = 1; i < r.pts.length; i++) below.add(bbox([r.pts[i - 1], r.pts[i]]), { a: r.pts[i - 1], b: r.pts[i], half: r.width / 2 + 1 }, r.width / 2 + 1);
+  /** Piers keep out of roads and paths. */
   const onRoad = (p: P2) => below.at(p[0], p[1]).some((s) => segDist(p[0], p[1], s.a, s.b) < s.half);
   /** Another deck at this height carries on here, so nothing may fence it off. */
   const shared = (d: Deck, p: P2, y: number) =>
@@ -65,7 +68,7 @@ export function bridges(b: Builder, plan: DeckPlan, t: Terrain, o: Outline, road
       b.floor([L[i], L[i + 1], R[i + 1], R[i]], (d.y[i] + d.y[i + 1]) / 2);
     }
     if (d.lifted) abutments(b, d, L, R);
-    edges(b, d, shared, o);
+    edges(b, d, shared, o, ways);
     if (d.vehicle && d.road.kind !== 'service' && half > 2.5) centreLine(b, d);
     let since = Infinity;
     for (let i = 0; i < path.length; i++) {
@@ -111,36 +114,34 @@ function abutments(b: Builder, d: Deck, L: P2[], R: P2[]) {
   }
 }
 
-function edges(b: Builder, d: Deck, shared: (d: Deck, p: P2, y: number) => boolean, o: Outline) {
+function edges(b: Builder, d: Deck, shared: (d: Deck, p: P2, y: number) => boolean, o: Outline, ways: Passages) {
   const half = d.road.width / 2,
     lods = b.lods.slice(0, 3);
   for (const s of [1, -1]) {
     const inner = sides(d.pts, (half - 0.14) * s);
-    let run: P3[] = [];
-    const done = () => {
-      if (run.length > 1) {
-        if (d.vehicle) {
-          extrude(lods, run, rect(0, -0.05, 0.25, 0.9), girder);
-          railing(b, run.map((p): P3 => [p[0], p[1] + 0.85, p[2]]), RAIL.parapet, false);
-        } else {
-          extrude([b.lods[0]], run, rect(0, -0.02, 0.2, 0.17), slab);
-          railing(b, run.map((p): P3 => [p[0], p[1] + 0.15, p[2]]), RAIL.bridge, false);
-        }
-        for (let i = 1; i < run.length; i++) b.barrier([flat(run[i - 1]), flat(run[i])], Math.min(run[i - 1][1], run[i][1]) - 0.3, Math.max(run[i - 1][1], run[i][1]) + 1.1);
-      }
-      run = [];
+    const ground = (i: number) => d.y[i] - d.g[i],
+      path = inner.map((e, i): P3 => [e[0], d.y[i], e[1]]);
+    // Railings start where a fall starts; a deck lying on a road or lawn has none.
+    const open = (p: P3) => {
+      const i = nearest(d, p),
+        gap = ground(i);
+      return gap < (d.vehicle ? 0.35 : 0.45) || shared(d, [p[0], p[2]], p[1]) || (gap < 1 && o.dist(p[0], p[2]) > 0.4) || (!d.vehicle && ways.through(d.road.id, p));
     };
-    d.pts.forEach((p, i) => {
-      const e = inner[i],
-        gap = d.y[i] - d.g[i];
-      // Railings start where a fall starts; a deck lying on a road or lawn has none.
-      const open = gap < (d.vehicle ? 0.35 : 0.45) || shared(d, e, d.y[i]) || (gap < 1 && o.dist(e[0], e[1]) > 0.4);
-      if (open) done();
-      else run.push([e[0], d.y[i], e[1]]);
-    });
-    done();
+    for (const part of closed(path, open)) {
+      const run = simplify3(part, 0.02);
+      if (d.vehicle) {
+        extrude(lods, run, rect(0, -0.05, 0.25, 0.9), girder);
+        railing(b, run.map((p): P3 => [p[0], p[1] + 0.85, p[2]]), RAIL.parapet, false);
+      } else {
+        extrude([b.lods[0]], run, rect(0, -0.02, 0.2, 0.17), slab);
+        railing(b, run.map((p): P3 => [p[0], p[1] + 0.15, p[2]]), RAIL.bridge, false);
+      }
+      const walls = simplify3(part, 0.12);
+      for (let i = 1; i < walls.length; i++) b.barrier([flat(walls[i - 1]), flat(walls[i])], Math.min(walls[i - 1][1], walls[i][1]) - 0.3, Math.max(walls[i - 1][1], walls[i][1]) + 1.1);
+    }
   }
 }
+const nearest = (d: Deck, p: P3) => d.pts.reduce((m, q, i) => (dist2(q, [p[0], p[2]]) < dist2(d.pts[m], [p[0], p[2]]) ? i : m), 0);
 
 function centreLine(b: Builder, d: Deck) {
   if (d.road.kind === 'expressway' || (d.road.lanes ?? 2) % 2 || !(d.road.twoWay ?? d.road.kind === 'campus')) return;

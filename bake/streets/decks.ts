@@ -50,10 +50,13 @@ function crossing(a: P2, b: P2, c: P2, d: P2): number | null {
 
 export function planDecks(world: WorldData, ground: (x: number, z: number) => number, raw: (x: number, z: number) => number, skip: ReadonlySet<string>): DeckPlan {
   const graded = new Set((world.groundPatches ?? []).flatMap((p) => p.decks ?? [])),
-    decks: Deck[] = [];
+    decks: Deck[] = [],
+    spans = world.roads.filter((r) => r.bridge && FOOT.has(r.kind)).flatMap((r) => [r.pts[0], last(r.pts)]),
+    /** A few metres of path between two bridges, mapped without the tag, are part of the bridge. */
+    link = (r: RoadDef) => FOOT.has(r.kind) && !r.bridge && r.pts.length > 1 && dist2(r.pts[0], last(r.pts)) < 8 && [r.pts[0], last(r.pts)].every((p) => spans.some((q) => near(p, q)));
   for (const r of world.roads) {
     const vehicle = DRIVE.has(r.kind);
-    if (!r.bridge || r.tunnel || skip.has(r.id) || r.pts.length < 2 || (!vehicle && !FOOT.has(r.kind))) continue;
+    if (!(r.bridge || link(r)) || r.tunnel || skip.has(r.id) || r.pts.length < 2 || (!vehicle && !FOOT.has(r.kind))) continue;
     if (r.landmark && !vehicle) continue;
     const pts: P2[] = [r.pts[0]],
       s = [0];
@@ -181,7 +184,7 @@ export function planDecks(world: WorldData, ground: (x: number, z: number) => nu
       const cap = new Map(list.map((d) => [d, d.y.map(() => Infinity)]));
       for (const d of list)
         for (const k of [0, d.pts.length - 1])
-          if (!joined(d, k).length && (d.vehicle || !(atSteps(d.pts[k]) || atBuilding(d.pts[k], 6)))) cap.get(d)![k] = floor.get(d)![k];
+          if (!joined(d, k).length && (d.vehicle || !(atSteps(d.pts[k]) || atBuilding(d.pts[k], want.get(d)![k] - floor.get(d)![k] < 3 ? 1 : 6)))) cap.get(d)![k] = floor.get(d)![k];
       spread(cap, false, slope);
       for (const d of list) d.y = d.y.map((_, k) => Math.max(floor.get(d)![k], Math.min(want.get(d)![k], cap.get(d)![k])));
       if ((ok = list.every((d) => clears(d, 0.05)))) break;
