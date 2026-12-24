@@ -75,6 +75,7 @@ export default defineBuilding({
     'north and east walls repeat the west terraces',
     'Level 1 positions are read off a schematic plan',
     'rises of the Forum tiers and second flight (0.5 m a tier)',
+    'one south column is left out below Level 4 where the mapped steps leave the Forum',
     'furniture counts, shop and cafe fit-outs, the lift tower glazing',
     'roof equipment; the solar panels reported in 2021 are not drawn because no photo shows them',
   ],
@@ -165,7 +166,9 @@ function forumWing(b: Builder, d: Draft) {
     ...GRID_U.slice(1, -1).flatMap((u): P2[] => [[u, WING.v0], [u, WING.v1]]),
   ];
   for (const [u, v] of perimeter) {
-    d.box(u - 0.5, v - 0.5, u + 0.5, v + 0.5, L1 - 1, L5 - 0.55, WHITE, { reach: 'always', collide: true, occlude: false });
+    // The mapped way out runs through this column line, so that column starts at Level 4.
+    const overExit = v === WING.v1 && Math.abs(u + 330.77) < 0.2;
+    d.box(u - 0.5, v - 0.5, u + 0.5, v + 0.5, overExit ? L4 - 0.85 : L1 - 1, L5 - 0.55, WHITE, { reach: 'always', collide: true, occlude: false });
     // Coffer ribs out to the slab edge, and the white downpipe that cranks in under it.
     const o: P2 = [u === WING.u0 ? -1 : u === WING.u1 ? 1 : 0, v === WING.v0 ? -1 : v === WING.v1 ? 1 : 0];
     for (const [y, r] of [[L5 - 0.95, 2], [L6 - 0.95, 2.6]] as const)
@@ -177,7 +180,7 @@ function forumWing(b: Builder, d: Draft) {
       }
     const k = o[0] ? 0 : 1,
       out = (r: number, y: number, t = 0.55) => (k ? LIB.p3(u + t, v + o[1] * r, y) : LIB.p3(u + o[0] * r, v + t, y));
-    strut(b, out(0.62, L1), out(0.62, L5 - 2.4), 0.16, 0.16, RAIL, 'mid');
+    strut(b, out(0.62, overExit ? L4 : L1), out(0.62, L5 - 2.4), 0.16, 0.16, RAIL, 'mid');
     strut(b, out(0.62, L5 - 2.4), out(1.9, L5 - 0.6), 0.16, 0.16, RAIL, 'mid');
     strut(b, out(1.9, L5), out(1.9, L6 - 0.5), 0.14, 0.14, RAIL, 'mid');
   }
