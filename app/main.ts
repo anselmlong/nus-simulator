@@ -442,7 +442,7 @@ async function boot() {
     last = now;
     const moving = ctl.update(dt),
       at = `${ctl.pos.x.toFixed(3)},${ctl.pos.y.toFixed(3)},${ctl.pos.z.toFixed(3)},${ctl.yaw.toFixed(4)},${ctl.pitch.toFixed(4)}`,
-      didPump = tiles.pump();
+      didPump = tiles.pump(moving ? 2 : 8);
     if (didPump) {
       dirty = true;
       frames = 0;

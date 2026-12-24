@@ -80,7 +80,16 @@ def pick_route_bearings(pos, paths, count=2):
 
 
 def wait_settled(page, timeout=120000):
-    page.wait_for_function("window.__nus && window.__nus.settled()", timeout=timeout)
+    try:
+        page.wait_for_function("window.__nus && window.__nus.settled()", timeout=timeout)
+    except Exception as exc:
+        try:
+            diag = page.evaluate("({ready: window.__nus?.ready, state: window.__nus?.state?.(), stats: window.__nus?.stats?.()})")
+            raise RuntimeError(f"{exc} diag={json.dumps(diag)}") from exc
+        except RuntimeError:
+            raise
+        except Exception:
+            raise exc
 
 
 def check_ground(state, label):

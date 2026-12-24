@@ -457,7 +457,8 @@ export class Controls {
       if (g !== null && this.pos.y < g + 1.2) this.pos.y = g + 1.2;
     }
 
-    if (this.vel.lengthSq() < 1e-4) this.vel.set(0, 0, 0);
+    const stopSpeed = w ? 0.04 : Math.max(0.15, speed * 0.015);
+    if (want.lengthSq() === 0 && this.vel.lengthSq() < stopSpeed * stopSpeed) this.vel.set(0, 0, 0);
     return Math.abs(this.pos.x - x0) + Math.abs(this.pos.y - y0) + Math.abs(this.pos.z - z0) > 1e-5;
   }
 }
