@@ -258,8 +258,10 @@ function buildCommunalAndDiningHall(b: Builder, site: Site) {
   slopedSlab(b, fcPts, fcYs, 0.45, PAL.redPaver, PAL.plinthConcrete, PAL.curbWhite, 'mid');
   const rampA = toWorld(diningC, -halfU + 1.5, -halfV - 3.6);
   const rampB = toWorld(diningC, -halfU + 10.5, -halfV - 3.6);
-  const gRamp = Math.max(site.ground(rampA[0], rampA[1]), site.ground(rampB[0], rampB[1])) + 0.16;
+  const gRamp = Math.max(site.ground(rampA[0], rampA[1]), site.ground(rampB[0], rampB[1])) + 0.25;
   b.railing([rampA, rampB], gRamp, 1.05, PAL.tealRail);
+  strut(b, [rampA[0], gRamp + 1.05, rampA[1]], [rampB[0], gRamp + 1.05, rampB[1]], 0.08, 0.08, PAL.tealRail, 'mid');
+  strut(b, [rampA[0], gRamp + 0.55, rampA[1]], [rampB[0], gRamp + 0.55, rampB[1]], 0.06, 0.06, PAL.tealRail, 'mid');
   // Small red fire hydrant on left edge (raffles-dining-01.jpg)
   const hyd = toWorld(diningC, -halfU - 1.2, -halfV - 7.5);
   b.column(hyd[0], hyd[1], 0.14, site.ground(hyd[0], hyd[1]), site.ground(hyd[0], hyd[1]) + 0.85, PAL.fireRed, 'near');
@@ -681,6 +683,15 @@ export default defineBuilding({
     'Kuok Foundation House upper storeys kept crisp white (2006 kuok-01.jpg) above dusty-rose 2024 ground podium/canopy (kuok-02.jpg)',
     'Blocks 2, 4, 5 and 6 repeat the Block 3 red-brick + cream corridor facade vocabulary seen in raffles-03.jpg and raffles-04.jpg',
     'Interior of Dining Hall and residential blocks are closed cores',
+  ],
+  paving: [
+    // Asphalt arrival apron directly in front of the RAFFLES HALL porte-cochère (raffles-01.jpg)
+    [
+      [-269, -386],
+      [-245, -376],
+      [-239, -364],
+      [-263, -372],
+    ],
   ],
   clearTrees: [
     // Keep Raffles Block 3/4 courtyard quad open lawn as in raffles-03.jpg, and keep entrance canopy & dining forecourt clear

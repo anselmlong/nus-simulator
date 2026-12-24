@@ -257,14 +257,16 @@ function buildEntranceAndMph(b: Builder, site: Site) {
     toWorld(-4, 9.5),
     toWorld(-34, 9.5),
   ];
+  const midBump = site.ground(toWorld(-19, 0.2)[0], toWorld(-19, 0.2)[1]);
+  const apLift = (p: P2) => Math.max(site.ground(p[0], p[1]), midBump - 0.15) + 0.35;
   const apYs: [number, number, number, number] = [
-    site.ground(apPts[0][0], apPts[0][1]) + 0.32,
-    site.ground(apPts[1][0], apPts[1][1]) + 0.32,
-    site.ground(apPts[2][0], apPts[2][1]) + 0.32,
-    site.ground(apPts[3][0], apPts[3][1]) + 0.32,
+    apLift(apPts[0]),
+    apLift(apPts[1]),
+    apLift(apPts[2]),
+    apLift(apPts[3]),
   ];
-  slopedSlab(b, apPts, apYs, 0.55, PAL.redPaver, PAL.plinthConcrete, PAL.curbWhite, 'mid');
-  const gApr = site.ground(toWorld(-12, 7.2)[0], toWorld(-12, 7.2)[1]) + 0.32;
+  slopedSlab(b, apPts, apYs, 0.65, PAL.redPaver, PAL.plinthConcrete, PAL.curbWhite, 'mid');
+  const gApr = apLift(toWorld(-12, 7.2));
 
   // Twin orange drop-arm security barriers across the brick driveway (krh-01.jpg foreground)
   for (const su of [-6.0, -17.5]) {

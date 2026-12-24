@@ -271,9 +271,14 @@ export function slopedSlab(
   const N: P3 = [nx / nL, ny / nL, nz / nL];
   b.face([top[0], top[1], top[2], top[3]], N, topSurf, reach);
   b.face([bot[3], bot[2], bot[1], bot[0]], [-N[0], -N[1], -N[2]], botSurf, reach);
+  const cx = (pts[0][0] + pts[1][0] + pts[2][0] + pts[3][0]) / 4;
+  const cz = (pts[0][1] + pts[1][1] + pts[2][1] + pts[3][1]) / 4;
   for (let i = 0; i < 4; i++) {
     const j = (i + 1) % 4;
-    const en = edgeNormal(pts[i], pts[j]);
+    let en = edgeNormal(pts[i], pts[j]);
+    const mx = (pts[i][0] + pts[j][0]) / 2 - cx;
+    const mz = (pts[i][1] + pts[j][1]) / 2 - cz;
+    if (en[0] * mx + en[1] * mz < 0) en = [-en[0], -en[1]];
     b.face([bot[i], bot[j], top[j], top[i]], [en[0], 0, en[1]], edgeSurf, reach);
   }
 }

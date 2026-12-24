@@ -37,8 +37,8 @@
   },
   {
     "id": "halls-west-krh",
-    "pos": [-179, 17.8, 513],
-    "look": [-187, 22.8, 535],
+    "pos": [-182, 17.8, 510],
+    "look": [-187, 22.5, 535],
     "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/halls/krh-01.jpg"
   },
   {
