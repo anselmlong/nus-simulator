@@ -11,12 +11,12 @@ const LIGHT = /* glsl */ `
 precision highp float; precision highp sampler2DShadow;
 uniform vec3 uSun; uniform sampler2D uNoise;
 uniform sampler2DShadow uShadow0, uShadow1; uniform mat4 uShadowM0, uShadowM1; uniform vec2 uShadowTexel, uShadowBias;
-const vec3 SUN = vec3(1.0, 0.93, 0.81) * 1.95, SKY = vec3(0.75, 0.84, 1.0) * 0.92, BOUNCE = vec3(0.40, 0.39, 0.33) * 0.75;
+const vec3 SUN = vec3(1.0, 0.93, 0.81) * 1.95, SKY = vec3(0.83, 0.89, 1.0) * 0.93, BOUNCE = vec3(0.40, 0.39, 0.33) * 0.75;
 vec3 lin(vec3 c) { return c * c * (c * 0.305 + 0.695); }
 /** A humid equatorial sky: milky at the horizon, clear blue overhead. */
 vec3 skyBase(vec3 d) {
   float h = max(d.y, 0.0), s = max(dot(d, uSun), 0.0), s2 = s * s, s6 = s2 * s2 * s2;
-  vec3 c = mix(vec3(0.70, 0.79, 0.88), vec3(0.13, 0.31, 0.66), 1.0 - exp(-3.0 * h));
+  vec3 c = mix(vec3(0.70, 0.79, 0.88), vec3(0.13, 0.31, 0.66), 1.0 - exp(-3.6 * h));
   return c + vec3(1.0, 0.88, 0.70) * (0.12 * s6 + 0.30 * pow(s, 40.0));
 }
 float cloud(vec2 p) { return textureLod(uNoise, p, 0.0).b * 0.60 + textureLod(uNoise, p * 2.9 + 0.31, 0.0).b * 0.26 + textureLod(uNoise, p * 7.7 + 0.17, 0.0).b * 0.14; }
@@ -120,7 +120,7 @@ void main() {
       float run = smoothstep(0.52, 0.80, nf.g) * smoothstep(0.25, 0.70, nz.r); alb *= 0.80 + 0.32 * nz.r + 0.10 * (nz.g - 0.5); alb *= 1.0 - wall * 0.34 * run - (1.0 - wall) * 0.14 * smoothstep(0.45, 0.7, nz.r);
       alb *= 1.0 - 0.16 * max(upright * joint(uv.x, d.x, 2.4, 0.012), joint(uv.y, d.y, 1.2, 0.012)); break; }
     case ${MAT.brick}: { float r = floor(uv.y / 0.075); vec2 id = vec2(floor((uv.x + mod(r, 2.0) * 0.11) / 0.22), r); float each = fract(sin(dot(id, vec2(12.9, 78.2))) * 43758.5);
-      alb *= 0.86 + 0.18 * nf.g + 0.16 * mix(0.5, each, 1.0 - smoothstep(0.02, 0.08, d.y)); alb = mix(alb, vec3(0.42, 0.38, 0.33), 0.5 * max(joint(uv.y, d.y, 0.075, 0.006), joint(uv.x + mod(r, 2.0) * 0.11, d.x, 0.22, 0.006))); break; }
+      alb *= 0.86 + 0.18 * nf.g + 0.16 * mix(0.5, each, 1.0 - smoothstep(0.012, 0.04, max(d.x * 0.5, d.y))); alb = mix(alb, vec3(0.42, 0.38, 0.33), 0.5 * max(joint(uv.y, d.y, 0.075, 0.006), joint(uv.x + mod(r, 2.0) * 0.11, d.x, 0.22, 0.006) * (1.0 - smoothstep(0.008, 0.028, max(d.x, d.y))))); break; }
     case ${MAT.paver}: alb *= 0.84 + 0.26 * nz.r + 0.14 * (nf.g - 0.5); alb *= 1.0 - 0.32 * max(joint(uv.x, d.x, 0.6, 0.006), joint(uv.y, d.y, 0.6, 0.006)); break;
     case ${MAT.timber}: alb *= 0.8 + 0.4 * nf.g; alb *= 1.0 - 0.4 * joint(uv.x, d.x, 0.14, 0.008); break;
     case ${MAT.solar}: alb *= 1.0 - 0.5 * max(joint(uv.x, d.x, 1.0, 0.02), joint(uv.y, d.y, 1.7, 0.02)); refl = 0.10; gloss = 1.0; break;
@@ -146,7 +146,7 @@ in vec4 aPos; in vec3 aNrm; out vec3 vW; out vec3 vN; out vec4 vT; uniform vec3 
 void main() { vec4 w = modelMatrix * vec4(aPos.xyz, 1.0); vW = w.xyz; vN = aNrm; vec2 t = (w.xz - uTile.xy) / uTile.z; vT = vec4((t * 511.0 + 0.5) / 512.0, t); gl_Position = projectionMatrix * viewMatrix * w; }`;
 /** Colours are linear albedo read back from the samples in docs/sources/grounds.md through this file's light and tone curve. */
 export const groundFrag = `${LIGHT}${JOINT}
-in vec3 vW; in vec3 vN; in vec4 vT; out vec4 o; uniform sampler2D uMap, uKinds, uDetail; uniform float uRange;
+in vec3 vW; in vec3 vN; in vec4 vT; out vec4 o; uniform sampler2D uMap, uKinds, uDetail; uniform float uRange; uniform vec3 uTile;
 float edge(float d, float w) { return smoothstep(-w, w, d); }
 void main() {
   vec2 q = vW.xz, qx = dFdx(q), qy = dFdy(q); vec4 m = texture(uMap, vT.xy); vec3 d = (m.rgb * 2.0 - 1.0) * uRange, fd = max(fwidth(d), 0.012), n = normalize(vN);
@@ -156,7 +156,8 @@ void main() {
 #else
   vec3 b = texture(uNoise, q * 0.13).rgb;
 #endif
-  vec2 k = textureLod(uKinds, vT.zw, 0.0).rg * 255.0 + 0.5; int kinds = int(k.x), drive = kinds & 3, pave = (kinds >> 2) & 3, green = (kinds >> 4) & 3;
+  // The kind map is coarse and unfiltered; a grainy offset turns its stair steps into a worn edge.
+  vec2 k = textureLod(uKinds, vT.zw + (g.rb - 0.5) * 1.1 / uTile.z, 0.0).rg * 255.0 + 0.5; int kinds = int(k.x), drive = kinds & 3, pave = (kinds >> 2) & 3, green = (kinds >> 4) & 3;
   float shade = 1.0 - m.a, slope = 1.0 - n.y, leaf = step(0.12, g.g);
 
   // Cow grass: mottled, yellower where it wears, thin over red-brown earth in deep shade and on steep banks.
@@ -177,14 +178,14 @@ void main() {
   float stain = 0.74 + 0.36 * a.g + 0.20 * (b.r - 0.4);
   if (pave == 1) {
     float r = floor(p.x / 0.1), s = p.y + mod(r, 2.0) * 0.1, id = fract(sin(dot(vec2(r, floor(s / 0.2)), vec2(12.9, 78.2))) * 43758.5);
-    paving = mix(vec3(0.225, 0.108, 0.080), vec3(0.300, 0.190, 0.145), mix(0.5, id, 1.0 - smoothstep(0.03, 0.12, dp.x)) * 0.7 + 0.3 * b.g) * stain * (0.8 + 0.4 * g.b);
-    paving *= 1.0 - 0.45 * max(joint(p.x, dp.x, 0.1, 0.005), joint(s, dp.y, 0.2, 0.005));
+    paving = mix(vec3(0.225, 0.108, 0.080), vec3(0.300, 0.190, 0.145), mix(0.5, id, 1.0 - smoothstep(0.02, 0.06, max(dp.x, dp.y * 0.5))) * 0.7 + 0.3 * b.g) * stain * (0.8 + 0.4 * g.b);
+    paving *= 1.0 - 0.45 * max(joint(p.x, dp.x, 0.1, 0.005), joint(s, dp.y, 0.2, 0.005) * (1.0 - smoothstep(0.012, 0.04, dp.x)));
   } else if (pave == 2) paving = vec3(0.285, 0.268, 0.242) * stain * (0.9 + 0.2 * g.b) * (1.0 - 0.35 * max(joint(p.x, dp.x, 0.6, 0.006), joint(p.y, dp.y, 0.3, 0.006)));
   else {
     float moss = smoothstep(0.35, 0.02, d.g) * smoothstep(0.35, 0.65, b.g); paving = mix(vec3(0.300, 0.282, 0.250), vec3(0.150, 0.150, 0.110), moss * 0.6) * stain * (0.86 + 0.28 * g.b);
     paving *= 1.0 - 0.5 * joint(p.x, dp.x, pave == 3 ? 2.4 : 1.5, 0.008);
   }
-  vec3 tar = (drive == 2 ? vec3(0.210, 0.080, 0.070) : drive == 1 ? vec3(0.150, 0.150, 0.150) : vec3(0.122, 0.124, 0.127)) * (0.74 + 0.30 * a.g + 0.20 * b.r) * (0.62 + 0.76 * g.b);
+  vec3 tar = (drive == 2 ? vec3(0.210, 0.080, 0.070) : drive == 1 ? vec3(0.138, 0.138, 0.139) : vec3(0.122, 0.124, 0.127)) * (0.74 + 0.30 * a.g + 0.20 * b.r) * (0.62 + 0.76 * g.b);
 
   vec3 c = mix(lawn, bed, edge(d.b, fd.b)); c = mix(c, paving, edge(d.g, fd.g)); float road = edge(d.r, fd.r), kerb = edge(d.r + 0.16, fd.r) * (1.0 - road);
   c = mix(c, vec3(0.36, 0.35, 0.33) * (0.80 + 0.3 * b.g), kerb); c = mix(c, tar * (1.0 - 0.32 * smoothstep(0.45, 0.0, d.r)), road);
