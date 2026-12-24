@@ -653,7 +653,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       level-0 footway = a dogleg stair with two side-by-side flights 1.37 m apart; build_world.py's 1.5 m road
       simplifier had dropped its NE corner. New road_overrides.json ids.<way>.centre redraws it as one 2.8 m way
       on the U's centreline (one straight stepped roof); the level 0 -> 1 rise is still unmodelled, split out below)
-- [ ] Bridge w883108098 (covered footbridge over Medical Drive, level 1) lands at its north end (716.4, 391.7) at
+- [ ] (in progress 2026-12-24, scheduled run) Bridge w883108098 (covered footbridge over Medical Drive, level 1) lands at its north end (716.4, 391.7) at
       grade (DTM ~27.4 m), but OSM puts that landing on level 1 with the dogleg stair w1561302418 down to the
       level-0 linkways (and level-1 arm w1561302420 west). Find the deck height there (photo / Street View of the
       Medical Drive footbridge, NUH side) and lift the deck end + give the dogleg real treads if it is elevated.
