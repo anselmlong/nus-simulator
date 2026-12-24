@@ -201,7 +201,6 @@ export default defineBuilding({
     // =========================================================================
     // 2. STEPPED WHITE-STEEL LOUVRE CANOPY TRELLIS (w173224989, nuh-main-02.jpg)
     // =========================================================================
-    const trellis = clean(site.def('w173224989').poly);
     // Run stepped white portal frames & ribbed louvre roof along the footpath from Exit A toward Lower Kent Ridge Rd
     const trStart: P2 = [910.0, 249.0];
     const trEnd: P2 = [883.0, 194.0];
