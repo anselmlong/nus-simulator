@@ -9,10 +9,10 @@ import { cell, frame, LV, PAL, sign, stall, strut, tableSet, type StallLook } fr
 const at = (u: number, v: number): P2 => [0.402 * u + 0.916 * v, 0.916 * u - 0.402 * v];
 const box4 = (u0: number, u1: number, v0: number, v1: number): P2[] => clean([at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1)]);
 const G = LV.plaza,
-  F = 4.7,
+  F = 4.95,
   POD = 30.3,
   /** Floor of the first storey clear of the podium. */
-  BASE = 29.7;
+  BASE = 30.2;
 const FRAME = surf('metal', '#99a19e'),
   WHITE = surf('render', '#dfdfda'),
   ENDWALL = surf('render', '#a19c89'),
@@ -45,7 +45,7 @@ export default defineBuilding({
     'OSM w125842215 outline, food court w1166270741',
   ],
   guesses: [
-    'storey height 4.7 m (the architect section scales to 4.4 to 4.7, create-02 to about 5)',
+    'storey height 4.95 m (the architect section scales to 4.4 to 4.7, create-02 with the camera solved on the Stephen Riady Centre to about 5.2)',
     'plaza-side podium openings, everything inside the podium except the outline of the food court',
     'Fine Food stalls, tables and colours: no photo of the inside was found; stall kinds are carried over from the old model',
   ],
@@ -77,13 +77,14 @@ function tower(b: Builder) {
   // --- Central slab: void and hanging garden at its west end, sky terraces at the plaza end.
   const top = roof - 0.8;
   slab(b, [-853, -838, 32, 58], top);
-  slab(b, [-852.6, -838.2, 22, 32], top, 45);
+  slab(b, [-852.6, -838.2, 22, 32], top, 45.6);
   gardenVoid(b);
   terraces(b, top);
   b.prism(box4(-854, -837, 21, 70), top, top + 0.7, WHITE, { bottom: PAL.whiteShade, top: DECK });
   for (const u of [-852.8, -838])
-    for (const y of [58.9, 72.4, 85.8]) {
-      const p = at(u, 21.6);
+    for (const n of [1, 2, 3]) {
+      const y = 45.6 + n * 2.87 * F,
+        p = at(u, 21.6);
       b.box([p[0], y, p[1]], [2.6, 0.7, 2.2], WHITE, { yaw: -0.4135, reach: 'far' });
     }
   trellis(b, top + 0.7);
@@ -97,7 +98,7 @@ function tower(b: Builder) {
   for (const v of [54, 57, 60]) b.prism(box4(-859.5, -855, v, v + 2.6), top + 0.7, top + 3.6, WHITE, { reach: 'far', collide: false });
 
   // --- South-east slab with the red name on its top band, facing the expressway.
-  const low = 83.3 - 4.6,
+  const low = BASE + 10.4 * F,
     s: [number, number, number, number] = [-838, -824, 35, 64];
   slab(b, s, low);
   const south = box4(...s);
@@ -134,14 +135,14 @@ function blade(b: Builder, p: P2, q: P2, y0: number, y1: number) {
 function gardenVoid(b: Builder) {
   const floor = box4(-853, -838, 20.8, 32);
   b.prism(floor, 31.7, 32.5, WHITE, { bottom: PAL.whiteShade, top: PAL.granite });
-  b.prism(floor, 44.4, 45.1, WHITE, { bottom: PAL.timber });
+  b.prism(floor, 44.9, 45.6, WHITE, { bottom: PAL.timber });
   b.prism(box4(-852.8, -838.2, 23, 32), 6, 31.7, WHITE);
   const back = frame(at(-838, 31.9), at(-853, 31.9));
-  b.prism(cell(back, 0, back.L, 0, 0.2), 32.5, 44.4, WHITE, { collide: false });
+  b.prism(cell(back, 0, back.L, 0, 0.2), 32.5, 44.9, WHITE, { collide: false });
   b.prism(cell(back, 5, 10, 0.2, 0.25), 34, 41.5, PAL.blackGlass, { collide: false, reach: 'far' });
-  for (const u of [-852, -839]) b.column(...at(u, 21.8), 0.45, 7, 44.4, WHITE, 'always');
+  for (const u of [-852, -839]) b.column(...at(u, 21.8), 0.45, 7, 44.9, WHITE, 'always');
   b.planting(box4(-848.5, -842.5, 22, 25), { y: 32.5, size: 3.4, density: 1.2 });
-  for (const u of [-850, -847.4, -844, -841.4]) vine(b, at(u, 20.9), 32.5, 44.4);
+  for (const u of [-850, -847.4, -844, -841.4]) vine(b, at(u, 20.9), 32.5, 44.9);
 }
 function vine(b: Builder, p: P2, y0: number, y1: number) {
   b.box([p[0], y0, p[1]], [0.05, y1 - y0, 0.05], PAL.steel, { reach: 'mid' });
@@ -150,7 +151,7 @@ function vine(b: Builder, p: P2, y0: number, y1: number) {
 
 /** Four gardens stacked at the plaza end: white slabs, round columns, timber soffits, glass rails, vines on cables. */
 function terraces(b: Builder, top: number) {
-  const levels = [32, 45.2, 58.8, 72.4],
+  const levels = [0, 1, 2, 3].map((n) => 32.4 + n * 2.87 * F),
     f = frame(at(-849, 69.4), at(-838, 69.4));
   levels.forEach((y, i) => {
     const up = i < 3 ? levels[i + 1] - 0.7 : top,

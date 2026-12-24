@@ -1,4 +1,5 @@
 import { clean, defineBuilding, dist2, inside, offset, resample, surf, type Builder, type P2 } from '../../bake/builder.ts';
+import { shelter } from './link.ts';
 import { band, cell, frame, LV, PAL, sign, strut } from './kit.ts';
 
 /**
@@ -16,6 +17,24 @@ const LANE: P2[] = [
   [-379, -806.7],
   [-361.5, -835.2],
   [-344, -863.6],
+];
+const EAST_WALK: P2[] = [
+  [-344.4, -982.9],
+  [-339.1, -987.0],
+  [-333.4, -987.0],
+  [-330.4, -983.9],
+  [-328.3, -976.3],
+  [-327.7, -963.9],
+  [-326.0, -957.7],
+  [-324.6, -952.8],
+  [-322.3, -943.1],
+  [-321.6, -941.0],
+  [-319.7, -935.0],
+  [-313.0, -916.6],
+  [-305.8, -908.4],
+  [-296.8, -891.8],
+  [-292.4, -879.3],
+  [-295.4, -863.5],
 ];
 const CANOPY = clean([
   [-271, -794.5],
@@ -35,7 +54,7 @@ const HIGH = 29.4;
 export default defineBuilding({
   id: 'utown-plaza',
   replaces: ['r15314907_0', 'w1151101087'],
-  replacesRoads: ['w311360827', 'w496067063'],
+  replacesRoads: ['w311360827', 'w496067063', 'w228622149'],
   sources: [
     'dossiers/utown-core/create-05.jpg, town-plaza-02.jpg: canopy three storeys up on tall white square columns, lamps, banners, trees',
     'dossiers/utown-core/town-plaza-01.jpg: grey granite planks, long granite benches, shallow pool with jets',
@@ -75,6 +94,28 @@ export default defineBuilding({
       y: G - 0.15,
       falloff: 9,
     },
+    // buries the world shrubs under the deck
+    {
+      ring: [
+        [-318, -843],
+        [-303, -846],
+        [-293, -838],
+        [-282, -835],
+        [-276, -820],
+        [-259, -806],
+        [-256, -789],
+        [-218, -789],
+        [-216, -781],
+        [-236, -769],
+        [-256, -770],
+        [-266, -771],
+        [-272, -790],
+        [-292, -815],
+        [-312, -832],
+      ],
+      y: G - 1.5,
+      falloff: 2.5,
+    },
     { ring: band(LANE, -2.6, 2.6), y: (x) => 9 + 0.6 * Math.max(0, Math.min(1, (-344 - x) / 35)), falloff: 4 },
   ],
   clearTrees: [
@@ -95,12 +136,15 @@ export default defineBuilding({
     b.prism(plaza, 6, G, PAL.stone, { top: PAL.granite, occlude: false });
     const apron: P2[] = [[-320, -838.6], [-329, -843], [-329.4, -846.6], [-322.2, -858.6], [-318, -853], [-306, -847.5]];
     b.prism(apron, 7, G - 0.002, PAL.brick, { top: PAL.granite, occlude: false });
-    const south: P2[] = [[-262, -767.2], [-254.2, -766.4], [-253.6, -783.2], [-211.4, -790], [-210.6, -779], [-233.5, -765.2], [-246, -761], [-262, -760]];
+    const south: P2[] = [[-262, -774], [-250, -774], [-250, -785], [-211.4, -790], [-210.6, -779], [-233.5, -765.2], [-246, -761], [-262, -760]];
     b.prism(south, 6, G - 0.004, PAL.stone, { top: PAL.granite, occlude: false });
     // rail where the apron looks over the service lane
     b.railing([[-329.2, -843.2], [-329.3, -845.2]], G, 1.1, PAL.steel, PAL.railGlass);
 
     highCanopy(b);
+    // --- Covered walk from the green's east side down to the plaza (w228622149); it ends where the canopy takes over.
+    const way = resample(EAST_WALK, 5);
+    shelter(b, way, way.map((p) => site.ground(p[0], p[1])));
     // --- Low sheltered way from the College Link stop along the front of the south wing (w311360827).
     const walk = resample([[-258.6, -769.4], [-254.9, -785.6], [-213.2, -792.6]], 4.5);
     b.prism(band(walk, -1.7, 1.7), G + 3.3, G + 3.5, GLASS, { bottom: GLASS, collide: false });

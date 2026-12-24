@@ -88,6 +88,7 @@ function wing(b: Builder, { name, ring, floors }: Bar) {
   const west = clean([nw, sw, along(END, 's'), along(END, 'n')]),
     shop = clean([nw, sw, along(END + 0.2, 's'), along(END + 0.2, 'n')]),
     inner = offset(shop, -4.2);
+  b.prism(offset(west, 1.4), 9, G - 0.006, PAL.stone, { top: PAL.granite, occlude: false });
   b.glazing(inner, { y0: G, y1: 19.2, bay: 2, glass: PAL.shopGlass, mullion: { width: 0.07, depth: 0.1, surface: PAL.iron }, transoms: [G + 3.3], closed: true });
   b.prism(offset(inner, -0.3), G, 19.3, surf('interior', '#4a413a'), { collide: false, reach: 'far' });
   const balcony = clean([along(-1.6, 'n'), along(-1.6, 's'), along(END, 's'), along(END, 'n')]),
@@ -175,8 +176,7 @@ function roofscape(b: Builder, body: P2[], a: P2, c: P2, y: number, L: number) {
 function restaurant(b: Builder, { ring }: Bar) {
   const [nw, sw, se] = ring,
     f = frame(sw, nw),
-    g = f.n[0] < 0 ? f : frame(nw, sw),
-    red = surf('sign', '#c4202b');
+    g = f.n[0] < 0 ? f : frame(nw, sw);
   const wallEnd: [P2, P2] = [g.at(3.9, -4.05), g.at(g.L - 3.9, -4.05)];
   b.prism(cell(frame(...wallEnd), 0, dist2(...wallEnd), 0.02, 0.2), 18, 19.2, PAL.darkMetal, { collide: false, reach: 'far' });
   sign(b, wallEnd, 'Jollibee', { y: 18.2, height: 0.62, surface: PAL.signWhite, out: 0.25, reach: 'mid' });
@@ -185,8 +185,6 @@ function restaurant(b: Builder, { ring }: Bar) {
     n: P2 = [-t[1], t[0]],
     at = (u: number, v: number): P2 => [sw[0] + t[0] * u + n[0] * v, sw[1] + t[1] * u + n[1] * v],
     glass = surf('glass', '#b9c8c6');
-  const p = at(9, -4.02);
-  b.box([p[0], G + 1, p[1]], [9, 1.4, 0.08], red, { yaw: Math.atan2(t[1], t[0]), reach: 'near' });
   for (let u = -1; u < 26; u += 2.7) {
     const q = [at(u, -0.6), at(u + 2.62, -0.6), at(u + 2.62, 4.6), at(u, 4.6)];
     b.prism(q, 20.9, 20.95 + 0.04, glass, { bottom: glass, collide: false, reach: 'far', occlude: false });

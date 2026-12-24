@@ -121,12 +121,18 @@ function slabBetween(b: Builder, l: P2[], r: P2[], y: number[], thick: number, t
   }
 }
 
-/** Flat white roof on single posts, stepping with the deck. */
-function shelter(b: Builder, path: P2[], y: number[]) {
+/** Flat white roof on single posts, following the deck. */
+export function shelter(b: Builder, path: P2[], y: number[], half = 1.6) {
+  const [l, r] = [shift(path, -half), shift(path, half)];
   for (let i = 0; i < path.length - 1; i++) {
-    const f = frame(path[i], path[i + 1]),
-      h = (y[i] + y[i + 1]) / 2 + 3;
-    b.prism(cell(f, -0.05, f.L + 0.05, -1.6, 1.6), h, h + 0.18, PAL.white, { bottom: PAL.whiteShade, collide: false, reach: 'always' });
-    b.column(...f.at(0.2, 0), 0.1, y[i] - 0.2, h, PAL.steel, 'mid');
+    const h = [y[i] + 3, y[i + 1] + 3],
+      c = (k: number): [P3, P3, P3, P3] => [[l[i][0], h[0] + k, l[i][1]], [l[i + 1][0], h[1] + k, l[i + 1][1]], [r[i + 1][0], h[1] + k, r[i + 1][1]], [r[i][0], h[0] + k, r[i][1]]],
+      up = c(0.2),
+      lo = c(0);
+    quad(b, up, [0, 1, 0], PAL.white, 'always');
+    quad(b, lo, [0, -1, 0], PAL.whiteShade, 'far');
+    quad(b, [lo[0], lo[1], up[1], up[0]], null, PAL.white, 'far');
+    quad(b, [lo[2], lo[3], up[3], up[2]], null, PAL.white, 'far');
+    b.column(path[i][0], path[i][1], 0.1, y[i] - 0.2, h[0], PAL.steel, 'mid');
   }
 }

@@ -151,6 +151,7 @@ function street(b: Builder) {
 function southPassage(b: Builder) {
   const a = W(14.9, -31),
     c = W(14.7, -18.5);
+  b.prism([W(11.6, -35.6), W(18.2, -35.6), W(16.7, -18.6), W(13.1, -18.6)], 6, L1 - 0.15, PAL.stone, { top: PAL.granite, occlude: false });
   b.stairs(a, c, 2.6, L1 - 0.15, L2, PAL.graniteDark);
   b.prism([W(13.1, -18.6), W(16.7, -18.6), W(16.2, -4.3), W(13, -4.3)], L1 - 1, L2, PAL.stone, { top: PAL.granite });
   const board: [P2, P2] = [W(13.2, -4.9), W(16.1, -4.9)];
