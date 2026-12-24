@@ -258,6 +258,7 @@ function foodCourtShell(b: Builder) {
   });
   b.prism(clean([...shift(front, -5.2), W(1.5, 0.4), W(U_GLASS, 0.4)]), L1, 13.6, PAL.offWhite);
   b.prism(floor, 13.6, L2, SOFFIT, { bottom: SOFFIT, top: PAL.floor });
+  b.prism(rect(U_GLASS - 0.3, U_GLASS + 1, 0, 29), 13.6, L2 - 0.01, SOFFIT, { bottom: SOFFIT, top: PAL.floor });
   // white sill band; its glass-free openings run to the roof
   b.prism(band(front, -0.25, 0.12), 13.5, 15.55, WHITE);
   const wraps = ['#c8552f', '#24446e', '#2d62a8', '#7a2f28', '#c8552f'],
@@ -440,6 +441,22 @@ function poolBlock(b: Builder) {
     13.6,
     PAL.offWhite,
   );
+  b.prism(band(front.slice(1, 11), -3.6, 2.6), LV.walk - 1.4, LV.walk + 0.03, PAL.stone, {
+    top: PAL.granite,
+    occlude: false,
+  });
+  b.prism(
+    [
+      [-441, -935],
+      [-435.6, -935],
+      [-436, -947],
+      [-441, -947],
+    ],
+    LV.walk - 1.4,
+    LV.walk + 0.02,
+    PAL.stone,
+    { top: PAL.granite, occlude: false },
+  );
   planter(b, band(front.slice(1, 11), 0.2, 1.3), LV.walk, 0.5, PAL.kerb, 1.2);
   colonnade(b, shift(front.slice(6, -2), -1.1), 6.5, 0.4, L1 - 0.4, 13.4, WHITE);
   // level 2 terrace and the thin awning with a rounded end
@@ -490,8 +507,8 @@ function poolBlock(b: Builder) {
     surface: PAL.signDark,
     out: 0.05,
     reach: 'far',
-    at: 0.45,
-    spacing: 0.9,
+    at: 0.5,
+    spacing: 1.12,
   });
 
   // sun deck canopy: pale blue fascia and soffit under a white edge, planted roof

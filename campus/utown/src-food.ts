@@ -222,10 +222,8 @@ function southPassage(b: Builder) {
 /** Four metre wide way from the hall's east wall to the footbridge, and the bridge to Town Plaza. */
 function eastPassage(b: Builder) {
   const EF = (t: number, m: number): P2 => [-356.37 - 0.5928 * t + 0.8054 * m, -867.44 + 0.8054 * t + 0.5928 * m];
-  for (const t of [6.9, 11.9]) {
-    const f = frame(EF(t, 0.8), EF(t, 14.6));
-    b.prism(cell(f, 0, f.L, -0.12, 0.12), L2, L2 + 4.5, PAL.white, { reach: 'mid' });
-  }
+  const north = frame(EF(11.9, 0.8), EF(11.9, 14.6));
+  b.prism(cell(north, 0, north.L, -0.12, 0.12), L2, L2 + 4.5, PAL.white, { reach: 'mid' });
   // the way runs through the stair drum's well, clear of its treads
   b.prism(rect(-15.4, 0.1, 15.3, 23), L2 - 0.5, L2, PAL.whiteShade, { bottom: PAL.whiteShade, top: PAL.granite });
   b.railing([W(-15.3, 15.5), W(-15.3, 20.6)], L2, 1.15, PAL.steel, PAL.railGlass);

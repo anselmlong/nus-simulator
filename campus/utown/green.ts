@@ -97,6 +97,24 @@ function roadY(x: number, z: number): number {
 }
 const ROAD_LINE = ROAD.map(([x, z]): P2 => [x, z]);
 
+const PROMENADE: P2[] = [
+  [-394, -971.5],
+  [-403, -971.6],
+  ...STRIP.slice(1),
+  [-422.6, -942],
+  ...KERB.slice(KERB.findIndex((p) => p[1] > -936)).map((p): P2 => [p[0] - 0.3, p[1] + 0.3]),
+  [-342.5, -868],
+  [-338, -861],
+  [-344, -855],
+  [-352, -861],
+  [-384, -884],
+  [-414, -907],
+  [-440, -925],
+  ...SEAT1.slice().reverse(),
+  [-403.5, -983.4],
+  [-395.6, -983.4],
+];
+
 export default defineBuilding({
   id: 'utown-green',
   replaces: [],
@@ -139,6 +157,18 @@ export default defineBuilding({
     },
     { ring: [...SEAT1, ...SEAT2.slice().reverse()], y: Y + 0.6, falloff: 0.5 },
     { ring: [...shift(SEAT1, 0), [-428, -935], [-421, -944], [-414, -963], [-403, -971]], y: Y, falloff: 0.5 },
+    // the foot of the café steps, clear of the bank
+    {
+      ring: [
+        [-395, -987],
+        [-404.6, -986.5],
+        [-406.8, -978.6],
+        [-404, -974],
+        [-394, -974],
+      ],
+      y: Y,
+      falloff: 0.5,
+    },
     // inside the Stephen Riady Centre
     {
       ring: [
@@ -192,34 +222,17 @@ export default defineBuilding({
       ring: [
         [-455, -976],
         [-455, -936],
-        [-436, -936],
-        [-436.4, -945],
+        [-435.2, -936],
+        [-435.6, -945],
         [-439.4, -956],
         [-440.4, -975],
       ],
-      y: 8.3,
-      falloff: 1.6,
+      y: 7.9,
+      falloff: 1.2,
     },
     { ring: band(ROAD_LINE, -6, 6), y: roadY, falloff: 9 },
   ],
-  paving: [
-    [
-      [-396, -976.5],
-      ...STRIP,
-      [-422.6, -942],
-      ...KERB.slice(KERB.findIndex((p) => p[1] > -936)).map((p): P2 => [p[0] - 0.3, p[1] + 0.3]),
-      [-342.5, -868],
-      [-338, -861],
-      [-344, -855],
-      [-352, -861],
-      [-384, -884],
-      [-414, -907],
-      [-440, -925],
-      ...SEAT1.slice().reverse(),
-      [-403.5, -983.4],
-      [-395.6, -983.4],
-    ],
-  ],
+  paving: [PROMENADE],
   clearTrees: [
     [
       [-403, -984],
@@ -234,6 +247,8 @@ export default defineBuilding({
     ],
   ],
   build(b) {
+    // src-01 shows plain tan paving, where the ground's own paving is grey slabs
+    b.prism(PROMENADE, Y - 0.5, Y + 0.06, PAL.kerb, { top: surf('concrete', '#b39880'), occlude: false });
     // --- Lawn kerb, flush with the grass on the inside; the SRC side has a second, higher lip with drain slots.
     b.prism(band(KERB, -0.2, 0.25), Y - 0.5, Y + 0.1, PAL.kerb, { occlude: false });
     const south = KERB.slice(KERB.findIndex((p) => p[1] > -930));
