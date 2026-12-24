@@ -183,10 +183,9 @@ export function levelOne(b: Builder, d: Draft) {
       d.bit(u - 0.5, v - 0.5, u + 0.5, v + 0.5, L1 + 0.75, L1 + 1, OAK);
     }
   // Long light panels.
-  const up: [number, number, number] = [0, 1, 0];
   for (const r of rooms.filter((x) => x !== KRC))
     for (let v = r[1] + 1.4; v < Math.min(r[3], 117) - 1.4; v += 3.4)
-      for (let u = r[0] + 1.6; u < r[2] - 2.4; u += 4.2) ceiling(b, LIB.rect(u, v, u + 2.4, v + 0.55), CEIL - 0.03, LAMP, up);
+      for (let u = r[0] + 1.6; u < r[2] - 2.4; u += 4.2) ceiling(b, LIB.rect(u, v, u + 2.4, v + 0.55), CEIL - 0.03, LAMP);
   // Photo booth inside the glass, and the park door at the east end.
   const [pu, pv] = LIB.inv([-356.9, 5.69]);
   d.box(pu - 0.5, pv - 2.4, pu + 0.5, pv - 0.8, L1, L1 + 2, surf('render', '#2f3e63'), { collide: true });

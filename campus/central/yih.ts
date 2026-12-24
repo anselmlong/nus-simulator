@@ -365,8 +365,8 @@ function signs(b: Builder, d: Draft) {
     y = F4 - 0.1;
   b.prism(clean([q(0.4, -0.5), q(9.4, -0.5), q(9.4, -4.6), q(0.4, -4.6)]), F4, F4 + 5.3, CREAM, { reach: 'always' });
   ['HOUSE', 'ISHAK', 'YUSOF'].forEach((w, i) => {
-    const p = q(1.9, -0.46);
-    b.text(w, { at: [p[0], y + 0.75 + i * 1.5, p[1]], along: t, height: 1.15, surface: LETTER, font: 'helvetiker_bold', depth: 0.1, reach: 'far', spacing: 1.05 });
+    const p = q(2.4, -0.46);
+    b.text(w, { at: [p[0], y + 0.75 + i * 1.5, p[1]], along: t, height: 0.92, surface: LETTER, font: 'helvetiker_bold', depth: 0.1, reach: 'far', spacing: 1.05 });
   });
   d.box(-35, -271, -30, -265.5, F4, F4 + 3.4, WHITE, { reach: 'far' });
 

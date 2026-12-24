@@ -53,7 +53,7 @@ export function forum(b: Builder, d: Draft) {
     });
   }
   for (const u of GRID_U) d.box(u - 0.65, GLASS_V - 0.7, u + 0.65, GLASS_V + 0.45, L1, SOFFIT, WHITE, { reach: 'far', collide: true });
-  d.text('CENTRAL LIBRARY', GRID_U[4] + 2.6, GLASS_V + 0.16, L1 + 2.95, [1, 0], 0.3, LAMP, { depth: 0.03, spacing: 1.12 });
+  d.text('CENTRAL LIBRARY', GRID_U[4] + 2.65, GLASS_V + 0.16, L1 + 2.9, [1, 0], 0.2, LAMP, { depth: 0.03, spacing: 1.12 });
 
   // Red-tiled seating, top terrace and the two flights beside it.
   const slant = (v: number) => u0 + 0.6 + Math.max(0, (v - 158) * 0.02);
@@ -94,13 +94,12 @@ export function forum(b: Builder, d: Draft) {
 
   // Planted brick bank south-west of the Forum (clb-03, right).
   const BRICK = surf('brick', '#6d4231');
-  d.box(-386, 152, u0 - 1.2, 152.4, L1 - 0.6, L1 + 1.7, BRICK, { reach: 'far', collide: true });
-  d.box(-386.4, 152, -386, 166, L1 - 0.6, L1 + 1.7, BRICK, { reach: 'far', collide: true });
-  d.box(-386, 152.4, u0 - 1.2, 166, L1 - 0.6, L1 + 1.45, surf('hedge', '#4b5a2e'), { reach: 'far', collide: true });
-  b.planting(LIB.rect(-385.8, 152.6, u0 - 1.3, 160), { y: L1 + 1.4, size: 1.5, density: 0.8 });
-  for (let i = 0; i < 8; i++) d.box(-392.6 - 0.01 * i, 152 + i * 0.42, -386.4, 160, L1 - 0.3, L1 + (i + 1) * 0.15, STAIR, { reach: 'near', collide: true });
+  const bank = LIB.ring([[-382.9, 143.7], [-378, 143.9], [-378, 166], [-388.4, 166], [-388.4, 147.1]]);
+  b.prism(bank, L1 - 0.8, L1 + 1.5, BRICK, { top: surf('hedge', '#4b5a2e') });
+  b.planting(LIB.ring([[-382.7, 144.4], [-378.4, 144.4], [-378.4, 160], [-387.8, 160], [-387.8, 147.6]]), { y: L1 + 1.45, size: 1.4, density: 1.1 });
+  for (let i = 0; i < 9; i++) d.box(-394.6 - 0.01 * i, 147.3 + i * 0.42, -388.4, 158, L1 - 0.3, L1 + (i + 1) * 0.15, STAIR, { reach: 'near', collide: true });
   // Globe lamps on the forecourt.
-  for (const [u, v] of [[-383.4, 150.5], [-383.4, 131]]) {
+  for (const [u, v] of [[-385.2, 143.6], [-383.4, 131]]) {
     const p = LIB.at(u, v);
     b.column(p[0], p[1], 0.06, L1 - 0.2, L1 + 4.2, RAIL);
     b.column(p[0], p[1], 0.2, L1 + 4.2, L1 + 4.6, LAMP);

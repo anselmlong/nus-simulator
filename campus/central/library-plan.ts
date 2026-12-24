@@ -38,8 +38,8 @@ export const WHITE = surf('render', '#dddcd8'),
   BLACK = surf('render', '#1d2024'),
   TILE = surf('paver', '#74493d');
 
-/** Lit ceiling. Solids have no lamps, so its normal is turned to the sky light to keep rooms from going black. */
-export function ceiling(b: Builder, ring: Ring, y: number, s: Surface, n: P3 = [0.8, 0.6, 0], reach: Reach = 'near') {
+/** Lit ceiling. Solids have no lamps, so its normal is turned to the horizon light to keep rooms from going black. */
+export function ceiling(b: Builder, ring: Ring, y: number, s: Surface, n: P3 = [0.97, -0.24, 0], reach: Reach = 'near') {
   const { pts, tris } = triangulate(ring);
   for (const t of tris)
     b.face(

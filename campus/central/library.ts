@@ -85,6 +85,8 @@ export default defineBuilding({
     { ring: at([[-377, 146], [-322, 146], [-322, 166], [-377, 166]]), y: L1 - 0.3, falloff: 3 },
     { ring: at([[-377, 166], [-322, 166], [-322, 178], [-377, 178]]), y: L1 + 1.6, falloff: 3 },
     { ring: at([[-374, 178], [-360, 178], [-360, 186], [-374, 186]]), y: 36.9, falloff: 5 },
+    // Way out under the link to the arts blocks.
+    { ring: at([[-341, 178.4], [-327, 178.4], [-327, 184], [-341, 184]]), y: 36.8, falloff: 4 },
     // Level 1 is dug into the hill on the north and north-east.
     {
       ring: at([[-367, 68.5], [-348, 68.5], [-348, 63.5], [-340, 63.5], [-340, 46], [-316, 46], [-316, 53], [-308, 53], [-305, 122], [-362, 122], [-362, 100], [-367, 100]]),
@@ -93,7 +95,7 @@ export default defineBuilding({
     },
   ],
   paving: [at([[-398, 117.6], [-377, 117.6], [-377, 150], [-390, 150]]), at([[-324, 112], [-304, 116], [-318, 152], [-324, 152]])],
-  clearTrees: [at([[-392, 112], [-376, 112], [-376, 156], [-392, 156]]), at([[-324, 118], [-316, 118], [-316, 160], [-324, 160]])],
+  clearTrees: [at([[-406, 108], [-376, 108], [-376, 158], [-406, 158]]), at([[-324, 118], [-316, 118], [-316, 160], [-324, 160]])],
   build(b) {
     const d = new Draft(b, LIB);
     northWing(b, d);
@@ -227,7 +229,7 @@ function forumWing(b: Builder, d: Draft) {
   d.box(-352, 119.5, -346, 122.5, L6, L6 + 1.7, surf('louvre', '#c9cbca'), { reach: 'far' });
 
   const BRONZE_LETTERS = surf('render', '#3a332c');
-  d.text('CENTRAL LIBRARY', -373.05, 138, 38.75, [0, 1], 0.55, BRONZE_LETTERS, { depth: 0.12, spacing: 1.12 });
+  d.text('CENTRAL LIBRARY', -373.05, 139.2, 38.95, [0, 1], 0.31, BRONZE_LETTERS, { depth: 0.1, spacing: 1.12, reach: 'far' });
   d.text('CENTRAL LIBRARY', -371.2, WING.v0 - 3.02, L6 - 0.5, [-1, 0], 0.4, BRONZE_LETTERS, { depth: 0.08, spacing: 1.1 });
 
   // Glazed lift tower on the garden front with ochre flanks.
