@@ -104,7 +104,7 @@ function tower(b: Builder) {
   b.prism(south, low, low + 4.6, surf('concrete', '#7f8283'), { top: DECK });
   b.sweep(south, [[0, low + 4.6], [0.25, low + 4.65], [0.25, low + 5], [-0.3, low + 5.05]], WHITE);
   blade(b, at(-824, 34.9), at(-824, 39.2), 7, low + 5.1);
-  sign(b, [at(-824, 39.2), at(-824, 64)], 'CREATE', { y: low + 1.05, height: 2.4, surface: RED, at: 0.34 , out: 0.12, reach: 'always', depth: 0.25, spacing: 1.15 });
+  sign(b, [at(-824, 64), at(-824, 39.2)], 'CREATE', { y: low + 1.05, height: 2.4, surface: RED, at: 0.34, out: 0.12, reach: 'always', depth: 0.25, spacing: 1.15 });
 }
 
 /** One slab: striped long faces, blank end wall with white edges to the west, glass to the plaza. */

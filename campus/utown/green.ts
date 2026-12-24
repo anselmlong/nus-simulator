@@ -1,4 +1,4 @@
-import { defineBuilding, offset, resample, ringDist, spline, surf, type P2 } from '../../bake/builder.ts';
+import { defineBuilding, resample, ringDist, spline, surf, type P2 } from '../../bake/builder.ts';
 import { band, LV, PAL, quad, shift } from './kit.ts';
 
 /**
@@ -196,7 +196,7 @@ export default defineBuilding({
       [-425, -984],
     ],
   ],
-  build(b, site) {
+  build(b) {
     // --- Lawn kerb, flush with the grass on the inside; the SRC side has a second, higher lip with drain slots.
     b.prism(band(KERB, -0.2, 0.25), Y - 0.5, Y + 0.1, PAL.kerb, { occlude: false });
     const south = KERB.slice(KERB.findIndex((p) => p[1] > -930));
@@ -312,7 +312,5 @@ export default defineBuilding({
     }
     // --- Tunnelled path w438739762 is the café terrace edge: nothing to draw. Bank planting east of the steps.
     b.planting([at(1, -4.2), at(19, -4.2), at(19, -8), at(6, -9), at(1, -7)], { size: 1, density: 1 });
-    void site;
-    void offset;
   },
 });
