@@ -148,7 +148,16 @@ export default defineBuilding({
       b.storeys(eastLower, { y0: DATUM + L1_H, floors: 3, floorH: midH }, GRANITE_RIBBON);
     }
 
-    // 1b. Rear uphill mass behind the portal (d >= P_D, u = P_U0..55.6)
+    // 1b. Rear uphill mass behind the portal (d >= P_D, u = P_U0..55.6) & south rear of eastLower (d >= P_D, u = 0..P_U0)
+    const eastRear = clipHalfPlane(eastLower, pt(0, P_D), IN);
+    if (eastRear.length >= 3) {
+      b.storeys(
+        eastRear,
+        { y0: PORTAL_TOP, floors: 1, floorH: BRIDGE_TOP - PORTAL_TOP, parapet: 0.45 },
+        GRANITE_RIBBON,
+      );
+      b.roof(eastRear, BRIDGE_TOP, 0.45, PAL.roofDeck, PAL.granite);
+    }
     const behindPortal = clipHalfPlane(
       clipHalfPlane(lkcPoly, pt(P_U0, 0), U),
       pt(0, P_D),
@@ -156,14 +165,14 @@ export default defineBuilding({
     );
     if (behindPortal.length >= 3) {
       const bg = groundRange(site, behindPortal);
-      const rearTop = PORTAL_TOP + 2.5;
-      const rearFloors = Math.max(3, Math.round((rearTop - DATUM) / FLOOR_H));
+      const rearTop = BRIDGE_TOP;
+      const rearFloors = Math.max(4, Math.round((rearTop - DATUM) / FLOOR_H));
       b.storeys(
         behindPortal,
         { y0: DATUM, floors: rearFloors, floorH: (rearTop - DATUM) / rearFloors, base: bg.min - 2.0 },
         GRANITE_RIBBON,
       );
-      b.roof(behindPortal, rearTop, 0.9, PAL.roofDeck, PAL.granite);
+      b.roof(behindPortal, rearTop, 0.45, PAL.roofDeck, PAL.granite);
     }
 
     // 1c. Thin west pier of LKC Wing (u = 53.5..55.6 m) bridging seamlessly into TCT Wing
