@@ -308,6 +308,7 @@ function poolBlock(b: Builder) {
   // ground floor café, recessed
   b.glazing(shift(front, -3.4), { y0: L1, y1: 13.3, bay: 2.2, glass: PAL.shopGlass, mullion: { width: 0.08, depth: 0.1, surface: PAL.iron }, transoms: [L1 + 2.7] });
   b.prism(clean([...shift(front, -3.6), [-453, -925.6], [-462.4, -935.4], [-467.8, -973], [-455.5, -974]]), L1, 13.6, PAL.offWhite);
+  planter(b, band(front.slice(1, 11), 0.2, 1.3), LV.walk, 0.5, PAL.kerb, 1.2);
   colonnade(b, shift(front.slice(6, -2), -1.1), 6.5, 0.4, L1 - 0.4, 13.4, WHITE);
   // level 2 terrace and the thin awning with a rounded end
   const terrace = clean([...TERRACE, [-448, -924], [-462, -935], [-467, -972]]);

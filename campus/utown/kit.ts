@@ -253,6 +253,20 @@ export function windingStair(
   }
 }
 
+/** A straight flight on solid cheeks that reach down to `base`, so nothing shows under the treads. */
+export function solidFlight(b: Builder, foot: P2, head: P2, width: number, y0: number, y1: number, base: number, tread: Surface, coping: Surface) {
+  b.stairs(foot, head, width, y0, y1, tread);
+  const f = frame(foot, head);
+  for (const s of [-1, 1]) {
+    const w0 = s * (width / 2 + 0.02),
+      w1 = s * (width / 2 + 0.38),
+      p = (u: number, o: number, y: number): P3 => [f.at(u, o)[0], y, f.at(u, o)[1]];
+    for (const o of [w0, w1]) quad(b, [p(0, o, base), p(f.L, o, base), p(f.L, o, y1 + 0.35), p(0, o, y0 + 0.35)], null, tread, 'far');
+    quad(b, [p(0, w1, y0 + 0.35), p(f.L, w1, y1 + 0.35), p(f.L, w0, y1 + 0.35), p(0, w0, y0 + 0.35)], [0, 1, 0], coping, 'mid');
+    b.barrier([f.at(0, w1), f.at(f.L, w1)], base, y1 + 1);
+  }
+}
+
 /** Tables with stools round them, as in a food court. */
 export function tableSet(b: Builder, c: P2, yaw: number, y: number, seats: 4 | 6, seat: Surface, top: Surface) {
   const t: P2 = [Math.cos(yaw), Math.sin(yaw)],

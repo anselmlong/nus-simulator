@@ -116,6 +116,8 @@ export default defineBuilding({
       y: G - 1.5,
       falloff: 2.5,
     },
+    // under the brick steps down to the green, which stand on their own cheeks
+    { ring: band([[-341.7, -864.5], [-326, -854.7]], -3, 3), y: 8.2, falloff: 1.2 },
     { ring: band(LANE, -2.6, 2.6), y: (x) => 9 + 0.6 * Math.max(0, Math.min(1, (-344 - x) / 35)), falloff: 4 },
   ],
   clearTrees: [

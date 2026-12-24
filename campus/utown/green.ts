@@ -1,5 +1,5 @@
 import { defineBuilding, resample, ringDist, spline, surf, type P2 } from '../../bake/builder.ts';
-import { band, LV, PAL, quad, shift } from './kit.ts';
+import { band, LV, PAL, shift, solidFlight } from './kit.ts';
 
 /**
  * Town Green and the ground round it. Curves were read off src-01 with its resected camera: (-397.2, 17.1, -987.3),
@@ -100,7 +100,7 @@ const ROAD_LINE = ROAD.map(([x, z]): P2 => [x, z]);
 export default defineBuilding({
   id: 'utown-green',
   replaces: [],
-  replacesRoads: ['w228622150', 'w438739762'],
+  replacesRoads: ['w228622150', 'w438739762', 'w228622393'],
   sources: [
     'dossiers/utown-core/src-01.jpg, src-02.jpg: lawn kerb, mown strip, promenade, two seat kerbs, wayfinding pillar, young trees',
     'dossiers/utown-core/create-02.jpg: brick steps to the plaza, tree row, SRC-side promenade step',
@@ -186,6 +186,19 @@ export default defineBuilding({
       ],
       y: 7.6,
       falloff: 2.5,
+    },
+    // the data's pool outlines are drawn on the ground; keep that ground under the pool block's floor
+    {
+      ring: [
+        [-455, -976],
+        [-455, -936],
+        [-436, -936],
+        [-436.4, -945],
+        [-439.4, -956],
+        [-440.4, -975],
+      ],
+      y: 8.3,
+      falloff: 1.6,
     },
     { ring: band(ROAD_LINE, -6, 6), y: roadY, falloff: 9 },
   ],
@@ -305,35 +318,14 @@ export default defineBuilding({
     for (let k = 0; k < 3; k++) {
       const u0 = k * (run + 2.2),
         y0 = Y + k * rise;
-      b.stairs(at(u0, 0), at(u0 + run, 0), W, y0, y0 + rise, PAL.brick);
+      solidFlight(b, at(u0, 0), at(u0 + run, 0), W, y0, y0 + rise, Y - 1.2, PAL.brick, PAL.kerb);
       if (k < 2) {
-        const land = [at(u0 + run - 0.05, -W / 2), at(u0 + run + 2.25, -W / 2), at(u0 + run + 2.25, W / 2), at(u0 + run - 0.05, W / 2)];
-        b.prism(land, Y - 1, y0 + rise, PAL.brick, { occlude: false, reach: 'mid' });
+        const land = [at(u0 + run - 0.05, -W / 2 - 0.38), at(u0 + run + 2.25, -W / 2 - 0.38), at(u0 + run + 2.25, W / 2 + 0.38), at(u0 + run - 0.05, W / 2 + 0.38)];
+        b.prism(land, Y - 1.2, y0 + rise, PAL.brick, { occlude: false, reach: 'mid' });
       }
-      // solid cheeks so nothing shows under the treads
-      for (const s of [-1, 1]) {
-        const w0 = s * (W / 2 + 0.02),
-          w1 = s * (W / 2 + 0.4),
-          a = at(u0, w1),
-          c = at(u0 + run, w1),
-          d = at(u0 + run + 2.2, w1),
-          e = at(u0, w0),
-          g = at(u0 + run, w0),
-          h = at(u0 + run + 2.2, w0),
-          hy = y0 + rise + 0.35;
-        for (const [p, q, yp, yq] of [
-          [a, c, y0 + 0.35, hy],
-          [c, d, hy, hy],
-          [e, g, y0 + 0.35, hy],
-          [g, h, hy, hy],
-        ] as const)
-          quad(b, [[p[0], Y - 1.2, p[1]], [q[0], Y - 1.2, q[1]], [q[0], yq, q[1]], [p[0], yp, p[1]]], null, PAL.brick, 'far');
-        quad(b, [[a[0], y0 + 0.35, a[1]], [c[0], hy, c[1]], [g[0], hy, g[1]], [e[0], y0 + 0.35, e[1]]], [0, 1, 0], PAL.kerb, 'mid');
-        quad(b, [[c[0], hy, c[1]], [d[0], hy, d[1]], [h[0], hy, h[1]], [g[0], hy, g[1]]], [0, 1, 0], PAL.kerb, 'mid');
-        b.barrier([at(u0, w1), at(u0 + run + 2.2, w1)], Y - 1, hy + 0.7);
-      }
-      b.railing([at(u0, W / 2 + 0.2), at(u0 + 0.01, W / 2 + 0.2)], y0, 1, PAL.iron);
     }
+    // --- Steps along the pool front, from the café up to the ERC drop-off (OSM w228622393).
+    solidFlight(b, [-435.4, -946.4], [-443.6, -977.4], 2.4, Y, Y + 3.6, Y - 1.2, PAL.graniteDark, PAL.kerb);
     // --- Tunnelled path w438739762 is the café terrace edge: nothing to draw. Bank planting east of the steps.
     b.planting([at(1, -4.2), at(19, -4.2), at(19, -8), at(6, -9), at(1, -7)], { size: 1, density: 1 });
   },
