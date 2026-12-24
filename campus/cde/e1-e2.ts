@@ -41,7 +41,7 @@ export default defineBuilding({
       railFrom: 1,
       parapet: 0.9,
       recipe: (_a, _c, len) =>
-        len > 30 ? infill(C.offWhite, C.darkGlass) : len > 10 ? infill(C.grey, C.darkGlass, { kind: 'punched', bay: 4, open: 0.4 }) : { ...infill(C.grey), kind: 'blank' },
+        len > 30 ? infill(C.offWhite, C.darkGlass, { bay: 1.9 }) : len > 10 ? infill(C.grey, C.darkGlass, { kind: 'punched', bay: 4, open: 0.4 }) : { ...infill(C.grey), kind: 'blank' },
       columns: { every: 7.5, size: 0.6, surface: C.white },
     });
     for (const f of [road, back]) {

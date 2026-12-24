@@ -31,7 +31,7 @@ export default defineBuilding({
       parapet: 0.6,
       rail: 'rails',
       railFrom: 0,
-      recipe: (_a, _c, len) => (len > 18 ? infill(BRICK, C.teal) : { ...infill(C.grey), kind: 'blank' }),
+      recipe: (_a, _c, len) => (len > 18 ? infill(BRICK, C.teal, { bay: 1.9 }) : { ...infill(C.grey), kind: 'blank' }),
     });
     for (const f of f4.filter((q) => q.len > 18)) {
       // brick balcony fronts on every other bay
@@ -71,7 +71,6 @@ export default defineBuilding({
     b.storeys(a, { y0: YA + HA, floors: 6, floorH: HA, parapet: 1, base: 30 }, (_a, _c, len) =>
       len > 30 ? infill(DARK, C.teal, { sill: 1, head: 2.7, reveal: 0.2, endPier: 6 }) : { ...infill(DARK), kind: 'blank' },
     );
-    b.prism(a, 30, YA + HA, DARK);
     const topA = YA + 7 * HA;
     b.roof(a, topA, 1, C.deck, DARK);
     for (const f of fa.filter((q) => q.len > 30)) {

@@ -246,7 +246,7 @@ export function railing(b: Builder, f: Face, u0: number, u1: number, y: number, 
     n: P3 = [g.n[0], 0, g.n[1]];
   g.bar(b, 0, g.len, y + 1, y + 1.06, -0.03, 0.03, s, 'near');
   g.bar(b, 0, g.len, y + 0.08, y + 0.12, -0.02, 0.02, s, 'near');
-  const k = Math.max(1, Math.round(g.len / 0.24));
+  const k = Math.max(1, Math.round(g.len / 0.3));
   for (let i = 0; i <= k; i++) {
     const u = (g.len * i) / k;
     m.quad(g.p(u - 0.02, y + 0.1), g.p(u + 0.02, y + 0.1), g.p(u + 0.02, y + 1), g.p(u - 0.02, y + 1), [n, n, n, n], c);

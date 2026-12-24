@@ -29,14 +29,12 @@ export default defineBuilding({
     const low = east.rect(0, CUT, -16, 0),
       block = clean([west.a, west.b, north.at(north.len - 16), east.at(0, -16), east.at(CUT, -16), east.at(CUT), east.b]);
     b.prism(block, 19, top + 1, PANEL, { top: C.deck });
-    b.storeys(low, { y0: Y - 3.5, floors: 7, floorH: H, base: 19 }, { ...infill(FRAME, CURTAIN), kind: 'curtain', bay: 1.6, sill: 0, head: H, reveal: 0.05, mullion: { width: 0.06, depth: 0.08, surface: C.steel } });
+    b.storeys(low, { y0: Y - 3.5, floors: 7, floorH: H, base: 19 }, { ...infill(FRAME, CURTAIN), kind: 'curtain', bay: 1.6, sill: 0, head: H, reveal: 0.05, endPier: 0, mullion: { width: 0.06, depth: 0.08, surface: C.steel } });
     b.prism(low, Y - 3.6 + 7 * H, Y - 3 + 7 * H, PANEL, { top: C.deck });
-    b.prism(low, 19, Y - 3.5, C.concrete);
     const dc = east.at(1.5, -3),
       drum = Array.from({ length: 20 }, (_, i): P2 => [dc[0] + Math.cos((i / 20) * 2 * Math.PI) * 5, dc[1] + Math.sin((i / 20) * 2 * Math.PI) * 5]);
-    b.storeys(drum, { y0: Y - 3.5, floors: 8, floorH: H, base: 19 }, { ...infill(FRAME, CURTAIN), kind: 'curtain', bay: 1.6, sill: 0, head: H, reveal: 0.04, mullion: { width: 0.06, depth: 0.08, surface: C.steel } });
+    b.storeys(drum, { y0: Y - 3.5, floors: 8, floorH: H, base: 19 }, { ...infill(FRAME, CURTAIN), kind: 'curtain', bay: 1.6, sill: 0, head: H, reveal: 0.04, endPier: 0, mullion: { width: 0.06, depth: 0.08, surface: C.steel } });
     b.prism(drum, Y - 3.6 + 8 * H, Y - 2.6 + 8 * H, FRAME, { top: C.deck });
-    b.prism(drum, 19, Y - 3.5, C.concrete);
 
     /** One recessed window bay with its louvred hood. */
     const bay = (f: Face, u0: number, u1: number, k: number) => {

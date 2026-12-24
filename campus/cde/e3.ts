@@ -1,4 +1,4 @@
-import { clean, defineBuilding, surf, type Builder, type P2, type Site } from '../../bake/builder.ts';
+import { clean, defineBuilding, offset, surf, type Builder, type P2, type Site } from '../../bake/builder.ts';
 import { C, faces, galleryBlock, infill, pipes, stairTower } from './kit.ts';
 
 const CREAM = surf('render', '#d3d1c6'),
@@ -86,7 +86,7 @@ export default defineBuilding({
       recipe: (_a, _c, len) => (len > 9.5 ? infill(E3A_WALL, C.darkGlass, { sill: 1.1, head: 2.7 }) : { ...infill(E3A_WALL), kind: 'blank' }),
     });
     const tip = [a[10], a[11], a[12], a[13], a[14]];
-    stairTower(b, tip, 27, topA + 2, E3A_WALL, { on: (f) => f.len > 8, round: true, from: Y + 5.6, step: H });
+    stairTower(b, offset(clean(tip), 0.15), 27, topA + 2, E3A_WALL, { on: (f) => f.len > 8, round: true, from: Y + 5.6, step: H });
     // drop-off under a deep white fascia beside the tower
     const s = fa[15];
     b.prism(s.rect(0.2, 17, 0, 5.5), Y + 4.1, Y + 5.6, C.white, { top: C.deck, bottom: C.offWhite });

@@ -274,3 +274,23 @@ Wikimedia Commons. "Copyrighted free use" is the Commons tag for a file its owne
 | https://cde.nus.edu.sg/wp-content/uploads/2025/03/open-house-map.pdf | Copyright, NUS | CDE block positions |
 | https://map.nus.edu.sg/assets/campusmap/pdf/campus_map_full_version.pdf | Copyright, NUS (2016) | block and LT positions |
 | https://www.openstreetmap.org | ODbL, OpenStreetMap contributors | levels and names where "OSM" is quoted |
+
+## What the 2026 models use and what they guess
+
+Heights were read off the photos against the surveyed ground, so they are estimates to about half a metre.
+
+| Block | From photos or data | Guessed |
+|---|---|---|
+| SDE4 | level 1 at 24.6 m, roof underside at 49.8 m, five tiers of folded screens, sign | screen fold depth |
+| SDE1, SDE3 | one floor datum at 24.5 m, tiers of 3.7 m, open ground floor, zigzag canopy, terracotta corner | courtyard side |
+| Techno Edge | the 2020 building also covers the old LT5 outline; hall on level 2, glass dining room above it, west road canopy | stall names other than LiHO TEA, table layout |
+| EA | drive at the canopy, lobby at 30.4 m, roof at 58.4 m, ea-02 camera about (-619.5, -479) | south ends of the wings |
+| E1, E1A, E2, E5 | road sides, end walls, bands, screens | far sides; E2 is as it was in 2006 |
+| E3, E3A | north wing, E3A drop-off and porthole tower | E3 upper floors |
+| E4, E4A | brick infill, white bands and columns, grey link; E4A as in 2010 | E4A colour after the 2023 works |
+| E6, E7, E8, T-Lab | the corners in e6-04, e7-01, e8-01, e8-04, tlab-02 | the sides no photo shows |
+| EW1, EW1A | eaves at 41.3 m from the door heights, sheet walls, truss, signs | EW1 south end |
+| LT6 | lt6-01 | top height |
+| SDE2 | south-east corner and annexe | north and west sides |
+| LT1, LT2, LT7, CELC | outline only | everything else |
+| Links | outlines, E4 to E4A casements, yellow soffit | deck levels, which ones are open covered ways |
