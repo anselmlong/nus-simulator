@@ -15,7 +15,9 @@ Supplemental site geometry, OSM mappings, camera solves, and web sources for `ca
    - `kuok-01.jpg` shows YST Conservatory (`-418, -632`) to the far left of Kuok (`-308, -414`) and Raffles Hall roofs in the right foreground, confirming a camera SE of Raffles Hall (~`-235, 34, -322`) looking NW across the three linked 8-storey towers (SW wing, central spine + taller stair turret, NE wing) with independent terracotta-red hipped clay-tile roofs.
 4. **Temasek Hall A-frame entrance (`w142221851`) hillside drop**:
    - Terrain across `w142221851` drops 9.4 m from the north roundabout (`e0`: `[-574.4, 411.0] -> [-557.0, 403.6]`, `g ≈ 17.1–18.3 m`) to the south rear (`[-568.3, 465.3]`, `g ≈ 8.9 m`). The asymmetric A-frame gable rises ~13 m above the roundabout datum (`yBase = 17.1 m`) while the rear communal wing steps down to `g.min` with a grounded hillside plinth.
-5. **Area boundary note (RVRC)**:
+5. **Eusoff Hall courtyard walkways (`w142219256`, `w142219257`)**:
+   - OSM tags `w142219256` and `w142219257` as `covered` across the central lawn, whereas `eusoff-03.jpg` shows an open-air elevated curved red-quarry-tile ramp with bright 3-bar teal-green tubular railings. `campus/halls-west/eusoff.ts` claims both via `replacesRoads` and models the open-air curved ramp directly.
+6. **Area boundary note (RVRC)**:
    - `halls-west.json` includes RVRC Blocks A–E (`w427077073/81/76/83/84`) by distance, while Ridge View Annex and Ridge View Tower belong to `halls-east.json`. Per area brief rules, RVRC is left to `halls-east` to avoid duplicate module/spec ID collisions.
 
 ## Additional Web Sources (Surrounding Named Buildings in `area.ts`)
