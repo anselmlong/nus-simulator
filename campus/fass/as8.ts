@@ -97,7 +97,7 @@ export default defineBuilding({
     for (let step = 0; step < 5; step++) {
       const yTop = lerp(29.0, yL1 - 0.1, step / 4);
       const out = 2.8 - step * 0.55;
-      wallBox(b, wA, wB, 0.5, 34.5, yPlinthBase, yTop, -2.0, out, PAL.plinthDark, 'mid', true);
+      wallBox(b, wA, wB, 0.0, 35.3, yPlinthBase, yTop, -4.5, out, PAL.plinthDark, 'mid', true);
     }
     // Galvanized vertical-bar railing along top of west charcoal plinth
     const wN = edgeNormal(wA, wB);
