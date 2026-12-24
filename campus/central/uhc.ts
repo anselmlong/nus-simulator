@@ -5,7 +5,7 @@ import { Draft, Frame, strut, wall } from './kit.ts';
 const C = new Frame(19.5);
 const PITCH = 0.82;
 const CREAM = surf('render', '#dedbd0'),
-  TILE = surf('rooftile', '#a4604c'),
+  TILE = surf('rooftile', '#9c6450'),
   RIDGE = surf('rooftile', '#8f5140'),
   TRUSS = surf('timber', '#2f2621'),
   TYMPANUM = surf('render', '#cfccc0'),
@@ -30,6 +30,7 @@ export default defineBuilding({
     'OSM w54583487 footprint; the road lies on its south side, so the photo looks north-west',
   ],
   guesses: ['six metre gables: the front of 24 m shows four', 'roofs behind the front row run through to the back of each block', 'eaves 6 m above the lower ground, set from two storeys'],
+  clearTrees: [C.ring([[-80, -238], [-46, -238], [-46, -207], [-62, -207]])],
   build(b, s) {
     const d = new Draft(b, C);
     for (const [u0, u1, n, v0, v1, eave] of ROWS) {

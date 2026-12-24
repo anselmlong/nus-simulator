@@ -25,7 +25,7 @@ const STREET = { u0: -139.6, u1: -77.5, v0: -280.4, v1: -277.4 };
 const WHITE = surf('render', '#dcdbd8'),
   BEIGE = surf('render', '#d3c3a8'),
   WALL = surf('render', '#cdbca2'),
-  FIN = surf('metal', '#8a6650'),
+  FIN = surf('render', '#8a6a55'),
   LOUVRE = surf('louvre', '#a58a76'),
   GLASS = surf('glass', '#2d302f'),
   SHUTTER = surf('louvre', '#56524c'),
@@ -98,7 +98,7 @@ export default defineBuilding({
     }),
   ],
   paving: [at([[-67, -303], [-53, -303], [-53, -287], [-67, -287]]), [[-123.6, -235.2], [-119, -221.1], [-112.9, -202.2], [-109.3, -191.2], [-91.5, -196], [-85.8, -214.8], [-81.2, -230], [-90.9, -231.2]]],
-  clearTrees: [at([[-90, -304], [-34, -304], [-34, -286], [-90, -286]])],
+  clearTrees: [at([[-92, -318], [-34, -318], [-34, -286], [-92, -286]])],
   build(b) {
     const d = new Draft(b, Y);
     for (const k of BLOCKS) block(b, k);
@@ -379,11 +379,13 @@ function signs(b: Builder, d: Draft) {
     N: P2 = [-T[1], T[0]],
     r = (l: number, o: number): P2 => [A[0] + T[0] * l + N[0] * o, A[1] + T[1] * l + N[1] * o];
   b.prism(clean([r(0, 0), r(4.5, 0), r(4.5, -0.45), r(0, -0.45)]), 23.4, 24.92, s, { reach: 'mid' });
+  b.planting(clean([r(-0.4, 0.25), r(4.9, 0.25), r(4.9, 1.1), r(-0.4, 1.1)]), { size: 0.35, density: 2 });
+  b.planting(clean([r(-1.5, -0.8), r(5, -0.8), r(5, -4), r(-1.5, -4)]), { size: 0.9, density: 1.1 });
   const put = (w: string, l: number, h: number, size: number, ink: string) => {
     const p = r(l, 0.01);
     b.text(w, { at: [p[0], h, p[1]], along: T, height: size, surface: surf('metal', ink), font: 'helvetiker_bold', depth: 0.05, reach: 'near', spacing: 1.04 });
   };
   put('NUS', 0.7, 24.56, 0.17, '#3d4a63');
-  put('YUSOF ISHAK HOUSE', 1.55, 24.6, 0.155, '#7a5230');
-  put('31 LOWER KENT RIDGE ROAD, SINGAPORE 119078', 1.55, 24.42, 0.062, '#5a5048');
+  put('YUSOF ISHAK HOUSE', 1.5, 24.6, 0.138, '#7a5230');
+  put('31 LOWER KENT RIDGE ROAD, SINGAPORE 119078', 1.5, 24.42, 0.056, '#5a5048');
 }
