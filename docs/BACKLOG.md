@@ -684,11 +684,23 @@ discover at the end of the relevant section. Keep items small enough for one run
       'switchback'; stairs.ts climbs such flights by arc length (legs side by side share one DTM height) with no 2.2 m
       width floor; w1203478924 (a covered wheelchair ramp, incline=down) gets one 2.52 m roof on its hairpin centreline
       (campus.ts roofPts / roofWidth, low confidence). Follow-ups below)
-- [ ] (in progress 2026-12-24, scheduled run) Switchback rise: w1308256617 (3-leg PGPR switchback, ~46 m of flights) rises only 0.6 m on the DTM end
+- [ ] Switchback rise: w1308256617 (3-leg PGPR switchback, ~46 m of flights) rises only 0.6 m on the DTM end
       grades (13.2 -> 12.6 m), so it draws as 4 long risers; the real stair must rise several metres. Find the levels
       at its ends (photo of the round PGPR building's stair, OSM ele / level) and the real flight length (z19 shows
       white-railed flights only ~8 m wide west of a tree, vs OSM's 15.5 m legs).
-- [ ] Covered hairpin ramp w1203478924 (Kent Ridge Road north kerb): its west leg end (-329.96, 798.85) reads
+      (2026-12-24, blocked: fresh OSM API pull (bbox 103.7804-103.7814, 1.2899-1.2907): no ele / level / step_count
+      on the switchback or its end footways. It climbs from the court-side walk w276154443 (z ~705) to footway
+      w1310581361 (z ~699, along the round 2-storey building w238932795's south wall, whose south door
+      n12123569752 is level 0 and north door n12123569750 level 1). A parallel straight flight w1310581360
+      (step_count 47, incline up, handrail, gghx 2026) leaves the switchback's second turn (n12131546145) east to
+      w1310581361's far end, so the terrace is ~47 x 0.15 = 7 m above that turn (low confidence), but the OSM
+      lines can't be made one ground: w1310581361 is level at the top while the 47-step flight climbs 2.8 m south
+      of it and the switchback's top leg continues the same line west, descending. The DTM is flat there
+      (12.4-13.2 m, a valley in the 23 m grid; rises ~1.2 m / 10 m north). Hints: PGP MPH building w241523920 has
+      level:ref B1 rooms and B2 toilets by the courts (n12203388394), so the court walk is ~2 storeys below PGP L1.
+      Esri z19 shows a white-walled stair block only at the west end, against the round building, and a planted
+      slope east of it. Needs a photo / survey level of the terrace above the PGP courts to model the step.)
+- [ ] (in progress 2026-12-24, scheduled run) Covered hairpin ramp w1203478924 (Kent Ridge Road north kerb): its west leg end (-329.96, 798.85) reads
       8.2 m on the ground lookup vs ~1.0-1.6 m at the turn / east end, a 7 m drop over 14 m (DTM / road-cut
       artefact beside the Kent Ridge Road footbridge). Check the ground shaping there and the ramp's real fall
       (1:12 for a wheelchair ramp would be ~1.2 m per leg).
