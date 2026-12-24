@@ -345,6 +345,47 @@
       "width": 2.8,
       "source": "OSM w1561302418 (covered=yes, highway=steps, incline=down, level=0;1; v1 2026-09-22, API pull 2026-12-24) is a U of 4 nodes: n14206033730 (718.45, 391.69, on level-1 footway w1561302419 from the bridge w883108098 landing) -> 4.96 m east -> 1.37 m north -> 4.96 m back west -> n14206033727 (718.49, 390.34, on level-0 footway w1561302417), i.e. a dogleg stair whose two side-by-side flights (centrelines 1.37 m apart) turn at an east landing; the base build dropped the NE corner node, so it drew as a twisted triangle with a doubled stepped roof. Both connectors are gone after the (716.4, 391.0) nodeMerges, so the stair is redrawn as one 2.8 m way along the U's centreline (one roof over both flights). Esri World Imagery z19 (2026-12-24) shows a dark grey roof east of the white N-S linkway roof there (consistent with covered, but shadowed and offset). The flights' rise (level 0 -> 1) is not modelled: the DTM is flat there (~27.1-27.4 m) and the bridge deck end sits at grade.",
       "confidence": "medium"
+    },
+    "w1308256617": {
+      "switchback": {
+        "legWidth": 1.5
+      },
+      "source": "OSM w1308256617 (highway=steps, no width / step_count / incline, v2 2024-08-23) is a 3-leg switchback east of the round PGPR building ((494-510, 699-705)): legs at z 703.06 / 701.57 / 699.06 (centreline spacing 1.49 m and 2.51 m) drew as 2.8 m tread slabs stacked over each other. Narrowed to 1.5 m legs; the stair builder climbs it by arc length between the DTM end grades (13.2 -> 12.6 m, far less than a 46 m switchback must rise: the 23 m DTM can't see it, so the riser count is still low confidence). z19 shows white-railed zigzag flights there, east part under a tree. OSM API pull 2026-12-24; Esri World Imagery z19 (~0.3 m/px, z20 not served) can't resolve the legs (canopy / roofs / ~1.3 m spacing), so the leg width is the OSM leg-centreline spacing (legs abut), not a measured width.",
+      "confidence": "low"
+    },
+    "w1315971816": {
+      "switchback": {
+        "legWidth": 1.3
+      },
+      "source": "OSM w1315971816 (highway=steps, layer=-1, v1 2024-09-16) at PGPR (548.6-550.0, 665.8-670.6) is a U: two N-S flights 1.31 m apart (centrelines) joined by a 1.3 m landing; drew as two overlapping 2.8 m ribbons. Narrowed to 1.3 m legs. OSM API pull 2026-12-24; Esri World Imagery z19 (~0.3 m/px, z20 not served) can't resolve the legs (canopy / roofs / ~1.3 m spacing), so the leg width is the OSM leg-centreline spacing (legs abut), not a measured width.",
+      "confidence": "medium"
+    },
+    "w1203478924": {
+      "switchback": {
+        "legWidth": 1.26,
+        "roof": {
+          "pts": [
+            [
+              -343.5,
+              794.11
+            ],
+            [
+              -322.08,
+              800.57
+            ]
+          ],
+          "width": 2.52
+        }
+      },
+      "source": "OSM w1203478924 (covered=yes, highway=footway, incline=down, surface=concrete, wheelchair=yes, v2 2026-02-03) on Kent Ridge Road's north kerb beside the footbridge stair is a hairpin ramp: a 14.3 m leg west, a 1.26 m turn, a 22.4 m leg back east (legs parallel, centrelines 1.26 m apart); drew as two overlapping 3.4 m roofs / ribbons. Narrowed to 1.26 m legs under one 2.52 m roof on the hairpin's centreline from the turn to the east leg's end (one roof is inferred: z19 shows one white strip along the kerb there, low confidence). OSM API pull 2026-12-24; Esri World Imagery z19 (~0.3 m/px, z20 not served) can't resolve the legs (canopy / roofs / ~1.3 m spacing), so the leg width is the OSM leg-centreline spacing (legs abut), not a measured width.",
+      "confidence": "low"
+    },
+    "w439015411": {
+      "switchback": {
+        "legWidth": 1.1
+      },
+      "source": "OSM w439015411 (highway=footway, incline=down, surface=paved, v4 2020-09-23) at UTown (-229..-253, -897..-906) zigzags in three legs 1.13-1.44 m apart (centrelines) down to the service entrance n4366419786 ('waste disposal', level 0); drew as overlapping 2.6 m ribbons. Narrowed to 1.1 m legs (the closest spacing). OSM API pull 2026-12-24; Esri World Imagery z19 (~0.3 m/px, z20 not served) can't resolve the legs (canopy / roofs / ~1.3 m spacing), so the leg width is the OSM leg-centreline spacing (legs abut), not a measured width.",
+      "confidence": "medium"
     }
   },
   "shrubClear": [

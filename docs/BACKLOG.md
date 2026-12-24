@@ -672,12 +672,30 @@ discover at the end of the relevant section. Keep items small enough for one run
       corner nodes on 32 ways (up to 1.48 m off) go back in via scripts/data/road_nodes.json + enrich_world.py
       apply_road_nodes (base kept for planting: trees / shrubs byte-identical; w1561302418 skipped, its centre
       override wins). Base left unrebuilt; switchbacks this exposed split out below)
-- [ ] Switchback / dogleg ways the restored nodes now show as overlapping legs (legs 1.2-2 m apart, 2.6-3.4 m wide
+- [x] Switchback / dogleg ways the restored nodes now show as overlapping legs (legs 1.2-2 m apart, 2.6-3.4 m wide
       ribbons, drawn as stacked slabs): steps w1308256617 (3-leg switchback at UTown (494-510, 699-705)), steps
       w1315971816 (U at (549, 666-671)), covered w1203478924 (hairpin by the Kent Ridge Road footbridge (-322..-344,
       794-800)) and footway w439015411 (zigzag at (-229..-253, -897..-906)). Check each on imagery / OSM (ramp vs
       stair, flight widths) and redraw like w1561302418 (road_overrides.json ids.<way>.centre + width) or narrow
-      the legs to their real width. (in progress 2026-12-24, scheduled run)
+      the legs to their real width.
+      (done 2026-12-24: OSM API pull: none carries width / step_count; z19 can't resolve ~1.3 m legs (canopy / roofs).
+      New road_overrides.json ids.<way>.switchback {legWidth, roof?} -> enrich_world.py narrows each to its OSM leg
+      centreline spacing (w1308256617 1.5 m, w1315971816 1.3 m, w1203478924 1.26 m, w439015411 1.1 m) and flags
+      'switchback'; stairs.ts climbs such flights by arc length (legs side by side share one DTM height) with no 2.2 m
+      width floor; w1203478924 (a covered wheelchair ramp, incline=down) gets one 2.52 m roof on its hairpin centreline
+      (campus.ts roofPts / roofWidth, low confidence). Follow-ups below)
+- [ ] Switchback rise: w1308256617 (3-leg PGPR switchback, ~46 m of flights) rises only 0.6 m on the DTM end
+      grades (13.2 -> 12.6 m), so it draws as 4 long risers; the real stair must rise several metres. Find the levels
+      at its ends (photo of the round PGPR building's stair, OSM ele / level) and the real flight length (z19 shows
+      white-railed flights only ~8 m wide west of a tree, vs OSM's 15.5 m legs).
+- [ ] Covered hairpin ramp w1203478924 (Kent Ridge Road north kerb): its west leg end (-329.96, 798.85) reads
+      8.2 m on the ground lookup vs ~1.0-1.6 m at the turn / east end, a 7 m drop over 14 m (DTM / road-cut
+      artefact beside the Kent Ridge Road footbridge). Check the ground shaping there and the ramp's real fall
+      (1:12 for a wheelchair ramp would be ~1.2 m per leg).
+- [ ] Audit other switchbacks: scan all footway / steps / covered ways for parallel legs < their width apart
+      (the four fixed here came from the restored corner nodes; base ways may hold more) and add switchback
+      overrides; stair handrails on switchbacks run diagonally across the turn landings (planStairRails joins
+      the last tread of one leg to the first of the next).
 - [ ] w874067395 (OSM building=roof, layer=1, 23 nodes, (374-501, -10..44) at the Science Drive 2 cul-de-sac end) is
       not in open_roofs.json, so it renders as a solid 3.5 m block standing over the road and the covered linkways
       w647085174 / w874067398. Esri z19 shows asphalt (road on a deck?) over most of it. Find what it is (canopy over
@@ -1310,3 +1328,4 @@ discover at the end of the relevant section. Keep items small enough for one run
 - 2026-12-24: near-parallel covered linkway pairs: (716, 391) split junction merged into one node (2 duplicate edges dropped, 1 tail cut) via new road_overrides.json nodeMerges / drop / endAt (enrich_world.py apply_road_merges); w874067398 under the Science Drive 2 canopy re-classed an open footway (low confidence); looped covered steps there and the solid building=roof w874067395 over Science Drive 2 split out.
 - 2026-12-24: looped covered steps w1561302418 (OSM dogleg stair drawn as a U, NE corner lost to the 1.5 m simplifier) redrawn as one 2.8 m covered flight on its centreline via new road_overrides.json ids.<way>.centre; bridge landing level and the road-node simplifier split out.
 - 2026-12-24: road simplifier audit: 36 OSM corner nodes the 1.5 m spacing test dropped (> 0.5 m off the line, 32 ways) restored via new scripts/fetch_osm_road_nodes.py + road_nodes.json + enrich_world.py apply_road_nodes; planting unchanged. Bridge w883108098 landing height noted blocked (no source); switchback ways now showing overlapping legs split out.
+- 2026-12-24: switchback / dogleg ways with overlapping legs (w1308256617, w1315971816, w1203478924, w439015411) narrowed to their OSM leg spacing via new road_overrides.json switchback {legWidth, roof}; switchback stairs climb by arc length, the covered hairpin ramp gets one roof; switchback rise / ramp fall / wider audit left as new items.

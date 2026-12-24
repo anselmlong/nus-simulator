@@ -2249,12 +2249,13 @@ function buildCoveredWalkways(
   for (const road of roads) {
     if (road.kind !== 'covered' || road.tunnel || road.landmark || road.pts.length < 2) continue;
     const pts: [number, number][] = [];
-    for (const p of road.pts) {
+    // a covered switchback (road_overrides.json switchback.roof) gets one roof over all its legs
+    for (const p of road.roofPts ?? road.pts) {
       const q = pts[pts.length - 1];
       if (!q || Math.hypot(p[0] - q[0], p[1] - q[1]) >= 0.3) pts.push([p[0], p[1]]);
     }
     if (pts.length < 2) continue;
-    ways.push({ road, pts, width: clamp(Math.max(road.width, 2.3), 2.3, 3.8) });
+    ways.push({ road, pts, width: clamp(Math.max(road.roofWidth ?? road.width, 2.3), 2.3, 3.8) });
   }
   const deckY = (wi: number, x: number, z: number): number => {
     const deck = terrain.bridgePlan.decks.get(ways[wi].road.id);

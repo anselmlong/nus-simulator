@@ -98,6 +98,12 @@ export interface RoadDef {
   indoor?: boolean;
   /** highway=steps only: every OSM level < 0 or tunnel=yes (e.g. MRT station flights) */
   underground?: boolean;
+  /** OSM traces a switchback / dogleg whose legs sit side by side (scripts/data/road_overrides.json
+   *  switchback): width is one leg's width; stairs climb by arc length, not by the DTM */
+  switchback?: boolean;
+  /** covered switchback: one roof over all its legs (centreline + width) instead of a roof per leg */
+  roofPts?: [number, number][];
+  roofWidth?: number;
 }
 
 export type LanduseKind =

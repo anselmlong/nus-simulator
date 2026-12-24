@@ -718,6 +718,30 @@ def apply_road_merges(world: dict) -> None:
             seen = rekind = rekind + 1
     if seen:
         print(f"[roads] merges: {moved} nodes moved, {dropped} duplicate ways dropped, {rekind} re-classed / re-drawn")
+    # ids.<way>.switchback {legWidth, roof?}: a way OSM traces as the centreline of a switchback / dogleg whose legs
+    # lie closer together than the way's default width (they drew as stacked, overlapping ribbons / treads). Each leg
+    # is narrowed to legWidth (the leg centreline spacing from the OSM geometry, so neighbouring legs abut); the
+    # stair builder then climbs it by arc length instead of by the DTM (legs side by side share one DTM height).
+    # roof {pts, width} (covered ways only) draws one roof over all the legs instead of one per leg.
+    n_sb = 0
+    for r in out:
+        sb = ids.get(r["id"], {}).get("switchback")
+        if not isinstance(sb, dict):
+            continue
+        lw = sb.get("legWidth")
+        if not isinstance(lw, (int, float)) or not 0.8 <= lw <= 3.0:
+            raise SystemExit(f"road_overrides {r['id']}.switchback.legWidth must be 0.8-3.0 m")
+        r["width"] = float(lw)
+        r["switchback"] = True
+        roof = sb.get("roof")
+        if roof is not None:
+            if r["kind"] != "covered" or not isinstance(roof.get("pts"), list) or len(roof["pts"]) < 2:
+                raise SystemExit(f"road_overrides {r['id']}.switchback.roof: covered ways only, pts >= 2")
+            r["roofPts"] = [[float(a), float(b)] for a, b in roof["pts"]]
+            r["roofWidth"] = float(roof["width"])
+        n_sb += 1
+    if n_sb:
+        print(f"[roads] {n_sb} switchback / dogleg ways narrowed to their leg width")
 
 
 # Lane widths: LTA circular LTA/DBC/D45.002.001 (2 Jul 2018, CORENET "Revised road cross-section details of

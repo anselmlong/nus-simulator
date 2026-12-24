@@ -169,6 +169,17 @@ export function planStairFlights(
       const n = samples.length - 1;
       for (let k = 0; k <= n; k++) samples[k].h = Math.max(samples[k].h, yA + ((yB - yA) * k) / n);
     }
+    // A switchback's legs lie side by side (a metre or two apart) in one DTM cell, so the DTM can't say how
+    // far up each leg is: climb at an even grade by arc length between the two end grades instead.
+    if (r.switchback && !tgt) {
+      const yA = samples[0].h;
+      const yB = samples[samples.length - 1].h;
+      let acc = 0;
+      for (let k = 1; k < samples.length; k++) {
+        acc += Math.hypot(samples[k].x - samples[k - 1].x, samples[k].z - samples[k - 1].z);
+        samples[k].h = yA + ((yB - yA) * acc) / total;
+      }
+    }
     const h0 = samples[0].h;
     const h1 = samples[samples.length - 1].h;
     const rise = Math.abs(h1 - h0);
@@ -188,7 +199,8 @@ export function planStairFlights(
     const level = (h: number): number => Math.max(0, Math.ceil((h - base) / riser - 1e-4));
 
     const treads: StairTread[] = [];
-    const halfW = Math.max(r.width, 2.2) / 2 + 0.06;
+    // switchback legs keep their own (narrow) width so neighbouring legs abut instead of stacking
+    const halfW = (r.switchback ? r.width : Math.max(r.width, 2.2)) / 2 + (r.switchback ? 0 : 0.06);
     let runStart = 0;
     const flush = (a: number, b: number): void => {
       // samples a..b inclusive share one level and one segment
