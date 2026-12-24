@@ -1,0 +1,44 @@
+[
+  {
+    "id": "fass-as8",
+    "pos": [-446.0, 35.4, 8.5],
+    "look": [-462.0, 47.0, 46.0],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/fass/as8-02.jpg"
+  },
+  {
+    "id": "fass-as7",
+    "pos": [-636.0, 26.8, 232.0],
+    "look": [-594.0, 37.5, 236.0],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/fass/as7-01.jpg"
+  },
+  {
+    "id": "fass-lt13-as3",
+    "pos": [-646.0, 21.8, 185.0],
+    "look": [-608.0, 29.5, 182.0],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/fass/lt-fass-01.jpg"
+  },
+  {
+    "id": "fass-deck-as4",
+    "pos": [-471.0, 41.6, 236.5],
+    "look": [-466.5, 45.0, 218.0],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/fass/the-deck-as4-01.jpg"
+  },
+  {
+    "id": "fass-deck-interior",
+    "pos": [-442.5, 41.6, 224.0],
+    "look": [-430.0, 43.2, 206.0],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/fass/the-deck-01.jpg"
+  },
+  {
+    "id": "fass-as2",
+    "pos": [-606.0, 22.0, 108.0],
+    "look": [-580.0, 31.0, 148.0],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/fass/as1-as2-kv-02.jpg"
+  },
+  {
+    "id": "fass-as5",
+    "pos": [-560.0, 30.2, 310.0],
+    "look": [-534.0, 41.5, 286.0],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/fass/as5-01.jpg"
+  }
+]
