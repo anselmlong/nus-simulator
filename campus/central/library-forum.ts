@@ -99,7 +99,7 @@ export function forum(b: Builder, d: Draft) {
   b.planting(LIB.ring([[-382.7, 144.4], [-378.4, 144.4], [-378.4, 160], [-387.8, 160], [-387.8, 147.6]]), { y: L1 + 1.45, size: 1.4, density: 1.1 });
   for (let i = 0; i < 9; i++) d.box(-394.6 - 0.01 * i, 147.3 + i * 0.42, -388.4, 158, L1 - 0.3, L1 + (i + 1) * 0.15, STAIR, { reach: 'near', collide: true });
   // Globe lamps on the forecourt.
-  for (const [u, v] of [[-385.2, 143.6], [-383.4, 131]]) {
+  for (const [u, v] of [[-386.8, 144.8], [-383.4, 131]]) {
     const p = LIB.at(u, v);
     b.column(p[0], p[1], 0.06, L1 - 0.2, L1 + 4.2, RAIL);
     b.column(p[0], p[1], 0.2, L1 + 4.2, L1 + 4.6, LAMP);
