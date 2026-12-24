@@ -891,3 +891,13 @@ Finished backlog items and the work log of the old, runtime-built client (tag `p
 - 2026-12-24: near-parallel covered linkway pairs: (716, 391) split junction merged into one node (2 duplicate edges dropped, 1 tail cut) via new road_overrides.json nodeMerges / drop / endAt (enrich_world.py apply_road_merges); w874067398 under the Science Drive 2 canopy re-classed an open footway (low confidence); looped covered steps there and the solid building=roof w874067395 over Science Drive 2 split out.
 - 2026-12-24: looped covered steps w1561302418 (OSM dogleg stair drawn as a U, NE corner lost to the 1.5 m simplifier) redrawn as one 2.8 m covered flight on its centreline via new road_overrides.json ids.<way>.centre; bridge landing level and the road-node simplifier split out.
 
+- [x] build_world.py drops interior road / footway nodes closer than 1.5 m to the previous kept node (section 2,
+      `simp`), which deletes real corners on short ways (w1561302418 lost its U corner, turning it into a twisted
+      triangle). Audit with a fresh OSM pull which ways lose a node deviating > 0.5 m from the simplified line
+      and switch the simplifier to a deviation test (rebuilding world_osm_base.json.gz changes the canopy rng
+      stream: check the planting diff).
+      (done 2026-12-24: new scripts/fetch_osm_road_nodes.py pulls every base way's OSM nodes, checks the 1.5 m
+      spacing test reproduces the base (all 4,674 ways do), and Douglas-Peuckers each dropped run at 0.5 m: 36
+      corner nodes on 32 ways (up to 1.48 m off) go back in via scripts/data/road_nodes.json + enrich_world.py
+      apply_road_nodes (base kept for planting: trees / shrubs byte-identical; w1561302418 skipped, its centre
+      override wins). Base left unrebuilt; switchbacks this exposed split out below)

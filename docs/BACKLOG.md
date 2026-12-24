@@ -114,11 +114,17 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       grade (DTM ~27.4 m), but OSM puts that landing on level 1 with the dogleg stair w1561302418 down to the
       level-0 linkways (and level-1 arm w1561302420 west). Find the deck height there (photo / Street View of the
       Medical Drive footbridge, NUH side) and lift the deck end + give the dogleg real treads if it is elevated.
-- [ ] build_world.py drops interior road / footway nodes closer than 1.5 m to the previous kept node (section 2,
-      `simp`), which deletes real corners on short ways (w1561302418 lost its U corner, turning it into a twisted
-      triangle). Audit with a fresh OSM pull which ways lose a node deviating > 0.5 m from the simplified line
-      and switch the simplifier to a deviation test (rebuilding world_osm_base.json.gz changes the canopy rng
-      stream: check the planting diff).
+      (2026-12-24, blocked: fresh OSM API pull: no step_count on w1561302418, no maxheight / ele anywhere in the
+      bbox; an elevator n14206033731 (level 0;1) at the landing confirms an elevated level 1, and the south end
+      n4941538233 lies on building:part w1560211595 (3 levels), so both ends are building-relative. NUH and NCIS
+      directions pages (2026) mention only the Level 8 Kent Ridge Wing -> Tower Block bridge and MRT Exit C.
+      Needs a photo of the bridge / stair to read the rise.)
+- [ ] Switchback / dogleg ways the restored nodes now show as overlapping legs (legs 1.2-2 m apart, 2.6-3.4 m wide
+      ribbons, drawn as stacked slabs): steps w1308256617 (3-leg switchback at UTown (494-510, 699-705)), steps
+      w1315971816 (U at (549, 666-671)), covered w1203478924 (hairpin by the Kent Ridge Road footbridge (-322..-344,
+      794-800)) and footway w439015411 (zigzag at (-229..-253, -897..-906)). Check each on imagery / OSM (ramp vs
+      stair, flight widths) and redraw like w1561302418 (road_overrides.json ids.<way>.centre + width) or narrow
+      the legs to their real width.
 - [ ] w874067395 (OSM building=roof, layer=1, 23 nodes, (374-501, -10..44) at the Science Drive 2 cul-de-sac end) is
       not in open_roofs.json, so it renders as a solid 3.5 m block standing over the road and the covered linkways
       w647085174 / w874067398. Esri z19 shows asphalt (road on a deck?) over most of it. Find what it is (canopy over
