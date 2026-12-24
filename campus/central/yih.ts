@@ -283,8 +283,7 @@ function atrium(b: Builder, d: Draft) {
     kiosk(b, d, c, v1 - 0.35, i);
   }
   // Seating steps with the stair beside them, rising over the drive to the student lounge.
-  const run = u0 + 5.6,
-    foot = u0 + 8.4,
+  const foot = u0 + 8.4,
     s0 = v0 + 0.4,
     s1 = v0 + 6.2;
   for (let k = 0; k < 7; k++) {
@@ -296,7 +295,7 @@ function atrium(b: Builder, d: Draft) {
   d.box(u0 - 6, v0 + 0.4, u0 + 0.4, s1 + 2.2, F1 - 0.3, F1, FLOOR, { reach: 'near', collide: false });
   b.floor(Y.rect(u0 - 6, v0 + 0.4, u0 + 0.4, s1 + 2.2), F1);
   d.box(u0 - 0.1, s1 + 2.2, u0 + 0.2, v1, F1 - EDGE, F1 + 1.1, INNER, { reach: 'near', collide: true });
-  void run;
+  d.box(u0 + 0.3, v0, u0 + 0.6, v1, F1 + 2.75, top, INNER, { reach: 'mid' });
   d.text('PitStop', u0 + 0.1, s1 - 0.8, F1 + 0.15, [0, -1], 0.95, surf('render', '#efe6d2'), { font: 'optimer_bold', depth: 0.12, reach: 'near' });
   // Glazed roof on beige beams.
   const roof = Y.rect(u0 - 0.5, v0 - 0.5, u1 + 0.8, v1 + 0.5);
@@ -379,12 +378,12 @@ function signs(b: Builder, d: Draft) {
   const T: P2 = [Y.u[0] * e[0] + Y.v[0] * e[1], Y.u[1] * e[0] + Y.v[1] * e[1]],
     N: P2 = [-T[1], T[0]],
     r = (l: number, o: number): P2 => [A[0] + T[0] * l + N[0] * o, A[1] + T[1] * l + N[1] * o];
-  b.prism(clean([r(0, 0), r(4.6, 0), r(4.6, -0.45), r(0, -0.45)]), 23.4, 25.25, s, { reach: 'mid' });
+  b.prism(clean([r(0, 0), r(4.5, 0), r(4.5, -0.45), r(0, -0.45)]), 23.4, 24.92, s, { reach: 'mid' });
   const put = (w: string, l: number, h: number, size: number, ink: string) => {
     const p = r(l, 0.01);
     b.text(w, { at: [p[0], h, p[1]], along: T, height: size, surface: surf('metal', ink), font: 'helvetiker_bold', depth: 0.05, reach: 'near', spacing: 1.04 });
   };
-  put('NUS', 0.75, 24.82, 0.2, '#3d4a63');
-  put('YUSOF ISHAK HOUSE', 1.75, 24.82, 0.2, '#7a5230');
-  put('31 LOWER KENT RIDGE ROAD, SINGAPORE 119078', 1.75, 24.58, 0.09, '#5a5048');
+  put('NUS', 0.7, 24.56, 0.17, '#3d4a63');
+  put('YUSOF ISHAK HOUSE', 1.55, 24.6, 0.155, '#7a5230');
+  put('31 LOWER KENT RIDGE ROAD, SINGAPORE 119078', 1.55, 24.42, 0.062, '#5a5048');
 }

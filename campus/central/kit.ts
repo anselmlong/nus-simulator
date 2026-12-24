@@ -52,6 +52,13 @@ export class Frame {
   }
 }
 
+function thicken(a: number, c: number): P2 {
+  const lo = Math.min(a, c),
+    hi = Math.max(a, c),
+    pad = Math.max(0, 0.06 - (hi - lo)) / 2;
+  return [lo - pad, hi + pad];
+}
+
 /** A Builder that speaks plan coordinates of one frame. */
 export class Draft {
   readonly b: Builder;
@@ -61,7 +68,10 @@ export class Draft {
     this.f = f;
   }
   box(u0: number, v0: number, u1: number, v1: number, y0: number, y1: number, s: Surface, o: PrismOpts = {}) {
-    this.b.prism(this.f.rect(u0, v0, u1, v1), y0, y1, s, { bottom: s, reach: 'near', occlude: false, ...o });
+    // The builder drops edges under 5 cm, so thin panels are drawn at 6.
+    const [a, c] = thicken(u0, u1),
+      [e, g] = thicken(v0, v1);
+    this.b.prism(this.f.rect(a, e, c, g), y0, y1, s, { bottom: s, reach: 'near', occlude: false, ...o });
   }
   /** Furniture and trim: drawn close up, never in the way. */
   bit(u0: number, v0: number, u1: number, v1: number, y0: number, y1: number, s: Surface, reach: Reach = 'near') {
