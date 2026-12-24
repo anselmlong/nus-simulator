@@ -338,11 +338,19 @@ def run_pass(browser, url, out_dir, paths, only, is_mobile):
                     if pinch_d < 0.5:
                         errors.append(f"{label} {aid}: mobile fly pinch did not move ({pinch_d:.2f} m)")
                 else:
+                    p_fly0 = st_fly["pos"]
                     page.keyboard.down("Space")
                     page.keyboard.down("KeyW")
-                    page.wait_for_timeout(700)
-                    page.keyboard.up("KeyW")
-                    page.keyboard.up("Space")
+                    t_fly = time.time()
+                    try:
+                        while time.time() - t_fly < 8.0:
+                            page.wait_for_timeout(250)
+                            st_f = page.evaluate("__nus.state()")
+                            if math.hypot(st_f["pos"][0] - p_fly0[0], st_f["pos"][2] - p_fly0[2]) >= 1.5:
+                                break
+                    finally:
+                        page.keyboard.up("KeyW")
+                        page.keyboard.up("Space")
                     wait_settled(page)
                 st_fly2 = page.evaluate("__nus.state()")
                 ferr = check_ground(st_fly2, f"{label} {aid} fly")
