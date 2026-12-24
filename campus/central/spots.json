@@ -6,5 +6,5 @@
   {"id": "central-yih", "pos": [-168.16, 25.6, -274.94], "look": [-174.27, 28.25, -256.2], "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/central/yih-04.jpg"},
   {"id": "central-hssml", "pos": [-281, 19, 402], "look": [-245, 25.5, 396], "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/central/hssml-03.jpg"},
   {"id": "central-uhc", "pos": [19.44, 16, -215.82], "look": [15.85, 19.2, -235.23], "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/central/uhc-01.jpg"},
-  {"id": "central-sfah", "pos": [-337, 22.2, 388], "look": [-322, 23.6, 381], "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/central/sfah-01.jpg"}
+  {"id": "central-sfah", "pos": [-339, 21.6, 403], "look": [-325.5, 25.6, 386], "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/central/sfah-01.jpg"}
 ]
