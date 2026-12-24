@@ -157,7 +157,7 @@ export default defineBuilding({
         if ([W(u + 1.4, n + 1.5), W(u - 1.4, n + 1.5), W(u + 1.4, n - 1.5)].every((q) => inside(room, ...q)))
           tableSet(b, p, 0.64, L2, 4, TEAL, top);
       }
-    for (let u = 62; u < 85; u += 3.3) tableSet(b, W(u, 4.5), 0.64, L2, 4, TEAL, top);
+    for (const u of [62, 65.3, 68.6, 71.9, 83]) tableSet(b, W(u, 4.5), 0.64, L2, 4, TEAL, top);
 
     street(b);
     southPassage(b);
@@ -207,6 +207,7 @@ function southPassage(b: Builder) {
     top: PAL.granite,
     occlude: false,
   });
+  b.stairs(W(14.9, -37.8), W(14.9, -35.5), 6.4, 8.1, L1 - 0.15, PAL.graniteDark);
   b.stairs(a, c, 2.6, L1 - 0.15, L2, PAL.graniteDark);
   b.prism([W(13.1, -18.6), W(16.7, -18.6), W(16.2, -4.3), W(13, -4.3)], L1 - 1, L2, PAL.stone, { top: PAL.granite });
   const board: [P2, P2] = [W(13.2, -4.9), W(16.1, -4.9)];
@@ -225,6 +226,10 @@ function eastPassage(b: Builder) {
     const f = frame(EF(t, 0.8), EF(t, 14.6));
     b.prism(cell(f, 0, f.L, -0.12, 0.12), L2, L2 + 4.5, PAL.white, { reach: 'mid' });
   }
+  // the way runs through the stair drum's well, clear of its treads
+  b.prism(rect(-15.4, 0.1, 15.3, 23), L2 - 0.5, L2, PAL.whiteShade, { bottom: PAL.whiteShade, top: PAL.granite });
+  b.railing([W(-15.3, 15.5), W(-15.3, 20.6)], L2, 1.15, PAL.steel, PAL.railGlass);
+  b.railing([W(-10.4, 22.9), W(-0.1, 22.9)], L2, 1.15, PAL.steel, PAL.railGlass);
   const p: P2 = [-346.6, -853.4],
     q: P2 = [-327.4, -846.4],
     f = frame(p, q),
