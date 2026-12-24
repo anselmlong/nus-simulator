@@ -99,23 +99,52 @@ export function centroid(r: Ring): P2 {
   return Math.abs(a) < 1e-6 ? r[0] : [x / (3 * a), z / (3 * a)];
 }
 
-/** Mitred offset of a cleaned ring: positive grows it. */
+/** Mitred offset of a cleaned ring: positive grows it. Clamps inward offsets so narrow wings never turn inside out. */
 export function offset(r: Ring, d: number, miter = 2.5): P2[] {
-  if (!d) return r.slice();
-  const n = r.length,
-    out: P2[] = [];
-  for (let i = 0; i < n; i++) {
-    const n0 = edgeNormal(r[(i + n - 1) % n], r[i]),
-      n1 = edgeNormal(r[i], r[(i + 1) % n]);
-    const mx = n0[0] + n1[0],
-      mz = n0[1] + n1[1],
-      k = Math.min(miter, 2 / Math.max(1e-3, mx * mx + mz * mz));
-    out.push([r[i][0] + mx * k * d, r[i][1] + mz * k * d]);
+  if (!d || r.length < 3) return r.slice();
+  const raw = (dist: number): P2[] => {
+    const n = r.length,
+      out: P2[] = [];
+    for (let i = 0; i < n; i++) {
+      const n0 = edgeNormal(r[(i + n - 1) % n], r[i]),
+        n1 = edgeNormal(r[i], r[(i + 1) % n]);
+      const mx = n0[0] + n1[0],
+        mz = n0[1] + n1[1],
+        k = Math.min(miter, 2 / Math.max(1e-3, mx * mx + mz * mz));
+      out.push([r[i][0] + mx * k * dist, r[i][1] + mz * k * dist]);
+    }
+    return out;
+  };
+  const out = raw(d);
+  if (d > 0) return out;
+  const origArea = area(r);
+  const valid = (q: P2[]): boolean => {
+    if (origArea > 0 && area(q) <= origArea * 0.02) return false;
+    const n = r.length;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      const ox = r[j][0] - r[i][0],
+        oz = r[j][1] - r[i][1];
+      const nx = q[j][0] - q[i][0],
+        nz = q[j][1] - q[i][1];
+      if (ox * nx + oz * nz <= 0) return false;
+      if (origArea > 0 && !inside(r, q[i][0], q[i][1])) return false;
+    }
+    return true;
+  };
+  if (valid(out)) return out;
+  let lo = 0,
+    hi = 1;
+  for (let iter = 0; iter < 8; iter++) {
+    const mid = (lo + hi) * 0.5;
+    if (valid(raw(d * mid))) lo = mid;
+    else hi = mid;
   }
-  return out;
+  return lo > 1e-3 ? raw(d * lo) : r.slice();
 }
 export function edgeNormal(a: P2, b: P2): P2 {
-  const L = dist2(a, b) || 1;
+  const L = dist2(a, b);
+  if (L < 1e-9) return [0, 1];
   return [(b[1] - a[1]) / L, -(b[0] - a[0]) / L];
 }
 

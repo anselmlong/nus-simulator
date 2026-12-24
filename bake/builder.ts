@@ -185,15 +185,22 @@ export class Builder {
   }
   /** Let people stand on it. */
   floor(ring: Ring, y: number, holes: readonly Ring[] = []) {
+    if (ring.length < 3 || !Number.isFinite(y)) return;
+    const hs = holes.filter((h) => h.length >= 3);
     // Holes join the outline through a seam walked twice, which an even-odd inside test ignores.
-    const r = [...ring, ...holes.flatMap((h) => [ring[0], ...h, h[0]]), ...(holes.length ? [ring[0]] : [])];
+    const r = [...ring, ...hs.flatMap((h) => [ring[0], ...h, h[0]]), ...(hs.length ? [ring[0]] : [])];
     this.floors.push(r.length, y, ...r.flatMap((p) => [p[0], p[1]]));
   }
 
   /** A vertical extrusion: podiums, slabs, plinths, roofs. */
   prism(ring0: Ring, y0: number, y1: number, s: Surface, o: PrismOpts = {}) {
-    const ring = clean(ring0),
-      holes = (o.holes ?? []).map((h) => clean(h)),
+    if (!Number.isFinite(y0) || !Number.isFinite(y1) || y1 <= y0)
+      throw new Error(`prism: invalid y range [${y0}, ${y1}]`);
+    if (ring0.some((p) => !Number.isFinite(p[0]) || !Number.isFinite(p[1])))
+      throw new Error(`prism: non-finite vertex coordinate`);
+    const ring = clean(ring0, 1e-3);
+    if (ring.length < 3) throw new Error(`prism: degenerate ring (${ring0.length} points)`);
+    const holes = (o.holes ?? []).map((h) => clean(h, 1e-3)).filter((h) => h.length >= 3),
       top = o.top ?? s,
       bot = o.bottom ?? false;
     this.each(o.reach ?? 'always', (m, l) => {
@@ -245,10 +252,18 @@ export class Builder {
 
   /** Sweep a [outward, height] profile round a ring, bottom to top: curved fascias, eaves, bowls. */
   sweep(ring0: Ring, profile: readonly P2[], s: Surface | Surface[], reach: Reach = 'always') {
-    const ring = clean(ring0);
+    if (profile.length < 2) throw new Error(`sweep: profile needs at least 2 points (got ${profile.length})`);
+    if (ring0.some((p) => !Number.isFinite(p[0]) || !Number.isFinite(p[1])))
+      throw new Error(`sweep: non-finite vertex coordinate`);
+    const ring = clean(ring0, 1e-3);
+    if (ring.length < 3) throw new Error(`sweep: degenerate ring (${ring0.length} points)`);
     this.each(reach, (m, l) => {
-      const r = simplify(ring, TOLERANCE[l]),
-        prof = l < 2 ? profile : [profile[0], profile[profile.length >> 1], profile[profile.length - 1]];
+      const r = simplify(ring, TOLERANCE[l]);
+      const origIdx =
+        l < 2 || profile.length <= 3
+          ? profile.map((_, i) => i)
+          : [0, profile.length >> 1, profile.length - 1];
+      const prof = origIdx.map((i) => profile[i]);
       const rows = prof.map((p) => offset(r, p[0])),
         ns = smoothNormals(r, true);
       const pn = (i: number): P2 => {
@@ -261,20 +276,30 @@ export class Builder {
         // smooth along the profile too, unless it turns sharply
         const a = pn(i - 1),
           b = pn(i);
-        return a[0] * b[0] + a[1] * b[1] < 0.6 ? b : [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        if (a[0] * b[0] + a[1] * b[1] < 0.6) return b;
+        const x = a[0] + b[0],
+          y = a[1] + b[1],
+          len = Math.hypot(x, y) || 1;
+        return [x / len, y / len];
       };
       for (let k = 0; k < prof.length - 1; k++) {
         const f = pn(k),
           p0 = k ? at(k) : f,
           nx = pn(k + 1),
           p1 = k < prof.length - 2 && f[0] * nx[0] + f[1] * nx[1] >= 0.6 ? at(k + 1) : f;
-        const c = packSurface(Array.isArray(s) ? s[Math.min(k, s.length - 1)] : s),
+        const c = packSurface(Array.isArray(s) ? s[Math.min(origIdx[k], s.length - 1)] : s),
           A = rows[k],
           B = rows[k + 1];
         r.forEach((_, i) => {
           const j = (i + 1) % r.length,
             [n0, n1] = ns[i],
-            N = (n: P2, p: P2): P3 => [n[0] * p[0], p[1], n[1] * p[0]];
+            N = (n: P2, p: P2): P3 => {
+              const nx0 = n[0] * p[0],
+                ny0 = p[1],
+                nz0 = n[1] * p[0],
+                L = Math.hypot(nx0, ny0, nz0) || 1;
+              return [nx0 / L, ny0 / L, nz0 / L];
+            };
           m.quad(
             [A[i][0], prof[k][1], A[i][1]],
             [A[j][0], prof[k][1], A[j][1]],
@@ -355,9 +380,17 @@ export class Builder {
   }
 
   /** A glass wall along any path, one flat pane per bay, so curves come out faceted like the real thing. */
-  glazing(path: Ring, o: GlazingOpts) {
+  glazing(path0: Ring, o: GlazingOpts) {
+    if (!Number.isFinite(o.y0) || !Number.isFinite(o.y1) || o.y1 <= o.y0)
+      throw new Error(`glazing: invalid y range [${o.y0}, ${o.y1}]`);
+    if (!Number.isFinite(o.bay) || o.bay <= 0) throw new Error(`glazing: invalid bay ${o.bay}`);
     const reach = REACH[o.reach ?? 'always'],
       closed = o.closed ?? false;
+    const path: P2[] = closed
+      ? clean(path0)
+      : path0.filter((p, i) => i === 0 || dist2(p, path0[i - 1]) > 1e-4);
+    if (path.length < (closed ? 3 : 2))
+      throw new Error(`glazing: degenerate ${closed ? 'closed ring' : 'path'} (${path0.length} points)`);
     for (let l = 0; l <= reach; l++) {
       const m = this.lods[l],
         p =
@@ -491,21 +524,28 @@ export class Builder {
   }
   /** Straight flight from the low edge midpoint `a` to the high edge midpoint `b`. */
   stairs(a: P2, b: P2, width: number, y0: number, y1: number, s: Surface) {
+    const L = dist2(a, b);
+    if (L < 1e-4) throw new Error(`stairs: zero-length flight`);
+    if (!Number.isFinite(width) || width <= 0) throw new Error(`stairs: invalid width ${width}`);
+    if (!Number.isFinite(y0) || !Number.isFinite(y1) || y1 <= y0)
+      throw new Error(`stairs: invalid y range [${y0}, ${y1}]`);
     const n = Math.max(1, Math.round((y1 - y0) / 0.15)),
-      L = dist2(a, b),
+      riser = (y1 - y0) / n,
       t: P2 = [(b[0] - a[0]) / L, (b[1] - a[1]) / L],
       w: P2 = [(-t[1] * width) / 2, (t[0] * width) / 2];
+    const quadAt = (u0: number, u1: number): P2[] => [
+      [a[0] + t[0] * u0 + w[0], a[1] + t[1] * u0 + w[1]],
+      [a[0] + t[0] * u0 - w[0], a[1] + t[1] * u0 - w[1]],
+      [a[0] + t[0] * u1 - w[0], a[1] + t[1] * u1 - w[1]],
+      [a[0] + t[0] * u1 + w[0], a[1] + t[1] * u1 + w[1]],
+    ];
     for (let i = 0; i < n; i++) {
-      const u = (L * i) / n,
-        y = lerp(y0, y1, (i + 1) / n);
-      const p: P2[] = [
-        [a[0] + t[0] * u + w[0], a[1] + t[1] * u + w[1]],
-        [a[0] + t[0] * u - w[0], a[1] + t[1] * u - w[1]],
-        [b[0] - w[0], b[1] - w[1]],
-        [b[0] + w[0], b[1] + w[1]],
-      ];
-      this.prism(p, i ? y - (y1 - y0) / n : y0 - 0.6, y, s, { reach: 'near', collide: false, occlude: false });
-      this.floor(p, y);
+      const u0 = (L * i) / n,
+        u1 = (L * (i + 1)) / n,
+        y = lerp(y0, y1, (i + 1) / n),
+        bot = i === 0 ? y0 - 0.6 : Math.max(y0 - 0.6, y - riser - 0.35);
+      this.prism(quadAt(u0, u1), bot, y, s, { reach: 'near', collide: false, occlude: false });
+      this.floor(quadAt(u0, Math.min(L, u1 + (i < n - 1 ? 0.02 : 0))), y);
     }
   }
   /** Raised letters, real geometry. `at` is the left end of the baseline as read, `along` the reading direction. */
@@ -522,8 +562,10 @@ export class Builder {
       reach?: Reach;
     },
   ): number {
+    const L = Math.hypot(o.along[0], o.along[1]);
+    if (L < 1e-6) throw new Error(`text: zero along vector`);
+    if (!Number.isFinite(o.height) || o.height <= 0) throw new Error(`text: invalid height ${o.height}`);
     const f = font(o.font ?? 'optimer_bold'),
-      L = Math.hypot(o.along[0], o.along[1]),
       t: P2 = [o.along[0] / L, o.along[1] / L],
       n: P2 = [-t[1], t[0]];
     const size = o.height * 1.38,
@@ -569,8 +611,11 @@ export class Builder {
   }
   /** A planted bed: soil on the ground plus shrubs that appear close up. */
   planting(ring: Ring, o: { size?: number; density?: number; y?: number } = {}) {
+    if (ring.length < 3) throw new Error(`planting: degenerate ring (${ring.length} points)`);
+    const density = o.density ?? 1.2;
+    if (!Number.isFinite(density) || density <= 0) throw new Error(`planting: invalid density ${density}`);
     const [x0, z0, x1, z1] = bbox(ring),
-      step = 1 / Math.sqrt(o.density ?? 1.2);
+      step = 1 / Math.sqrt(density);
     if (o.y === undefined) this.beds.push(ring);
     for (let z = z0; z < z1; z += step)
       for (let x = x0; x < x1; x += step) {
