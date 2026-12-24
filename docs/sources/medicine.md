@@ -329,3 +329,13 @@ World coordinate convention: `x` = east, `z` = south (metres from origin `lat 1.
 | https://bharchitects.com/ & https://a61.com.sg/ | Copyrighted (facts only) | B+H Architects / A61 | NUCOHS 11 storeys, B+H + A61, ~30–34k m² GFA |
 | https://landtransportguru.net/kent-ridge-station/ | Copyrighted (facts only) | Land Transport Guru | Kent Ridge MRT Exits A–E layout, Exit B no lift (bus stop 15139) |
 | https://www.designinglibraries.org.uk/ & NUS Libraries | Copyrighted (facts only) | Designing Libraries / NUS | Medicine+Science Library 4 storeys, former Dentistry building, opened Jun/Aug 2023 |
+
+
+---
+
+## Modelling Verification Notes (`campus/medicine/`)
+
+- **NUCOHS (`w425242348` / `w1559926569`)**: OSM footprint vertices confirm the rounded vertical-fin corner (`nucohs-02.jpg`) is the **SW** corner (`[738.5, 117.4]`..`[742.9, 121.8]`), the interlocking white C-frames and sloped roof truss run along the **south** elevation (`z ≈ 121.9`, matching `nuh-main-02.jpg`), the fluted white precast wing with recessed sky-terrace cut-out (`nucohs-01.jpg`) is on the **SE** corner, and the bronze-framed atrium + `Dentistry` sign face **NE**.
+- **MD1 (`w141912739`) vs S9 (`w141906130`)**: S9 sits north-west of MD1 (`c = 400, 68` vs `454, 140`); `md1-01.jpg` looks SSW from north-east of S9 toward MD1's north front (`[420.4, 101.3]`..`[499.1, 130.3]`).
+- **CeLS (`w141913023`) & MD2 (`w141912951`)**: Both sit on steep Kent Ridge slopes (`dh = 23.6 m` and `11.5 m`). Setting `area.ts` heights to `31.5 m` (CeLS, bringing roof to ~`64 m` matching OSM's `63.8 m` elevation) and `23.5 m` (MD2) keeps the upper storeys above uphill ground.
+- **Kent Ridge MRT Exit B (`w167631174`)**: Replaces landmark road `w439837569` (covered descending escalator) and lowers the generic 16 m / 4-storey height to a 1-storey 4.3 m granite escalator enclosure facing bus stop 15139.

@@ -81,18 +81,21 @@ const paneCol = (s: Surface, ...k: number[]) =>
   packSurface(surf(s.mat, scaleHex(s.hex, 0.86 + (0.26 * Math.round(hash(...k) * 5)) / 5)));
 
 export function wallFacade(lods: Mesh[], w: WallSpan, r: FacadeRecipe) {
+  if (dist2(w.a, w.b) < 1e-4 || w.y1 - w.y0 < 1e-4) return;
   const f = new Wall(w.a, w.b),
     L = f.len,
     wall = packSurface(r.wall),
     span = packSurface(r.spandrel ?? r.wall);
   const pier = Math.min(r.endPier ?? 0.35, L * 0.2);
   const usable = L - 2 * pier,
-    n = Math.max(1, Math.round(usable / r.bay)),
+    bay = Math.max(0.4, r.bay),
+    n = Math.max(1, Math.round(usable / bay)),
     bw = usable / n;
-  const open = r.kind === 'punched' ? (r.open ?? 0.6) : 1;
-  const blank = r.kind === 'blank' || usable < Math.min(1.4, r.bay * 0.6);
+  const open = r.kind === 'punched' ? Math.max(0, Math.min(1, r.open ?? 0.6)) : 1;
+  const blank =
+    r.kind === 'blank' || usable < Math.min(1.4, bay * 0.6) || r.head <= r.sill + 0.05 || w.floors <= 0 || w.floorH <= 0;
   const top = w.y0 + w.floors * w.floorH,
-    share = blank ? 0 : ((r.head - r.sill) / w.floorH) * open * (usable / L);
+    share = blank ? 0 : Math.max(0, Math.min(1, ((r.head - r.sill) / w.floorH) * open * (usable / L)));
   const mean = packSurface(
     surf(share > 0.75 ? 'glass' : r.wall.mat, mixHex((r.spandrel ?? r.wall).hex, r.glass.hex, share)),
   );

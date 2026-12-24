@@ -2,6 +2,12 @@ import { LEAF, tileOrigin, tilesAcross } from '../../shared/format.ts';
 import type { P3 } from '../geom.ts';
 import { Mesh } from '../mesh.ts';
 
+/** One tile's share, in arrays a worker can be sent. */
+export interface Verge {
+  pos: Float32Array;
+  nrm: Float32Array;
+  idx: Uint32Array;
+}
 type V = readonly [...P3, ...P3];
 
 /** Clip to one side of a tile edge, normals included. */
@@ -21,7 +27,7 @@ function clip(p: V[], axis: 0 | 2, sign: 1 | -1, at: number): V[] {
  * Raised verges per leaf tile (row * across + column), cut at the tile edges: a ground tile's texture stops there, so a
  * triangle reaching over would smear its last texels.
  */
-export function cutVerge(m: Mesh): Map<number, Mesh> {
+export function cutVerge(m: Mesh): Map<number, Verge> {
   const out = new Map<number, Mesh>(),
     n = tilesAcross(0),
     [ox, oz] = tileOrigin(0, 0, 0),
@@ -49,16 +55,14 @@ export function cutVerge(m: Mesh): Map<number, Mesh> {
         for (let k = 1; k < id.length - 1; k++) piece.tri(id[0], id[k], id[k + 1]);
       }
   }
-  return out;
+  return new Map([...out].map(([k, p]) => [k, { pos: p.pos.a.slice(0, p.pos.n), nrm: p.nrm.a.slice(0, p.nrm.n), idx: p.idx.a.slice(0, p.idx.n) }]));
 }
 
 /** Add a verge to the ground of its tile. */
-export function graft(ground: Mesh, verge: Mesh | undefined): Mesh {
+export function graft(ground: Mesh, verge: Verge | undefined): Mesh {
   if (!verge) return ground;
-  const base = ground.vertexCount;
-  ground.pos.push(...verge.pos.a.subarray(0, verge.pos.n));
-  ground.nrm.push(...verge.nrm.a.subarray(0, verge.nrm.n));
-  ground.col.push(...verge.col.a.subarray(0, verge.col.n));
-  ground.idx.push(...Array.from(verge.idx.a.subarray(0, verge.idx.n), (v) => v + base));
+  const { pos, nrm, idx } = verge,
+    id = Array.from({ length: pos.length / 3 }, (_, i) => ground.vert([pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]], [nrm[i * 3], nrm[i * 3 + 1], nrm[i * 3 + 2]], 0));
+  ground.idx.push(...Array.from(idx, (v) => id[v]));
   return ground;
 }

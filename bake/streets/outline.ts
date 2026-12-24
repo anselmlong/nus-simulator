@@ -14,11 +14,11 @@ export const PATHS = new Set(['footway', 'covered', 'cycleway', 'steps']);
 export const atGrade = (r: RoadDef) => !r.bridge && !r.tunnel && !r.underground && !r.indoor;
 
 /** The asphalt between two square road ends and the round kerb joining them: world.kerbReturns and island noses. */
-export function kerbFills(world: WorldData): RoadShape[] {
+export function kerbFills(world: WorldData): (RoadShape & { ring: P2[] })[] {
   const k = world.kerbReturns ?? [],
     tapers = world.kerbReturnTapers ?? [],
     owner: Record<number, RoadDef['kind']> = { 0: 'service', 1: 'campus', 2: 'primary', 3: 'expressway' },
-    out: RoadShape[] = [];
+    out: (RoadShape & { ring: P2[] })[] = [];
   for (let i = 0; i + 8 < k.length; i += 9) {
     const [ox, oz, R, ax, az, bx, bz, ca, cb] = k.slice(i, i + 9),
       det = ax * bz - az * bx,
@@ -28,8 +28,16 @@ export function kerbFills(world: WorldData): RoadShape[] {
     const c = 1 + ax * bx + az * bz,
       P: [number, number] = [ox + ((ax + bx) * R) / c, oz + ((az + bz) * R) / c],
       pts: [number, number][] = [[ox, oz], P, [ox + ax * R, oz + az * R], [ox + bx * R, oz + bz * R]];
-    const [x0, z0, x1, z1] = bbox(pts);
+    const [x0, z0, x1, z1] = bbox(pts),
+      a0 = Math.atan2(az, ax),
+      turn = Math.atan2(det, ax * bx + az * bz),
+      n = Math.max(3, Math.ceil(Math.abs(turn) / 0.15)),
+      // Half a metre into both roads, so no seam reads as an edge.
+      E = R + 0.5,
+      ring: P2[] = Array.from({ length: n + 1 }, (_, j) => [ox + Math.cos(a0 + (turn * j) / n) * R, oz + Math.sin(a0 + (turn * j) / n) * R]);
+    ring.push([ox + bx * E, oz + bz * E], [ox + ((ax + bx) * E) / c, oz + ((az + bz) * E) / c], [ox + ax * E, oz + az * E]);
     out.push({
+      ring,
       box: [x0 - 0.5, z0 - 0.5, x1 + 0.5, z1 + 0.5],
       road: { id: `return-${i / 9}`, kind, pts, width: 0 },
       dist: (x, z) => {
@@ -53,6 +61,7 @@ export function kerbFills(world: WorldData): RoadShape[] {
         ring = clean([t, [px, pz], [t[0] + nx * back, t[1] + nz * back]]);
       if (ring.length < 3) continue;
       out.push({
+        ring,
         box: bbox(ring),
         road: { id: `nose-${i / 6}`, kind: 'primary', pts: [t], width: 0 },
         dist: (x, z) => signedDist(ring, x, z),

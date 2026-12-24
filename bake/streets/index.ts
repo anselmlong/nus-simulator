@@ -16,11 +16,11 @@ import { markings } from './markings.ts';
 import { atGrade, carriageway, footprints, Grid, PATHS, traceOutline } from './outline.ts';
 import { signs } from './signs.ts';
 import { flight, planFlights, type Flight } from './stairs.ts';
-import { cutVerge } from './verge.ts';
+import { cutVerge, type Verge } from './verge.ts';
 
 export interface Streets {
   /** Ground raised to the kerb tops, by leaf tile: part of the ground nearest the camera. */
-  verge: Map<number, Mesh>;
+  verge: Map<number, Verge>;
   plan: DeckPlan;
   flights: Flight[];
 }

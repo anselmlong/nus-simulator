@@ -463,7 +463,7 @@ def apply_building_heights(world: dict) -> None:
     n = 0
     for b in world["buildings"]:
         h = spec.get(b["id"])
-        if h and not b.get("landmark"):
+        if h:
             b["levels"], b["height"] = h["levels"], h["height"]
             n += 1
     print(f"[buildings] {n} sourced heights")
@@ -539,9 +539,10 @@ def apply_building_overrides(world: dict) -> None:
                     break
         if not src:
             continue
-        if isinstance(src.get("levels"), int) and 1 <= src["levels"] <= 60 and not b.get("landmark"):
-            b["levels"] = src["levels"]
-            b["height"] = round(src["levels"] * 3.9 + 1.2, 1)
+        if isinstance(src.get("levels"), int) and 1 <= src["levels"] <= 60:
+            if not b.get("landmark") or b["levels"] != src["levels"]:
+                b["levels"] = src["levels"]
+                b["height"] = round(src["levels"] * 3.9 + 1.2, 1)
         if isinstance(src.get("slopeExtraLevels"), int):
             b["slopeLevels"] = src["slopeExtraLevels"]
         for k_src, k_dst in (("wall", "wall"), ("accent", "accent"), ("roofColour", "roofColour")):
@@ -549,7 +550,7 @@ def apply_building_overrides(world: dict) -> None:
                 b[k_dst] = src[k_src].upper()
         if src.get("facade"):
             b["facade"] = src["facade"]
-        if src.get("roof") in ("flat", "hip", "gable", "curved", "sawtooth") and not b.get("landmark"):
+        if src.get("roof") in ("flat", "hip", "gable", "curved", "sawtooth"):
             b["roof"] = "gable" if src["roof"] == "sawtooth" else src["roof"]
         if isinstance(src.get("pilotis"), bool):
             b["pilotis"] = src["pilotis"]
@@ -621,6 +622,74 @@ def apply_road_overrides(world: dict) -> None:
             r["maxheight"] = src["maxheight"]
         hit += 1
     print(f"[roads] {hit} overrides")
+
+
+def apply_road_merges(world: dict) -> None:
+    """road_overrides.json "nodeMerges" + ids.<way>.drop / .kind: imagery-checked clean-ups of OSM ways that map one
+    structure twice (two near-parallel covered ways side by side, a junction split into two nodes ~1 m apart).
+    Each nodeMerges entry moves every listed node ("from", exact base coords) to "at" on every way, so the ways
+    meet at one shared node; ids.<way>.drop removes a way that duplicates another after the merge; ids.<way>.kind
+    re-classes a way (a "covered" way whose roof imagery doesn't show becomes a plain "footway", width 2.6 m);
+    ids.<way>.endAt [x, z] (a node of the way after the merges) drops the way's tail past that node;
+    ids.<way>.centre [[x, z], ...] replaces a way OSM traced as a looped outline (a dogleg stair drawn as a U whose
+    two legs are its side-by-side flights) by one centreline whose width covers both legs; allowed only when no
+    remaining way shares the outline's nodes, so topology is unchanged.
+    Runs after planting so the canopy's rng stream is unchanged."""
+    if not ROAD_OVERRIDES.exists():
+        return
+    data = json.loads(ROAD_OVERRIDES.read_text())
+    ids = data.get("ids", {})
+    moves: dict[tuple, list] = {}
+    for m in data.get("nodeMerges", []):
+        for p in m["from"]:
+            moves[(float(p[0]), float(p[1]))] = [float(m["at"][0]), float(m["at"][1])]
+    moved = dropped = rekind = 0
+    out = []
+    for r in world["roads"]:
+        src = ids.get(r["id"], {})
+        if src.get("drop") is True:
+            dropped += 1
+            continue
+        if any((p[0], p[1]) in moves for p in r["pts"]):
+            pts = []
+            for p in r["pts"]:
+                q = moves.get((p[0], p[1]))
+                moved += q is not None
+                q = q or p
+                if not pts or pts[-1] != q:
+                    pts.append(q)
+            if len(pts) < 2:
+                raise SystemExit(f"road_overrides nodeMerges collapse {r['id']}")
+            r["pts"] = pts
+        end_at = src.get("endAt")
+        if isinstance(end_at, list):
+            k = next((i for i, p in enumerate(r["pts"]) if p == [float(end_at[0]), float(end_at[1])]), -1)
+            if k < 1:
+                raise SystemExit(f"road_overrides {r['id']}.endAt {end_at} is not one of its nodes")
+            r["pts"] = r["pts"][: k + 1]
+            moved += 1
+        if src.get("kind") == "footway" and r["kind"] == "covered":
+            r["kind"], r["width"] = "footway", 2.6
+            rekind += 1
+        out.append(r)
+    seen = moved + dropped + rekind
+    if moves and moved < len(moves):
+        print(f"[roads] WARNING nodeMerges: {moved} node moves for {len(moves)} listed nodes")
+    world["roads"] = out
+    for r in out:
+        centre = ids.get(r["id"], {}).get("centre")
+        if isinstance(centre, list) and len(centre) >= 2:
+            mine = {(p[0], p[1]) for p in r["pts"]}
+            shared = [o["id"] for o in out if o is not r
+                      and any((p[0], p[1]) in mine for p in o["pts"])]
+            if shared:
+                raise SystemExit(f"road_overrides {r['id']}.centre: outline nodes shared with {shared}")
+            r["pts"] = [[float(a), float(b)] for a, b in centre]
+            if isinstance(ids[r["id"]].get("width"), (int, float)):
+                r["width"] = float(ids[r["id"]]["width"])
+            seen = rekind = rekind + 1
+    if seen:
+        print(f"[roads] merges: {moved} nodes moved, {dropped} duplicate ways dropped, {rekind} re-classed / re-drawn")
 
 
 # Lane widths: LTA circular LTA/DBC/D45.002.001 (2 Jul 2018, CORENET "Revised road cross-section details of
@@ -2121,6 +2190,7 @@ def main():
     enrich_shrubs(world, rng)
     for r, _ in curved:
         r["pts"] = r.pop("_osmPts")
+    apply_road_merges(world)  # after planting: rng stream unchanged
     apply_gutter_gratings(world)
     apply_kerbside_footpaths(world)  # after planting: no hedge runs along it, rng stream unchanged
     apply_landuse_overrides(world)  # after planting too: rng stream unchanged
