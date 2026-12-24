@@ -281,9 +281,9 @@ export default defineBuilding({
     const rvtPoly = clean(site.def('w427077072').poly);
     const rvtG = groundRange(site, rvtPoly);
     const rvtDatum = rvtG.min + 0.1; // ~15.2 m
-    const rvtFlH = 3.25;
-    const rvtMidY = rvtDatum + 3 * rvtFlH; // 24.95 m (top of 3 coral storeys)
-    const rvtTopY = rvtDatum + 8 * rvtFlH; // 41.2 m (top of 5 white storeys = 26.0 m eaves)
+    const rvtFlH = 3.0;
+    const rvtMidY = rvtDatum + 3 * rvtFlH; // 24.2 m (top of 3 coral storeys)
+    const rvtTopY = rvtDatum + 8 * rvtFlH; // 39.2 m (top of 5 white storeys = 24.0 m eaves)
 
     const coralRecipe: FacadeRecipe = {
       kind: 'punched',
@@ -292,12 +292,12 @@ export default defineBuilding({
       glass: PAL.glassDark,
       bay: 3.4,
       open: 0.56,
-      sill: 0.95,
-      head: 2.35,
+      sill: 0.85,
+      head: 2.15,
       reveal: 0.25,
       endPier: 0.6,
       mullion: { width: 0.08, depth: 0.04, surface: PAL.rvtWhite },
-      ledge: { depth: 0.65, thick: 0.14, at: 2.42, surface: PAL.rvtHood },
+      ledge: { depth: 0.65, thick: 0.14, at: 2.22, surface: PAL.rvtHood },
     };
     const whiteRecipe: FacadeRecipe = {
       ...coralRecipe,
@@ -338,21 +338,22 @@ export default defineBuilding({
     // Hipped terracotta clay-tile roof crowning Ridge View Tower (rvrc-01)
     // Compose main hipped roof over the tower OBB + small cross-hip over the central projecting bay
     const o = obb(rvtPoly);
+    const roofHv = Math.max(8.5, o.hv - 4.2);
     const mainRoofRect = clean([
-      [o.c[0] - o.u[0] * o.hu - o.u[1] * (o.hv - 2.5), o.c[1] - o.u[1] * o.hu + o.u[0] * (o.hv - 2.5)],
-      [o.c[0] + o.u[0] * o.hu - o.u[1] * (o.hv - 2.5), o.c[1] + o.u[1] * o.hu + o.u[0] * (o.hv - 2.5)],
-      [o.c[0] + o.u[0] * o.hu + o.u[1] * (o.hv - 2.5), o.c[1] + o.u[1] * o.hu - o.u[0] * (o.hv - 2.5)],
-      [o.c[0] - o.u[0] * o.hu + o.u[1] * (o.hv - 2.5), o.c[1] - o.u[1] * o.hu - o.u[0] * (o.hv - 2.5)],
+      [o.c[0] - o.u[0] * o.hu - o.u[1] * roofHv, o.c[1] - o.u[1] * o.hu + o.u[0] * roofHv],
+      [o.c[0] + o.u[0] * o.hu - o.u[1] * roofHv, o.c[1] + o.u[1] * o.hu + o.u[0] * roofHv],
+      [o.c[0] + o.u[0] * o.hu + o.u[1] * roofHv, o.c[1] + o.u[1] * o.hu - o.u[0] * roofHv],
+      [o.c[0] - o.u[0] * o.hu + o.u[1] * roofHv, o.c[1] - o.u[1] * o.hu - o.u[0] * roofHv],
     ]);
-    hipRoofRect(b, mainRoofRect, rvtTopY, 6.4, 0.9);
+    hipRoofRect(b, mainRoofRect, rvtTopY, 6.8, 0.7);
     // Central transverse hip roof covering the projecting N/S entrance bays
     const crossRect = clean([
-      [37.5, -165.0],
+      [38.5, -165.0],
       [53.0, -160.2],
       [44.5, -132.5],
-      [29.5, -137.5],
+      [30.5, -137.5],
     ]);
-    hipRoofRect(b, crossRect, rvtTopY, 5.6, 0.7);
+    hipRoofRect(b, crossRect, rvtTopY, 6.6, 0.65);
     // Close flat deck underneath roof eaves so no gaps peek from below
     b.prism(rvtPoly, rvtTopY - 0.15, rvtTopY + 0.05, PAL.rvtWhite, {
       top: PAL.rvtRoof,

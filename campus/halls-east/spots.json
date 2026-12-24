@@ -25,14 +25,14 @@
   },
   {
     "id": "halls-east-rvrc-rva",
-    "pos": [100.0, 14.5, -138.0],
-    "look": [48.0, 22.0, -102.0],
+    "pos": [76.0, 15.8, -138.0],
+    "look": [54.0, 21.5, -104.0],
     "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/halls/rvrc-rva-01.jpg"
   },
   {
     "id": "halls-east-rvrc-tower",
-    "pos": [65.0, 11.4, -200.0],
-    "look": [44.0, 30.5, -147.0],
+    "pos": [68.0, 11.0, -208.0],
+    "look": [44.0, 29.0, -147.0],
     "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/halls/rvrc-01.jpg"
   },
   {
