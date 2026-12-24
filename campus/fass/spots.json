@@ -7,14 +7,14 @@
   },
   {
     "id": "fass-as7",
-    "pos": [-636.0, 26.8, 232.0],
-    "look": [-594.0, 37.5, 236.0],
+    "pos": [-632.0, 25.0, 236.0],
+    "look": [-594.0, 36.5, 236.0],
     "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/fass/as7-01.jpg"
   },
   {
     "id": "fass-lt13-as3",
-    "pos": [-646.0, 21.8, 185.0],
-    "look": [-608.0, 29.5, 182.0],
+    "pos": [-646.0, 19.9, 185.0],
+    "look": [-608.0, 29.0, 182.0],
     "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/fass/lt-fass-01.jpg"
   },
   {
@@ -31,14 +31,14 @@
   },
   {
     "id": "fass-as2",
-    "pos": [-606.0, 22.0, 108.0],
+    "pos": [-606.0, 21.0, 108.0],
     "look": [-580.0, 31.0, 148.0],
     "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/fass/as1-as2-kv-02.jpg"
   },
   {
     "id": "fass-as5",
-    "pos": [-560.0, 30.2, 310.0],
-    "look": [-534.0, 41.5, 286.0],
+    "pos": [-560.0, 27.0, 310.0],
+    "look": [-534.0, 40.5, 286.0],
     "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/fass/as5-01.jpg"
   }
 ]
