@@ -5,7 +5,7 @@ import type { Occluders } from '../occluders.ts';
 import type { Terrain } from '../terrain.ts';
 import type { RoadDef } from '../world.ts';
 import { deckAt, type DeckPlan } from './decks.ts';
-import { planJoins, splitCovers, type Cover } from './joins.ts';
+import { dropDoubles, planJoins, splitCovers, type Cover } from './joins.ts';
 import type { Outline } from './outline.ts';
 import type { Flight } from './stairs.ts';
 import type { Passages } from './passages.ts';
@@ -128,7 +128,8 @@ export function linkways(b: Builder, occ: Occluders, t: Terrain, c: Shelter) {
     defs.set(r.id, r);
     ways.push({ id: r.id, pts, width: clamp(r.width, 2.3, 3.8), at: (x, z) => (deck ? Math.max(deckAt(deck, x, z), t.at(x, z)) : t.at(x, z)) });
   }
-  const { covers, halves } = splitCovers(ways),
+  const { covers: all, halves } = splitCovers(ways),
+    covers = dropDoubles(all),
     joins = planJoins(covers, halves),
     bays: Bay[] = [],
     openings: { w: Cover; p: P2; d: P2; half: number }[] = [];
@@ -176,7 +177,7 @@ export function linkways(b: Builder, occ: Occluders, t: Terrain, c: Shelter) {
           e: P2 = [lerp(p[0], q[0], (m + 1) / k), lerp(p[1], q[1], (m + 1) / k)],
           x = (a[0] + e[0]) / 2,
           z = (a[1] + e[1]) / 2;
-        if (c.inBuilding(x, z)) continue;
+        if (c.inBuilding(x, z) || [a, e, [x, z]].every(([X, Z]) => occ.above(X, Z, w.at(X, Z) + 2, w.at(X, Z) + 9))) continue;
         // Over a carriageway the roof goes up to clear vehicles.
         const over = !deck && [0, 0.5, 1].some((f) => {
           const [X, Z] = [lerp(a[0], e[0], f), lerp(a[1], e[1], f)];
@@ -215,8 +216,10 @@ export function linkways(b: Builder, occ: Occluders, t: Terrain, c: Shelter) {
         // Mid-bay, or wherever along the bay there is no road under it.
         f = [0.5, 0.05, 0.95].find((q) => y.deck || c.outline.dist(...(at(q) as [number, number])) < -0.25);
       if (f === undefined) continue;
-      const p = at(f),
-        base = y.deck ? lerp(y.ya, y.yb, f) - 0.3 : t.at(...(p as [number, number])) - 0.3;
+      const p = at(f);
+      // A way along a wall leans on it.
+      if ([0, 0.3].some((o) => c.inBuilding(p[0] + n[0] * s * o, p[1] + n[1] * s * o))) continue;
+      const base = y.deck ? lerp(y.ya, y.yb, f) - 0.3 : t.at(...(p as [number, number])) - 0.3;
       posts.push({ p, y0: base, y1: lerp(y.ya, y.yb, f) + y.style.clear + 0.02, bay: y });
     }
   }

@@ -110,6 +110,32 @@ export function splitCovers(ways: Cover[]): { covers: Cover[]; halves: Set<strin
   return { covers: covers.filter((w) => w.pts.length > 1), halves };
 }
 
+/** Ways lying wholly under another roof at their level (OSM doubles, stubs past a junction) would draw two roofs in one place. */
+export function dropDoubles(ways: readonly Cover[]): Cover[] {
+  const SLACK = 0.6,
+    gone = new Set<Cover>(),
+    roofed = (w: Cover, x: number, z: number) =>
+      w.pts.some((b, i) => {
+        if (!i) return false;
+        const a = w.pts[i - 1],
+          l = dist2(a, b) || 1,
+          [u, v] = [(b[0] - a[0]) / l, (b[1] - a[1]) / l],
+          along = (x - a[0]) * u + (z - a[1]) * v;
+        return along >= -SLACK && along <= l + SLACK && Math.abs((z - a[1]) * u - (x - a[0]) * v) <= w.width / 2 + SLACK;
+      });
+  for (const w of [...ways].sort((a, b) => lengthOf(a.pts) - lengthOf(b.pts))) {
+    const samples = w.pts.slice(1).flatMap((b, i) => {
+      const a = w.pts[i],
+        l = dist2(a, b),
+        n = Math.max(1, Math.floor(l / 0.5)),
+        side = [(-(b[1] - a[1]) / l) * (w.width / 2), ((b[0] - a[0]) / l) * (w.width / 2)];
+      return Array.from({ length: n + 1 }, (_, k) => [-1, 0, 1].map((s): P2 => [a[0] + ((b[0] - a[0]) * k) / n + side[0] * s, a[1] + ((b[1] - a[1]) * k) / n + side[1] * s])).flat();
+    });
+    if (ways.some((o) => o !== w && !gone.has(o) && w.pts.every(([x, z]) => Math.abs(w.at(x, z) - o.at(x, z)) < LEVEL) && samples.every(([x, z]) => roofed(o, x, z)))) gone.add(w);
+  }
+  return ways.filter((w) => !gone.has(w));
+}
+
 interface End {
   w: Cover;
   end: boolean;
