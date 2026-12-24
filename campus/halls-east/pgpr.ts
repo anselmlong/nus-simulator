@@ -419,15 +419,16 @@ export default defineBuilding({
     });
 
     // Reflecting fountain pool beside Foodgle Hub & stepped square concrete plaza seating blocks (pgpr-02!)
-    const poolY = hubG.max - 0.3;
     const poolRing = clean([
       [505.5, 650.0],
       [519.0, 652.0],
       [517.0, 665.0],
       [503.5, 663.0],
     ]);
-    b.prism(poolRing, hubG.min - 1.5, poolY, PAL.concretePlinth, { top: PAL.pgprWater, reach: 'mid', collide: false });
-    b.prism(offset(poolRing, 0.35), poolY - 0.2, poolY + 0.22, PAL.concretePlinth, {
+    const poolG = groundRange(site, poolRing);
+    const poolY = poolG.mid + 0.15;
+    b.prism(poolRing, poolG.min - 1.5, poolY, PAL.concretePlinth, { top: PAL.pgprWater, reach: 'mid', collide: false });
+    b.prism(offset(poolRing, 0.35), poolG.min - 1.5, poolY + 0.28, PAL.concretePlinth, {
       holes: [poolRing],
       reach: 'mid',
       collide: true,
