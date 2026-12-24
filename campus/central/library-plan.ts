@@ -36,7 +36,7 @@ export const WHITE = surf('render', '#dddcd8'),
   WOOD = surf('timber', '#a9713a'),
   BRONZE = surf('metal', '#7d4326'),
   BLACK = surf('render', '#1d2024'),
-  TILE = surf('paver', '#74493d');
+  TILE = surf('paver', '#96594a');
 
 /** Lit ceiling. Solids have no lamps, so its normal is turned to the horizon light to keep rooms from going black. */
 export function ceiling(b: Builder, ring: Ring, y: number, s: Surface, n: P3 = [0.97, -0.24, 0], reach: Reach = 'near') {

@@ -95,7 +95,7 @@ function roadside(b: Builder, d: Draft, ground: (x: number, z: number) => number
     POST = surf('metal', '#a9adad');
   for (const u of [-64.6, -59.4]) d.box(u - 0.05, -235.3, u + 0.05, -235.2, y - 0.3, y + 2.5, POST, { reach: 'mid', collide: true });
   d.bit(-64.4, -235.28, -59.6, -235.22, y + 0.9, y + 2.4, WHITE, 'mid');
-  d.text('UNIVERSITY HEALTH CENTRE', -63.3, -235.17, y + 1.72, [1, 0], 0.25, NAVY, { depth: 0.02, reach: 'mid', spacing: 0.94 });
+  d.text('UNIVERSITY HEALTH CENTRE', -64.2, -235.17, y + 1.72, [1, 0], 0.185, NAVY, { depth: 0.02, reach: 'mid', spacing: 0.94 });
   d.text('Skills to Heal, Heart to Care', -62.4, -235.17, y + 1.45, [1, 0], 0.13, NAVY, { font: 'optimer_regular', depth: 0.02, reach: 'near' });
   const s = ground(...C.at(-74, -235));
   d.box(-74.5, -235.3, -74.4, -235.2, s - 0.2, s + 2.3, POST, { reach: 'near', collide: true });

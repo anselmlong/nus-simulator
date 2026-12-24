@@ -33,7 +33,7 @@ export default defineBuilding({
     'OSM w142080252 footprint, w142086194 bridge',
   ],
   guesses: ['heights scaled from OSM levels; the photos give proportions only', 'north side facing the Guild House', 'the triangles follow the photo in size and colours, not one by one'],
-  paving: [[[-342.4, 372], [-337, 375.5], [-331.5, 382], [-321, 401.5], [-311.6, 420], [-318, 424], [-328, 405], [-337.5, 387], [-349, 377]]],
+  paving: [[[-341, 370], [-335.5, 374], [-330, 380.5], [-319.5, 400], [-309, 418], [-318, 424], [-328, 405], [-337.5, 387], [-349, 377]]],
   clearTrees: [[[-345, 368], [-309, 420], [-322, 428], [-352, 382]]],
   build(b, s) {
     rear(b);
@@ -49,7 +49,8 @@ function point(b: Builder) {
   const inner = offset(ring, -1);
   b.prism(inner, GLASS0, LIP, WHITE);
   const front = DRIVE.slice(0, 5).map((p): P2 => p);
-  b.glazing(front.map((p, i): P2 => shift(front, i, -0.7)), { y0: GLASS0, y1: LIP, bay: 1.4, glass: GREEN, mullion: { width: 0.07, depth: 0.06, surface: FRAME }, transoms: [GLASS0 + 2.4] });
+  // Panes face left of travel, so the line runs back toward the porch.
+  b.glazing(front.map((p, i): P2 => shift(front, i, -0.7)).reverse(), { y0: GLASS0, y1: LIP, bay: 1.4, glass: GREEN, mullion: { width: 0.07, depth: 0.06, surface: FRAME }, transoms: [GLASS0 + 2.4] });
   for (const i of [0, 1, 2, 3, 4]) {
     const p = shift(front, i, 0.35);
     b.column(p[0], p[1], 0.34, FLOOR - 1.5, LIP + 0.1, WHITE, 'far');
