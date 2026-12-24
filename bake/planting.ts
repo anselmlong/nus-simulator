@@ -159,9 +159,9 @@ export function plant(
     scan(5, 101, (x, z, _, h) => {
       if (!covered(x, z, 0.72)) add({ x, z, radius: Math.min(lerp(3.4, 5.2, h), room(x, z)), species: 'forest' });
     });
-    scan(4.2, 111, (x, z, d, h) => {
-      if (d < 8 && !crowns.near(x, z, 3).some((c) => Math.hypot(c.x - x, c.z - z) < 1.9))
-        b.tree({ x, z, radius: lerp(1.7, 2.9, h), species: 'shrub' });
+    scan(3.2, 111, (x, z, d, h) => {
+      if (d < 7 && !crowns.near(x, z, 3).some((c) => Math.hypot(c.x - x, c.z - z) < 1.4))
+        b.tree({ x, z, radius: Math.min(lerp(2.1, 3.7, h), room(x, z)), species: 'shrub' });
     });
     scan(1.9, 121, (x, z, d, h) => {
       if (h > (d < 10 ? 0.85 : 0.35)) return;

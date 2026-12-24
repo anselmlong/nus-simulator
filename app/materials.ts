@@ -64,12 +64,22 @@ export const ground = (
     { side: THREE.DoubleSide },
     { uMap: { value: map }, uKinds: { value: kinds }, uTile: { value: v3(x, z, size) }, uRange: { value: range } },
   );
-export const tree = make(S.treeVert, S.treeFrag, { side: THREE.DoubleSide, alphaToCoverage: true });
+/** Foliage alpha only picks samples. It must not reach the canvas, or the page behind it shows through every leaf edge. */
+const leafy: THREE.ShaderMaterialParameters = {
+  side: THREE.DoubleSide,
+  alphaToCoverage: true,
+  blending: THREE.CustomBlending,
+  blendSrc: THREE.OneFactor,
+  blendDst: THREE.ZeroFactor,
+  blendSrcAlpha: THREE.ZeroFactor,
+  blendDstAlpha: THREE.OneFactor,
+};
+export const tree = make(S.treeVert, S.treeFrag, leafy);
 const eye = { value: new THREE.Vector3() };
 export const impostor = make(
   S.impostorVert,
   S.impostorFrag,
-  { side: THREE.DoubleSide, alphaToCoverage: true },
+  leafy,
   { uEye: eye, uOrtho: { value: 0 } },
 );
 export const impostorEye = eye;

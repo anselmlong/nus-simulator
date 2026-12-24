@@ -13,20 +13,20 @@ uniform vec3 uSun; uniform sampler2D uNoise;
 uniform sampler2DShadow uShadow0, uShadow1; uniform mat4 uShadowM0, uShadowM1; uniform vec2 uShadowTexel, uShadowBias;
 const vec3 SUN = vec3(1.0, 0.93, 0.81) * 1.95, SKY = vec3(0.75, 0.84, 1.0) * 0.92, BOUNCE = vec3(0.40, 0.39, 0.33) * 0.75;
 vec3 lin(vec3 c) { return c * c * (c * 0.305 + 0.695); }
-/** A humid equatorial sky: milky at the horizon, never a deep blue overhead. */
+/** A humid equatorial sky: milky at the horizon, clear blue overhead. */
 vec3 skyBase(vec3 d) {
   float h = max(d.y, 0.0), s = max(dot(d, uSun), 0.0), s2 = s * s, s6 = s2 * s2 * s2;
-  vec3 c = mix(vec3(0.74, 0.81, 0.87), vec3(0.15, 0.33, 0.66), 1.0 - exp(-2.7 * h));
-  return c + vec3(1.0, 0.88, 0.70) * (0.14 * s6 + 0.30 * pow(s, 40.0));
+  vec3 c = mix(vec3(0.70, 0.79, 0.88), vec3(0.13, 0.31, 0.66), 1.0 - exp(-3.0 * h));
+  return c + vec3(1.0, 0.88, 0.70) * (0.12 * s6 + 0.30 * pow(s, 40.0));
 }
-float cloud(vec2 p) { return textureLod(uNoise, p, 0.0).b * 0.70 + textureLod(uNoise, p * 3.7 + 0.31, 0.0).b * 0.30; }
+float cloud(vec2 p) { return textureLod(uNoise, p, 0.0).b * 0.60 + textureLod(uNoise, p * 2.9 + 0.31, 0.0).b * 0.26 + textureLod(uNoise, p * 7.7 + 0.17, 0.0).b * 0.14; }
 /** Fair-weather cumulus on a flat layer: white where they face the sun, grey underneath. */
 vec3 skyColor(vec3 d) {
-  vec3 c = skyBase(d); if (d.y < 0.015) return c;
-  vec2 p = d.xz / (d.y + 0.10) * 0.105 + vec2(0.37, 0.12); float n = cloud(p), cov = smoothstep(0.50, 0.60, n);
-  float shade = smoothstep(0.46, 0.80, cloud(p + uSun.xz * 0.018)) * 0.62 + smoothstep(0.55, 0.85, n) * 0.18;
-  vec3 w = mix(vec3(1.30, 1.28, 1.24), vec3(0.56, 0.63, 0.72), clamp(shade, 0.0, 1.0));
-  return mix(c, mix(skyBase(vec3(d.x, 0.04, d.z)), w, smoothstep(0.0, 0.30, d.y) * 0.75 + 0.25), cov * smoothstep(0.015, 0.14, d.y) * 0.95);
+  vec3 c = skyBase(d); if (d.y < 0.02) return c;
+  vec2 p = d.xz / (d.y + 0.16) * 0.16 + vec2(0.37, 0.12); float n = cloud(p), cov = smoothstep(0.635, 0.70, n) * smoothstep(0.02, 0.16, d.y) * 0.92; if (cov <= 0.0) return c;
+  float shade = clamp(0.75 * smoothstep(0.60, 0.76, cloud(p + uSun.xz * 0.03)) + 0.35 * smoothstep(0.68, 0.80, n), 0.0, 1.0);
+  vec3 w = mix(vec3(1.45, 1.43, 1.40), vec3(0.62, 0.69, 0.78), shade);
+  return mix(c, mix(skyBase(vec3(d.x, 0.04, d.z)), w, smoothstep(0.0, 0.30, d.y) * 0.75 + 0.25), cov);
 }
 /** What glass and water see: sky above, a ragged dark tree line and ground below. */
 vec3 envColor(vec3 d, vec3 w) {
@@ -55,7 +55,7 @@ float sunlight(vec3 w, vec3 n) {
 }
 vec3 ambient(vec3 n, float ao) { return mix(BOUNCE, SKY, n.y * 0.5 + 0.5) * ao; }
 /** Air light in rgb, already weighted, and its share in a. */
-vec4 haze(vec3 w) { vec3 v = w - cameraPosition; float d = length(v), a = 1.0 - exp(-d * 0.00030); return vec4(skyBase(vec3(v.x / d, 0.03, v.z / d)) * 0.90 * a, a); }
+vec4 haze(vec3 w) { vec3 v = w - cameraPosition; float d = length(v), a = 1.0 - exp(-d * 0.00020); return vec4(skyBase(vec3(v.x / d, 0.03, v.z / d)) * 0.90 * a, a); }
 vec3 tone(vec3 c) {
   c *= 0.67; c = clamp((c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14), 0.0, 1.0);
   return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
@@ -111,7 +111,7 @@ void main() {
     case ${MAT.glass}: {
       vec2 pane = floor(uv / vec2(1.6, 3.2)); vec3 j = fract(sin(vec3(dot(pane, vec2(12.9, 78.2)), dot(pane, vec2(39.3, 11.1)), dot(pane, vec2(73.1, 52.2)))) * 43758.5) - 0.5;
       // Rooms behind differ: most are dark, a few have pale blinds part way down.
-      alb *= 0.46 + 0.30 * (j.x + 0.5); float blind = step(0.30, j.y) * step(0.55 + 0.4 * j.z, fract(uv.y / 3.2)); alb = mix(alb, vec3(0.20, 0.21, 0.20), blind * 0.45);
+      alb *= 0.54 + 0.16 * (j.x + 0.5); float blind = step(0.36, j.y) * step(0.55 + 0.4 * j.z, fract(uv.y / 3.2)); alb = mix(alb, vec3(0.17, 0.18, 0.18), blind * 0.22);
       n = normalize(n + j * 0.016); refl = 0.13; gloss = 1.0; break; }
     case ${MAT.water}: n = normalize(n + vec3(nf.r - 0.5, 0.0, nz.g - 0.5) * 0.10); alb *= 0.85 + 0.3 * nf.g; refl = 0.05; gloss = 1.0; break;
     case ${MAT.metal}: alb *= 0.92 + 0.13 * nz.r; refl = 0.09; break;
@@ -161,7 +161,7 @@ void main() {
 
   // Cow grass: mottled, yellower where it wears, thin over red-brown earth in deep shade and on steep banks.
   float dry = smoothstep(0.32, 0.70, a.r * 0.62 + b.r * 0.38);
-  vec3 lawn = mix(vec3(0.088, 0.126, 0.026), vec3(0.178, 0.190, 0.058), dry) * (0.45 + 1.0 * g.r) * (0.86 + 0.28 * b.g);
+  vec3 lawn = mix(vec3(0.090, 0.121, 0.033), vec3(0.170, 0.176, 0.066), dry) * (0.45 + 1.0 * g.r) * (0.86 + 0.28 * b.g);
   vec3 earth = mix(vec3(0.105, 0.068, 0.040), vec3(0.185, 0.128, 0.078), b.g) * (0.55 + 0.9 * g.b);
   float bare = smoothstep(0.66, 0.92, b.r * 0.55 + shade * 0.62 + slope * 0.55 + 0.25 * (g.r - 0.5)); lawn = mix(lawn, earth, bare * 0.85);
   vec3 fallen = mix(vec3(0.20, 0.115, 0.050), vec3(0.30, 0.20, 0.085), b.g) * (0.35 + 0.9 * g.g);
@@ -169,7 +169,7 @@ void main() {
 
   vec3 bed;
   if (green == 1) { bed = mix(earth * 0.62, fallen * 0.8, leaf); bed = mix(bed, vec3(0.045, 0.072, 0.020) * (0.4 + 1.2 * g.r), smoothstep(0.42, 0.62, b.r + 0.25 * (g.r - 0.5))); }
-  else if (green == 2) bed = mix(vec3(0.122, 0.168, 0.036), vec3(0.170, 0.192, 0.054), dry) * (0.62 + 0.72 * g.r);
+  else if (green == 2) bed = mix(vec3(0.116, 0.155, 0.043), vec3(0.160, 0.178, 0.060), dry) * (0.62 + 0.72 * g.r);
   else bed = mix(earth * 0.55, vec3(0.055, 0.080, 0.024) * (0.5 + g.r), smoothstep(0.35, 0.6, b.g));
 
   // Paving runs along its path.
@@ -218,7 +218,7 @@ void main() {
     alb = uLeafCol[sp] * (0.80 + 0.40 * tint) * mix(vec3(1.0), vec3(1.22, 1.06, 0.80), max(0.0, tint - 0.65) * 1.6);
   }
   // Light is worked out per leaf spray, not per pixel: the crown's own clumps carry the shape, and a phone pays one texture read a pixel.
-  if (vCell > 3) vLit = uBarkCol[sp] * (ambient(n, ao * 0.8) + SUN * max(nl, 0.0) * ao * sunlight(w + uSun * 0.4, n));
+  if (vCell > 3) vLit = uBarkCol[sp] * (ambient(n, 0.25 + ao * 0.75) * 1.2 + SUN * max(nl, 0.0) * ao * sunlight(w + uSun * 0.4, n));
   else {
     float sh = sunlight(w + uSun * 0.9, vec3(0.0)), back = pow(max(dot(-V, uSun), 0.0), 3.0) * 0.7;
     vLit = alb * 2.6 * (ambient(n, ao) + SUN * sh * min(1.0, ao * 1.5) * (max(0.0, nl * 0.75 + 0.25) + back * vec3(1.1, 1.2, 0.5)));
@@ -229,7 +229,7 @@ export const treeFrag = `${LIGHT}${GRAIN}
 in vec2 vT; flat in int vCell; in vec3 vLit; in vec4 vHaze; flat in vec2 vShare; out vec4 o; uniform sampler2D uLeaves;
 void main() {
   float q = grain(); if (q < vShare.x || q >= vShare.y) discard;
-  vec4 s = texture(uLeaves, vT); float w = fwidth(s.a), a = 1.0; vec3 c = vLit * (0.75 + 0.5 * step(0.5, fract(vT.x * 9.0 + vT.y * 2.0)));
+  vec4 s = texture(uLeaves, vT); float w = fwidth(s.a), a = 1.0; vec2 r = vec2(vT.x * 38.0 + sin(vT.y * 5.0) * 1.6, vT.y * 11.0); vec3 c = vLit * (1.0 + 0.16 * sin(r.x) * sin(r.y + r.x * 0.4) * (1.0 - smoothstep(0.8, 2.5, fwidth(r.x))));
   if (vCell < 4) { a = clamp((s.a - 0.42) / max(w, 0.08) + 0.5, 0.0, 1.0); if (a < 0.3) discard; c = vLit * lin(s.rgb / max(s.a, 0.02)); } // sharpen coverage so distant sprays neither vanish nor halo
   o = vec4(tone(c * (1.0 - vHaze.a) + vHaze.rgb), a);
 }`;
