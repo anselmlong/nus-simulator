@@ -77,7 +77,20 @@ export default defineBuilding({
         const nPiers = Math.max(4, Math.round(L / 7.5));
         for (let k = 0; k <= nPiers; k++) {
           const u = (L * k) / nPiers;
-          wallBox(b, a, c, Math.max(0, u - 0.5), Math.min(L, u + 0.5), low, y0 + colH, -1.6, 0.15, surf('concrete', '#788085'), 'far', true);
+          wallBox(
+            b,
+            a,
+            c,
+            Math.max(0, u - 0.5),
+            Math.min(L, u + 0.5),
+            low,
+            y0 + colH,
+            -1.6,
+            0.15,
+            surf('concrete', '#788085'),
+            'far',
+            true,
+          );
         }
         // Dark recessed ribbon window band above colonnade
         b.glazing([a, c], {

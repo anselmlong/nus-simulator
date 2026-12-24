@@ -206,18 +206,10 @@ export function strut(b: Builder, p0: P3, p1: P3, w: number, d: number, s: Surfa
   const ax: P3 = [dx / L, dy / L, dz / L];
   // Build two axes perpendicular to ax
   const ref: P3 = Math.abs(ax[1]) < 0.92 ? [0, 1, 0] : [1, 0, 0];
-  const uRaw: P3 = [
-    ax[1] * ref[2] - ax[2] * ref[1],
-    ax[2] * ref[0] - ax[0] * ref[2],
-    ax[0] * ref[1] - ax[1] * ref[0],
-  ];
+  const uRaw: P3 = [ax[1] * ref[2] - ax[2] * ref[1], ax[2] * ref[0] - ax[0] * ref[2], ax[0] * ref[1] - ax[1] * ref[0]];
   const uL = Math.hypot(...uRaw) || 1;
   const u: P3 = [uRaw[0] / uL, uRaw[1] / uL, uRaw[2] / uL];
-  const v: P3 = [
-    ax[1] * u[2] - ax[2] * u[1],
-    ax[2] * u[0] - ax[0] * u[2],
-    ax[0] * u[1] - ax[1] * u[0],
-  ];
+  const v: P3 = [ax[1] * u[2] - ax[2] * u[1], ax[2] * u[0] - ax[0] * u[2], ax[0] * u[1] - ax[1] * u[0]];
   const hw = w / 2;
   const hd = d / 2;
   const corner = (base: P3, su: number, sv: number): P3 => [

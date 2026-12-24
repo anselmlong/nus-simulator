@@ -33,7 +33,8 @@ const labModern: GenericSpec = {
 
 const mdAcademic: GenericSpec = {
   // Older NUS Medicine academic blocks (MD3, MD4, MD4A, MD5, MD7, MD9; no open exterior photos)
-  source: 'docs/sources/medicine.md (OSM heights / NUS Medicine; white render + ribbon windows guessed from MD10/MD11 precinct)',
+  source:
+    'docs/sources/medicine.md (OSM heights / NUS Medicine; white render + ribbon windows guessed from MD10/MD11 precinct)',
   recipe: {
     kind: 'ribbon',
     wall: WHITE,
@@ -50,7 +51,8 @@ const mdAcademic: GenericSpec = {
 
 const libraryAdaptive: GenericSpec = {
   // Medicine+Science Library (4 storeys per NUS Libraries / Designing Libraries, opened 2023; interior only in msl-01.jpg)
-  source: 'dossiers/medicine/msl-01.jpg & docs/sources/medicine.md (4 storeys confirmed; exterior white/glass facade guessed)',
+  source:
+    'dossiers/medicine/msl-01.jpg & docs/sources/medicine.md (4 storeys confirmed; exterior white/glass facade guessed)',
   floors: 4,
   height: 18.0,
   recipe: {
@@ -69,7 +71,8 @@ const libraryAdaptive: GenericSpec = {
 
 const nuhWardBlock: GenericSpec = {
   // Khoo Teck Puat NUC-MI (7 storeys / 28 m, part of NUH hospital complex; no dedicated photo)
-  source: 'docs/sources/medicine.md (OSM w1561302440 7 lv / 28 m; white concrete sunshade facade inferred from NUH Main)',
+  source:
+    'docs/sources/medicine.md (OSM w1561302440 7 lv / 28 m; white concrete sunshade facade inferred from NUH Main)',
   recipe: {
     kind: 'ribbon',
     wall: CONCRETE,
