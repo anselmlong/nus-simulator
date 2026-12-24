@@ -456,6 +456,7 @@ export function rounded(pts: Ring, radii: number[]): P2[] {
   return fillet(
     ring,
     ring.map((p) => radii[pts.findIndex((q) => dist2(p, q) < 0.05)] ?? 0),
+    15, // finer steps on small radii fall under clean()'s 2 cm collinear limit and lose the corner
   );
 }
 
