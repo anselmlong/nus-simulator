@@ -106,6 +106,7 @@ export default defineBuilding({
     road.bar(b, 0, road.len, L2 - 0.6, L2 + 1.2, -0.25, 0.04, WHITE, 'always');
     front.bar(b, 0, front.len, L2 - 0.6, L2 + 1.2, -0.25, 0.04, WHITE, 'always');
     for (const f of [road, front]) {
+      f.bar(b, 0, f.len, L2 - 0.75, L2 - 0.5, 0, 0.9, C.steel, 'far');
       f.panel(b, 0.1, f === road ? 11 : f.len - 0.1, L2 + 1.2, L2 + 1.9, -0.1, CLEAR, 'mid');
       b.barrier([f.a, f.b], L2 - 0.6, L2 + 1.9);
     }

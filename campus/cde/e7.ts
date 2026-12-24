@@ -15,10 +15,10 @@ export default defineBuilding({
     'OSM w1060426986: outline, 8 levels',
   ],
   guesses: ['the other three sides repeat the fins of the west corner', 'the taller block at the north-east', 'roof', 'floor heights'],
-  grades: [{ ring: [[-377.2, -233], [-352, -245.3], [-331, -199.5], [-353.5, -186.5]], y: 28.7, falloff: 4 }],
+  grades: [{ ring: [[-375.4, -230], [-350.2, -242.3], [-331, -199.5], [-353.5, -186.5]], y: 28.7, falloff: 4 }],
   build(b: Builder, site: Site) {
     const ring = clean(site.def('w1060426986').poly),
-      body = fillet(ring, [2.5, 1.5, 1.5, 1.5]),
+      body = fillet(ring, 2.5, 18),
       [north, east, south, west] = faces(ring),
       Y = 28.9,
       L1 = Y + 5.6,
@@ -96,6 +96,6 @@ export default defineBuilding({
       wide.bar(b, i, i + 0.06, Y, Y + 1.3, -0.03, 0.03, C.steel, 'near');
       wide.bar(b, i, i + 0.06, Y + 1.25, Y + 1.31, -0.9, 0.9, C.steel, 'near');
     }
-    bladeSign(b, site, [-380.2, -234.6], [-396, -239], 'E7', '15 Kent Ridge Crescent');
+    bladeSign(b, site, [-374.6, -237.4], [-384, -240.6], 'E7', '15 Kent Ridge Crescent');
   },
 });

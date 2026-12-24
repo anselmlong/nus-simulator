@@ -117,7 +117,9 @@ function helix(b: Builder, site: Site) {
     const rr = r * (1 - over * 0.75);
     return [x + Math.cos(a) * rr - lean + Math.sin(over * Math.PI) * 0.7, g + 2 + 7.2 * t - (over ** 2) * (k ? 0.5 : 0), z + Math.sin(a) * rr - lean * 0.2];
   };
-  for (const k of [0, 1]) for (let i = 0; i < 44; i++) tube(b, path(k, i / 44), path(k, (i + 1) / 44), 0.3 - 0.08 * (i / 44), BRONZE, 'far', 7);
+  const N = 84;
+  // each length runs a little into the next so no gaps open on the outside of the bends
+  for (const k of [0, 1]) for (let i = 0; i < N; i++) tube(b, path(k, i / N), path(k, Math.min(1, (i + 1.35) / N)), 0.3 - 0.08 * (i / N), BRONZE, 'far', 8);
 }
 
 export default defineBuilding({

@@ -337,7 +337,7 @@ export function bladeSign(b: Builder, site: Site, p: P2, towards: P2, name: stri
     b.text(str, { at: [a[0], y + up, a[1]], along: t, height: h, surface: C.sign, font: 'helvetiker_bold', depth: 0.02, reach: 'near' });
   };
   put(name, 0.26, 1.15, 0.26 * 0.72 * name.length);
-  if (sub) put(sub, 0.06, 0.95, 0.06 * 0.72 * sub.length);
+  if (sub) put(sub, 0.048, 0.95, 0.048 * 0.72 * sub.length);
 }
 
 /** Globe lamp on a post (e2-01, e2-02). */

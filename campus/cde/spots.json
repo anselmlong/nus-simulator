@@ -2,9 +2,9 @@
   {"id": "cde-sde4", "pos": [-733, 21.9, -94], "look": [-702, 30, -54], "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/cde/sde4-03.jpg"},
   {"id": "cde-sde1", "pos": [-691, 28, -121], "look": [-677, 31, -116.5], "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/cde/sde1-01.jpg"},
   {"id": "cde-ea", "pos": [-619.5, 24.6, -479], "look": [-627, 35, -445], "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/cde/ea-02.jpg"},
-  {"id": "cde-techno-edge", "pos": [-573, 39.1, -176], "look": [-565, 41.3, -183], "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/cde/techno-edge-05.jpg"},
+  {"id": "cde-techno-edge", "pos": [-573, 39.1, -176], "look": [-566, 41.3, -186], "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/cde/techno-edge-05.jpg"},
   {"id": "cde-techno-edge-hall", "pos": [-540, 42.3, -165], "look": [-540, 42, -140]},
   {"id": "cde-e1", "pos": [-617.5, 40.4, -241], "look": [-608, 41.6, -236.5], "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/cde/e1-01.jpg"},
-  {"id": "cde-e7", "pos": [-380, 31.1, -239], "look": [-360, 34.6, -232], "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/cde/e7-01.jpg"},
+  {"id": "cde-e7", "pos": [-386, 31.8, -242], "look": [-369, 34.2, -232.5], "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/cde/e7-01.jpg"},
   {"id": "cde-tlab", "pos": [-462, 23.1, -414], "look": [-473, 29.5, -370], "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/cde/tlab-02.jpg"}
 ]
