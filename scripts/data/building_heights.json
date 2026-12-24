@@ -489,10 +489,10 @@
    "source": "no usable height: the ground model is too high here; same default as other untagged blocks"
   },
   "w141913116": {
-   "levels": 5,
-   "height": 20.7,
+   "levels": 4,
+   "height": 16.8,
    "confidence": "high",
-   "source": "OSM building:levels (its height tag is a sea-level elevation)"
+   "source": "docs/sources/medicine.md & science.md: NUS Libraries / Designing Libraries 4-storey Medicine+Science Library (adaptive reuse of Dentistry building, opened 2023)"
   },
   "w142077984": {
    "levels": 6,
@@ -619,6 +619,54 @@
    "height": 36.1,
    "confidence": "medium",
    "source": "OSM height 56.8 is the roof's sea-level elevation: minus 4.5 m (its offset on three roofs measured in Street View) and the lowest ground under the block (dtm.json)"
+  },
+  "w141906130": {
+   "levels": 16,
+   "height": 70.0,
+   "confidence": "high",
+   "source": "docs/sources/science.md: S9 Wet Science Building, NUS Faculty of Science access map (31 Oct 2025) lists B1 and levels 1-16; photo scaling ~70-80 m"
+  },
+  "w876468747": {
+   "levels": 1,
+   "height": 5.5,
+   "confidence": "high",
+   "source": "docs/sources/uhall.md (spectator-gallery-01.jpg) & ucc-sports.md (track-01.jpg): Spectator Gallery is a low open-air concrete bleacher grandstand under a single-storey cantilevered metal canopy (~5-7 m), not a 4-storey / 16 m block"
+  },
+  "w54619794": {
+   "levels": 7,
+   "height": 33.5,
+   "confidence": "high",
+   "source": "docs/sources/ucc-sports.md: Lee Kong Chian Natural History Museum is 7 storeys (Jakarta Post), ~33-34 m above plaza scaled from lkcnhm-03 and lkcnhm-04"
+  },
+  "w730956214": {
+   "levels": 3,
+   "height": 14.0,
+   "confidence": "medium",
+   "source": "docs/sources/ucc-sports.md: University Sports Centre is 3 storeys with triple-height atrium and level-3 indoor hall (NUS News 2017); metres approximate"
+  },
+  "w167631174": {
+   "levels": 1,
+   "height": 4.8,
+   "confidence": "medium",
+   "source": "docs/sources/medicine.md: Kent Ridge MRT Exit B along South Buona Vista Rd is a 1-storey escalator enclosure above grade, not 4 storeys / 16 m"
+  },
+  "w54619797": {
+   "levels": 1,
+   "height": 5.5,
+   "confidence": "medium",
+   "source": "docs/sources/ucc-sports.md (lkcnhm-02..05): OSM substation beside LKCNHM, 1-2 storeys, not 16 m"
+  },
+  "w880452087": {
+   "levels": 1,
+   "height": 5.5,
+   "confidence": "medium",
+   "source": "docs/sources/ucc-sports.md (lkcnhm-02..05): OSM substation beside LKCNHM, 1-2 storeys, not 16 m"
+  },
+  "w1169280349": {
+   "levels": 1,
+   "height": 5.5,
+   "confidence": "medium",
+   "source": "docs/sources/ucc-sports.md (lkcnhm-16, yst-05): LKCNHM SW entrance folded white canopy over stair, not a 16 m block"
   }
  }
 }

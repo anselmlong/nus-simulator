@@ -25,14 +25,15 @@ export function packSurface(s: Surface): number {
   const key = s.mat + s.hex;
   let v = cache.get(key);
   if (v === undefined) {
-    const h = parseInt(s.hex.replace('#', ''), 16);
-    if (Number.isNaN(h)) throw new Error(`bad colour ${s.hex}`);
+    if (!/^#[0-9a-f]{6}$/i.test(s.hex)) throw new Error(`bad colour ${s.hex}`);
+    const h = parseInt(s.hex.slice(1), 16);
     v = (((h >> 16) & 255) | (((h >> 8) & 255) << 8) | ((h & 255) << 16) | (MAT[s.mat] << 24)) >>> 0;
     cache.set(key, v);
   }
   return v;
 }
 export function mixHex(a: string, b: string, t: number): string {
+  const k = Math.max(0, Math.min(1, Number.isFinite(t) ? t : 0));
   const p = (h: string) => {
     const v = parseInt(h.slice(1), 16);
     return [v >> 16, (v >> 8) & 255, v & 255];
@@ -43,7 +44,7 @@ export function mixHex(a: string, b: string, t: number): string {
     '#' +
     x
       .map((c, i) =>
-        Math.round(c + (y[i] - c) * t)
+        Math.max(0, Math.min(255, Math.round(c + (y[i] - c) * k)))
           .toString(16)
           .padStart(2, '0'),
       )
@@ -54,11 +55,11 @@ export function scaleHex(a: string, k: number): string {
   return k <= 1 ? mixHex('#000000', a, k) : mixHex(a, '#ffffff', k - 1);
 }
 
-/** Growable indexed triangle soup in world metres. */
+/** Growable indexed triangle soup in world metres, with vertex data in SharedArrayBuffer for zero-copy tile workers. */
 export class Mesh {
-  pos = new Grow((n) => new Float32Array(n));
-  nrm = new Grow((n) => new Float32Array(n));
-  col = new Grow((n) => new Uint32Array(n));
+  pos = new Grow((n) => new Float32Array(new SharedArrayBuffer(n * 4)));
+  nrm = new Grow((n) => new Float32Array(new SharedArrayBuffer(n * 4)));
+  col = new Grow((n) => new Uint32Array(new SharedArrayBuffer(n * 4)));
   idx = new Grow((n) => new Uint32Array(n));
   get vertexCount() {
     return this.col.n;
@@ -66,10 +67,25 @@ export class Mesh {
   get triCount() {
     return this.idx.n / 3;
   }
+  releaseIdx() {
+    this.idx.a = new Uint32Array(0);
+    this.idx.n = 0;
+  }
+  release() {
+    this.pos.a = new Float32Array(new SharedArrayBuffer(0));
+    this.nrm.a = new Float32Array(new SharedArrayBuffer(0));
+    this.col.a = new Uint32Array(new SharedArrayBuffer(0));
+    this.idx.a = new Uint32Array(0);
+    this.pos.n = this.nrm.n = this.col.n = this.idx.n = 0;
+  }
 
   vert(p: P3, n: P3, col: number): number {
+    const l = Math.hypot(n[0], n[1], n[2]);
+    const nx = l > 1e-8 ? n[0] / l : 0,
+      ny = l > 1e-8 ? n[1] / l : 1,
+      nz = l > 1e-8 ? n[2] / l : 0;
     this.pos.push(p[0], p[1], p[2]);
-    this.nrm.push(n[0], n[1], n[2]);
+    this.nrm.push(nx, ny, nz);
     this.col.push(col);
     return this.col.n - 1;
   }
@@ -89,7 +105,7 @@ export class Mesh {
     const x = uy * vz - uz * vy,
       y = uz * vx - ux * vz,
       z = ux * vy - uy * vx;
-    if (x * x + y * y + z * z < 1e-10) return;
+    if (x * x + y * y + z * z < 1e-16) return;
     const d = x * (N[A] + N[B] + N[C]) + y * (N[A + 1] + N[B + 1] + N[C + 1]) + z * (N[A + 2] + N[B + 2] + N[C + 2]);
     if (d >= 0) this.idx.push(a, b, c);
     else this.idx.push(a, c, b);
