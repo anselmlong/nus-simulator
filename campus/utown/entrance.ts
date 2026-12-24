@@ -8,7 +8,10 @@ export default defineBuilding({
   id: 'utown-entrance',
   replaces: [],
   sources: ['dossiers/utown-core/utown-entrance-01.jpg: form, colours, lettering, trees; geotag (-377, -1360)'],
-  guesses: ['exact spot on the verge, good to about 10 m', 'sizes: 5.9 m long and 1.35 m high, scaled on the lamp post and car behind'],
+  guesses: [
+    'exact spot on the verge, good to about 10 m',
+    'sizes: 5.9 m long and 1.35 m high, scaled on the lamp post and car behind',
+  ],
   build(b, site) {
     // people read it from Dover Road, on the north
     const f = FACE.n[1] < 0 ? FACE : frame([-369, -1354.6], [-363, -1354.2]),
@@ -21,14 +24,40 @@ export default defineBuilding({
     b.prism(at(-0.02, 1.75, -0.3, 0.03), y + 0.02, y + 0.24, PAL.nusOrange, { collide: false });
     b.prism(white, y - 0.6, y + 1.08, surf('render', '#d9d8d1'));
     const words = (s0: number, s1: number, o: number): [P2, P2] => [f.at(6 - s1, o), f.at(6 - s0, o)];
-    sign(b, words(1.95, 5.75, 0.45), 'University Town', { y: y + 0.42, height: 0.3, surface: PAL.signDark, reach: 'mid', font: 'optimer_bold', spacing: 1.12, at: 0.5 });
+    sign(b, words(1.95, 5.75, 0.45), 'University Town', {
+      y: y + 0.42,
+      height: 0.3,
+      surface: PAL.signDark,
+      reach: 'mid',
+      font: 'optimer_bold',
+      spacing: 1.12,
+      at: 0.5,
+    });
     sign(b, words(0.72, 1.62, 0), 'NUS', { y: y + 0.86, height: 0.29, surface: PAL.signWhite, reach: 'mid', at: 0.45 });
-    sign(b, words(0.76, 1.7, 0), 'National University', { y: y + 0.72, height: 0.055, surface: PAL.signWhite, reach: 'near', font: 'helvetiker_regular' });
-    sign(b, words(0.76, 1.4, 0), 'of Singapore', { y: y + 0.6, height: 0.055, surface: PAL.signWhite, reach: 'near', font: 'helvetiker_regular' });
+    sign(b, words(0.76, 1.7, 0), 'National University', {
+      y: y + 0.72,
+      height: 0.055,
+      surface: PAL.signWhite,
+      reach: 'near',
+      font: 'helvetiker_regular',
+    });
+    sign(b, words(0.76, 1.4, 0), 'of Singapore', {
+      y: y + 0.6,
+      height: 0.055,
+      surface: PAL.signWhite,
+      reach: 'near',
+      font: 'helvetiker_regular',
+    });
     // crest: an orange shield with a white rim
     const shield = (k: number, o: number, s: ReturnType<typeof surf>) => {
       const c = 0.48,
-        pts: P2[] = [[-0.2, 0.26], [0.2, 0.26], [0.2, 0], [0, -0.27], [-0.2, 0]];
+        pts: P2[] = [
+          [-0.2, 0.26],
+          [0.2, 0.26],
+          [0.2, 0],
+          [0, -0.27],
+          [-0.2, 0],
+        ];
       const p = clean(pts).map(([u, h]) => {
         const q = f.at(6 - c - u * k, o);
         return [q[0], y + 0.82 + h * k, q[1]] as const;

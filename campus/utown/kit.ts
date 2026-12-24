@@ -64,13 +64,12 @@ export function frame(a: P2, b: P2) {
   return { L, t, n, at: (u: number, o: number): P2 => [a[0] + t[0] * u + n[0] * o, a[1] + t[1] * u + n[1] * o] };
 }
 /** The rectangle u0..u1, o0..o1 of a frame. */
-export const cell = (
-  f: { at: (u: number, o: number) => P2 },
-  u0: number,
-  u1: number,
-  o0: number,
-  o1: number,
-): P2[] => [f.at(u0, o0), f.at(u1, o0), f.at(u1, o1), f.at(u0, o1)];
+export const cell = (f: { at: (u: number, o: number) => P2 }, u0: number, u1: number, o0: number, o1: number): P2[] => [
+  f.at(u0, o0),
+  f.at(u1, o0),
+  f.at(u1, o1),
+  f.at(u0, o1),
+];
 
 /** An open path moved sideways, positive to its outward (edgeNormal) side. */
 export function shift(path: Ring, d: number): P2[] {
@@ -156,7 +155,18 @@ export function strut(b: Builder, p: P3, q: P3, w: number, s: Surface, reach: Re
 /** A roof or wall of constant profile pushed along a line: `profile` holds [across, height] from one eave to the other. */
 export function extrude(
   b: Builder,
-  o: { at: P2; across: P2; along: P2; len: number; profile: readonly P2[]; surface: Surface; soffit?: Surface; ends?: Surface; base?: number; reach?: Reach },
+  o: {
+    at: P2;
+    across: P2;
+    along: P2;
+    len: number;
+    profile: readonly P2[];
+    surface: Surface;
+    soffit?: Surface;
+    ends?: Surface;
+    base?: number;
+    reach?: Reach;
+  },
 ) {
   const pt = (k: number, w: number): P3 => {
     const [a, h] = o.profile[k];
@@ -181,7 +191,12 @@ export function extrude(
     b.face([pt(i, 0), pt(i, o.len), pt(i + 1, o.len), pt(i + 1, 0)], n, o.surface, reach);
     if (o.soffit) {
       const d = (p: P3): P3 => [p[0], p[1] - 0.25, p[2]];
-      b.face([d(pt(i, 0)), d(pt(i, o.len)), d(pt(i + 1, o.len)), d(pt(i + 1, 0))], [-n[0], -n[1], -n[2]], o.soffit, reach);
+      b.face(
+        [d(pt(i, 0)), d(pt(i, o.len)), d(pt(i + 1, o.len)), d(pt(i + 1, 0))],
+        [-n[0], -n[1], -n[2]],
+        o.soffit,
+        reach,
+      );
     }
     if (o.ends)
       for (const [w, k] of [
@@ -215,10 +230,50 @@ export function ribbon(
       Q = inner[i + 1],
       n = edgeNormal(p, q),
       [y0, y1] = [ys[i], ys[i + 1]];
-    b.face([[p[0], y0, p[1]], [q[0], y1, q[1]], [q[0], y1 + height, q[1]], [p[0], y0 + height, p[1]]], [n[0], 0, n[1]], s, reach);
-    b.face([[P[0], y0, P[1]], [Q[0], y1, Q[1]], [Q[0], y1 + height, Q[1]], [P[0], y0 + height, P[1]]], [-n[0], 0, -n[1]], s, reach);
-    b.face([[p[0], y0 + height, p[1]], [q[0], y1 + height, q[1]], [Q[0], y1 + height, Q[1]], [P[0], y0 + height, P[1]]], [0, 1, 0], s, reach);
-    b.face([[p[0], y0, p[1]], [q[0], y1, q[1]], [Q[0], y1, Q[1]], [P[0], y0, P[1]]], [0, -1, 0], s, reach);
+    b.face(
+      [
+        [p[0], y0, p[1]],
+        [q[0], y1, q[1]],
+        [q[0], y1 + height, q[1]],
+        [p[0], y0 + height, p[1]],
+      ],
+      [n[0], 0, n[1]],
+      s,
+      reach,
+    );
+    b.face(
+      [
+        [P[0], y0, P[1]],
+        [Q[0], y1, Q[1]],
+        [Q[0], y1 + height, Q[1]],
+        [P[0], y0 + height, P[1]],
+      ],
+      [-n[0], 0, -n[1]],
+      s,
+      reach,
+    );
+    b.face(
+      [
+        [p[0], y0 + height, p[1]],
+        [q[0], y1 + height, q[1]],
+        [Q[0], y1 + height, Q[1]],
+        [P[0], y0 + height, P[1]],
+      ],
+      [0, 1, 0],
+      s,
+      reach,
+    );
+    b.face(
+      [
+        [p[0], y0, p[1]],
+        [q[0], y1, q[1]],
+        [Q[0], y1, Q[1]],
+        [P[0], y0, P[1]],
+      ],
+      [0, -1, 0],
+      s,
+      reach,
+    );
     if (collide) b.barrier([p, q], Math.min(y0, y1), Math.max(y0, y1) + height);
   }
 }
@@ -226,7 +281,18 @@ export function ribbon(
 /** A stair that winds round `c`, treads between radii r0 and r1, with a solid balustrade on both sides. */
 export function windingStair(
   b: Builder,
-  o: { c: P2; r0: number; r1: number; a0: number; a1: number; y0: number; y1: number; tread: Surface; side: Surface; wall?: number },
+  o: {
+    c: P2;
+    r0: number;
+    r1: number;
+    a0: number;
+    a1: number;
+    y0: number;
+    y1: number;
+    tread: Surface;
+    side: Surface;
+    wall?: number;
+  },
 ) {
   const n = Math.round((o.y1 - o.y0) / 0.16),
     at = (r: number, k: number): P2 => {
@@ -254,15 +320,32 @@ export function windingStair(
 }
 
 /** A straight flight on solid cheeks that reach down to `base`, so nothing shows under the treads. */
-export function solidFlight(b: Builder, foot: P2, head: P2, width: number, y0: number, y1: number, base: number, tread: Surface, coping: Surface) {
+export function solidFlight(
+  b: Builder,
+  foot: P2,
+  head: P2,
+  width: number,
+  y0: number,
+  y1: number,
+  base: number,
+  tread: Surface,
+  coping: Surface,
+) {
   b.stairs(foot, head, width, y0, y1, tread);
   const f = frame(foot, head);
   for (const s of [-1, 1]) {
     const w0 = s * (width / 2 + 0.02),
       w1 = s * (width / 2 + 0.38),
       p = (u: number, o: number, y: number): P3 => [f.at(u, o)[0], y, f.at(u, o)[1]];
-    for (const o of [w0, w1]) quad(b, [p(0, o, base), p(f.L, o, base), p(f.L, o, y1 + 0.35), p(0, o, y0 + 0.35)], null, tread, 'far');
-    quad(b, [p(0, w1, y0 + 0.35), p(f.L, w1, y1 + 0.35), p(f.L, w0, y1 + 0.35), p(0, w0, y0 + 0.35)], [0, 1, 0], coping, 'mid');
+    for (const o of [w0, w1])
+      quad(b, [p(0, o, base), p(f.L, o, base), p(f.L, o, y1 + 0.35), p(0, o, y0 + 0.35)], null, tread, 'far');
+    quad(
+      b,
+      [p(0, w1, y0 + 0.35), p(f.L, w1, y1 + 0.35), p(f.L, w0, y1 + 0.35), p(0, w0, y0 + 0.35)],
+      [0, 1, 0],
+      coping,
+      'mid',
+    );
     b.barrier([f.at(0, w1), f.at(f.L, w1)], base, y1 + 1);
   }
 }
@@ -274,7 +357,12 @@ export function tableSet(b: Builder, c: P2, yaw: number, y: number, seats: 4 | 6
     L = seats === 4 ? 1.2 : 1.8;
   b.box([c[0], y + 0.72, c[1]], [L, 0.05, 0.75], top, { yaw, reach: 'near' });
   b.box([c[0], y, c[1]], [L * 0.5, 0.72, 0.08], PAL.iron, { yaw, reach: 'near' });
-  b.barrier(cell({ at: (u, o) => [c[0] + t[0] * u + n[0] * o, c[1] + t[1] * u + n[1] * o] }, -L / 2, L / 2, -0.37, 0.37), y, y + 0.9, true);
+  b.barrier(
+    cell({ at: (u, o) => [c[0] + t[0] * u + n[0] * o, c[1] + t[1] * u + n[1] * o] }, -L / 2, L / 2, -0.37, 0.37),
+    y,
+    y + 0.9,
+    true,
+  );
   for (let i = 0; i < seats / 2; i++)
     for (const k of [-1, 1]) {
       const u = ((i + 0.5) / (seats / 2) - 0.5) * L,
@@ -314,7 +402,8 @@ export function stall(
   put(-w * 0.35, 2.75, 0.98, [v.width * 0.5, 0.42, 0.4], PAL.railGlass);
   put(0, 2.4, 2.45, [v.width, 0.85, 1.1], bg);
   put(0, 1.4, 3.2, [v.width, 0.1, 2.9], PAL.wallIn);
-  for (let i = 0; i < 3; i++) put((i - 1) * v.width * 0.3, 0.14, 1.65, [v.width * 0.26, 0.7, 0.05], surf('sign', '#f1ead2'));
+  for (let i = 0; i < 3; i++)
+    put((i - 1) * v.width * 0.3, 0.14, 1.65, [v.width * 0.26, 0.7, 0.05], surf('sign', '#f1ead2'));
   put(0, 0.45, 0, [v.width - 0.4, 0.9, 0.7], steel);
   const h = Math.min(0.42, (v.width - 0.3) / v.name.length / 0.77),
     n = f.n,
@@ -345,7 +434,17 @@ export function oval(c: P2, rx: number, rz: number, yaw = 0, n = 32): P2[] {
 }
 
 /** Round columns at even steps along a path. */
-export function colonnade(b: Builder, path: Ring, step: number, r: number, y0: number, y1: number, s: Surface, reach: Reach = 'far', closed = false) {
+export function colonnade(
+  b: Builder,
+  path: Ring,
+  step: number,
+  r: number,
+  y0: number,
+  y1: number,
+  s: Surface,
+  reach: Reach = 'far',
+  closed = false,
+) {
   for (const p of resample(path, step, closed)) b.column(p[0], p[1], r, y0, y1, s, reach);
 }
 

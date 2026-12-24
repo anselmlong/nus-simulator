@@ -254,7 +254,10 @@ export default defineBuilding({
         q = path[i + 1],
         yaw = Math.atan2(q[1] - p[1], q[0] - p[0]);
       for (const k of [-0.42, 0.42])
-        b.box([p[0] + Math.cos(yaw) * k, Y + h, p[1] + Math.sin(yaw) * k], [0.06, 0.45, 0.55], red, { yaw, reach: 'near' });
+        b.box([p[0] + Math.cos(yaw) * k, Y + h, p[1] + Math.sin(yaw) * k], [0.06, 0.45, 0.55], red, {
+          yaw,
+          reach: 'near',
+        });
       b.box([p[0], Y + h + 0.42, p[1]], [0.9, 0.05, 0.55], red, { yaw, reach: 'near' });
     }
 
@@ -320,7 +323,12 @@ export default defineBuilding({
         y0 = Y + k * rise;
       solidFlight(b, at(u0, 0), at(u0 + run, 0), W, y0, y0 + rise, Y - 1.2, PAL.brick, PAL.kerb);
       if (k < 2) {
-        const land = [at(u0 + run - 0.05, -W / 2 - 0.38), at(u0 + run + 2.25, -W / 2 - 0.38), at(u0 + run + 2.25, W / 2 + 0.38), at(u0 + run - 0.05, W / 2 + 0.38)];
+        const land = [
+          at(u0 + run - 0.05, -W / 2 - 0.38),
+          at(u0 + run + 2.25, -W / 2 - 0.38),
+          at(u0 + run + 2.25, W / 2 + 0.38),
+          at(u0 + run - 0.05, W / 2 + 0.38),
+        ];
         b.prism(land, Y - 1.2, y0 + rise, PAL.brick, { occlude: false, reach: 'mid' });
       }
     }

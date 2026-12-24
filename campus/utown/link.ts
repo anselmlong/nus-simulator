@@ -1,4 +1,17 @@
-import { clamp, defineBuilding, edgeNormal, lerp, pathLength, resample, smooth, surf, type Builder, type P2, type P3, type Surface } from '../../bake/builder.ts';
+import {
+  clamp,
+  defineBuilding,
+  edgeNormal,
+  lerp,
+  pathLength,
+  resample,
+  smooth,
+  surf,
+  type Builder,
+  type P2,
+  type P3,
+  type Surface,
+} from '../../bake/builder.ts';
 import { cell, frame, LV, PAL, quad, shift } from './kit.ts';
 
 /** College Link: the bridge over the Ayer Rajah Expressway, with a sheltered promenade on its west side. */
@@ -38,7 +51,12 @@ export default defineBuilding({
     'dossiers/utown-core/create-01.jpg: curved deck, parapet with planting along its edges',
     'OSM w174771671 road, w438517415 cycleway and w125843598 covered walkway on the same deck',
   ],
-  guesses: ['deck widths 8.6 m and 5 m', 'profile: level at 14.4 m over the expressway, then down to the ground at Kent Ridge Crescent', 'pier spacing', 'walkway roof'],
+  guesses: [
+    'deck widths 8.6 m and 5 m',
+    'profile: level at 14.4 m over the expressway, then down to the ground at Kent Ridge Crescent',
+    'pier spacing',
+    'walkway roof',
+  ],
   build(b, site) {
     const p = resample(ROAD, 6),
       s = pathLength(ROAD),
@@ -50,11 +68,26 @@ export default defineBuilding({
     const at = (o: number) => shift(p, o * side);
     const deck = surf('membrane', '#4a4c4e');
     slabBetween(b, at(-HALF), at(HALF), y, 1.5, deck, PAL.whiteShade);
-    slabBetween(b, at(HALF), at(HALF + WALK), y.map((v) => v + 0.12), 0.9, PAL.granite, PAL.whiteShade);
+    slabBetween(
+      b,
+      at(HALF),
+      at(HALF + WALK),
+      y.map((v) => v + 0.12),
+      0.9,
+      PAL.granite,
+      PAL.whiteShade,
+    );
     const line = at(0);
     for (let i = 1; i < p.length - 2; i += 1) {
       const f = frame(line[i], line[i + 1]);
-      if (i % 2) b.prism(cell(f, 0, Math.min(3, f.L), -0.06, 0.06), Math.max(y[i], y[i + 1]) + 0.005, Math.max(y[i], y[i + 1]) + 0.02, surf('paint', '#e9e9e4'), { reach: 'near', collide: false, occlude: false });
+      if (i % 2)
+        b.prism(
+          cell(f, 0, Math.min(3, f.L), -0.06, 0.06),
+          Math.max(y[i], y[i + 1]) + 0.005,
+          Math.max(y[i], y[i + 1]) + 0.02,
+          surf('paint', '#e9e9e4'),
+          { reach: 'near', collide: false, occlude: false },
+        );
     }
     // parapets with a planted trough on the outside
     for (const o of [-HALF - 0.1, HALF + WALK + 0.1]) {
@@ -68,18 +101,66 @@ export default defineBuilding({
           [a, c],
           [e, d],
         ] as const)
-          quad(b, [[m[0], y[i] - 1.5, m[1]], [k[0], y[i + 1] - 1.5, k[1]], [k[0], y[i + 1] + 0.95, k[1]], [m[0], y[i] + 0.95, m[1]]], m === a ? n : [-n[0], 0, -n[2]], PAL.white, 'always');
-        quad(b, [[a[0], y[i] + 0.95, a[1]], [c[0], y[i + 1] + 0.95, c[1]], [d[0], y[i + 1] + 0.95, d[1]], [e[0], y[i] + 0.95, e[1]]], [0, 1, 0], PAL.hedge, 'far');
-        quad(b, [[a[0], y[i] - 1.5, a[1]], [c[0], y[i + 1] - 1.5, c[1]], [d[0], y[i + 1] - 1.5, d[1]], [e[0], y[i] - 1.5, e[1]]], [0, -1, 0], PAL.whiteShade, 'mid');
+          quad(
+            b,
+            [
+              [m[0], y[i] - 1.5, m[1]],
+              [k[0], y[i + 1] - 1.5, k[1]],
+              [k[0], y[i + 1] + 0.95, k[1]],
+              [m[0], y[i] + 0.95, m[1]],
+            ],
+            m === a ? n : [-n[0], 0, -n[2]],
+            PAL.white,
+            'always',
+          );
+        quad(
+          b,
+          [
+            [a[0], y[i] + 0.95, a[1]],
+            [c[0], y[i + 1] + 0.95, c[1]],
+            [d[0], y[i + 1] + 0.95, d[1]],
+            [e[0], y[i] + 0.95, e[1]],
+          ],
+          [0, 1, 0],
+          PAL.hedge,
+          'far',
+        );
+        quad(
+          b,
+          [
+            [a[0], y[i] - 1.5, a[1]],
+            [c[0], y[i + 1] - 1.5, c[1]],
+            [d[0], y[i + 1] - 1.5, d[1]],
+            [e[0], y[i] - 1.5, e[1]],
+          ],
+          [0, -1, 0],
+          PAL.whiteShade,
+          'mid',
+        );
         b.barrier([a, c], Math.min(y[i], y[i + 1]) - 0.5, Math.max(y[i], y[i + 1]) + 1);
         const h = Math.hypot(d[0] - e[0], d[1] - e[1]);
         for (let u = 0.8; u < h; u += 1.5) {
           const t = u / h;
-          b.box([lerp(a[0], c[0], t) * 0.5 + lerp(e[0], d[0], t) * 0.5, lerp(y[i], y[i + 1], t) + 0.75, lerp(a[1], c[1], t) * 0.5 + lerp(e[1], d[1], t) * 0.5], [1.4, 0.55 + (i % 3) * 0.12, 0.8], surf('hedge', '#58793a'), { yaw: Math.atan2(d[1] - e[1], d[0] - e[0]), reach: 'mid' });
+          b.box(
+            [
+              lerp(a[0], c[0], t) * 0.5 + lerp(e[0], d[0], t) * 0.5,
+              lerp(y[i], y[i + 1], t) + 0.75,
+              lerp(a[1], c[1], t) * 0.5 + lerp(e[1], d[1], t) * 0.5,
+            ],
+            [1.4, 0.55 + (i % 3) * 0.12, 0.8],
+            surf('hedge', '#58793a'),
+            { yaw: Math.atan2(d[1] - e[1], d[0] - e[0]), reach: 'mid' },
+          );
         }
       }
     }
-    shelter(b, at(HALF + WALK - 1.9), y.map((v) => v + 0.12), 1.8, surf('metal', '#8b9499'));
+    shelter(
+      b,
+      at(HALF + WALK - 1.9),
+      y.map((v) => v + 0.12),
+      1.8,
+      surf('metal', '#8b9499'),
+    );
     // piers, kept off the carriageways by standing them at even thirds of the clear runs
     p.forEach((q, i) => {
       const g = site.ground(q[0], q[1]);
@@ -117,7 +198,10 @@ function slabBetween(b: Builder, l: P2[], r: P2[], y: number[], thick: number, t
       [2, 3],
     ])
       quad(b, [down[j], down[k], up[k], up[j]], null, under, 'far');
-    b.floor(c.map(([q]) => q), (y[i] + y[i + 1]) / 2);
+    b.floor(
+      c.map(([q]) => q),
+      (y[i] + y[i + 1]) / 2,
+    );
   }
 }
 
@@ -126,7 +210,12 @@ export function shelter(b: Builder, path: P2[], y: number[], half = 1.6, roof: S
   const [l, r] = [shift(path, -half), shift(path, half)];
   for (let i = 0; i < path.length - 1; i++) {
     const h = [y[i] + 3, y[i + 1] + 3],
-      c = (k: number): [P3, P3, P3, P3] => [[l[i][0], h[0] + k, l[i][1]], [l[i + 1][0], h[1] + k, l[i + 1][1]], [r[i + 1][0], h[1] + k, r[i + 1][1]], [r[i][0], h[0] + k, r[i][1]]],
+      c = (k: number): [P3, P3, P3, P3] => [
+        [l[i][0], h[0] + k, l[i][1]],
+        [l[i + 1][0], h[1] + k, l[i + 1][1]],
+        [r[i + 1][0], h[1] + k, r[i + 1][1]],
+        [r[i][0], h[0] + k, r[i][1]],
+      ],
       up = c(0.2),
       lo = c(0);
     quad(b, up, [0, 1, 0], roof, 'always');

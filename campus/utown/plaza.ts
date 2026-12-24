@@ -1,4 +1,14 @@
-import { clean, defineBuilding, dist2, inside, offset, resample, surf, type Builder, type P2 } from '../../bake/builder.ts';
+import {
+  clean,
+  defineBuilding,
+  dist2,
+  inside,
+  offset,
+  resample,
+  surf,
+  type Builder,
+  type P2,
+} from '../../bake/builder.ts';
 import { shelter } from './link.ts';
 import { band, cell, frame, LV, PAL, sign, strut } from './kit.ts';
 
@@ -117,7 +127,18 @@ export default defineBuilding({
       falloff: 2.5,
     },
     // under the brick steps down to the green, which stand on their own cheeks
-    { ring: band([[-341.7, -864.5], [-326, -854.7]], -3, 3), y: 8.2, falloff: 1.2 },
+    {
+      ring: band(
+        [
+          [-341.7, -864.5],
+          [-326, -854.7],
+        ],
+        -3,
+        3,
+      ),
+      y: 8.2,
+      falloff: 1.2,
+    },
     { ring: band(LANE, -2.6, 2.6), y: (x) => 9 + 0.6 * Math.max(0, Math.min(1, (-344 - x) / 35)), falloff: 4 },
   ],
   clearTrees: [
@@ -136,26 +157,71 @@ export default defineBuilding({
     // --- Deck: one granite floor, solid at its edges.
     const plaza = clean(site.def('r15314907_0').poly);
     b.prism(plaza, 6, G, PAL.stone, { top: PAL.granite, occlude: false });
-    const apron: P2[] = [[-320, -838.6], [-329, -843], [-329.4, -846.6], [-322.2, -858.6], [-318, -853], [-306, -847.5]];
+    const apron: P2[] = [
+      [-320, -838.6],
+      [-329, -843],
+      [-329.4, -846.6],
+      [-322.2, -858.6],
+      [-318, -853],
+      [-306, -847.5],
+    ];
     b.prism(apron, 7, G - 0.002, PAL.brick, { top: PAL.granite, occlude: false });
-    const south: P2[] = [[-262, -774], [-250, -774], [-250, -785], [-211.4, -790], [-210.6, -779], [-233.5, -765.2], [-246, -761], [-262, -760]];
+    const south: P2[] = [
+      [-262, -774],
+      [-250, -774],
+      [-250, -785],
+      [-211.4, -790],
+      [-210.6, -779],
+      [-233.5, -765.2],
+      [-246, -761],
+      [-262, -760],
+    ];
     b.prism(south, 6, G - 0.004, PAL.stone, { top: PAL.granite, occlude: false });
     // rail where the apron looks over the service lane
-    b.railing([[-329.2, -843.2], [-329.3, -845.2]], G, 1.1, PAL.steel, PAL.railGlass);
+    b.railing(
+      [
+        [-329.2, -843.2],
+        [-329.3, -845.2],
+      ],
+      G,
+      1.1,
+      PAL.steel,
+      PAL.railGlass,
+    );
 
     highCanopy(b);
     // --- Covered walk from the green's east side down to the plaza (w228622149); it ends where the canopy takes over.
     const way = resample(EAST_WALK, 5);
-    shelter(b, way, way.map((p) => site.ground(p[0], p[1])));
+    shelter(
+      b,
+      way,
+      way.map((p) => site.ground(p[0], p[1])),
+    );
     // --- Low sheltered way from the College Link stop along the front of the south wing (w311360827).
-    const walk = resample([[-258.6, -769.4], [-254.9, -785.6], [-213.2, -792.6]], 4.5);
+    const walk = resample(
+      [
+        [-258.6, -769.4],
+        [-254.9, -785.6],
+        [-213.2, -792.6],
+      ],
+      4.5,
+    );
     b.prism(band(walk, -1.7, 1.7), G + 3.3, G + 3.5, GLASS, { bottom: GLASS, collide: false });
-    for (const s of [-1.75, 1.75]) b.prism(band(walk, s - 0.1, s + 0.1), G + 3.2, G + 3.6, WHITE, { bottom: WHITE, collide: false, reach: 'far' });
+    for (const s of [-1.75, 1.75])
+      b.prism(band(walk, s - 0.1, s + 0.1), G + 3.2, G + 3.6, WHITE, { bottom: WHITE, collide: false, reach: 'far' });
     walk.forEach((p, i) => i % 2 || b.column(p[0], p[1], 0.11, G, G + 3.3, WHITE));
     // --- Link roof beside the road, white on slim columns.
     const link = clean(site.def('w1151101087').poly);
     b.prism(link, G + 3.4, G + 3.75, WHITE, { bottom: PAL.whiteShade, top: surf('membrane', '#b9bcb8') });
-    for (const p of resample([[-233, -764.6], [-212.6, -778.4], [-212.8, -788.4]], 5)) b.column(p[0], p[1], 0.14, G - 0.3, G + 3.4, WHITE);
+    for (const p of resample(
+      [
+        [-233, -764.6],
+        [-212.6, -778.4],
+        [-212.8, -788.4],
+      ],
+      5,
+    ))
+      b.column(p[0], p[1], 0.14, G - 0.3, G + 3.4, WHITE);
     // --- Two low sloping canopies by the tower's south corner (create-01).
     for (const [a, c, y] of [
       [[-291, -766.6], [-268, -764.4], 18.4],
@@ -173,7 +239,17 @@ function highCanopy(b: Builder) {
   const u: P2 = [0.9, -0.436],
     v: P2 = [0.436, 0.9];
   b.prism(offset(CANOPY, -0.4), HIGH, HIGH + 0.08, GLASS, { bottom: GLASS, collide: false });
-  b.sweep(CANOPY, [[-0.35, HIGH - 0.5], [0.2, HIGH - 0.4], [0.3, HIGH + 0.2], [0, HIGH + 0.5], [-0.45, HIGH + 0.5]], WHITE);
+  b.sweep(
+    CANOPY,
+    [
+      [-0.35, HIGH - 0.5],
+      [0.2, HIGH - 0.4],
+      [0.3, HIGH + 0.2],
+      [0, HIGH + 0.5],
+      [-0.45, HIGH + 0.5],
+    ],
+    WHITE,
+  );
   // steel ribs both ways, clipped to the outline by sampling
   for (const [d, e, step, w] of [
     [u, v, 3, 0.2],
@@ -186,7 +262,8 @@ function highCanopy(b: Builder) {
           is = inside(CANOPY, p[0], p[1]);
         if (is && !start) start = p;
         if (!is && start) {
-          if (dist2(start, p) > 1.5) strut(b, [start[0], HIGH - w / 2, start[1]], [p[0], HIGH - w / 2, p[1]], w, STEEL, w > 0.3 ? 'far' : 'mid');
+          if (dist2(start, p) > 1.5)
+            strut(b, [start[0], HIGH - w / 2, start[1]], [p[0], HIGH - w / 2, p[1]], w, STEEL, w > 0.3 ? 'far' : 'mid');
           start = null;
         }
       }
@@ -214,7 +291,8 @@ function furniture(b: Builder, plaza: P2[]) {
       ring = cell(f, 0, f.L, -w / 2, w / 2);
     b.prism(offset(clean(ring), 0.45), G, G + 0.45, BENCH, { holes: [clean(ring)], occlude: false });
     b.prism(ring, G, G + 0.3, surf('water', '#6d8f90'), { sides: false, collide: false, occlude: false });
-    for (let u = 1; u < f.L - 0.5; u += 1.7) b.box([f.at(u, 0)[0], G + 0.3, f.at(u, 0)[1]], [0.07, 0.55, 0.07], surf('water', '#e6eef0'), { reach: 'near' });
+    for (let u = 1; u < f.L - 0.5; u += 1.7)
+      b.box([f.at(u, 0)[0], G + 0.3, f.at(u, 0)[1]], [0.07, 0.55, 0.07], surf('water', '#e6eef0'), { reach: 'near' });
   }
   for (const [x, z, yaw, len] of [
     [-263.4, -788, 1.05, 6],
@@ -228,16 +306,60 @@ function furniture(b: Builder, plaza: P2[]) {
     b.planting(offset(clean(ring), -0.3), { y: G + 0.45, size: 0.9, density: 1.6 });
     for (const [x, z, r] of trees) b.tree({ x, z, y: G + 0.4, radius: r, species: 'ornamental' });
   };
-  bed([[-250, -778.2], [-238, -776.4], [-238.4, -773.4], [-250.4, -775]], [[-247, -775.8, 2.8], [-241.4, -775, 3]]);
-  bed([[-232, -775.4], [-222, -773.8], [-222.4, -771.2], [-232.4, -772.6]], [[-229, -773.2, 2.6], [-224.6, -772.6, 2.8]]);
-  bed([[-306.4, -853.6], [-302, -850.4], [-300.6, -853], [-303.6, -855.4]], [[-303.2, -853, 3]]);
+  bed(
+    [
+      [-250, -778.2],
+      [-238, -776.4],
+      [-238.4, -773.4],
+      [-250.4, -775],
+    ],
+    [
+      [-247, -775.8, 2.8],
+      [-241.4, -775, 3],
+    ],
+  );
+  bed(
+    [
+      [-232, -775.4],
+      [-222, -773.8],
+      [-222.4, -771.2],
+      [-232.4, -772.6],
+    ],
+    [
+      [-229, -773.2, 2.6],
+      [-224.6, -772.6, 2.8],
+    ],
+  );
+  bed(
+    [
+      [-306.4, -853.6],
+      [-302, -850.4],
+      [-300.6, -853],
+      [-303.6, -855.4],
+    ],
+    [[-303.2, -853, 3]],
+  );
   for (const [x, z] of [
     [-270.4, -806.2],
     [-287.4, -835.8],
     [-317, -848.6],
   ])
     if (inside(plaza, x, z)) {
-      b.prism(offset([[x - 1, z - 1], [x + 1, z - 1], [x + 1, z + 1], [x - 1, z + 1]], 0), G, G + 0.45, BENCH, { top: PAL.hedge });
+      b.prism(
+        offset(
+          [
+            [x - 1, z - 1],
+            [x + 1, z - 1],
+            [x + 1, z + 1],
+            [x - 1, z + 1],
+          ],
+          0,
+        ),
+        G,
+        G + 0.45,
+        BENCH,
+        { top: PAL.hedge },
+      );
       b.tree({ x, z, y: G + 0.4, radius: 2.6, species: 'ornamental' });
     }
   // lamps with a pair of banners
@@ -251,9 +373,16 @@ function furniture(b: Builder, plaza: P2[]) {
   ]) {
     b.column(x, z, 0.09, G, G + 5.2, PAL.steel, 'mid');
     b.column(x, z, 0.2, G + 5.2, G + 5.7, surf('sign', '#fbf8ea'), 'mid');
-    for (const k of [-0.52, 0.52]) b.box([x + Math.cos(yaw) * k, G + 3, z + Math.sin(yaw) * k], [0.8, 1.5, 0.03], surf('sign', '#a8232c'), { yaw, reach: 'mid' });
+    for (const k of [-0.52, 0.52])
+      b.box([x + Math.cos(yaw) * k, G + 3, z + Math.sin(yaw) * k], [0.8, 1.5, 0.03], surf('sign', '#a8232c'), {
+        yaw,
+        reach: 'mid',
+      });
   }
-  const totem: [P2, P2] = [[-268.2, -789.2], [-267.4, -788.2]];
+  const totem: [P2, P2] = [
+    [-268.2, -789.2],
+    [-267.4, -788.2],
+  ];
   b.prism(cell(frame(...totem), 0, 1.28, -0.12, 0.12), G, G + 2.3, PAL.white);
   sign(b, totem, 'U-TOWN', { y: G + 1.9, height: 0.14, surface: PAL.nusBlue, out: 0.13, reach: 'near' });
 }

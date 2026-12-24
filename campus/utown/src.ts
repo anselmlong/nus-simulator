@@ -1,5 +1,34 @@
-import { clean, defineBuilding, dist2, edgeNormal, fillet, offset, resample, spline, surf, type Builder, type P2, type P3 } from '../../bake/builder.ts';
-import { band, cell, colonnade, extrude, frame, LV, oval, PAL, planter, quad, ribbon, shift, sign, strut, windingStair } from './kit.ts';
+import {
+  clean,
+  defineBuilding,
+  dist2,
+  edgeNormal,
+  fillet,
+  offset,
+  resample,
+  spline,
+  surf,
+  type Builder,
+  type P2,
+  type P3,
+} from '../../bake/builder.ts';
+import {
+  band,
+  cell,
+  colonnade,
+  extrude,
+  frame,
+  LV,
+  oval,
+  PAL,
+  planter,
+  quad,
+  ribbon,
+  shift,
+  sign,
+  strut,
+  windingStair,
+} from './kit.ts';
 import { COURT_LINE, COURT_ROOF, DRUM, GLASS_BAR, GLASS_LINE, HOLLOW, rect, U_END, U_GLASS, W } from './src-frame.ts';
 
 /**
@@ -44,7 +73,10 @@ const TERRACE = spline(
   4,
 );
 const POOL_WATER = clean([
-  ...shift(POOL_FRONT.filter((p) => p[1] > -971.5 && p[1] < -940), -0.75),
+  ...shift(
+    POOL_FRONT.filter((p) => p[1] > -971.5 && p[1] < -940),
+    -0.75,
+  ),
   [-441.6, -937.6],
   [-446.4, -938],
   [-450.2, -941.4],
@@ -98,12 +130,27 @@ export default defineBuilding({
 function glassBlock(b: Builder) {
   const inner = shift(GLASS_LINE, -4.6);
   const slab = clean(GLASS_BAR);
-  b.glazing(inner, { y0: L1, y1: 13.2, bay: 2.2, glass: PAL.shopGlass, mullion: { width: 0.08, depth: 0.1, surface: PAL.iron }, transoms: [L1 + 2.6] });
-  b.prism(clean([...shift(GLASS_LINE, -4.8), W(U_GLASS, 0.4), W(U_END, 0.4), W(U_END, 12)]), L1, 13.6, PAL.offWhite, { bottom: false });
+  b.glazing(inner, {
+    y0: L1,
+    y1: 13.2,
+    bay: 2.2,
+    glass: PAL.shopGlass,
+    mullion: { width: 0.08, depth: 0.1, surface: PAL.iron },
+    transoms: [L1 + 2.6],
+  });
+  b.prism(clean([...shift(GLASS_LINE, -4.8), W(U_GLASS, 0.4), W(U_END, 0.4), W(U_END, 12)]), L1, 13.6, PAL.offWhite, {
+    bottom: false,
+  });
   colonnade(b, shift(GLASS_LINE.slice(4, -4), -1.5), 7.6, 0.42, L1 - 0.4, 13.2, WHITE);
   // two broad steps down to the promenade
   for (let i = 0; i < 2; i++)
-    b.prism(band(GLASS_LINE.slice(2, -3), 0.4 + i * 0.45, -0.6), LV.walk - 0.4, L1 - i * 0.075 - 0.01, PAL.graniteDark, { reach: 'mid', occlude: false });
+    b.prism(
+      band(GLASS_LINE.slice(2, -3), 0.4 + i * 0.45, -0.6),
+      LV.walk - 0.4,
+      L1 - i * 0.075 - 0.01,
+      PAL.graniteDark,
+      { reach: 'mid', occlude: false },
+    );
   b.prism(slab, 13.1, L2, SOFFIT, { bottom: SOFFIT, top: PAL.floor });
   fascia(b, GLASS_LINE, [
     [-0.6, 13.02],
@@ -113,7 +160,13 @@ function glassBlock(b: Builder) {
     [0.25, 14.85],
     [0, 14.9],
   ]);
-  b.glazing(GLASS_LINE, { y0: 14.88, y1: 25.7, bay: 1.35, glass: PAL.blackGlass, mullion: { width: 0.06, depth: 0.1, surface: PAL.iron } });
+  b.glazing(GLASS_LINE, {
+    y0: 14.88,
+    y1: 25.7,
+    bay: 1.35,
+    glass: PAL.blackGlass,
+    mullion: { width: 0.06, depth: 0.1, surface: PAL.iron },
+  });
   b.prism(slab, L3 - 0.55, L3, SOFFIT, { bottom: PAL.ceiling, sides: false });
   b.prism(slab, 25.6, 27.4, SOFFIT, { top: PAL.hedge, bottom: SOFFIT });
   fascia(b, GLASS_LINE, [
@@ -134,13 +187,20 @@ function glassBlock(b: Builder) {
   const ret = frame(W(U_GLASS, 0), W(U_GLASS, 27.4));
   b.prism(cell(ret, 0, ret.L, -0.12, 0.12), COURT_ROOF, 28.2, WHITE);
   const west = frame(W(U_END, 0), W(U_END, 17));
-  b.glazing([west.at(west.L, 0), west.at(0, 0)], { y0: L3, y1: 25.6, bay: 1.6, glass: PAL.blackGlass, mullion: { width: 0.06, depth: 0.08, surface: PAL.iron } });
+  b.glazing([west.at(west.L, 0), west.at(0, 0)], {
+    y0: L3,
+    y1: 25.6,
+    bay: 1.6,
+    glass: PAL.blackGlass,
+    mullion: { width: 0.06, depth: 0.08, surface: PAL.iron },
+  });
   for (const [x, z, yaw] of [
     [-397.4, -905.6, 0.64],
     [-408.6, -914.3, 0.66],
   ] as const) {
     planter(b, oval([x, z], 5, 1.5, yaw, 18), LV.walk, 0.5, WHITE, 1.3);
-    for (const k of [-3, 0.4, 3.2]) b.tree({ x: x + Math.cos(yaw) * k, z: z + Math.sin(yaw) * k, radius: 1.1, species: 'ornamental' });
+    for (const k of [-3, 0.4, 3.2])
+      b.tree({ x: x + Math.cos(yaw) * k, z: z + Math.sin(yaw) * k, radius: 1.1, species: 'ornamental' });
   }
 }
 
@@ -159,7 +219,16 @@ function fascia(b: Builder, path: readonly P2[], prof: readonly P2[], s = WHITE,
   }
 }
 
-function quadWindow(b: Builder, f: ReturnType<typeof frame>, u: number, y: number, w: number, h: number, out: number, trim = PAL.darkMetal) {
+function quadWindow(
+  b: Builder,
+  f: ReturnType<typeof frame>,
+  u: number,
+  y: number,
+  w: number,
+  h: number,
+  out: number,
+  trim = PAL.darkMetal,
+) {
   const q = (u0: number, u1: number, y0: number, y1: number, o: number): [P3, P3, P3, P3] => {
     const p = f.at(u0, o),
       r = f.at(u1, o);
@@ -179,7 +248,14 @@ function foodCourtShell(b: Builder) {
   const front = COURT_LINE,
     inner = shift(front, -5);
   const floor = clean([...front, W(-1, 26), W(0, 0), W(U_GLASS, 0), W(U_GLASS, 29)]);
-  b.glazing(inner, { y0: L1, y1: 13.4, bay: 2.4, glass: PAL.shopGlass, mullion: { width: 0.08, depth: 0.1, surface: PAL.iron }, transoms: [L1 + 2.6] });
+  b.glazing(inner, {
+    y0: L1,
+    y1: 13.4,
+    bay: 2.4,
+    glass: PAL.shopGlass,
+    mullion: { width: 0.08, depth: 0.1, surface: PAL.iron },
+    transoms: [L1 + 2.6],
+  });
   b.prism(clean([...shift(front, -5.2), W(1.5, 0.4), W(U_GLASS, 0.4)]), L1, 13.6, PAL.offWhite);
   b.prism(floor, 13.6, L2, SOFFIT, { bottom: SOFFIT, top: PAL.floor });
   // white sill band; its glass-free openings run to the roof
@@ -205,7 +281,18 @@ function foodCourtShell(b: Builder) {
         d = f.at(u + 1.12, -0.1 + tilt),
         e = f.at(u, -0.1 + tilt),
         lo = y - Math.sqrt(1.6 * 1.6 - tilt * tilt);
-      quad(b, [[a[0], y, a[1]], [c[0], y, c[1]], [d[0], lo, d[1]], [e[0], lo, e[1]]], null, PAL.blackGlass, 'mid');
+      quad(
+        b,
+        [
+          [a[0], y, a[1]],
+          [c[0], y, c[1]],
+          [d[0], lo, d[1]],
+          [e[0], lo, e[1]],
+        ],
+        null,
+        PAL.blackGlass,
+        'mid',
+      );
       strut(b, [a[0], y, a[1]], [e[0], lo, e[1]], 0.05, PAL.iron, 'near');
     }
   b.railing([f.at(0, -0.15), f.at(f.L, -0.15)], 17.75, 0.02, PAL.iron);
@@ -240,7 +327,15 @@ function foodCourtShell(b: Builder) {
   b.railing([W(1.6, 0.3), W(U_GLASS, 0.3)], COURT_ROOF, 1.15, PAL.steel, PAL.railGlass);
 
   // The stair: two flights, both rising from the green end round to the east.
-  const run = { c: DRUM.c, r0: DRUM.r0, r1: DRUM.r1, a0: DRUM.a0, a1: DRUM.a1, tread: surf('concrete', '#3d3f40'), side: WHITE };
+  const run = {
+    c: DRUM.c,
+    r0: DRUM.r0,
+    r1: DRUM.r1,
+    a0: DRUM.a0,
+    a1: DRUM.a1,
+    tread: surf('concrete', '#3d3f40'),
+    side: WHITE,
+  };
   windingStair(b, { ...run, y0: L1, y1: L2 });
   windingStair(b, { ...run, y0: L2, y1: COURT_ROOF, wall: 1.25 });
   const arc = (r: number, a: number): P2 => [DRUM.c[0] + r * Math.cos(a), DRUM.c[1] + r * Math.sin(a)],
@@ -250,10 +345,33 @@ function foodCourtShell(b: Builder) {
     };
   // landings where the flights meet the floors
   b.prism(ring(3, DRUM.r1, DRUM.a1, DRUM.a1 + 0.42), L2 - 0.4, L2, SOFFIT, { bottom: SOFFIT, top: PAL.floor });
-  b.prism(ring(3, DRUM.r1, DRUM.a1, DRUM.a1 + 0.42), COURT_ROOF - 0.4, COURT_ROOF, SOFFIT, { bottom: SOFFIT, top: PAL.deck });
-  b.prism(clean([W(1, 0), W(0.6, 26), ...ring(0, 9.6, DRUM.a0, DRUM.a1 + 0.1).slice(0, 9), arc(3, DRUM.a1 + 0.42)]), COURT_ROOF - 0.4, COURT_ROOF - 0.01, SOFFIT, { bottom: SOFFIT, top: PAL.deck });
-  ribbon(b, reversed(ring(0, DRUM.r1, DRUM.a1, DRUM.a1 + 0.42).slice(0, 9)), Array(9).fill(COURT_ROOF - 0.55), 1.8, 0.14, WHITE);
-  ribbon(b, reversed(ring(0, DRUM.r1, DRUM.a1 + 0.14, DRUM.a1 + 0.42).slice(0, 9)), Array(9).fill(L2 - 0.55), 1.7, 0.14, WHITE);
+  b.prism(ring(3, DRUM.r1, DRUM.a1, DRUM.a1 + 0.42), COURT_ROOF - 0.4, COURT_ROOF, SOFFIT, {
+    bottom: SOFFIT,
+    top: PAL.deck,
+  });
+  b.prism(
+    clean([W(1, 0), W(0.6, 26), ...ring(0, 9.6, DRUM.a0, DRUM.a1 + 0.1).slice(0, 9), arc(3, DRUM.a1 + 0.42)]),
+    COURT_ROOF - 0.4,
+    COURT_ROOF - 0.01,
+    SOFFIT,
+    { bottom: SOFFIT, top: PAL.deck },
+  );
+  ribbon(
+    b,
+    reversed(ring(0, DRUM.r1, DRUM.a1, DRUM.a1 + 0.42).slice(0, 9)),
+    Array(9).fill(COURT_ROOF - 0.55),
+    1.8,
+    0.14,
+    WHITE,
+  );
+  ribbon(
+    b,
+    reversed(ring(0, DRUM.r1, DRUM.a1 + 0.14, DRUM.a1 + 0.42).slice(0, 9)),
+    Array(9).fill(L2 - 0.55),
+    1.7,
+    0.14,
+    WHITE,
+  );
   b.prism(ring(0.4, 0.9, 0, 6.28), L1, COURT_ROOF, WHITE, { collide: true });
   b.planting(ring(12.7, 14.2, DRUM.a0 + 0.35, DRUM.a1), { size: 0.8, density: 3 });
 }
@@ -261,7 +379,8 @@ function foodCourtShell(b: Builder) {
 /** The hollow white wall: two gallery floors open to the green and to the street behind, scattered small windows. */
 function hollowWall(b: Builder) {
   const back = shift(HOLLOW, -4.6);
-  const f = (i0: number, i1: number, y0: number, y1: number) => b.prism(band(HOLLOW.slice(i0, i1 + 1), -0.45, 0), y0, y1, WHITE, { bottom: SOFFIT });
+  const f = (i0: number, i1: number, y0: number, y1: number) =>
+    b.prism(band(HOLLOW.slice(i0, i1 + 1), -0.45, 0), y0, y1, WHITE, { bottom: SOFFIT });
   const last = HOLLOW.length - 1,
     a = 5,
     z = 15;
@@ -278,7 +397,8 @@ function hollowWall(b: Builder) {
     [0.3, 26.5],
     [-0.5, 26.6],
   ]);
-  for (const y of [L2, L3]) b.prism([...HOLLOW, ...reversed(back)], y - 0.6, y, SOFFIT, { bottom: SOFFIT, top: PAL.floor });
+  for (const y of [L2, L3])
+    b.prism([...HOLLOW, ...reversed(back)], y - 0.6, y, SOFFIT, { bottom: SOFFIT, top: PAL.floor });
   b.prism([...HOLLOW, ...reversed(back)], 25.2, 25.6, SOFFIT, { bottom: SOFFIT, top: PAL.deck });
   for (const y of [L2, L3]) b.railing(back.slice(0, 16), y, 1.1, PAL.iron);
   for (const p of resample(shift(HOLLOW.slice(a, z + 1), -0.9), 4.6)) b.column(p[0], p[1], 0.3, L1, 25.2, WHITE, 'far');
@@ -306,8 +426,20 @@ function hollowWall(b: Builder) {
 function poolBlock(b: Builder) {
   const front = POOL_FRONT;
   // ground floor café, recessed
-  b.glazing(shift(front, -3.4), { y0: L1, y1: 13.3, bay: 2.2, glass: PAL.shopGlass, mullion: { width: 0.08, depth: 0.1, surface: PAL.iron }, transoms: [L1 + 2.7] });
-  b.prism(clean([...shift(front, -3.6), [-453, -925.6], [-462.4, -935.4], [-467.8, -973], [-455.5, -974]]), L1, 13.6, PAL.offWhite);
+  b.glazing(shift(front, -3.4), {
+    y0: L1,
+    y1: 13.3,
+    bay: 2.2,
+    glass: PAL.shopGlass,
+    mullion: { width: 0.08, depth: 0.1, surface: PAL.iron },
+    transoms: [L1 + 2.7],
+  });
+  b.prism(
+    clean([...shift(front, -3.6), [-453, -925.6], [-462.4, -935.4], [-467.8, -973], [-455.5, -974]]),
+    L1,
+    13.6,
+    PAL.offWhite,
+  );
   planter(b, band(front.slice(1, 11), 0.2, 1.3), LV.walk, 0.5, PAL.kerb, 1.2);
   colonnade(b, shift(front.slice(6, -2), -1.1), 6.5, 0.4, L1 - 0.4, 13.4, WHITE);
   // level 2 terrace and the thin awning with a rounded end
@@ -325,11 +457,26 @@ function poolBlock(b: Builder) {
   ]) {
     b.box([x, L1 + 0.7, z], [1.5, 0.06, 0.8], PAL.offWhite, { yaw: 1.1, reach: 'near' });
     b.box([x, L1, z], [0.08, 0.7, 0.6], PAL.iron, { yaw: 1.1, reach: 'near' });
-    for (const k of [-0.95, 0.95]) b.box([x + k * 0.9, L1, z + k * 0.3], [0.42, 0.8, 0.42], surf('interior', '#c4512c'), { yaw: 1.1, reach: 'near' });
+    for (const k of [-0.95, 0.95])
+      b.box([x + k * 0.9, L1, z + k * 0.3], [0.42, 0.8, 0.42], surf('interior', '#c4512c'), {
+        yaw: 1.1,
+        reach: 'near',
+      });
   }
   // gym windows, the white band with the name, the tiled pool parapet
-  b.prism(clean([...shift(front, -0.6), [-452.6, -925.4], [-462.6, -935.2], [-468, -973], [-455.5, -974.2]]), L2, 18.3, PAL.offWhite);
-  b.glazing(shift(front, -0.45), { y0: L2 + 0.4, y1: 18.25, bay: 1.7, glass: PAL.blackGlass, mullion: { width: 0.06, depth: 0.08, surface: PAL.iron } });
+  b.prism(
+    clean([...shift(front, -0.6), [-452.6, -925.4], [-462.6, -935.2], [-468, -973], [-455.5, -974.2]]),
+    L2,
+    18.3,
+    PAL.offWhite,
+  );
+  b.glazing(shift(front, -0.45), {
+    y0: L2 + 0.4,
+    y1: 18.25,
+    bay: 1.7,
+    glass: PAL.blackGlass,
+    mullion: { width: 0.06, depth: 0.08, surface: PAL.iron },
+  });
   b.prism(POOL_BLOCK, 18.15, POOL, WHITE, { bottom: SOFFIT, top: surf('timber', '#b49a78'), holes: [POOL_WATER] });
   b.prism(POOL_WATER, 18.2, POOL - 0.12, surf('water', '#4fb0c4'), { collide: false });
   b.barrier(POOL_WATER, POOL, POOL + 1, true);
@@ -337,7 +484,15 @@ function poolBlock(b: Builder) {
   b.railing(shift(front, -0.12), 20.95, 0.3, PAL.steel);
   const i = front.findIndex((p) => p[1] > -953.5),
     j = front.findIndex((p) => p[1] > -943.5);
-  sign(b, [front[i], front[j]], 'STEPHEN RIADY CENTRE', { y: 18.85, height: 0.56, surface: PAL.signDark, out: 0.05, reach: 'far', at: 0.45, spacing: 0.9 });
+  sign(b, [front[i], front[j]], 'STEPHEN RIADY CENTRE', {
+    y: 18.85,
+    height: 0.56,
+    surface: PAL.signDark,
+    out: 0.05,
+    reach: 'far',
+    at: 0.45,
+    spacing: 0.9,
+  });
 
   // sun deck canopy: pale blue fascia and soffit under a white edge, planted roof
   const edge = spline(
@@ -353,11 +508,16 @@ function poolBlock(b: Builder) {
   );
   const roof = clean([...edge, [-452.8, -925.2], [-463, -935], [-468.4, -973.2]]);
   b.prism(offset(roof, -0.3), 23.6, 25.4, PAL.paleBlue, { bottom: PAL.paleBlue, top: PAL.deck });
-  fascia(b, edge, [
-    [-0.3, 23.45],
-    [0.1, 23.45],
-    [0.1, 24.95],
-  ], PAL.paleBlue);
+  fascia(
+    b,
+    edge,
+    [
+      [-0.3, 23.45],
+      [0.1, 23.45],
+      [0.1, 24.95],
+    ],
+    PAL.paleBlue,
+  );
   fascia(b, edge, [
     [0.1, 24.95],
     [0.5, 25.1],
@@ -369,12 +529,38 @@ function poolBlock(b: Builder) {
   b.planting(band(edge.slice(0, -4), -1.2, -4), { y: 25.4, size: 1.9, density: 1.4 });
   colonnade(b, shift(edge.slice(0, -5), -1.6), 5.8, 0.32, POOL, 23.6, PAL.paleBlue);
   // pool office and changing rooms behind, plant room with a railed white roof
-  b.prism(clean([[-442.8, -924.9], [-446.6, -929.6], [-456, -937], [-462.6, -935.2], [-452.6, -925.6]]), POOL, 23.6, PAL.paleBlue);
-  b.prism([[-460, -972.4], [-458.6, -940], [-463.4, -937], [-467.8, -972.8]], POOL, 23.6, surf('render', '#3f6f7a'));
+  b.prism(
+    clean([
+      [-442.8, -924.9],
+      [-446.6, -929.6],
+      [-456, -937],
+      [-462.6, -935.2],
+      [-452.6, -925.6],
+    ]),
+    POOL,
+    23.6,
+    PAL.paleBlue,
+  );
+  b.prism(
+    [
+      [-460, -972.4],
+      [-458.6, -940],
+      [-463.4, -937],
+      [-467.8, -972.8],
+    ],
+    POOL,
+    23.6,
+    surf('render', '#3f6f7a'),
+  );
   const office = frame([-446.6, -929.6], [-442.8, -924.9]);
   quadWindow(b, office, 1, POOL + 0.1, 1, 2.1, 0.04);
   quadWindow(b, office, 2.8, POOL + 1, 2.6, 1.3, 0.04);
-  const box: P2[] = [[-447, -926], [-453, -925.6], [-457.6, -930.4], [-451.6, -932.6]];
+  const box: P2[] = [
+    [-447, -926],
+    [-453, -925.6],
+    [-457.6, -930.4],
+    [-451.6, -932.6],
+  ];
   b.prism(box, 25.4, 29.4, WHITE, { top: PAL.deck });
   b.railing(offset(box, -0.3), 29.4, 1.1, PAL.steel, null, true);
   quadWindow(b, frame(box[3], box[0]), 5.4, 27.4, 0.8, 1.2, 0.04);
@@ -397,7 +583,13 @@ function disc(b: Builder) {
       [-6, DISC_Y + 1.05],
       [-DISC_R + 0.5, DISC_Y + 1.15],
     ],
-    [PAL.darkMetal, surf('metal', '#6f7371'), surf('metal', '#bbbbb2'), surf('metal', '#d6d5cd'), surf('metal', '#c4c4bd')],
+    [
+      PAL.darkMetal,
+      surf('metal', '#6f7371'),
+      surf('metal', '#bbbbb2'),
+      surf('metal', '#d6d5cd'),
+      surf('metal', '#c4c4bd'),
+    ],
   );
   // beams of the grid, in two directions
   const c = Math.cos(0.64),
@@ -410,10 +602,15 @@ function disc(b: Builder) {
       const d = i * 2.15,
         h = Math.sqrt(Math.max(0, (DISC_R - 1.2) ** 2 - d * d));
       if (h < 2) continue;
-      b.box([DISC[0] - az * d, DISC_Y + (main ? 0.02 : 0.12), DISC[1] + ax * d], [h * 2, 0.34, main ? 0.16 : 0.09], surf('metal', '#3b4042'), {
-        yaw: Math.atan2(az, ax),
-        reach: main ? 'far' : 'mid',
-      });
+      b.box(
+        [DISC[0] - az * d, DISC_Y + (main ? 0.02 : 0.12), DISC[1] + ax * d],
+        [h * 2, 0.34, main ? 0.16 : 0.09],
+        surf('metal', '#3b4042'),
+        {
+          yaw: Math.atan2(az, ax),
+          reach: main ? 'far' : 'mid',
+        },
+      );
     }
   for (const [x, z, y0, r] of [
     [-434.4, -935.6, L2, 0.42],
@@ -433,14 +630,26 @@ function halls(b: Builder) {
   const seams = (at: P2, across: P2, along: P2, len: number, prof: P2[]) => {
     for (let k = 0; k * 2.4 < len; k++)
       for (let i = 0; i < prof.length - 1; i++) {
-        const p = (j: number): P3 => [at[0] + across[0] * prof[j][0] + along[0] * k * 2.4, prof[j][1] + 0.05, at[1] + across[1] * prof[j][0] + along[1] * k * 2.4];
+        const p = (j: number): P3 => [
+          at[0] + across[0] * prof[j][0] + along[0] * k * 2.4,
+          prof[j][1] + 0.05,
+          at[1] + across[1] * prof[j][0] + along[1] * k * 2.4,
+        ];
         strut(b, p(i), p(i + 1), 0.09, surf('metal', '#5b4e3e'), 'near');
       }
   };
   for (const [corner, west, along] of [
     // corner on the street side, corner on the road side, far end on the street side
-    [[-485.4, -968.2], [-517, -966.4], [-485.4, -933.4]],
-    [[-485.6, -931.4], [-505.2, -916.2], [-466, -899.2]],
+    [
+      [-485.4, -968.2],
+      [-517, -966.4],
+      [-485.4, -933.4],
+    ],
+    [
+      [-485.6, -931.4],
+      [-505.2, -916.2],
+      [-466, -899.2],
+    ],
   ] as [P2, P2, P2][]) {
     const wa = dist2(corner, west),
       len = dist2(corner, along),
@@ -456,15 +665,33 @@ function halls(b: Builder) {
         [wa * 0.99, top - 14.5],
         [wa, 13.2],
       ];
-    extrude(b, { at: corner, across: ax, along: al, len, profile: prof, surface: PAL.vault, ends: PAL.stone, base: L1 });
+    extrude(b, {
+      at: corner,
+      across: ax,
+      along: al,
+      len,
+      profile: prof,
+      surface: PAL.vault,
+      ends: PAL.stone,
+      base: L1,
+    });
     seams(corner, ax, al, len, prof);
-    const ring: P2[] = [corner, along, [along[0] + ax[0] * wa, along[1] + ax[1] * wa], [corner[0] + ax[0] * wa, corner[1] + ax[1] * wa]];
+    const ring: P2[] = [
+      corner,
+      along,
+      [along[0] + ax[0] * wa, along[1] + ax[1] * wa],
+      [corner[0] + ax[0] * wa, corner[1] + ax[1] * wa],
+    ];
     b.barrier(ring, 5, 30, true);
     // coursed stone foot and clerestory on the street side
     b.prism(offset(ring, 0.05), 4.8, 13.3, PAL.stone, { top: false, occlude: true });
     const st = frame(along, corner);
     const s2 = st.n[0] * ax[0] + st.n[1] * ax[1] > 0 ? frame(corner, along) : st;
-    b.face([[...pt(corner, 13.3)], [...pt(along, 13.3)], [...pt(along, top)], [...pt(corner, top)]] as unknown as P3[], [s2.n[0], 0, s2.n[1]], PAL.offWhite);
+    b.face(
+      [[...pt(corner, 13.3)], [...pt(along, 13.3)], [...pt(along, top)], [...pt(corner, top)]] as unknown as P3[],
+      [s2.n[0], 0, s2.n[1]],
+      PAL.offWhite,
+    );
     b.prism(cell(s2, 0, s2.L, 0, 0.5), top - 1, top + 0.15, PAL.vault, { bottom: PAL.vault, collide: false });
     for (let u = 1.2; u < s2.L - 3; u += 3.4) quadWindow(b, s2, u, 26.6, 2.9, 3.6, 0.04);
     for (let u = 1.2; u < s2.L - 3; u += 6.8) quadWindow(b, s2, u, L1 + 0.3, 3, 2.9, 0.07);
@@ -494,7 +721,16 @@ function lectureBlocks(b: Builder) {
         [wide, 18.6],
       ];
     b.prism(ring, L1, 18.7, PAL.stone, { top: false });
-    extrude(b, { at: W(u0, n0), across, along, len: u1 - u0, profile: prof, surface: PAL.vault, ends: gable ? PAL.blackGlass : PAL.offWhite, base: 18.6 });
+    extrude(b, {
+      at: W(u0, n0),
+      across,
+      along,
+      len: u1 - u0,
+      profile: prof,
+      surface: PAL.vault,
+      ends: gable ? PAL.blackGlass : PAL.offWhite,
+      base: 18.6,
+    });
     b.barrier(ring, 18.6, top, true);
     // street face
     const s = frame(W(u0, n0), W(u1, n0)),
@@ -538,9 +774,20 @@ function southWestEntry(b: Builder) {
   b.prism(rect(80.8, 102.2, -40, -30), 4.6, L1, PAL.stone, { top: surf('paver', '#a3a19a'), occlude: false });
   for (const k of [80.4, 102.4]) {
     b.prism(rect(k - 0.3, k + 0.3, -47.6, -38), 4.8, 9.6, PAL.stone, { top: PAL.kerb });
-    for (let i = 0; i < 4; i++) b.box([W(k, -46 + i * 2.2)[0], 9.6, W(k, -46 + i * 2.2)[1]], [0.16, 0.7, 0.16], PAL.steel, { reach: 'near' });
+    for (let i = 0; i < 4; i++)
+      b.box([W(k, -46 + i * 2.2)[0], 9.6, W(k, -46 + i * 2.2)[1]], [0.16, 0.7, 0.16], PAL.steel, { reach: 'near' });
   }
-  const drop = fillet([[-492, -868.5], [-476.5, -857], [-463, -868], [-458, -886], [-466, -891]], [6, 8, 9, 3.5, 4.5], 12),
+  const drop = fillet(
+      [
+        [-492, -868.5],
+        [-476.5, -857],
+        [-463, -868],
+        [-458, -886],
+        [-466, -891],
+      ],
+      [6, 8, 9, 3.5, 4.5],
+      12,
+    ),
     cy = 19.6,
     eye = oval([-475.5, -873], 4.6, 3.6, 0.7, 22);
   b.prism(offset(drop, -0.5), cy, cy + 0.7, WHITE, { bottom: SOFFIT, top: PAL.deck, holes: [eye] });
@@ -568,6 +815,20 @@ function southWestEntry(b: Builder) {
   b.prism(band(wall, -0.25, 0.25), 5, 8.1, PAL.stone, { top: PAL.kerb });
   const wf = [wall[0], wall[2]] as [P2, P2],
     out = edgeNormal(...wf)[1] > 0 ? wf : ([wf[1], wf[0]] as [P2, P2]);
-  sign(b, out, 'STEPHEN RIADY', { y: 7.3, height: 0.42, surface: PAL.steel, out: 0.7, reach: 'mid', font: 'helvetiker_regular' });
-  sign(b, out, 'CENTRE', { y: 6.6, height: 0.42, surface: PAL.steel, out: 0.7, reach: 'mid', font: 'helvetiker_regular' });
+  sign(b, out, 'STEPHEN RIADY', {
+    y: 7.3,
+    height: 0.42,
+    surface: PAL.steel,
+    out: 0.7,
+    reach: 'mid',
+    font: 'helvetiker_regular',
+  });
+  sign(b, out, 'CENTRE', {
+    y: 6.6,
+    height: 0.42,
+    surface: PAL.steel,
+    out: 0.7,
+    reach: 'mid',
+    font: 'helvetiker_regular',
+  });
 }

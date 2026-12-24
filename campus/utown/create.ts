@@ -1,4 +1,18 @@
-import { clean, defineBuilding, dist2, edgeNormal, inside, offset, resample, ringDist, surf, type Builder, type FacadeRecipe, type P2, type Ring } from '../../bake/builder.ts';
+import {
+  clean,
+  defineBuilding,
+  dist2,
+  edgeNormal,
+  inside,
+  offset,
+  resample,
+  ringDist,
+  surf,
+  type Builder,
+  type FacadeRecipe,
+  type P2,
+  type Ring,
+} from '../../bake/builder.ts';
 import { cell, frame, LV, PAL, sign, stall, strut, tableSet, type StallLook } from './kit.ts';
 
 /**
@@ -7,7 +21,8 @@ import { cell, frame, LV, PAL, sign, stall, strut, tableSet, type StallLook } fr
  * `u` runs across the slabs towards the expressway, `v` along them towards the plaza.
  */
 const at = (u: number, v: number): P2 => [0.402 * u + 0.916 * v, 0.916 * u - 0.402 * v];
-const box4 = (u0: number, u1: number, v0: number, v1: number): P2[] => clean([at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1)]);
+const box4 = (u0: number, u1: number, v0: number, v1: number): P2[] =>
+  clean([at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1)]);
 const G = LV.plaza,
   F = 4.95,
   POD = 30.3,
@@ -72,7 +87,15 @@ function tower(b: Builder) {
   blade(b, at(-867, 52.1), at(-867, 46.8), BASE, roof + 6.7);
   blade(b, at(-867, 15.2), at(-867, 10.1), 8, roof + 4.7);
   blade(b, at(-853, 10.1), at(-853, 13.8), 8, roof + 4.7);
-  sign(b, [at(-853, 10.2), at(-867, 10.2)], 'CREATE', { y: roof + 2.2, height: 1.5, surface: RED, at: 0.32, reach: 'far', out: 0.1, depth: 0.15 });
+  sign(b, [at(-853, 10.2), at(-867, 10.2)], 'CREATE', {
+    y: roof + 2.2,
+    height: 1.5,
+    surface: RED,
+    at: 0.32,
+    reach: 'far',
+    out: 0.1,
+    depth: 0.15,
+  });
 
   // --- Central slab: void and hanging garden at its west end, sky terraces at the plaza end.
   const top = roof - 0.8;
@@ -94,8 +117,11 @@ function tower(b: Builder) {
   b.prism(stair, POD - 1, top, surf('louvre', '#6a7174'), { top: DECK });
   for (let y = POD + 3; y < top - 1; y += F)
     b.prism(offset(stair, 0.12), y, y + 0.14, PAL.darkMetal, { reach: 'mid', collide: false, occlude: false });
-  b.prism(cell(frame(at(-863.6, 52), at(-863.6, 53.6)), 0, 1.6, -9, 0), POD - 1, top - 1, PAL.blackGlass, { collide: false });
-  for (const v of [54, 57, 60]) b.prism(box4(-859.5, -855, v, v + 2.6), top + 0.7, top + 3.6, WHITE, { reach: 'far', collide: false });
+  b.prism(cell(frame(at(-863.6, 52), at(-863.6, 53.6)), 0, 1.6, -9, 0), POD - 1, top - 1, PAL.blackGlass, {
+    collide: false,
+  });
+  for (const v of [54, 57, 60])
+    b.prism(box4(-859.5, -855, v, v + 2.6), top + 0.7, top + 3.6, WHITE, { reach: 'far', collide: false });
 
   // --- South-east slab with the red name on its top band, facing the expressway.
   const low = BASE + 10.4 * F,
@@ -103,9 +129,27 @@ function tower(b: Builder) {
   slab(b, s, low);
   const south = box4(...s);
   b.prism(south, low, low + 4.6, surf('concrete', '#7f8283'), { top: DECK });
-  b.sweep(south, [[0, low + 4.6], [0.25, low + 4.65], [0.25, low + 5], [-0.3, low + 5.05]], WHITE);
+  b.sweep(
+    south,
+    [
+      [0, low + 4.6],
+      [0.25, low + 4.65],
+      [0.25, low + 5],
+      [-0.3, low + 5.05],
+    ],
+    WHITE,
+  );
   blade(b, at(-824, 34.9), at(-824, 39.2), 7, low + 5.1);
-  sign(b, [at(-824, 64), at(-824, 39.2)], 'CREATE', { y: low + 1.05, height: 2.4, surface: RED, at: 0.34, out: 0.12, reach: 'always', depth: 0.25, spacing: 1.15 });
+  sign(b, [at(-824, 64), at(-824, 39.2)], 'CREATE', {
+    y: low + 1.05,
+    height: 2.4,
+    surface: RED,
+    at: 0.34,
+    out: 0.12,
+    reach: 'always',
+    depth: 0.25,
+    spacing: 1.15,
+  });
 }
 
 /** One slab: striped long faces, blank end wall with white edges to the west, glass to the plaza. */
@@ -116,14 +160,17 @@ function slab(b: Builder, [u0, u1, v0, v1]: [number, number, number, number], to
   b.storeys(ring, { y0: from, floors: n, floorH: h }, (p, q) => {
     const e = edgeNormal(p, q),
       west = e[0] * 0.916 - e[1] * 0.402 < -0.7;
-    return west && v0 < 40 && u1 - u0 < 14.2 ? BLANK : { ...STRIPES, sill: h * 0.52, head: h * 0.97, ledge: { ...STRIPES.ledge!, at: h * 0.51 } };
+    return west && v0 < 40 && u1 - u0 < 14.2
+      ? BLANK
+      : { ...STRIPES, sill: h * 0.52, head: h * 0.97, ledge: { ...STRIPES.ledge!, at: h * 0.51 } };
   });
   b.prism(ring, top - 0.05, top, DECK, { sides: false, occlude: false });
   if (from === BASE && u1 - u0 < 14.2) {
     // end wall runs down to the ground past the podium's notch
     const f = frame(at(u1, v0), at(u0, v0));
     b.prism(cell(f, 0, f.L, -1.5, 0), 6, BASE, ENDWALL);
-    for (const u of [0, f.L - 0.45]) b.prism(cell(f, u, u + 0.45, -0.3, 0.35), 7, top + 4.6, WHITE, { collide: false, reach: 'always' });
+    for (const u of [0, f.L - 0.45])
+      b.prism(cell(f, u, u + 0.45, -0.3, 0.35), 7, top + 4.6, WHITE, { collide: false, reach: 'always' });
   }
 }
 function blade(b: Builder, p: P2, q: P2, y0: number, y1: number) {
@@ -146,7 +193,8 @@ function gardenVoid(b: Builder) {
 }
 function vine(b: Builder, p: P2, y0: number, y1: number) {
   b.box([p[0], y0, p[1]], [0.05, y1 - y0, 0.05], PAL.steel, { reach: 'mid' });
-  for (let y = y0, k = 0; y < y1 - 1; y += 2.6, k++) b.box([p[0], y, p[1]], [0.35 + (k % 3) * 0.16, 2.3, 0.35 + ((k * 2) % 3) * 0.13], VINE, { yaw: k, reach: 'far' });
+  for (let y = y0, k = 0; y < y1 - 1; y += 2.6, k++)
+    b.box([p[0], y, p[1]], [0.35 + (k % 3) * 0.16, 2.3, 0.35 + ((k * 2) % 3) * 0.13], VINE, { yaw: k, reach: 'far' });
 }
 
 /** Four gardens stacked at the plaza end: white slabs, round columns, timber soffits, glass rails, vines on cables. */
@@ -174,10 +222,19 @@ function trellis(b: Builder, y: number) {
   const ring = box4(-855, -836, 20.5, 70.5),
     h = 10,
     steel = surf('metal', '#d9dbd6');
-  for (const p of resample(ring, 4.6, true)) b.box([p[0], y, p[1]], [0.28, h, 0.28], steel, { yaw: 0.41, reach: 'always' });
+  for (const p of resample(ring, 4.6, true))
+    b.box([p[0], y, p[1]], [0.28, h, 0.28], steel, { yaw: 0.41, reach: 'always' });
   const closed = [...ring, ring[0]];
   for (let i = 0; i < 4; i++)
-    for (const k of [0.46, 0.97]) strut(b, [closed[i][0], y + h * k, closed[i][1]], [closed[i + 1][0], y + h * k, closed[i + 1][1]], 0.35, steel, 'always');
+    for (const k of [0.46, 0.97])
+      strut(
+        b,
+        [closed[i][0], y + h * k, closed[i][1]],
+        [closed[i + 1][0], y + h * k, closed[i + 1][1]],
+        0.35,
+        steel,
+        'always',
+      );
   // roof beams oversail by 1.4 m
   for (let v = 20.5; v <= 70.6; v += 4.17) {
     const p = at(-856.4, v),
@@ -190,7 +247,10 @@ function trellis(b: Builder, y: number) {
     strut(b, [p[0], y + h + 0.1, p[1]], [q[0], y + h + 0.1, q[1]], 0.35, steel, 'always');
   }
   const blue = surf('louvre', '#3a5680');
-  b.prism(cell(frame(at(-837.4, 24), at(-837.4, 60)), 0, 36, -0.15, 0), y, y + 4.4, blue, { collide: false, reach: 'always' });
+  b.prism(cell(frame(at(-837.4, 24), at(-837.4, 60)), 0, 36, -0.15, 0), y, y + 4.4, blue, {
+    collide: false,
+    reach: 'always',
+  });
   b.prism(box4(-850, -842, 26, 50), y, y + 4.2, surf('louvre', '#b7b9b6'), { collide: false });
   for (const v of [29, 33, 37, 41]) b.column(...at(-846, v), 0.7, y + 4.2, y + 7, PAL.steel, 'far');
   for (let i = 0; i < 9; i++) vine(b, at(-836.2, 26 + i * 5), y, y + 8.5);
@@ -199,9 +259,18 @@ function trellis(b: Builder, y: number) {
 
 /** Half planes that cut the food court out of the podium: the OSM food court's three inner walls, inward normals. */
 const CUTS: [P2, P2][] = [
-  [[-324.03, -814.54], [0.5655, -0.8249]],
-  [[-309.95, -832.91], [0.7935, 0.6082]],
-  [[-302.494, -799.754], [-0.7828, -0.6224]],
+  [
+    [-324.03, -814.54],
+    [0.5655, -0.8249],
+  ],
+  [
+    [-309.95, -832.91],
+    [0.7935, 0.6082],
+  ],
+  [
+    [-302.494, -799.754],
+    [-0.7828, -0.6224],
+  ],
 ];
 function cut(ring: Ring, [o, n]: [P2, P2]): P2[] {
   const d = (p: P2) => (p[0] - o[0]) * n[0] + (p[1] - o[1]) * n[1];
@@ -223,7 +292,9 @@ function podium(b: Builder, ring: P2[]) {
   const mid = (p: P2, q: P2): P2 => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
   const pts = ring.flatMap((p, i) => {
     const q = ring[(i + 1) % ring.length],
-      hits = food.filter((h) => dist2(h, p) > 0.1 && dist2(h, q) > 0.1 && Math.abs(dist2(p, h) + dist2(h, q) - dist2(p, q)) < 1e-3);
+      hits = food.filter(
+        (h) => dist2(h, p) > 0.1 && dist2(h, q) > 0.1 && Math.abs(dist2(p, h) + dist2(h, q) - dist2(p, q)) < 1e-3,
+      );
     return [p, ...hits.sort((m, n) => dist2(m, p) - dist2(n, p))];
   });
   const front: [P2, P2][] = [];
@@ -239,7 +310,17 @@ function podium(b: Builder, ring: P2[]) {
 
   // --- Upper storeys: grey frame with one deep ribbon towards the plaza, coursed stone round the west and south.
   b.prism(ring, 19.7, POD, STONE, { bottom: PAL.whiteShade, top: PAL.hedge });
-  b.sweep(ring, [[0, POD], [0.12, POD + 0.05], [0.12, POD + 0.5], [-0.4, POD + 0.55], [-0.4, POD]], PAL.offWhite);
+  b.sweep(
+    ring,
+    [
+      [0, POD],
+      [0.12, POD + 0.05],
+      [0.12, POD + 0.5],
+      [-0.4, POD + 0.55],
+      [-0.4, POD],
+    ],
+    PAL.offWhite,
+  );
   ring.forEach((p, i) => {
     const q = ring[(i + 1) % ring.length],
       f = frame(p, q),
@@ -251,7 +332,14 @@ function podium(b: Builder, ring: P2[]) {
       b.prism(cell(f, 0, f.L, 0, 0.9), 26.8, POD - 0.2, grey, { bottom: PAL.whiteShade, collide: false });
       b.prism(cell(f, 0, f.L, 0, 0.08), 22.4, 26.8, PAL.blackGlass, { collide: false });
       const n = Math.max(1, Math.round(f.L / 7));
-      for (let k = 0; k <= n; k++) b.prism(cell(f, Math.max(0, (k * f.L) / n - 0.4), Math.min(f.L, (k * f.L) / n + 0.4), 0, 0.85), 22.4, 26.8, grey, { collide: false, reach: 'far' });
+      for (let k = 0; k <= n; k++)
+        b.prism(
+          cell(f, Math.max(0, (k * f.L) / n - 0.4), Math.min(f.L, (k * f.L) / n + 0.4), 0, 0.85),
+          22.4,
+          26.8,
+          grey,
+          { collide: false, reach: 'far' },
+        );
     } else if (f.L > 7)
       for (const [u, y, w, h] of [
         [0.2, 26.4, 1.7, 1.2],
@@ -268,7 +356,14 @@ function podium(b: Builder, ring: P2[]) {
 }
 function shopfront(b: Builder, p: P2, q: P2) {
   const f = frame(p, q);
-  b.glazing([p, q], { y0: G, y1: 19.8, bay: 2, glass: PAL.shopGlass, mullion: { width: 0.08, depth: 0.12, surface: PAL.iron }, transoms: [G + 3] });
+  b.glazing([p, q], {
+    y0: G,
+    y1: 19.8,
+    bay: 2,
+    glass: PAL.shopGlass,
+    mullion: { width: 0.08, depth: 0.12, surface: PAL.iron },
+    transoms: [G + 3],
+  });
   for (let u = 3; u < f.L - 1; u += 7) b.column(...f.at(u, 0.75), 0.42, G, 19.7, PAL.offWhite, 'mid');
 }
 
@@ -305,10 +400,25 @@ function fineFood(b: Builder, food: P2[], front: [P2, P2][]) {
   ];
   for (const [p, q] of front) {
     const f = frame(p, q),
-      us = doors.map((d) => [(d[0] - p[0]) * f.t[0] + (d[1] - p[1]) * f.t[1], Math.abs((d[0] - p[0]) * f.n[0] + (d[1] - p[1]) * f.n[1])]).filter(([u, o]) => o < 0.8 && u > 0 && u < f.L).map(([u]) => Math.max(1.3, Math.min(f.L - 1.3, u)));
+      us = doors
+        .map((d) => [
+          (d[0] - p[0]) * f.t[0] + (d[1] - p[1]) * f.t[1],
+          Math.abs((d[0] - p[0]) * f.n[0] + (d[1] - p[1]) * f.n[1]),
+        ])
+        .filter(([u, o]) => o < 0.8 && u > 0 && u < f.L)
+        .map(([u]) => Math.max(1.3, Math.min(f.L - 1.3, u)));
     let from = 0;
     const pane = (a: number, c: number) => {
-      if (c - a > 0.1) b.glazing([f.at(a, 0), f.at(c, 0)], { y0: G, y1: 19.7, bay: 1.9, glass: PAL.clearGlass, mullion: { width: 0.08, depth: 0.12, surface: PAL.iron }, transoms: [G + 2.7], reach: 'far' });
+      if (c - a > 0.1)
+        b.glazing([f.at(a, 0), f.at(c, 0)], {
+          y0: G,
+          y1: 19.7,
+          bay: 1.9,
+          glass: PAL.clearGlass,
+          mullion: { width: 0.08, depth: 0.12, surface: PAL.iron },
+          transoms: [G + 2.7],
+          reach: 'far',
+        });
     };
     for (const u of f.L > 3 ? us : []) {
       pane(from, u - 1.1);
@@ -319,10 +429,15 @@ function fineFood(b: Builder, food: P2[], front: [P2, P2][]) {
   }
   b.prism(food, ceil, ceil + 0.1, PAL.ceiling, { bottom: PAL.ceiling, sides: false, collide: false, reach: 'mid' });
   // the stall row stands on the long inner wall
-  const long = food.map((p, i): [P2, P2] => [p, food[(i + 1) % food.length]]).reduce((m, e) => {
-      const n = edgeNormal(...e);
-      return n[0] * -0.5655 + n[1] * 0.8249 > 0.95 && dist2(...e) > dist2(...m) ? e : m;
-    }, [food[0], food[0]] as [P2, P2]),
+  const long = food
+      .map((p, i): [P2, P2] => [p, food[(i + 1) % food.length]])
+      .reduce(
+        (m, e) => {
+          const n = edgeNormal(...e);
+          return n[0] * -0.5655 + n[1] * 0.8249 > 0.95 && dist2(...e) > dist2(...m) ? e : m;
+        },
+        [food[0], food[0]] as [P2, P2],
+      ),
     w = frame(long[1], long[0]),
     seat = surf('interior', '#3a3f47'),
     top = surf('interior', '#caa77a');
@@ -344,12 +459,21 @@ function fineFood(b: Builder, food: P2[], front: [P2, P2][]) {
       const p = w.at(u, o);
       if (u > w.L - 11 && u < w.L - 2 && o > 7.5 && o < 15.5) continue;
       if (doors.some((d) => dist2(d, p) < 2.6) || dist2(lobby, p) < 2.6) continue;
-      if ([[1.2, 1.2], [-1.2, 1.2], [1.2, -1.2], [-1.2, -1.2]].every(([x, z]) => inside(room, p[0] + x, p[1] + z))) tableSet(b, p, yaw, G, 4, seat, top);
+      if (
+        [
+          [1.2, 1.2],
+          [-1.2, 1.2],
+          [1.2, -1.2],
+          [-1.2, -1.2],
+        ].every(([x, z]) => inside(room, p[0] + x, p[1] + z))
+      )
+        tableSet(b, p, yaw, G, 4, seat, top);
     }
   for (let o = 5; o < 24; o += 4)
     for (let u = 2; u < w.L + 4; u += 4.5) {
       const p = w.at(u, o);
-      if (inside(room, p[0], p[1])) b.box([p[0], ceil - 0.05, p[1]], [1.6, 0.06, 0.3], surf('sign', '#fdf4dc'), { yaw, reach: 'near' });
+      if (inside(room, p[0], p[1]))
+        b.box([p[0], ceil - 0.05, p[1]], [1.6, 0.06, 0.3], surf('sign', '#fdf4dc'), { yaw, reach: 'near' });
     }
   // name over the plaza door
   const door = front.find(([p, q]) => dist2(p, q) > 3 && ringDist([p, q, p], ...doors[0]) < 0.8);
