@@ -283,9 +283,53 @@
       "confidence": "medium (continuous vs broken); low (F vs H)"
     },
     "w265150882": {
-      "pts": [[-962.76, 518.09], [-962.59, 538.49], [-962.07, 544.53], [-960.7, 557.6], [-945.58, 579.41]],
+      "pts": [
+        [
+          -962.76,
+          518.09
+        ],
+        [
+          -962.59,
+          538.49
+        ],
+        [
+          -962.07,
+          544.53
+        ],
+        [
+          -960.7,
+          557.6
+        ],
+        [
+          -945.58,
+          579.41
+        ]
+      ],
       "source": "2026-12-23: Clementi Road slip (OSM w265150882, trunk_link, 2 lanes, from Clementi Road w74566530 onto trunk_link w635262141). Esri World Imagery z19 (server.arcgisonline.com, 10 m world grid crops at 20-34 px/m) shows one smooth kerb curve from the zebra crossing at z ~546 to the merge, turning ~30 deg over ~17 m on the east kerb (kerb read at (-959.3, 550), (-958.6, 552.9), (-957.3, 555.9), (-955.2, 560), (-951.9, 564.7); a circle fit through the longer trace gives R 50-65 m), no kink. OSM node n(-961.87, 546.88) sits 2.4 m past the crossing node and forced a ~R 11 m fillet: dropped. OSM node (-958.2, 557.62) lies ~2.5 m east of the carriageway centre read off the kerbs at that station (west kerb -965.1, east kerb -957.3 at z 556; -964.5 / -955.2 at z 560): moved to (-960.7, 557.6). End and shared nodes (crossing (-962.07, 544.53), merge node) unchanged. The fillet then gives a ~R 26 m centreline (RT-COP V1.2 Figs 8.19-8.22: R 15-30 m).",
       "confidence": "medium-low"
+    },
+    "w874067398": {
+      "kind": "footway",
+      "source": "Esri World Imagery z19 (~0.3 m/px, z20 not available there), 2026-12-24 crop at Science Drive 2 (425-430, 24-31): one canopy strip runs along the building's east face, where w647085174 (covered, 'Science Drive 2') goes; no second roof 2.2 m west of it. w874067398 (covered=yes, footway end w847901248 -> steps w1187324339) stays walkable as an open footway so the two 3.4 m roofs no longer overlap by 1.2 m.",
+      "confidence": "low"
+    },
+    "w1561302416": {
+      "drop": true,
+      "source": "Duplicate after nodeMerges (716.4, 391.0): w1561302416 and w1561302420 both ran from the split junction to (712.59, 390.98), the two edges of one short arm. Esri World Imagery z19 (~0.3 m/px, z20 not available there), 2026-12-24 crop shows a single N-S roof strip there, no E-W roof.",
+      "confidence": "medium"
+    },
+    "w1561302419": {
+      "drop": true,
+      "source": "Near-duplicate after nodeMerges (716.4, 391.0): w1561302419 (-> steps end (718.45, 391.69)) ran 1.3 m beside w1561302417's tail (-> steps end (718.49, 390.34)); both reach the same steps w1561302418, whose other end node stays drawn. Esri World Imagery z19 (~0.3 m/px, z20 not available there), 2026-12-24 crop shows no E-W roof there.",
+      "confidence": "medium"
+    },
+    "w1561302417": {
+      "endAt": [
+        716.4,
+        391.03
+      ],
+      "source": "After nodeMerges (716.4, 391.0) w1561302417's last 2.1 m (the merged junction -> steps w1561302418 end (718.49, 390.34)) turns 90 deg east and lies all but 0.4 m under the N-S roof's eave; Esri World Imagery z19 (2026-12-24 crop) shows no E-W roof there. Cut at the junction so the N-S roof (w1561302417 + w1561302420's T + w883108098) meets as a clean T; the steps stay drawn from both their end nodes.",
+      "confidence": "medium"
     }
   },
   "shrubClear": [
@@ -317,6 +361,26 @@
         ]
       ],
       "source": "Open north notch of the Stephen Riady Centre (w125774787 outline, between its vertices (-402.93, -823.76) and (-408.8, -827.68) on College Avenue West): OSM's indoor corridor w438349837 runs down it into Flavours @UTown, so src/landmarks/utown.ts paves it as a walkway; no generic planting there.",
+      "confidence": "medium"
+    }
+  ],
+  "nodeMerges": [
+    {
+      "at": [
+        716.4,
+        391.03
+      ],
+      "from": [
+        [
+          716.36,
+          390.38
+        ],
+        [
+          716.43,
+          391.67
+        ]
+      ],
+      "source": "OSM maps the junction of covered ways w1561302417 (N) / w883108098 (S, bridge) at (716.4, 390.4-391.7) as two nodes 1.3 m apart joined by four short covered edges (w1561302416 / w1561302420 west, w1561302417 tail / w1561302419 east, i.e. two parallel roofs < 1 roof width apart). Esri World Imagery z19 (~0.3 m/px, z20 not available there), 2026-12-24 crop: one continuous N-S linkway roof through the spot. Merged into one node so the N-S roof is continuous and the arms are single ways.",
       "confidence": "medium"
     }
   ]

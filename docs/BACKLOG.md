@@ -634,11 +634,26 @@ discover at the end of the relevant section. Keep items small enough for one run
       (420, -1054), doubled roof and column pairs), the reversed copy w1148565259 / w1561302430 at UTown
       (884, 133) and w628773208's 2.2 m tail past w647085174. w874067398 is NOT wholly under w647085174: it
       runs 2.2 m off its centre line and starts 2.8 m before its start, so it stays as a partial overlap.)
-- [ ] Near-parallel covered linkways that partly overlap at one level (two roofs side by side less than one
+- [x] Near-parallel covered linkways that partly overlap at one level (two roofs side by side less than one
       roof width apart): w874067398 beside w647085174 (Science Drive 2, (425-428, 24-31), 2.2 m apart); the
       UTown pairs w1561302416 / w1561302420 and w1561302419 / w1561302417 at (712-718, 390-392), ~1.3 m apart
       (possibly the two edges of one wider linkway mapped as two ways). Check imagery / a photo: merge each
-      pair into one wider roof, or trim one where they overlap. (in progress 2026-12-24, scheduled run)
+      pair into one wider roof, or trim one where they overlap.
+      (done 2026-12-24: Esri z19 crops (z20 not served there). (712-718, 390-392) is one junction split into two
+      OSM nodes 1.3 m apart: new road_overrides.json "nodeMerges" joins them at (716.4, 391.03), the duplicate
+      west edge w1561302416 and east edge w1561302419 are dropped and w1561302417's 2 m east tail cut ("endAt"),
+      so the N-S roof runs through as a clean T (imagery: one N-S roof, no E-W roof). w874067398 is re-classed an
+      open footway (low confidence: only one canopy line reads, but tall-building lean blurs that corner).
+      enrich_world.py apply_road_merges runs after planting (rng stream unchanged). Follow-ups below.)
+- [ ] Covered steps w1561302418 at (718.5-723.4, 390.3-391.7) are an OSM loop ((718.45, 391.69) -> (723.4, 391.7)
+      -> (718.49, 390.34)) whose covered-steps roof renders as a twisted, doubled stepped roof east of the merged
+      junction (716.4, 391.0). Check whether the steps are really covered (OSM tags, imagery shows no roof there)
+      and collapse the loop to one flight (road_overrides.json nodeMerges / endAt).
+- [ ] w874067395 (OSM building=roof, layer=1, 23 nodes, (374-501, -10..44) at the Science Drive 2 cul-de-sac end) is
+      not in open_roofs.json, so it renders as a solid 3.5 m block standing over the road and the covered linkways
+      w647085174 / w874067398. Esri z19 shows asphalt (road on a deck?) over most of it. Find what it is (canopy over
+      the drop-off vs. a deck the road runs on; OSM API, photos) and draw it accordingly; then audit the other
+      building=roof ways missing from open_roofs.json with an OSM API pull (the API answers from the sandbox).
 - [ ] Covered linkway ends at different levels (> 0.8 m, e.g. footbridge decks meeting grade linkways:
       w146928003 deck end on w876477001 at (-400.5, -123.2), w991613505 deck -> w991613506 at (-788.2, -914.9),
       w142076344 -> w546382547 at (-138.5, -240.5)): roofs overlap / stack with square ends. Probably right
@@ -1263,3 +1278,4 @@ discover at the end of the relevant section. Keep items small enough for one run
 - 2026-12-23: covered linkway T / L joins between OSM ways: ways split at T nodes, through pair mitred, branches trimmed to the other roof's eave, end-to-end ways mitred, doubled branch columns dropped (campus.ts planCoveredJoins); level-mismatched / near-parallel / crossing joins left, see backlog.
 - 2026-12-23: covered linkway X crossings (3, shared OSM nodes) split so one way's halves trim to the other roof's eave; other roofs' columns in branch openings dropped (22); level / near-parallel / past-end joins and the (-339, 825) hairpin left, see backlog.
 - 2026-12-23: covered linkway roofs wholly under another same-level roof dropped (3: OSM duplicate w1089532206 / w1198036794, reversed copy at UTown (884, 133), w628773208's tail); near-parallel partial overlaps, level-mismatched ends, past-end branches and hairpins split into new backlog items.
+- 2026-12-24: near-parallel covered linkway pairs: (716, 391) split junction merged into one node (2 duplicate edges dropped, 1 tail cut) via new road_overrides.json nodeMerges / drop / endAt (enrich_world.py apply_road_merges); w874067398 under the Science Drive 2 canopy re-classed an open footway (low confidence); looped covered steps there and the solid building=roof w874067395 over Science Drive 2 split out.
