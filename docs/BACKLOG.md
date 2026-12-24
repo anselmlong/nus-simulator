@@ -684,7 +684,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       'switchback'; stairs.ts climbs such flights by arc length (legs side by side share one DTM height) with no 2.2 m
       width floor; w1203478924 (a covered wheelchair ramp, incline=down) gets one 2.52 m roof on its hairpin centreline
       (campus.ts roofPts / roofWidth, low confidence). Follow-ups below)
-- [ ] Switchback rise: w1308256617 (3-leg PGPR switchback, ~46 m of flights) rises only 0.6 m on the DTM end
+- [ ] (in progress 2026-12-24, scheduled run) Switchback rise: w1308256617 (3-leg PGPR switchback, ~46 m of flights) rises only 0.6 m on the DTM end
       grades (13.2 -> 12.6 m), so it draws as 4 long risers; the real stair must rise several metres. Find the levels
       at its ends (photo of the round PGPR building's stair, OSM ele / level) and the real flight length (z19 shows
       white-railed flights only ~8 m wide west of a tree, vs OSM's 15.5 m legs).
