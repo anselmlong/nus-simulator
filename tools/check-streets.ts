@@ -101,8 +101,10 @@ const report = (kind: string, id: string, r: ReturnType<typeof follow>) => {
 const { flights, plan } = c.streets;
 for (const f of flights) {
   const T = f.treads,
-    path = T.map((q): P2 => [(q.a[0] + q.b[0]) / 2, (q.a[1] + q.b[1]) / 2]),
-    tread = new Map(T.map((q, i) => [path[i], q.y]));
+    mid = T.map((q): P2 => [(q.a[0] + q.b[0]) / 2, (q.a[1] + q.b[1]) / 2]),
+    tread = new Map(T.map((q, i) => [mid[i], q.y])),
+    // Through the joints, so a turning flight is walked round its corners and not across them.
+    path = T.flatMap((q, i) => (i ? [q.a, mid[i]] : [mid[i]]));
   report('stairs', `${f.road.id} forwards`, follow(path, T[0].y, (p) => tread.get(p) ?? null));
   report('stairs', `${f.road.id} backwards`, follow(path.slice().reverse(), T[T.length - 1].y, (p) => tread.get(p) ?? null));
 }
