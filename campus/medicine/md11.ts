@@ -110,10 +110,7 @@ export default defineBuilding({
         });
 
         // --- Projecting 1-storey white flat-roofed porte-cochère (medicine-md-01.jpg)
-        const pcMid: P2 = [
-          lerp(a[0], c[0], 0.56) + n[0] * 4.2,
-          lerp(a[1], c[1], 0.56) + n[1] * 4.2,
-        ];
+        const pcMid: P2 = [lerp(a[0], c[0], 0.56) + n[0] * 4.2, lerp(a[1], c[1], 0.56) + n[1] * 4.2];
         const pcRoof = localRect(pcMid, t, -11.5, 11.5, -4.5, 4.5);
         b.prism(pcRoof, y0 + groundH - 1.25, y0 + groundH + 0.25, PANEL_WHITE, {
           bottom: PAL.soffitLight,
@@ -121,11 +118,16 @@ export default defineBuilding({
           reach: 'always',
         });
         // Single chunky cylindrical white column at the right front corner of the porte-cochère
-        const colPos: P2 = [
-          pcMid[0] + t[0] * 8.6 + n[0] * 3.1,
-          pcMid[1] + t[1] * 8.6 + n[1] * 3.1,
-        ];
-        b.column(colPos[0], colPos[1], 0.65, site.ground(colPos[0], colPos[1]) - 0.5, y0 + groundH - 1.2, PANEL_WHITE, 'far');
+        const colPos: P2 = [pcMid[0] + t[0] * 8.6 + n[0] * 3.1, pcMid[1] + t[1] * 8.6 + n[1] * 3.1];
+        b.column(
+          colPos[0],
+          colPos[1],
+          0.65,
+          site.ground(colPos[0], colPos[1]) - 0.5,
+          y0 + groundH - 1.2,
+          PANEL_WHITE,
+          'far',
+        );
       }
     }
 
@@ -156,11 +158,7 @@ export default defineBuilding({
       [601.5, 104.5],
       [596.3, 102.6],
     ]);
-    b.storeys(
-      bridgeRing,
-      { y0: y0 + groundH, floors: 2, floorH: 3.8, parapet: 0.5 },
-      { ...MD11_FACADE, endPier: 0.5 },
-    );
+    b.storeys(bridgeRing, { y0: y0 + groundH, floors: 2, floorH: 3.8, parapet: 0.5 }, { ...MD11_FACADE, endPier: 0.5 });
     b.roof(bridgeRing, y0 + groundH + 7.6, 0.5, PAL.roofDeck, PANEL_WHITE);
   },
 });

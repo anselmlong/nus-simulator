@@ -90,7 +90,12 @@ export default defineBuilding({
       const ny = 1 / Math.hypot(1, slope);
       const nv = -slope * ny;
       const nrm: P3 = [v[0] * nv, ny, v[1] * nv];
-      b.face([pt(vaultU0, pv0, yA), pt(vaultU1, pv0, yA), pt(vaultU1, pv1, yB), pt(vaultU0, pv1, yB)], nrm, BARREL_GREY, 'always');
+      b.face(
+        [pt(vaultU0, pv0, yA), pt(vaultU1, pv0, yA), pt(vaultU1, pv1, yB), pt(vaultU0, pv1, yB)],
+        nrm,
+        BARREL_GREY,
+        'always',
+      );
       // Gable end closures under the barrel vault
       b.face(
         [pt(vaultU1, pv0, top + 0.8), pt(vaultU1, pv1, top + 0.8), pt(vaultU1, pv1, yB), pt(vaultU1, pv0, yA)],
