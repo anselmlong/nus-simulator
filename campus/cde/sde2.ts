@@ -58,7 +58,7 @@ export default defineBuilding({
     for (const f of [south, end]) for (let k = 2; k < 4; k++) blades(b, f.at(0.4, 0.9), f.at(f.len * 0.55, 0.9), Y + k * H + 2.55, Y + k * H + 3.1, { step: 0.2, depth: 0.25, surface: LOUVRE });
 
     // annexe: grey panels, 3 by 3 windows, louvre parapet
-    const AT = 34.6;
+    const AT = 33.8;
     b.prism(annexe, 25, AT, GREY, { top: C.deck });
     for (const f of faces(annexe)) {
       if (f.len < 6 || facing(f.n, 289)) continue;

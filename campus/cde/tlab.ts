@@ -40,7 +40,7 @@ export default defineBuilding({
     const B0 = 23,
       B1 = 42,
       arc = Array.from({ length: 11 }, (_, i): P2 => east.at(B0 + ((B1 - B0) * i) / 10, 0.3 + 4.6 * Math.sin((i / 10) * Math.PI)));
-    b.glazing(arc, { y0: Y - 0.4, y1: top + 1.2, bay: 1.5, mullion: { width: 0.07, depth: 0.09, surface: LINE }, glass: TEAL, transoms: Array.from({ length: 17 }, (_, i) => (i + 1) * 1.95) });
+    b.glazing(arc, { y0: Y - 0.4, y1: top + 1.2, bay: 1.5, mullion: { width: 0.07, depth: 0.09, surface: LINE }, glass: TEAL, transoms: Array.from({ length: 17 }, (_, i) => Y - 0.4 + (i + 1) * 1.95) });
     b.prism([...arc, east.at(B1, -0.2), east.at(B0, -0.2)], top + 1.1, top + 1.4, CREAM, { bottom: CREAM });
     east.bar(b, B0 - 1.3, B0, 24, top + 2.6, 0, 3.6, CREAM, 'always');
 

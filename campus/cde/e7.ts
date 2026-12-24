@@ -15,13 +15,14 @@ export default defineBuilding({
     'OSM w1060426986: outline, 8 levels',
   ],
   guesses: ['the other three sides repeat the fins of the west corner', 'the taller block at the north-east', 'roof', 'floor heights'],
+  grades: [{ ring: [[-377.2, -233], [-352, -245.3], [-331, -199.5], [-353.5, -186.5]], y: 28.7, falloff: 4 }],
   build(b: Builder, site: Site) {
     const ring = clean(site.def('w1060426986').poly),
       body = fillet(ring, [2.5, 1.5, 1.5, 1.5]),
       [north, east, south, west] = faces(ring),
-      Y = 27.3,
+      Y = 28.9,
       L1 = Y + 5.6,
-      H = 3.75,
+      H = 3.6,
       top = L1 + 7 * H;
 
     // open undercroft: paved deck on a plinth, a solid core set well back
@@ -72,17 +73,17 @@ export default defineBuilding({
       tray = fillet(clean(at), clean(at).map((p) => (Math.hypot(p[0] - ring[0][0], p[1] - ring[0][1]) < 0.3 ? 2.5 : 0)));
     b.prism(tray, L1 - 0.25, L1 + 1.3, PALE, { top: C.hedge, bottom: PALE });
     b.planting(tray, { y: L1 + 1.2, size: 1.2, density: 1.6 });
-    for (const [f, u] of [
-      [north, 2],
-      [north, 4.8],
-      [north, 7.4],
-      [west, west.len - 2.4],
-      [west, west.len - 5],
-      [west, west.len - 7.6],
-    ] as const) {
-      f.bar(b, u - 0.9, u + 0.9, L1 + 1.3, L1 + 4 + ((u * 7) % 3) * 1.6, -0.75, -0.45, surf('hedge', '#5c7340'), 'mid');
-      f.bar(b, u - 1.3, u - 1.2, L1 + 1.3, top, -0.6, -0.5, C.steel, 'near');
-    }
+    for (const [f, from] of [
+      [north, 2.2],
+      [west, west.len - 8.8],
+    ] as const)
+      for (let i = 0; i < 15; i++) {
+        const u = from + i * 0.45,
+          r = Math.abs(Math.sin(i * 12.99 + from)),
+          w = 0.12 + 0.2 * Math.abs(Math.sin(i * 7.3 + from));
+        f.bar(b, u - w, u + w, L1 + 1.3, L1 + 2.2 + r * 5.5, -0.62 + 0.15 * r, -0.4 + 0.2 * r, surf('hedge', i % 3 ? '#5c7340' : '#48602f'), 'mid');
+        if (i % 3 === 0) f.bar(b, u - 0.04, u + 0.04, L1 + 1.3, top, -0.6, -0.52, C.steel, 'near');
+      }
     for (let k = 2; k < 7; k += 2) b.prism(tray, L1 + k * H - 0.15, L1 + k * H + 0.35, PALE, { bottom: PALE });
 
     // taller solid block at the north-east
