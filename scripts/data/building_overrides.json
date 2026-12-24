@@ -136,15 +136,15 @@
    "notes": "CREATE mid-rise blocks (Enterprise/Innovation/Research): grey panel parapets with large lettering, horizontal glazing bands, roof covered in PV panels and exhaust stacks; covered town plaza links blocks"
   },
   "Education Resource Centre": {
-   "levels": 3,
+   "levels": 4,
    "wall": "#F1F1EE",
    "accent": "#1E2326",
    "facade": "curtain_glass",
    "roof": "flat",
    "pilotis": true,
-   "confidence": "medium",
-   "source": "https://upload.wikimedia.org/wikipedia/commons/c/cc/CREATE_Tower%2C_University_Town%2C_National_University_of_Singapore_-_20140920.jpg",
-   "notes": "White rounded horizontal slabs/streamlined bands with black glazing, external curved white ramp/stair, colonnade at Town Green level, green roof; lower ground + 3 levels per NUS UCI; 2026 photo (https://commons.wikimedia.org/wiki/File:National_University_of_Singapore_-_Education_Research_Centre_6Jul2026.jpg, CC BY 4.0) confirms curved white slab bands, full-height glazed drum at the east end and a pilotis colonnade facing Town Green"
+   "confidence": "high",
+   "source": "docs/sources/utown-core.md (erc-04.jpg) & https://upload.wikimedia.org/wikipedia/commons/c/cc/CREATE_Tower%2C_University_Town%2C_National_University_of_Singapore_-_20140920.jpg",
+   "notes": "4 storeys (ground, open deck L2, glazed L3, set-back top floor); white rounded horizontal slabs with dark glazing, colonnade at Town Green level"
   },
   "UTown Residence North Tower": {
    "levels": 25,
@@ -192,18 +192,22 @@
    "accent": "#9FB8BE"
   },
   "SDE3": {
-   "levels": 3,
-   "facade": "louvres_sunshades",
-   "confidence": "medium",
-   "source": "https://cde.nus.edu.sg/arch/cdig/cdig-sde-3/",
-   "notes": "1973 building, renovated (Erik L'Heureux, CPG; 2015-2023) with a 'deep veil' screen envelope; three levels of studios on a central promenade"
-  },
-  "SDE1": {
+   "levels": 4,
+   "wall": "#E8E6E0",
+   "accent": "#9E8456",
    "facade": "louvres_sunshades",
    "roof": "flat",
-   "confidence": "medium",
-   "source": "https://cde.nus.edu.sg/arch/cdig/cdig-sde-1/",
-   "notes": "1970s van Embden-masterplan building adaptively reused (L'Heureux, 2015-2023): two interconnected blocks wrapped in a 'deep veil' envelope with light shelves and screens; central courtyard jungle garden under brise-soleil; PV solar roof. Two OSM polygons share this name"
+   "confidence": "high",
+   "source": "docs/sources/cde.md (sde3-01.jpg) & https://cde.nus.edu.sg/arch/cdig/cdig-sde-3/",
+   "notes": "1973 building renovated (Erik L'Heureux, CPG; 2015-2023) with a deep gold-bronze louvre veil; 4 screen tiers above recessed ground floor (OSM says 4 levels)"
+  },
+  "SDE1": {
+   "accent": "#9E8456",
+   "facade": "louvres_sunshades",
+   "roof": "flat",
+   "confidence": "high",
+   "source": "docs/sources/cde.md (sde1-01.jpg, sde1-02.jpg) & https://cde.nus.edu.sg/arch/cdig/cdig-sde-1/",
+   "notes": "1970s van Embden-masterplan building adaptively reused (L'Heureux, 2015-2023): two interconnected blocks wrapped in a deep gold-bronze louvre veil with light shelves and screens; PV solar roof"
   },
   "SDE4": {
    "levels": 6,
@@ -218,21 +222,23 @@
    "notes": "Serie+Multiply (2019) net-zero building: huge overhanging flat canopy roof carrying PV, held by slender white steel columns; stacked boxes with glazing and light timber/beige screens; open, porous lower levels"
   },
   "Yusof Ishak House": {
+   "levels": 4,
    "wall": "#E8E1D3",
    "accent": "#D8CDB8",
    "facade": "louvres_sunshades",
    "roof": "flat",
-   "confidence": "medium",
-   "source": "https://cde.nus.edu.sg/arch/cdig/cdig-yusof-ishak-house",
-   "notes": "1970s building, adaptive reuse 2020-2025 (Erik L'Heureux / AWP), reopened Oct 2025: preserved concrete frame clad in fluted precast panels with perforated vertical fins; warm beige interior photos. Pre-renovation (2006 photo): white render, strip windows, stair tower"
+   "confidence": "high",
+   "source": "docs/sources/central.md (yih-04.jpg, yih-01.jpg) & https://cde.nus.edu.sg/arch/cdig/cdig-yusof-ishak-house",
+   "notes": "1970s building, adaptive reuse 2020-2025 (Erik L'Heureux / AWP), reopened Oct 2025: 4 full storeys above Lower Kent Ridge Rd drop-off stepping up hillside; fluted precast panels with perforated vertical fins and solar PV roof"
   },
   "Lee Kong Chian Natural History Museum": {
-   "facade": "green_terraces",
+   "facade": "punched_windows",
+   "roof": "flat",
    "confidence": "high",
-   "source": "references/lkcnhm/ref_01.jpg, references/lkcnhm/ref_02.jpg",
-   "notes": "Charcoal board-marked (timber-grain) concrete faceted rock mass split by planted crevices; green planted top (W Architects 2015)",
-   "wall": "#4C4E50",
-   "accent": "#6E8F5A"
+   "source": "docs/sources/ucc-sports.md (lkcnhm-01..16.jpg)",
+   "notes": "7-storey (~33-34 m) charcoal board-marked concrete faceted rock mass with sparse small square windows; green_terraces all round was wrong (W Architects 2015)",
+   "wall": "#545253",
+   "accent": "#6B6967"
   },
   "Ventus": {
    "facade": "green_terraces",
@@ -340,13 +346,73 @@
    "notes": "Signed 'Computing S15': white frame, deep bronze/brown horizontal sunshade louvres on every floor, white stair tower, link bridge"
   },
   "S14": {
+   "levels": 6,
    "wall": "#EEEEEC",
    "accent": "#5F6569",
    "facade": "ribbon_windows",
    "roof": "flat",
-   "confidence": "medium",
-   "source": "references/s14/ref_01.jpg",
-   "notes": "White render, dark strip windows with grey sunshade hoods, ~6-7 floors on slope"
+   "confidence": "high",
+   "source": "docs/sources/science.md (NUS Faculty of Science access map 31 Oct 2025: levels 1-6; s14-01.jpg)",
+   "notes": "White render, dark strip windows with grey sunshade hoods, 6 storeys"
+  },
+  "S9 - Wet Science Building": {
+   "wall": "#2E4A66",
+   "accent": "#F2F2F0",
+   "facade": "curtain_glass",
+   "roof": "flat",
+   "pilotis": false,
+   "confidence": "high",
+   "source": "docs/sources/medicine.md (md1-01.jpg right side, signed S9 / Science) & docs/sources/science.md (s9-01.jpg, FoS access map 2025: B1 and 1-16)",
+   "notes": "Swapped back from MD1: dark blue reflective glass curtain wall wrapped by thick white frame bands (16 storeys / ~70 m via building_heights.json)"
+  },
+  "MD11": {
+   "wall": "#E6E6E4",
+   "accent": "#2C415B",
+   "facade": "ribbon_windows",
+   "roof": "flat",
+   "confidence": "high",
+   "source": "docs/sources/medicine.md (md11-01.jpg, medicine-md-01.jpg)",
+   "notes": "Clinical Research Centre (MD11): white aluminium composite panels with continuous dark blue-grey ribbon windows; the porthole + silver-cylinder tower behind it is DSO @ Kent Ridge (w141910272)"
+  },
+  "Spectator Gallery": {
+   "wall": "#B8B5AE",
+   "accent": "#575F5F",
+   "roofColour": "#575F5F",
+   "facade": "punched_windows",
+   "roof": "flat",
+   "confidence": "high",
+   "source": "docs/sources/uhall.md (spectator-gallery-01.jpg) & docs/sources/ucc-sports.md (track-01.jpg)",
+   "notes": "Low open-air concrete bleacher grandstand under a single-storey cantilevered dark-charcoal metal canopy roof"
+  },
+  "Ridge View Annex (RVA)": {
+   "wall": "#D68366",
+   "accent": "#E8E9EC",
+   "roofColour": "#1D1C24",
+   "facade": "brick_columns",
+   "roof": "flat",
+   "confidence": "high",
+   "source": "docs/sources/halls.md (rvrc-rva-01.jpg)",
+   "notes": "3-storey red face-brick piers with white slab bands and flat cantilevered dark-charcoal steel canopy roof (OSM roof:shape=hipped is wrong)"
+  },
+  "AS1": {
+   "wall": "#3C373D",
+   "accent": "#E6E6E2",
+   "facade": "louvres_sunshades",
+   "roof": "flat",
+   "pilotis": true,
+   "confidence": "high",
+   "source": "docs/sources/fass.md (as8-kv-02.jpg, 2019 KartaView)",
+   "notes": "Repainted dark charcoal-grey with white structural accents (replaces pre-2019 white look)"
+  },
+  "AS2": {
+   "wall": "#3C373D",
+   "accent": "#E6E6E2",
+   "facade": "louvres_sunshades",
+   "roof": "flat",
+   "pilotis": true,
+   "confidence": "high",
+   "source": "docs/sources/fass.md (as1-as2-kv-02.jpg, 2019 KartaView)",
+   "notes": "Repainted dark charcoal-grey with horizontal ribbed metal sunshade louvres and white structural accents"
   },
   "S12": {
    "wall": "#E9E9E6",
@@ -379,14 +445,14 @@
    "notes": "Science S5 / Science Library S6 (signage): white render, ribbon windows with grey sunshade fins, rounded corner bay, red balustrades at ground level"
   },
   "MD1 - Tahir Foundation Building": {
-   "wall": "#2E4A66",
-   "accent": "#F2F2F0",
-   "facade": "curtain_glass",
+   "wall": "#E6ECEF",
+   "accent": "#184A62",
+   "facade": "louvres_sunshades",
    "roof": "flat",
    "pilotis": false,
-   "confidence": "medium",
-   "source": "references/md1-tahir/ref_01.jpg",
-   "notes": "Photo (Commons file titled 'Faculty of Science ... February 2020 (2)' - mislabelled) shows 'Tahir Foundation Building' sign: dark blue reflective glass curtain wall wrapped by thick white frame bands that step in/out. levels=17 is the OSM building:levels value, set explicitly so height is recomputed (world.json had 110 m, apparently a clamp)",
+   "confidence": "high",
+   "source": "docs/sources/medicine.md (md1-01.jpg left side, signed TAHIR FOUNDATION BUILDING / MD1)",
+   "notes": "Fixed swap with S9: 17-storey vertical white aluminium sunshade fin tower over dark teal-blue recessed glazing and white podium; levels=17 recomputes height from OSM 112 m sea-level tag",
    "levels": 17
   },
   "MD6": {
@@ -409,22 +475,23 @@
    "notes": "Curved/faceted pale green-blue glass curtain wall with white diagonal (V) structural members; opened 2010"
   },
   "BIZ2": {
-   "wall": "#D8CCB6",
-   "accent": "#4F8A8B",
-   "facade": "louvres_sunshades",
+   "wall": "#DDE0E4",
+   "accent": "#49464B",
+   "facade": "ribbon_windows",
    "roof": "flat",
-   "confidence": "medium",
-   "source": "references/biz-old/ref_03.jpg (facade); OSM way w54619697 name=BIZ2",
-   "notes": "Business School older block (2006): beige/sand render frames, horizontal grey louvres, teal awnings, glass atrium. OSM way w54619697 is BIZ2: OSM name tag, footprint abuts COM3 (BBA self-guided walking tour 2025: 'COM 3, right next to BIZ 2'), BIZ 2 ISB stop ~25 m away, HSSML to its west. Storeys (6, from OSM) unverified"
+   "confidence": "high",
+   "source": "docs/sources/biz.md (biz2-kv-01.jpg, biz2-03.jpg, 2023 KartaView); OSM way w54619697",
+   "notes": "Fixed misidentified 2006 COM2 photo: real BIZ2 is a 6-storey curved off-white concrete frame bridging Business Link with dark brown-grey/charcoal horizontal parapet bands and recessed ribbon slots"
   },
   "Ridge View Tower": {
-   "wall": "#B8705A",
-   "accent": "#EDE6DA",
+   "wall": "#F2EDE8",
+   "accent": "#E2B0A3",
    "facade": "punched_windows",
-   "roof": "flat",
-   "confidence": "low",
-   "source": "references/rvrc/ref_01.jpg",
-   "notes": "Tower at right edge of RVRC photo: salmon/red brick-tone cladding with white frames (partial view)"
+   "roof": "hip",
+   "roofColour": "#B55342",
+   "confidence": "high",
+   "source": "docs/sources/halls.md (rvrc-01.jpg, rvrc-02.jpg) & OSM roof:shape=hipped",
+   "notes": "8-storey twin-wing tower: coral lower 3 storeys, off-white upper 5 storeys, white window hoods, red terracotta hipped tiled roof (world.json flat roof was wrong)"
   },
   "Main Building": {
    "wall": "#ECECE8",
@@ -645,13 +712,14 @@
    "osmName": "Communal Hall/Block 1"
   },
   "w241265457": {
-   "wall": "#D99A8E",
-   "accent": "#F0E9E0",
+   "wall": "#E8E2DC",
+   "accent": "#BA8F97",
    "facade": "punched_windows",
-   "roof": "flat",
-   "confidence": "medium",
-   "source": "references/raffles-hall/ref_03.jpg",
-   "notes": "Kuok Foundation House, 21 Kent Ridge Crescent: salmon-pink render, white frames, curved entrance canopy",
+   "roof": "hip",
+   "roofColour": "#C85E4B",
+   "confidence": "high",
+   "source": "docs/sources/halls.md (kuok-01.jpg, kuok-02.jpg)",
+   "notes": "Kuok Foundation House, 21 Kent Ridge Crescent: 3 linked 8-storey towers with terracotta-red hipped clay tile roofs (flat roof was wrong); white/pale upper walls, dusty-rose lower entrance",
    "hall": "Raffles Hall",
    "osmName": "Kuok Foundation House (Block 7 & 8)"
   },
@@ -1478,6 +1546,28 @@
    "remove": true,
    "source": "OSM w1169280351 is building=roof (Overpass, 2026-12-22), the Opp University Health Centre ISB stop's shelter roof; it rendered as a solid 3.5 m block beside the stop shelter that src/living/buses.ts draws.",
    "confidence": "high"
+  },
+  "w627395978": {
+   "wall": "#B38A4B",
+   "accent": "#8D9492",
+   "facade": "punched_windows",
+   "roof": "flat",
+   "confidence": "high",
+   "source": "docs/sources/halls.md (krh-01.jpg)",
+   "notes": "Kent Ridge Hall entrance/admin block: ochre render, flat roof with metallic-grey pergola trellis (OSM roof:shape=hipped is wrong)",
+   "hall": "Kent Ridge Hall"
+  },
+  "w142221851": {
+   "levels": 3,
+   "wall": "#D8CEBC",
+   "accent": "#8E5247",
+   "facade": "punched_windows",
+   "roof": "gable",
+   "roofColour": "#8E5247",
+   "confidence": "high",
+   "source": "docs/sources/halls.md (temasek-01.jpg)",
+   "notes": "Temasek Hall central entrance / communal hall block: 3-storey asymmetric A-frame gable pavilion, warm cream render, terracotta-brown pitched roof",
+   "hall": "Temasek Hall"
   }
  }
 }

@@ -463,7 +463,7 @@ def apply_building_heights(world: dict) -> None:
     n = 0
     for b in world["buildings"]:
         h = spec.get(b["id"])
-        if h and not b.get("landmark"):
+        if h:
             b["levels"], b["height"] = h["levels"], h["height"]
             n += 1
     print(f"[buildings] {n} sourced heights")
@@ -539,9 +539,10 @@ def apply_building_overrides(world: dict) -> None:
                     break
         if not src:
             continue
-        if isinstance(src.get("levels"), int) and 1 <= src["levels"] <= 60 and not b.get("landmark"):
-            b["levels"] = src["levels"]
-            b["height"] = round(src["levels"] * 3.9 + 1.2, 1)
+        if isinstance(src.get("levels"), int) and 1 <= src["levels"] <= 60:
+            if not b.get("landmark") or b["levels"] != src["levels"]:
+                b["levels"] = src["levels"]
+                b["height"] = round(src["levels"] * 3.9 + 1.2, 1)
         if isinstance(src.get("slopeExtraLevels"), int):
             b["slopeLevels"] = src["slopeExtraLevels"]
         for k_src, k_dst in (("wall", "wall"), ("accent", "accent"), ("roofColour", "roofColour")):
@@ -549,7 +550,7 @@ def apply_building_overrides(world: dict) -> None:
                 b[k_dst] = src[k_src].upper()
         if src.get("facade"):
             b["facade"] = src["facade"]
-        if src.get("roof") in ("flat", "hip", "gable", "curved", "sawtooth") and not b.get("landmark"):
+        if src.get("roof") in ("flat", "hip", "gable", "curved", "sawtooth"):
             b["roof"] = "gable" if src["roof"] == "sawtooth" else src["roof"]
         if isinstance(src.get("pilotis"), bool):
             b["pilotis"] = src["pilotis"]
