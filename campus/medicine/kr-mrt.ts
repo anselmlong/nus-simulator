@@ -1,14 +1,4 @@
-import {
-  clean,
-  defineBuilding,
-  dist2,
-  edgeNormal,
-  lerp,
-  offset,
-  resample,
-  surf,
-  type P2,
-} from '../../bake/builder.ts';
+import { clean, defineBuilding, dist2, edgeNormal, lerp, offset, resample, surf, type P2 } from '../../bake/builder.ts';
 import { groundRange, localRect, outwardEdge, PAL, slopedSlab, strut, wallBox, wallText } from './kit.ts';
 
 /**
@@ -81,7 +71,15 @@ export default defineBuilding({
     b.stairs(atA(0, -5.2), atA(0, -2.5), 7.6, y0 + 0.06, y0 + deckH, GRANITE);
     // Stainless handrails flanking & dividing the steps
     for (const sx of [-3.7, 0, 3.7]) {
-      strut(b, [atA(sx, -5.2)[0], y0 + 0.95, atA(sx, -5.2)[1]], [atA(sx, -2.5)[0], y0 + deckH + 0.9, atA(sx, -2.5)[1]], 0.05, 0.05, PAL.signSilver, 'near');
+      strut(
+        b,
+        [atA(sx, -5.2)[0], y0 + 0.95, atA(sx, -5.2)[1]],
+        [atA(sx, -2.5)[0], y0 + deckH + 0.9, atA(sx, -2.5)[1]],
+        0.05,
+        0.05,
+        PAL.signSilver,
+        'near',
+      );
     }
 
     // Light-grey granite parapet retaining wall on the left (ENE) side of the steps (krmrt-exit-a-01.jpg)
@@ -118,7 +116,16 @@ export default defineBuilding({
     slopedSlab(b, roofPts, [yFront, yFront, yBack, yBack], 0.42, CANOPY_TOP, CANOPY_SOFFIT, CANOPY_EDGE, 'always');
     // Glossy crimson-red ceiling soffit panel recessed over the central interior concourse bay (krmrt-exit-a-02 & 03.jpg)
     const redPts: [P2, P2, P2, P2] = [atA(-6.6, -4.0), atA(4.8, -4.0), atA(4.8, 7.2), atA(-6.6, 7.2)];
-    slopedSlab(b, redPts, [yFront - 0.52, yFront - 0.52, yBack - 0.12, yBack - 0.12], 0.14, RED_SOFFIT, RED_SOFFIT, PAL.darkGrey, 'mid');
+    slopedSlab(
+      b,
+      redPts,
+      [yFront - 0.52, yFront - 0.52, yBack - 0.12, yBack - 0.12],
+      0.14,
+      RED_SOFFIT,
+      RED_SOFFIT,
+      PAL.darkGrey,
+      'mid',
+    );
 
     // Signature angled white V/W-profile steel columns along the WNW colonnade (krmrt-exit-a-01.jpg & 03.jpg)
     const colZ = [-4.2, -1.2, 1.8, 4.8, 7.4];
@@ -182,14 +189,18 @@ export default defineBuilding({
 
     // Standing green-capped directory totem right of the steps (krmrt-exit-a-01.jpg)
     const tot = atA(4.4, -5.3);
-    b.box([tot[0], y0 + 0.55, tot[1]], [0.9, 2.1, 0.18], PAL.whitePanel, { yaw: Math.atan2(uX[1], uX[0]), reach: 'near' });
-    b.box([tot[0], y0 + 2.35, tot[1]], [0.92, 0.35, 0.2], surf('sign', '#2b7a4b'), { yaw: Math.atan2(uX[1], uX[0]), reach: 'near' });
+    b.box([tot[0], y0 + 0.55, tot[1]], [0.9, 2.1, 0.18], PAL.whitePanel, {
+      yaw: Math.atan2(uX[1], uX[0]),
+      reach: 'near',
+    });
+    b.box([tot[0], y0 + 2.35, tot[1]], [0.92, 0.35, 0.2], surf('sign', '#2b7a4b'), {
+      yaw: Math.atan2(uX[1], uX[0]),
+      reach: 'near',
+    });
 
     // =========================================================================
     // 2. STEPPED WHITE-STEEL LOUVRE CANOPY TRELLIS (w173224989, nuh-main-02.jpg)
     // =========================================================================
-    const trellis = clean(site.def('w173224989').poly);
-    const gT = groundRange(site, trellis);
     // Run stepped white portal frames & ribbed louvre roof along the footpath from Exit A toward Lower Kent Ridge Rd
     const trStart: P2 = [910.0, 249.0];
     const trEnd: P2 = [883.0, 194.0];
@@ -305,7 +316,13 @@ export default defineBuilding({
       reach: 'mid',
     });
     // Minimal descending steps geometry inside Exit B mouth representing landmark road w439837569
-    b.stairs([ox - eN[0] * 2.2, oz - eN[1] * 2.2], [ox + eN[0] * 0.5, oz + eN[1] * 0.5], 2.8, bDatum - 0.8, bDatum + 0.05, GRANITE);
-    void gT;
+    b.stairs(
+      [ox - eN[0] * 2.2, oz - eN[1] * 2.2],
+      [ox + eN[0] * 0.5, oz + eN[1] * 0.5],
+      2.8,
+      bDatum - 0.8,
+      bDatum + 0.05,
+      GRANITE,
+    );
   },
 });

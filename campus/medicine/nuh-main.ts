@@ -291,7 +291,15 @@ export default defineBuilding({
       ],
     ];
     for (const [bot, topP] of pierPts) {
-      strut(b, [bot[0], site.ground(bot[0], bot[1]) - 0.3, bot[1]], [topP[0], canY0 + 0.3, topP[1]], 0.85, 0.85, RED_CANOPY, 'far');
+      strut(
+        b,
+        [bot[0], site.ground(bot[0], bot[1]) - 0.3, bot[1]],
+        [topP[0], canY0 + 0.3, topP[1]],
+        0.85,
+        0.85,
+        RED_CANOPY,
+        'far',
+      );
     }
 
     // Covered link canopy connecting Lobby F to Kent Ridge MRT Exit A (w1561302460), trimmed west of Exit A's front V-columns

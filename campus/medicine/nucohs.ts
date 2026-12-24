@@ -9,7 +9,18 @@ import {
   type FacadeRecipe,
   type P2,
 } from '../../bake/builder.ts';
-import { facing, groundRange, horizLouvres, nuhCross, outwardEdge, PAL, strut, vertFins, wallBox, wallText } from './kit.ts';
+import {
+  facing,
+  groundRange,
+  horizLouvres,
+  nuhCross,
+  outwardEdge,
+  PAL,
+  strut,
+  vertFins,
+  wallBox,
+  wallText,
+} from './kit.ts';
 
 /**
  * National University Centre for Oral Health, Singapore (NUCOHS).
@@ -90,11 +101,15 @@ export default defineBuilding({
     const midFloors = 3;
     const midFH = 4.2;
     const midTop = midY0 + midFloors * midFH; // y0 + 18.6 m
-    b.storeys(midPoly, { y0: midY0, floors: midFloors, floorH: midFH, parapet: 0.7 }, {
-      ...NUCOHS_GLASS,
-      glass: GLASS_DEEP,
-      ledge: { depth: 0.45, thick: 0.24, at: 0, surface: WHITE_FRAME },
-    });
+    b.storeys(
+      midPoly,
+      { y0: midY0, floors: midFloors, floorH: midFH, parapet: 0.7 },
+      {
+        ...NUCOHS_GLASS,
+        glass: GLASS_DEEP,
+        ledge: { depth: 0.45, thick: 0.24, at: 0, surface: WHITE_FRAME },
+      },
+    );
     b.roof(midPoly, midTop, 0.7, PAL.roofGreen, WHITE_FRAME);
 
     // Warm timber vertical-louvre 2-storey podium box on the SE/S corner (nuh-main-02.jpg lower right)
@@ -215,7 +230,15 @@ export default defineBuilding({
     const tyE = towerTop + 6.4;
     // Sloped top chord & horizontal bottom chord
     strut(b, [trussW[0], tyW, trussW[1]], [trussE[0], tyE, trussE[1]], 0.9, 0.9, WHITE_FRAME, 'always');
-    strut(b, [trussW[0], towerTop + 0.9, trussW[1]], [trussE[0], towerTop + 0.9, trussE[1]], 0.7, 0.7, WHITE_FRAME, 'always');
+    strut(
+      b,
+      [trussW[0], towerTop + 0.9, trussW[1]],
+      [trussE[0], towerTop + 0.9, trussE[1]],
+      0.7,
+      0.7,
+      WHITE_FRAME,
+      'always',
+    );
     // Vertical & diagonal open steel Warren truss web members
     const nBays = 9;
     for (let i = 0; i <= nBays; i++) {
