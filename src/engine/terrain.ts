@@ -411,6 +411,12 @@ export class TerrainSystem implements TerrainQuery {
   readonly stairFlights: StairFlight[];
   readonly bridgePlan: BridgePlan;
   private readonly stairIds = new Set<string>();
+  /**
+   * Set while the footpath ribbons are draped: they follow the ground under stair flights instead of
+   * climbing onto the treads (a path that runs past or under a flight lifted to a footbridge deck
+   * would otherwise spike up to the deck height; the tread mesh covers the ribbon where they meet).
+   */
+  private drapeUnderStairs = false;
   /** outdoor OSM escalators (conveying steps), drawn as a model; their steps are ground too */
   readonly escalators: Escalator[];
   private readonly stairGrid = new Map<number, StairTread[]>();
@@ -552,7 +558,7 @@ export class TerrainSystem implements TerrainQuery {
       if (x < p.minX || x > p.maxX || z < p.minZ || z > p.maxZ) continue;
       if (pointInPoly(x, z, p.poly)) return p.y;
     }
-    if (this.stairGrid.size) {
+    if (this.stairGrid.size && !this.drapeUnderStairs) {
       const bucket = this.stairGrid.get(hashCellKey(Math.floor(x / STAIR_CELL), Math.floor(z / STAIR_CELL)));
       if (bucket) {
         for (let i = 0; i < bucket.length; i++) {
@@ -3100,6 +3106,7 @@ diffuseColor.a = max(asphalt, yellow);`
     const indices: number[] = [];
     const tmpNormal = new THREE.Vector3();
 
+    this.drapeUnderStairs = true;
     for (let i = 0; i < paths.length; i++) {
       const p = paths[i];
       const spec = pathSpec[p.kind]!;
@@ -3116,6 +3123,7 @@ diffuseColor.a = max(asphalt, yellow);`
         tmpNormal
       );
     }
+    this.drapeUnderStairs = false;
 
     if (indices.length === 0) return null;
 

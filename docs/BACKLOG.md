@@ -700,14 +700,33 @@ discover at the end of the relevant section. Keep items small enough for one run
       level:ref B1 rooms and B2 toilets by the courts (n12203388394), so the court walk is ~2 storeys below PGP L1.
       Esri z19 shows a white-walled stair block only at the west end, against the round building, and a planted
       slope east of it. Needs a photo / survey level of the terrace above the PGP courts to model the step.)
-- [ ] (in progress 2026-12-24, scheduled run) Covered hairpin ramp w1203478924 (Kent Ridge Road north kerb): its west leg end (-329.96, 798.85) reads
+- [x] Covered hairpin ramp w1203478924 (Kent Ridge Road north kerb): its west leg end (-329.96, 798.85) reads
       8.2 m on the ground lookup vs ~1.0-1.6 m at the turn / east end, a 7 m drop over 14 m (DTM / road-cut
       artefact beside the Kent Ridge Road footbridge). Check the ground shaping there and the ramp's real fall
       (1:12 for a wheelchair ramp would be ~1.2 m per leg).
+      (done 2026-12-24: not the DTM: the 8.2 m reading is the top tread of footbridge stair w157966994, lifted to
+      the AYE footbridge deck (bridges.ts targets), whose default 2.8 m width covers the ramp's west end and the
+      first 8 m of its east leg (OSM puts the ramp 1.1 m from the stair's centreline). Footpath ribbons draped on
+      the tread lookup and rose as a ~7 m sheet up the stair side. terrain.ts now drapes all path ribbons on the
+      ground under stair flights (drapeUnderStairs; treads cover them where they meet): 54 ways had a sample
+      lifted > 0.3 m, the worst 5-8 m (w174886385, w167293144, w431715546, w162218918, w1203478923). Real fall
+      split out below.)
 - [ ] Audit other switchbacks: scan all footway / steps / covered ways for parallel legs < their width apart
       (the four fixed here came from the restored corner nodes; base ways may hold more) and add switchback
       overrides; stair handrails on switchbacks run diagonally across the turn landings (planStairRails joins
       the last tread of one leg to the first of the next).
+- [ ] Hairpin ramp w1203478924's real fall and the AYE footbridge w157966993 landing: the ramp (wheelchair=yes,
+      incline=down from the deck end node) is drawn at grade, but OSM starts it at the deck landing, ~6.9 m up on
+      the game's 5.4 m-clearance deck: 38 m of ramp can't fall that at 1:12, so the deck is probably lower over the
+      kerb, or the ramp meets a lift / the stair's landing. Esri z19 shadows (low confidence): the deck's shadow
+      falls ~4.5 m west on the AYE, the north kerb wall's ~2 m, hinting the AYE runs ~2-3 m below the kerb here
+      (the DTM sees no cutting). Find a photo / LTA drawing of this footbridge's north landing.
+- [ ] Switchback footpath ribbons keep the 2.2 m width floor (terrain.ts buildVectorPathsMesh Math.max(width,
+      2.2)), so the narrowed legs of w1203478924 (1.26 m) / w439015411 (1.1 m) still draw as overlapping ribbons
+      (z-fight under one roof); use r.width for switchback ways as stairs.ts does.
+- [ ] Re-run scripts/audit_osm_steps.py: the "_audit" block in osm_steps.json is from 2026-12-15 and stale after
+      the DTM / ground-patch changes (a re-run now finds 10 opposite, 31 flat, 1 step_count mismatch: the PGP
+      w1310581360, 47 steps on a 0.5 m DTM rise); review the new flat / opposite ways for patches.
 - [ ] w874067395 (OSM building=roof, layer=1, 23 nodes, (374-501, -10..44) at the Science Drive 2 cul-de-sac end) is
       not in open_roofs.json, so it renders as a solid 3.5 m block standing over the road and the covered linkways
       w647085174 / w874067398. Esri z19 shows asphalt (road on a deck?) over most of it. Find what it is (canopy over
@@ -1341,3 +1360,4 @@ discover at the end of the relevant section. Keep items small enough for one run
 - 2026-12-24: looped covered steps w1561302418 (OSM dogleg stair drawn as a U, NE corner lost to the 1.5 m simplifier) redrawn as one 2.8 m covered flight on its centreline via new road_overrides.json ids.<way>.centre; bridge landing level and the road-node simplifier split out.
 - 2026-12-24: road simplifier audit: 36 OSM corner nodes the 1.5 m spacing test dropped (> 0.5 m off the line, 32 ways) restored via new scripts/fetch_osm_road_nodes.py + road_nodes.json + enrich_world.py apply_road_nodes; planting unchanged. Bridge w883108098 landing height noted blocked (no source); switchback ways now showing overlapping legs split out.
 - 2026-12-24: switchback / dogleg ways with overlapping legs (w1308256617, w1315971816, w1203478924, w439015411) narrowed to their OSM leg spacing via new road_overrides.json switchback {legWidth, roof}; switchback stairs climb by arc length, the covered hairpin ramp gets one roof; switchback rise / ramp fall / wider audit left as new items.
+- 2026-12-24: PGP switchback rise blocked (no level source; the parallel 47-step flight w1310581360 suggests ~7 m but the OSM lines don't fit one ground; findings in the item). Hairpin ramp w1203478924 spike fixed: path ribbons no longer drape onto stair treads (54 ways, up to 8 m sheets beside deck-lifted footbridge stairs); ramp fall, switchback ribbon width and a stale steps audit added as items.
