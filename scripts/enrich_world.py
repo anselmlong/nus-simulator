@@ -33,6 +33,7 @@ AREA_OVERRIDES = ROOT / "scripts" / "data" / "area_overrides.json"
 ISB_NETWORK = ROOT / "scripts" / "data" / "isb_network.json"
 ROAD_OVERRIDES = ROOT / "scripts" / "data" / "road_overrides.json"
 CANTEEN_OVERRIDES = ROOT / "scripts" / "data" / "canteen_overrides.json"
+ROAD_NODES = ROOT / "scripts" / "data" / "road_nodes.json"
 OSM_STEPS = ROOT / "scripts" / "data" / "osm_steps.json"
 OSM_ROADS = ROOT / "scripts" / "data" / "osm_roads.json"
 GROUND_PATCHES = ROOT / "scripts" / "data" / "ground_patches.json"
@@ -585,6 +586,34 @@ def patch_poly(b: dict, patch: dict) -> None:
             print(f"[buildings] footprint patch on {b['id']}: {len(rep)} -> {len(new)} vertices")
             return
     print(f"[buildings] WARNING footprint patch on {b['id']} did not match")
+
+
+def apply_road_nodes(world: dict) -> None:
+    """scripts/data/road_nodes.json (scripts/fetch_osm_road_nodes.py): corner nodes build_world.py's 1.5 m spacing
+    simplifier dropped although they sit > 0.5 m off the simplified line (short dogleg legs, kinks). Each entry is the
+    way's full polyline with those OSM nodes put back; it is applied only while the base polyline is a subsequence of
+    it (base unchanged since the audit), and not on ways road_overrides.json redraws ("pts" / "centre"). The base
+    polyline stays on r["_osmPts"] for planting (main(): rng stream unchanged)."""
+    if not ROAD_NODES.exists():
+        return
+    ids = json.loads(ROAD_NODES.read_text()).get("ids", {})
+    ovr = json.loads(ROAD_OVERRIDES.read_text()).get("ids", {}) if ROAD_OVERRIDES.exists() else {}
+    hit = added = stale = 0
+    for r in world["roads"]:
+        src = ids.get(r["id"])
+        if not src or "pts" in ovr.get(r["id"], {}) or "centre" in ovr.get(r["id"], {}):
+            continue
+        new_pts = [[float(a), float(b)] for a, b in src["pts"]]
+        it = iter(new_pts)
+        if not all(any(q == list(p) for q in it) for p in r["pts"]) or new_pts[0] != list(r["pts"][0]) \
+                or new_pts[-1] != list(r["pts"][-1]):
+            stale += 1
+            continue
+        r.setdefault("_osmPts", r["pts"])
+        added += len(new_pts) - len(r["pts"])
+        r["pts"] = new_pts
+        hit += 1
+    print(f"[roads] {added} dropped OSM corner nodes restored on {hit} ways" + (f" ({stale} stale entries skipped)" if stale else ""))
 
 
 def apply_road_overrides(world: dict) -> None:
@@ -2170,6 +2199,7 @@ def main():
     apply_open_roofs(world)
     apply_building_parts(world)
     style_offcampus_residential(world, rng)
+    apply_road_nodes(world)
     apply_road_overrides(world)
     apply_osm_roads(world)
     apply_link_fillets(world)

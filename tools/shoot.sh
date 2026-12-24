@@ -7,7 +7,7 @@ around=$1 spots=$2 out=$3
 [ "$around" = - ] || flock /tmp/nus-bake.lock node bake/main.ts --around "$around" --levels 2
 npx vite build --logLevel warn
 port=$(python3 -c 'import socket; s = socket.socket(); s.bind(("", 0)); print(s.getsockname()[1])')
-npx vite preview --port "$port" --strictPort >/dev/null 2>&1 &
+node node_modules/vite/bin/vite.js preview --port "$port" --strictPort >/dev/null 2>&1 &
 server=$!
 trap 'kill $server' EXIT
 sleep 2
