@@ -1,14 +1,14 @@
 [
 {"id": "streets-lt27", "pos": [503, 13.1, -100], "look": [504.74, 13.1, -80.08], "photo": "busstop-09"},
 {"id": "streets-s12", "pos": [247, 22.4, -71], "look": [241.82, 22.4, -51.68], "photo": "linkway-04"},
-{"id": "streets-clementi", "pos": [-728, 21.6, -473], "look": [-717.4, 21.6, -489.96], "photo": "linkway-05"},
+{"id": "streets-clementi", "pos": [-712, 21.6, -470], "look": [-705.16, 21.6, -488.79], "photo": "linkway-05"},
 {"id": "streets-sde", "pos": [-691, 26.7, -121], "look": [-689.26, 26.7, -140.92], "photo": "linkway-08"},
 {"id": "streets-lkr", "pos": [499, 13.3, -93], "look": [479.08, 13.3, -91.26], "photo": "road-03"},
 {"id": "streets-as5", "pos": [-495, 22.8, 350], "look": [-513.79, 22.8, 343.16], "photo": "busstop-01"},
 {"id": "streets-courts", "pos": [120, 42, -190], "look": [114.2, 31.4, -205.94]},
-{"id": "streets-track", "pos": [255, 30, -130], "look": [244.22, 23.16, -114.6]},
+{"id": "streets-track", "pos": [150, 75, -40], "look": [164.47, 65.61, -50.13]},
 {"id": "streets-link", "pos": [-227, 14.5, -430], "look": [-227.0, 15.9, -449.95], "photo": "collegelink-01"},
-{"id": "streets-link-air", "pos": [-330, 45, -560], "look": [-314.3, 36.55, -569.06]},
+{"id": "streets-link-air", "pos": [-170, 62, -560], "look": [-187.51, 53.55, -564.69]},
 {"id": "streets-flyover", "pos": [1010, 45, 290], "look": [1023.11, 37.51, 276.89]},
 {"id": "streets-rail", "pos": [-692, 28, -345], "look": [-688.53, 28.0, -364.7], "photo": "road-04"}
 ]
