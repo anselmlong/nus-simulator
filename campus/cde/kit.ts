@@ -73,7 +73,19 @@ export class Face {
   }
   bar(b: Builder, u0: number, u1: number, y0: number, y1: number, o0: number, o1: number, s: Surface, reach: Reach = 'mid') {
     if (u1 - u0 < 0.02 || y1 - y0 < 0.01) return;
+    // prism merges points closer than 5 cm, so slim bars are laid as faces
+    if (Math.min(u1 - u0, o1 - o0) < 0.07) return this.slim(b, u0, u1, y0, y1, o0, o1, s, reach);
     b.prism(this.rect(u0, u1, o0, o1), y0, y1, s, { reach, collide: false, occlude: false, bottom: s });
+  }
+  private slim(b: Builder, u0: number, u1: number, y0: number, y1: number, o0: number, o1: number, s: Surface, reach: Reach) {
+    const q = (u: number, y: number, o: number) => this.p(u, y, o),
+      [nx, nz] = this.n,
+      [tx, tz] = this.t;
+    b.face([q(u0, y0, o1), q(u1, y0, o1), q(u1, y1, o1), q(u0, y1, o1)], [nx, 0, nz], s, reach);
+    b.face([q(u0, y0, o0), q(u0, y0, o1), q(u0, y1, o1), q(u0, y1, o0)], [-tx, 0, -tz], s, reach);
+    b.face([q(u1, y0, o0), q(u1, y0, o1), q(u1, y1, o1), q(u1, y1, o0)], [tx, 0, tz], s, reach);
+    b.face([q(u0, y1, o0), q(u1, y1, o0), q(u1, y1, o1), q(u0, y1, o1)], [0, 1, 0], s, reach);
+    b.face([q(u0, y0, o0), q(u1, y0, o0), q(u1, y0, o1), q(u0, y0, o1)], [0, -1, 0], s, reach);
   }
   /** A flat panel on the wall. */
   panel(b: Builder, u0: number, u1: number, y0: number, y1: number, o: number, s: Surface, reach: Reach = 'mid') {
@@ -106,6 +118,9 @@ export class Face {
       depth: o.depth ?? 0.08,
       reach: o.reach ?? 'mid',
     });
+  }
+  is(f: Face) {
+    return dist2(this.a, f.a) < 0.05 && dist2(this.b, f.b) < 0.05;
   }
   sub(u0: number, u1: number, o = 0): Face {
     return new Face(this.at(u0, o), this.at(u1, o));
@@ -489,3 +504,17 @@ export const infill = (panel: Surface, glass: Surface = C.teal, over: Partial<Fa
   endPier: 0.4,
   ...over,
 });
+
+/** Covered way that follows the ground: thin roof on slim posts, open at the sides. */
+export function coveredWay(b: Builder, site: Site, ring: Ring, o: { roof: Surface; post: Surface; h?: number; every?: number } = { roof: C.offWhite, post: C.rail }) {
+  const y = range(site, ring).max + (o.h ?? 2.8);
+  b.prism(offset(ring, 0.3), y, y + 0.28, o.roof, { bottom: C.offWhite, collide: false });
+  for (const f of faces(ring)) {
+    if (f.len < 6.5) continue;
+    const n = Math.max(1, Math.round(f.len / (o.every ?? 6)));
+    for (let i = 0; i <= n; i++) {
+      const p = f.at(0.5 + ((f.len - 1) * i) / n, -0.35);
+      b.column(p[0], p[1], 0.1, site.ground(p[0], p[1]) - 0.3, y, o.post);
+    }
+  }
+}

@@ -117,7 +117,7 @@ export default defineBuilding({
       f3 = faces(r3),
       west = f3.reduce((m, f) => (f.n[0] < m.n[0] ? f : m)),
       east = f3.reduce((m, f) => (f.n[0] > m.n[0] ? f : m));
-    const body = inset(r3, (f) => (f === west || (f.len > 60 && f.n[0] < 0) ? VEIL : f.len > 60 ? 2 : 0));
+    const body = inset(r3, (f) => (f.is(west) || (f.len > 60 && f.n[0] < 0) ? VEIL : f.len > 60 ? 2 : 0));
     const isW = (a: P2, c: P2) => new Face(a, c).n[0] < -0.8,
       low = 21;
     b.storeys(body, { y0: Y0, floors: 1, floorH: G, base: low }, (a, c) =>

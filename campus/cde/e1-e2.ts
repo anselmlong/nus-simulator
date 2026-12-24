@@ -75,7 +75,7 @@ export default defineBuilding({
     const PA = 41.4,
       YA = 32;
     b.prism(ea, 29, PA, C.grey, { top: C.deck });
-    const tower = inset(ea, (f) => (f.n[0] < -0.8 ? (f === west ? 7 : 5) : 0.2));
+    const tower = inset(ea, (f) => (f.n[0] < -0.8 ? (f.is(west) ? 7 : 5) : 0.2));
     const topA = galleryBlock(b, tower, {
       y0: PA,
       floors: 6,
