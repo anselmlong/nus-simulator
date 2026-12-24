@@ -36,12 +36,29 @@ export function bridges(b: Builder, plan: DeckPlan, t: Terrain, o: Outline, road
   const shared = (d: Deck, p: P2, y: number) =>
     grid.at(p[0], p[1]).some((s) => s.d !== d && s.d.vehicle === d.vehicle && segDist(p[0], p[1], s.a, s.b) < s.half - 0.15 && Math.abs(deckAt(s.d, p[0], p[1]) - y) < 0.6);
 
+  /** Offsets of a deck's centre line, mitred with the deck it runs on into so no wedge opens between them. */
+  const beside = (d: Deck, off: number): P2[] => {
+    const beyond = (end: P2, before: P2): P2[] => {
+      const next = grid
+        .at(end[0], end[1])
+        .filter((s) => s.d !== d && s.d.vehicle === d.vehicle)
+        .flatMap(({ d: o }) => [o.pts, o.pts.slice().reverse()].filter((q) => dist2(q[0], end) < 0.3).map((q) => q[1]))
+        .map((q) => ({ q, turn: ((end[0] - before[0]) * (q[0] - end[0]) + (end[1] - before[1]) * (q[1] - end[1])) / (dist2(before, end) * dist2(end, q) || 1) }))
+        .sort((a, b) => b.turn - a.turn)[0];
+      return next && next.turn > 0.8 ? [next.q] : [];
+    };
+    const n = d.pts.length,
+      first = beyond(d.pts[0], d.pts[1]),
+      rest = beyond(d.pts[n - 1], d.pts[n - 2]);
+    return sides([...first, ...d.pts, ...rest], off).slice(first.length, first.length + n);
+  };
+
   for (const d of all) {
     if (!d.pts.some((p) => near(p[0], p[1]))) continue;
     const half = d.road.width / 2,
       path = d.pts.map((p, i): P3 => [p[0], d.y[i], p[1]]),
-      L = sides(d.pts, half),
-      R = sides(d.pts, -half),
+      L = beside(d, half),
+      R = beside(d, -half),
       top = packSurface(d.vehicle ? asphalt : slab),
       e = packSurface(girder),
       clear = d.y.map((y, i) => y - d.g[i]);
@@ -69,7 +86,7 @@ export function bridges(b: Builder, plan: DeckPlan, t: Terrain, o: Outline, road
       b.floor([L[i], L[i + 1], R[i + 1], R[i]], (d.y[i] + d.y[i + 1]) / 2);
     }
     if (d.lifted) abutments(b, d, L, R);
-    edges(b, d, shared, o, ways);
+    edges(b, d, (off) => beside(d, off), shared, o, ways);
     if (d.vehicle && d.road.kind !== 'service') lanes(b, d);
     let since = Infinity;
     for (let i = 0; i < path.length; i++) {
@@ -115,11 +132,11 @@ function abutments(b: Builder, d: Deck, L: P2[], R: P2[]) {
   }
 }
 
-function edges(b: Builder, d: Deck, shared: (d: Deck, p: P2, y: number) => boolean, o: Outline, ways: Passages) {
+function edges(b: Builder, d: Deck, beside: (off: number) => P2[], shared: (d: Deck, p: P2, y: number) => boolean, o: Outline, ways: Passages) {
   const half = d.road.width / 2,
     lods = b.lods.slice(0, 3);
   for (const s of [1, -1]) {
-    const inner = sides(d.pts, (half - 0.14) * s);
+    const inner = beside((half - 0.14) * s);
     const ground = (i: number) => d.y[i] - d.g[i],
       path = inner.map((e, i): P3 => [e[0], d.y[i], e[1]]);
     // Railings start where a fall starts; a deck lying on a road or lawn has none. A parapet stops where a footway runs over it.
