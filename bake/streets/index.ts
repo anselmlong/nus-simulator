@@ -4,6 +4,7 @@ import { Mesh } from '../mesh.ts';
 import type { Occluders } from '../occluders.ts';
 import { Terrain } from '../terrain.ts';
 import type { WorldData } from '../world.ts';
+import { raiseApproaches } from './approaches.ts';
 import { bridges } from './bridges.ts';
 import { busStops } from './busstops.ts';
 import { courts } from './courts.ts';
@@ -30,15 +31,17 @@ export interface Streets {
  * Everything along roads and paths that is not a building or a plant. The ground shader paints asphalt and paving; this
  * adds what has height or is painted on them. `own` lists the ways a building module draws itself.
  */
-export function streets(b: Builder, occ: Occluders, world: WorldData, t: Terrain, own: ReadonlySet<string>, near: (x: number, z: number, pad?: number) => boolean): Streets {
+export function streets(b: Builder, occ: Occluders, mapped: WorldData, t: Terrain, own: ReadonlySet<string>, near: (x: number, z: number, pad?: number) => boolean): Streets {
   const verge = new Mesh(),
     ground = (x: number, z: number) => t.at(x, z),
-    survey = new Terrain(world.dtm, []),
+    survey = new Terrain(mapped.dtm, []),
+    decks = (w: WorldData) => planDecks(w, ground, (x, z) => survey.at(x, z), own),
+    world = raiseApproaches(mapped, decks(mapped).short, ground),
     inBuilding = footprints(world),
     roads = world.roads.filter((r) => !own.has(r.id)),
     byId = new Map(world.roads.map((r) => [r.id, r])),
     outline = traceOutline(carriageway(world), near),
-    plan = planDecks(world, ground, (x, z) => survey.at(x, z), own),
+    plan = decks(world),
     flights = planFlights(world, t, plan.steps, inBuilding, own),
     ways = new Passages(world, t, plan, flights);
 

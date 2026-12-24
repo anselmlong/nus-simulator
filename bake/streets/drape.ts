@@ -101,7 +101,8 @@ export function line(b: Builder, t: Terrain, path: Ring, width: number, s: Surfa
     strip(b.lods[l], p, width / 2, LIFT * (1 + l), packSurface(s));
   }
 }
-function strip(m: Mesh, p: P3[], half: number, lift: number, c: number) {
+/** A flat strip along a path in space. */
+export function strip(m: Mesh, p: P3[], half: number, lift: number, c: number) {
   const n = p.length,
     side: [number, number][] = [];
   for (let i = 0; i < n; i++) {

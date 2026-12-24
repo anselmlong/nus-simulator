@@ -41,7 +41,7 @@ function carpet({ b, t }: Sheet, ring: Ring, holes: Ring[], s: Surface, lift: nu
         const id = q.map((p) => m.vert(y(p), [0, 1, 0], c));
         for (let i = 1; i < id.length - 1; i++) m.tri(id[0], id[i], id[i + 1]);
       };
-      if (l > 1 || level(t, T)) {
+      if (level(t, T)) {
         fan(T);
         continue;
       }
@@ -80,7 +80,7 @@ function level(t: Terrain, r: Ring) {
 
 const LINE = 0.05,
   /** Lines sit on the court's own sheet. */
-  ON = 0.016;
+  ON = 0.03;
 class Chalk {
   readonly s: Sheet;
   readonly P: Point;
@@ -157,7 +157,7 @@ function tennis(s: Sheet, p: Plot) {
     const k = Math.min(1, (c.l * 0.86) / 11.885, (c.w * 0.86) / 5.485),
       [L, W, S, V] = [11.885, 5.485, 4.115, 6.4].map((v) => v * k),
       ink = new Chalk(s, c.P);
-    carpet({ b: s.b, t: raised(s.t, 0.006) }, [c.P(-L, -W), c.P(L, -W), c.P(L, W), c.P(-L, W)], [], TENNIS, 0.012, 3);
+    carpet({ b: s.b, t: raised(s.t, 0.014) }, [c.P(-L, -W), c.P(L, -W), c.P(L, W), c.P(-L, W)], [], TENNIS, 0.012, 3);
     ink.box(-L, -W, L, W);
     for (const y of [-S, S]) ink.path([[-L, y], [L, y]]);
     for (const x of [-V, V]) ink.path([[x, -S], [x, S]]);

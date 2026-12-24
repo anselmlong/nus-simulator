@@ -25,12 +25,14 @@ export interface DeckPlan {
   decks: Map<string, Deck>;
   /** Steps way -> heights its first and last point must reach, null for the ground. */
   steps: Map<string, [number | null, number | null]>;
+  /** Open ends of road bridges that could not climb over the road below, and the height wanted there. */
+  short: { p: P2; y: number }[];
 }
 
+export const RAMP = 1 / 12;
 const PUBLIC = 5.4,
   /** ucc-sports.md section 5: the height limit where College Link crosses a service road. A guess for other such crossings. */
   CAMPUS = 4.5,
-  RAMP = 1 / 12,
   /** A bridge that cannot clear this is a mapped slab at grade, not a bridge over people. */
   USEFUL = 2.4,
   BESIDE = 15,
@@ -174,6 +176,7 @@ export function planDecks(world: WorldData, ground: (x: number, z: number) => nu
             list.push(o);
           }
   }
+  const short: DeckPlan['short'] = [];
   for (const list of new Set(comp.values())) {
     if (!list.some((d) => needs.has(d))) continue;
     const want = new Map(list.map((d) => [d, d.y.slice()])),
@@ -190,7 +193,11 @@ export function planDecks(world: WorldData, ground: (x: number, z: number) => nu
       if ((ok = list.every((d) => clears(d, 0.05)))) break;
     }
     const worst = headroom(list, needs);
-    if (!ok && worst < USEFUL) for (const d of list) d.y = grade.get(d)!.slice();
+    if (ok || worst >= USEFUL) continue;
+    for (const d of list) {
+      if (d.vehicle) for (const k of [0, d.pts.length - 1]) if (!joined(d, k).length) short.push({ p: d.pts[k], y: want.get(d)![k] });
+      d.y = grade.get(d)!.slice();
+    }
   }
   // Beside a road deck, ride it; past its ends ramp down.
   const ride = new Map<Deck, number[]>();
@@ -231,7 +238,7 @@ export function planDecks(world: WorldData, ground: (x: number, z: number) => nu
     }) as [number | null, number | null];
     if (h[0] !== null || h[1] !== null) steps.set(f.id, h);
   }
-  return { decks: new Map(decks.map((d) => [d.road.id, d])), steps };
+  return { decks: new Map(decks.map((d) => [d.road.id, d])), steps, short };
 }
 
 /** The tightest headroom any deck of a chain leaves over the roads it crosses. */

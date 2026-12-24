@@ -50,9 +50,32 @@ function junctions(r: RoadDef, tr: Track, grid: Grid<{ r: RoadDef; a: P2; b: P2 
   return cuts;
 }
 
-function dashes(b: Builder, t: Terrain, tr: Track, left: number, spans: Span[], mark: number, gap: number, width: number, levels = 2) {
-  for (const [a, e] of spans)
-    for (let s = Math.ceil(a / (mark + gap)) * (mark + gap); s + mark <= e; s += mark + gap) line(b, t, tr.run(s, s + mark, left), width, white, levels);
+/** Lane, edge and centre lines of one way over the given spans, handed to `put` as paths with a width. */
+export function laneLines(r: RoadDef, tr: Track, spans: readonly Span[], put: (path: P2[], width: number) => void) {
+  const fast = r.kind === 'expressway',
+    n = r.lanes ?? 0,
+    // LTA 2018: 3.2 m inner lanes, 3.5 m kerb lanes on expressways; urban kerb lanes share what is left.
+    span = fast && n ? 3.5 + 3.2 * (n - 1) : r.width,
+    margin = Math.max(0, r.width - span),
+    mL = r.hardShoulder ? margin : margin / 2,
+    kerb = fast ? 3.5 : n > 1 ? (span - 3.2 * (n - 2)) / 2 : span,
+    /** Metres from the left kerb to metres left of the centre line. */
+    left = (s: number) => r.width / 2 - s,
+    dashes = (s: number, at: readonly Span[], mark: number, gap: number, width: number) => {
+      for (const [a, e] of at) for (let q = Math.ceil(a / (mark + gap)) * (mark + gap); q + mark <= e; q += mark + gap) put(tr.run(q, q + mark, left(s)), width);
+    };
+  if (fast) for (const s of [mL, mL + span]) for (const [x, y] of spans) put(tr.run(x, y, left(s)), CENTRE);
+  const two = r.twoWay || (!n && !fast),
+    nL = two ? (r.lanesLeft ?? Math.max(1, Math.floor(n / 2))) : n,
+    nR = two ? Math.max(1, n - nL) : 0,
+    [mark, gap] = fast ? [2, 10] : [2, 4];
+  for (let k = 0; k < nL - 1; k++) dashes(mL + kerb + 3.2 * k, spans, mark, gap, LANE);
+  for (let k = 0; k < nR - 1; k++) dashes(mL + span - kerb - 3.2 * k, spans, mark, gap, LANE);
+  if (!two || r.width <= 5 || n === 1) return;
+  const c = n > 1 ? mL + kerb + 3.2 * (nL - 1) : r.width / 2,
+    solid = (r.centreLineRuns ?? []) as Span[];
+  for (const [x, y] of spans) for (const [p, q] of solid) put(tr.run(Math.max(x, p), Math.min(y, q), left(c)), CENTRE);
+  dashes(c, spans.flatMap(([x, y]) => without(x, y, solid)), 2.75, 2.75, CENTRE);
 }
 
 export function markings(b: Builder, world: WorldData, t: Terrain, near: (x: number, z: number, pad?: number) => boolean, keep: ReadonlyMap<string, Span[]>) {
@@ -67,30 +90,8 @@ export function markings(b: Builder, world: WorldData, t: Terrain, near: (x: num
     if (r.kind === 'service' || !r.pts.some((p) => near(p[0], p[1]))) continue;
     const tr = new Track(r.pts);
     if (tr.length < 1) continue;
-    const spans = without(0, tr.length, [...junctions(r, tr, grid, ends), ...(keep.get(r.id) ?? [])]),
-      fast = r.kind === 'expressway',
-      n = r.lanes ?? 0;
-    // LTA 2018: 3.2 m inner lanes, 3.5 m kerb lanes on expressways; urban kerb lanes share what is left.
-    const span = fast && n ? 3.5 + 3.2 * (n - 1) : r.width,
-      margin = Math.max(0, r.width - span),
-      mL = r.hardShoulder ? margin : margin / 2,
-      kerb = fast ? 3.5 : n > 1 ? (span - 3.2 * (n - 2)) / 2 : span,
-      /** Metres from the left kerb to metres left of the centre line. */
-      left = (s: number) => r.width / 2 - s;
-    if (fast)
-      for (const s of [mL, mL + span]) for (const [x, y] of spans) line(b, t, tr.run(x, y, left(s)), CENTRE, white);
-    const two = r.twoWay || (!n && !fast),
-      nL = two ? (r.lanesLeft ?? Math.max(1, Math.floor(n / 2))) : n,
-      nR = two ? Math.max(1, n - nL) : 0;
-    const [mark, gap] = fast ? [2, 10] : [2, 4];
-    for (let k = 0; k < nL - 1; k++) dashes(b, t, tr, left(mL + kerb + 3.2 * k), spans, mark, gap, LANE);
-    for (let k = 0; k < nR - 1; k++) dashes(b, t, tr, left(mL + span - kerb - 3.2 * k), spans, mark, gap, LANE);
-    if (two && r.width > 5 && n !== 1) {
-      const c = left(n > 1 ? mL + kerb + 3.2 * (nL - 1) : r.width / 2),
-        solid = (r.centreLineRuns ?? []) as Span[];
-      for (const [x, y] of spans) for (const [p, q] of solid) line(b, t, tr.run(Math.max(x, p), Math.min(y, q), c), CENTRE, white);
-      dashes(b, t, tr, c, spans.flatMap(([x, y]) => without(x, y, solid)), 2.75, 2.75, CENTRE);
-    }
+    const left = (s: number) => r.width / 2 - s;
+    laneLines(r, tr, without(0, tr.length, [...junctions(r, tr, grid, ends), ...(keep.get(r.id) ?? [])]), (path, width) => line(b, t, path, width, white));
     const boxes = r.busBoxes ?? [];
     if (r.kind === 'campus')
       for (const side of [0, 1]) {

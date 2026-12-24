@@ -3,7 +3,8 @@ import { bbox, dist2, edgeNormal, segDist, type P2, type P3 } from '../geom.ts';
 import { packSurface } from '../mesh.ts';
 import type { Terrain } from '../terrain.ts';
 import type { RoadDef } from '../world.ts';
-import { simplify3 } from './drape.ts';
+import { simplify3, strip } from './drape.ts';
+import { laneLines } from './markings.ts';
 import type { Deck, DeckPlan } from './decks.ts';
 import { deckAt } from './decks.ts';
 import { DRIVE, Grid, PATHS, type Outline } from './outline.ts';
@@ -69,7 +70,7 @@ export function bridges(b: Builder, plan: DeckPlan, t: Terrain, o: Outline, road
     }
     if (d.lifted) abutments(b, d, L, R);
     edges(b, d, shared, o, ways);
-    if (d.vehicle && d.road.kind !== 'service' && half > 2.5) centreLine(b, d);
+    if (d.vehicle && d.road.kind !== 'service') lanes(b, d);
     let since = Infinity;
     for (let i = 0; i < path.length; i++) {
       if (i) since += dist2(d.pts[i - 1], d.pts[i]);
@@ -143,16 +144,10 @@ function edges(b: Builder, d: Deck, shared: (d: Deck, p: P2, y: number) => boole
 }
 const nearest = (d: Deck, p: P3) => d.pts.reduce((m, q, i) => (dist2(q, [p[0], p[2]]) < dist2(d.pts[m], [p[0], p[2]]) ? i : m), 0);
 
-function centreLine(b: Builder, d: Deck) {
-  if (d.road.kind === 'expressway' || (d.road.lanes ?? 2) % 2 || !(d.road.twoWay ?? d.road.kind === 'campus')) return;
+function lanes(b: Builder, d: Deck) {
   const tr = new Track(d.pts);
-  for (let s = 1; s + 2.75 < tr.length; s += 5.5) {
-    const p = tr.run(s, s + 2.75).map((q): P3 => [q[0], deckAt(d, q[0], q[1]) + 0.012, q[1]]);
-    for (const m of b.lods.slice(0, 2)) {
-      const L = sides(p.map(flat), 0.075),
-        R = sides(p.map(flat), -0.075);
-      for (let i = 1; i < p.length; i++)
-        m.quad([L[i - 1][0], p[i - 1][1], L[i - 1][1]], [L[i][0], p[i][1], L[i][1]], [R[i][0], p[i][1], R[i][1]], [R[i - 1][0], p[i - 1][1], R[i - 1][1]], [0, 1, 0], packSurface(white));
-    }
-  }
+  laneLines(d.road, tr, [[0, tr.length]], (path, width) => {
+    const p = path.map((q): P3 => [q[0], deckAt(d, q[0], q[1]), q[1]]);
+    if (p.length > 1) b.lods.slice(0, 2).forEach((m, l) => strip(m, p, width / 2, 0.012 * (1 + l), packSurface(white)));
+  });
 }
