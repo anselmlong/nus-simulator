@@ -305,7 +305,7 @@ export default defineBuilding({
       reach: 'mid',
     });
     // Minimal descending steps geometry inside Exit B mouth representing landmark road w439837569
-    b.stairs([ox + eN[0] * 0.5, oz + eN[1] * 0.5], [ox - eN[0] * 2.2, oz - eN[1] * 2.2], 2.8, bDatum + 0.05, bDatum - 0.8, GRANITE);
+    b.stairs([ox - eN[0] * 2.2, oz - eN[1] * 2.2], [ox + eN[0] * 0.5, oz + eN[1] * 0.5], 2.8, bDatum - 0.8, bDatum + 0.05, GRANITE);
     void gT;
   },
 });
