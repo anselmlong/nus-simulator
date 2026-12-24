@@ -165,3 +165,17 @@ View-only pages (copyright; nothing saved):
 | https://world-architects.com/en/projects/view/nus-university-town-nus-utown | ERC and Town Green text; page refused automated reading, so only a search-engine quote was read |
 | https://map.nus.edu.sg/assets/campusmap/pdf/campus_map_full_version.pdf | 2016 tenants |
 | https://www.openstreetmap.org (ODbL, OpenStreetMap contributors) | ids, levels, pool, lawn |
+
+---
+
+## 8. Rebuild notes (campus/utown modules)
+
+Labels: **measured** is solved from a photo or read off survey data, **inferred** follows from those, **guess** has no source.
+
+- **Cameras** (measured by resection against OSM corners): src-01 at (-397,-987), eye 17.1; create-02 at (-385,-984), eye 16.9; create-01 at (-129,-422), eye 66; town-plaza-01 at (-302,-841), eye 15.95. The geotags differ by up to 30 m. erc-02 has no solve: its spot is placed by eye at the east gallery of the south court.
+- **Levels in metres** (inferred from those solves): green and promenade 9.0; Riady L1 9.15; plaza, Riady L2 and College Link 14.4; Riady L3 19.75; pool deck 19.9; Riady roof garden 22.7. ERC café terrace 10.7, ERC deck 15.3.
+- **CREATE Tower plan** (measured bearings, create-02 and utown-skyline-02): the OSM outline is podium plus tower. Three offset slabs stand on it. Two readings of the outline were tried; only this one puts the corners on create-02's bearings and matches the notch in the podium. A storey of 4.95 m makes the parapet land where create-02 shows it.
+- **CREATE wings**: names RESEARCH, INNOVATION, ENTERPRISE from create-01 and -05. Storey counts 5, 4 and 3 over two lifted floors are inferred from create-01.
+- **Conflicts settled**: dossier section 1 puts L1 and L2 of the Riady Centre on different sides; the promenade enters at L1 and the plaza at L2, which agrees with src-01 and the DP Architects section. OSM draws roofs w438349842 and w1136122283 as buildings; src-01 shows them as canopies of the centre, so they are part of it.
+- **ERC courts** (erc-01 to -03): galleries, ledges, dark wall with pale strips, bench ring, tail, stools, fern beds and red stair are from the photos. The court floor at café level is inferred: the gallery coping sits at the photographer's eye, one storey above the paving, and daylight shows through that storey as it does through the open deck in erc-04. Which of the two courts it is, and the passage in beside the café, are guesses.
+- **Guesses that matter**: College Avenue West at 5.8 to 6.4 m; Riady elevations on the street and road sides; south-west canopy outline; Flavours stall order and wording (dishes, never tenant names); the Fine Food room; the plaza high canopy outline; the Dover Road name wall, placed to about 10 m.
