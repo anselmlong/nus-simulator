@@ -140,6 +140,7 @@ export default defineBuilding({
   replacesRoads: ['w1512781038'],
   grades: [
     { ring: [E.at(-6, 7.5), E.at(20, 7.5), E.at(20, -7.5), E.at(-6, -7.5)], y: DRIVE - 0.05, falloff: 3 },
+    { ring: [E.at(21, 8.4), E.at(39, 8.4), E.at(39, -8.4), E.at(21, -8.4)], y: Y0 - 0.6, falloff: 3 },
     { ring: [[-615, -449.5], [-590.5, -440.5], [-598.6, -416.5], [-603, -418]], y: (x, z) => 29.4 + Math.max(0, z + 442) * 0.21, falloff: 3 },
   ],
   paving: [[E.at(-20, 14), E.at(-3, 14), E.at(-3, 7.8), E.at(20, 7.8), E.at(20, -7.8), E.at(-3, -7.8), E.at(-3, -12), E.at(-20, -12)]],
