@@ -282,9 +282,10 @@ export default defineBuilding({
     });
     // Translucent bright skylight cap over the center (R = 8.4 m) + radial white ceiling beams
     const skyGlass = { mat: 'glass' as const, hex: '#bfd6e4' };
+    const skyGlow = { mat: 'render' as const, hex: '#e6eff4' };
     b.prism(circleRing(CENTER[0], CENTER[1], 8.4, 20), yDrumTop + 0.12, yDrumTop + 0.28, skyGlass, {
       top: skyGlass,
-      bottom: skyGlass,
+      bottom: skyGlow,
       reach: 'mid',
       collide: false,
       occlude: false,
@@ -389,7 +390,7 @@ export default defineBuilding({
       collide: false,
     });
     // Bold dark-navy raised uppercase `THE DECK` lettering on the crisp white mezzanine fascia beam (the-deck-01.jpg)
-    const signMidA = (236 * Math.PI) / 180;
+    const signMidA = (242 * Math.PI) / 180;
     const signCenter: P2 = [
       CENTER[0] + Math.cos(signMidA) * 11.4,
       CENTER[1] + Math.sin(signMidA) * 11.4,

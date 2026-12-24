@@ -259,7 +259,8 @@ export function barrelRoof(
     const p10 = pt(u1, v0, y0);
     const p11 = pt(u1, v1, y1);
     const p01 = pt(u0, v1, y1);
-    b.face([p00, p10, p11, p01], N, metal, reach);
+    // Outward/upward CCW winding in XZ (+v x +u = +y) so WebGL front-face culling keeps the roof solid
+    b.face([p00, p01, p11, p10], N, metal, reach);
     // Standing-seam rib along arch at intermediate stations (near/mid)
     if (i > 0 && i < segs) {
       const ribP = pt((u0 + u1) / 2, v0, y0 + 0.04);
