@@ -1,4 +1,4 @@
-import { bbox, dist2, lerp, segDist, type P2, type P3 } from '../geom.ts';
+import { bbox, lerp, segDist, type P2, type P3 } from '../geom.ts';
 import type { Terrain } from '../terrain.ts';
 import type { WorldData } from '../world.ts';
 import { deckAt, type DeckPlan } from './decks.ts';
@@ -16,22 +16,23 @@ export class Passages {
     for (const d of plan.decks.values()) if (!d.vehicle) for (let i = 1; i < d.pts.length; i++) add(d.road.id, d.pts[i - 1], d.pts[i], d.road.width / 2, (x, z) => deckAt(d, x, z));
     for (const f of flights) for (const q of f.treads) add(f.road.id, q.a, q.b, f.half, () => q.y);
     const ends = [
-      ...flights.flatMap((f) => f.treads.map((q) => ({ p: q.a, half: f.half }))),
+      ...flights.flatMap((f) => f.treads.flatMap((q) => [q.a, q.b].map((p) => ({ p, half: f.half })))),
       ...[...plan.decks.values()].flatMap((d) => (d.vehicle ? [] : [0, d.pts.length - 1].map((i) => ({ p: d.pts[i], half: d.road.width / 2 })))),
     ];
     for (const r of world.roads)
       if (PATHS.has(r.kind) && r.kind !== 'steps' && atGrade(r))
         for (let i = 1; i < r.pts.length; i++) {
           const [a, b] = [r.pts[i - 1], r.pts[i]];
-          if (ends.some((e) => Math.min(dist2(e.p, a), dist2(e.p, b)) < e.half)) add(r.id, a, b, r.width / 2, (x, z) => t.at(x, z));
+          if (ends.some((e) => segDist(e.p[0], e.p[1], a, b) < e.half)) add(r.id, a, b, r.width / 2, (x, z) => t.at(x, z));
         }
   }
   /**
    * Does a way other than `id` pass through this point at about this height? Its own path counts only well inside it:
-   * the inner rail of a tight turn would otherwise cut the corner across the way.
+   * the inner rail of a tight turn would otherwise cut the corner across the way. `within` limits it to the middle of
+   * the other way.
    */
-  through(id: string, [x, y, z]: P3): boolean {
-    return this.grid.at(x, z).some((s) => segDist(x, z, s.a, s.b) < s.half - (s.id === id ? 0.6 : 0.05) && Math.abs(s.y(x, z) - y) < 0.7);
+  through(id: string, [x, y, z]: P3, within = Infinity): boolean {
+    return this.grid.at(x, z).some((s) => segDist(x, z, s.a, s.b) < Math.min(within, s.half - (s.id === id ? 0.4 : 0.05)) && Math.abs(s.y(x, z) - y) < 0.7);
   }
 }
 

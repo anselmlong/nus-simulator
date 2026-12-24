@@ -121,11 +121,11 @@ function edges(b: Builder, d: Deck, shared: (d: Deck, p: P2, y: number) => boole
     const inner = sides(d.pts, (half - 0.14) * s);
     const ground = (i: number) => d.y[i] - d.g[i],
       path = inner.map((e, i): P3 => [e[0], d.y[i], e[1]]);
-    // Railings start where a fall starts; a deck lying on a road or lawn has none.
+    // Railings start where a fall starts; a deck lying on a road or lawn has none. A parapet stops where a footway runs over it.
     const open = (p: P3) => {
       const i = nearest(d, p),
         gap = ground(i);
-      return gap < (d.vehicle ? 0.35 : 0.45) || shared(d, [p[0], p[2]], p[1]) || (gap < 1 && o.dist(p[0], p[2]) > 0.4) || (!d.vehicle && ways.through(d.road.id, p));
+      return gap < (d.vehicle ? 0.35 : 0.45) || shared(d, [p[0], p[2]], p[1]) || (gap < 1 && o.dist(p[0], p[2]) > 0.4) || ways.through(d.road.id, p, d.vehicle ? 0.7 : Infinity);
     };
     for (const part of closed(path, open)) {
       const run = simplify3(part, 0.02);

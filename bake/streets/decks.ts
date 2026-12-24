@@ -135,7 +135,7 @@ export function planDecks(world: WorldData, ground: (x: number, z: number) => nu
   }
   // Chains of ways share heights where they meet.
   const joined = (d: Deck, k: number) =>
-    decks.filter((o) => o !== d && o.vehicle === d.vehicle && !side.has(o)).flatMap((o) => [0, o.pts.length - 1].filter((j) => near(o.pts[j], d.pts[k])).map((j) => ({ o, j })));
+    decks.filter((o) => o !== d && o.vehicle === d.vehicle && side.has(o) === side.has(d)).flatMap((o) => [0, o.pts.length - 1].filter((j) => near(o.pts[j], d.pts[k])).map((j) => ({ o, j })));
   const spread = (v: Map<Deck, number[]>, up: boolean, slope: number) => {
     const set = up ? Math.max : Math.min,
       sg = up ? -slope : slope;
@@ -211,6 +211,15 @@ export function planDecks(world: WorldData, ground: (x: number, z: number) => nu
     ride.set(d, d.y);
   }
   spread(ride, true, RAMP);
+  const land = new Map([...side].map((d) => [d, d.y.map(() => Infinity)]));
+  for (const [d, cap] of land)
+    for (const k of [0, d.pts.length - 1]) {
+      const h = grade.get(d)![k];
+      if (d.y[k] - h < 3 && !atSteps(d.pts[k]) && !atBuilding(d.pts[k], 1) && !decks.some((o) => o !== d && [0, o.pts.length - 1].some((j) => near(o.pts[j], d.pts[k])))) cap[k] = h;
+    }
+  // The steepest a road deck falls, so a footway keeps up with the road beside it.
+  spread(land, false, 0.1);
+  for (const [d, cap] of land) d.y = d.y.map((y, k) => Math.max(grade.get(d)![k], Math.min(y, cap[k])));
   for (const d of decks) d.lifted = d.y.some((y, k) => y - d.thick - d.g[k] > 0.3);
 
   const steps: DeckPlan['steps'] = new Map();
