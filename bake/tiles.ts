@@ -51,49 +51,129 @@ export class Blob {
 /** Quantise, weld, reorder for the vertex cache, compress. `ao` may be null for meshes shaded elsewhere. */
 export function encodeMesh(
   blob: Blob,
-  m: Mesh,
+  m: { pos: { a: Float32Array }; nrm: { a: Float32Array }; col: { a: Uint32Array } },
   tris: number[] | Uint32Array,
   origin: P3,
   step: number,
   ao: ((p: P3, n: P3) => number) | null,
 ): MeshHeader {
-  const map = new Map<string, number>(),
-    idx = new Uint32Array(tris.length),
-    verts: number[] = [];
+  const idx = new Uint32Array(tris.length);
   const P = m.pos.a,
     N = m.nrm.a,
     C = m.col.a,
-    remap = new Map<number, number>();
+    remap = new Map<number, number>(),
+    invStep = 1 / step,
+    ox = origin[0],
+    oy = origin[1],
+    oz = origin[2];
+
+  // Open-addressed integer hash table for vertex welding (avoids per-vertex string keys).
+  let vCap = Math.max(256, Math.min(tris.length, 65536));
+  let verts = new Uint32Array(vCap);
+  let k0 = new Int32Array(vCap),
+    k1 = new Int32Array(vCap),
+    k2 = new Int32Array(vCap),
+    k3 = new Int32Array(vCap);
+  let hCap = 512;
+  while (hCap < vCap * 2) hCap <<= 1;
+  let hMask = hCap - 1;
+  let table = new Int32Array(hCap).fill(-1);
+  let vCount = 0;
+
+  const growHash = () => {
+    hCap <<= 1;
+    hMask = hCap - 1;
+    table = new Int32Array(hCap).fill(-1);
+    for (let i = 0; i < vCount; i++) {
+      let s = (Math.imul(k0[i], 0x9e3779b1) ^ Math.imul(k1[i], 0x85ebca77) ^ Math.imul(k2[i], 0xc2b2ae3d) ^ Math.imul(k3[i], 0x27d4eb2f)) & hMask;
+      while (table[s] !== -1) s = (s + 1) & hMask;
+      table[s] = i;
+    }
+  };
+  const growVerts = () => {
+    vCap <<= 1;
+    const nv = new Uint32Array(vCap);
+    nv.set(verts);
+    verts = nv;
+    const growI = (a: Int32Array) => {
+      const b = new Int32Array(vCap);
+      b.set(a);
+      return b;
+    };
+    k0 = growI(k0);
+    k1 = growI(k1);
+    k2 = growI(k2);
+    k3 = growI(k3);
+  };
+
   for (let t = 0; t < tris.length; t++) {
     const v = tris[t];
     let r = remap.get(v);
     if (r === undefined) {
-      const q = [0, 1, 2].map((k) => Math.max(-32768, Math.min(32767, Math.round((P[v * 3 + k] - origin[k]) / step))));
-      const n = [0, 1, 2].map((k) => Math.round(N[v * 3 + k] * 127)),
-        key = `${q},${n},${C[v]}`;
-      r = map.get(key);
-      if (r === undefined) {
-        r = verts.length;
-        map.set(key, r);
-        verts.push(v);
+      const v3 = v * 3;
+      const qx = clampInt(Math.round((P[v3] - ox) * invStep), -32768, 32767);
+      const qy = clampInt(Math.round((P[v3 + 1] - oy) * invStep), -32768, 32767);
+      const qz = clampInt(Math.round((P[v3 + 2] - oz) * invStep), -32768, 32767);
+      const nx = N[v3],
+        ny = N[v3 + 1],
+        nz = N[v3 + 2],
+        invL = 1 / (Math.hypot(nx, ny, nz) || 1);
+      const qnx = clampInt(Math.round(nx * invL * 127), -127, 127);
+      const qny = clampInt(Math.round(ny * invL * 127), -127, 127);
+      const qnz = clampInt(Math.round(nz * invL * 127), -127, 127);
+      const w0 = (qx & 0xffff) | ((qy & 0xffff) << 16);
+      const w1 = (qz & 0xffff) | ((qnx & 0xff) << 16) | ((qny & 0xff) << 24);
+      const w2 = C[v] | 0;
+      const w3 = qnz & 0xff;
+      let s = (Math.imul(w0, 0x9e3779b1) ^ Math.imul(w1, 0x85ebca77) ^ Math.imul(w2, 0xc2b2ae3d) ^ Math.imul(w3, 0x27d4eb2f)) & hMask;
+      while (true) {
+        const cur = table[s];
+        if (cur === -1) {
+          r = vCount++;
+          if (r >= vCap) growVerts();
+          verts[r] = v;
+          k0[r] = w0;
+          k1[r] = w1;
+          k2[r] = w2;
+          k3[r] = w3;
+          table[s] = r;
+          if (vCount * 2 >= hCap) growHash();
+          break;
+        }
+        if (k0[cur] === w0 && k1[cur] === w1 && k2[cur] === w2 && k3[cur] === w3) {
+          r = cur;
+          break;
+        }
+        s = (s + 1) & hMask;
       }
       remap.set(v, r);
     }
     idx[t] = r;
   }
-  const buf = new ArrayBuffer(verts.length * VERTEX_STRIDE),
+  const buf = new ArrayBuffer(vCount * VERTEX_STRIDE),
     dv = new DataView(buf);
-  verts.forEach((v, i) => {
-    const o = i * VERTEX_STRIDE,
-      p: P3 = [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]],
-      n: P3 = [N[v * 3], N[v * 3 + 1], N[v * 3 + 2]];
-    for (let k = 0; k < 3; k++) {
-      dv.setInt16(o + k * 2, Math.max(-32768, Math.min(32767, Math.round((p[k] - origin[k]) / step))), true);
-      dv.setInt8(o + 8 + k, Math.round(n[k] * 127));
-    }
-    dv.setUint8(o + 11, Math.round(255 * (ao ? ao(p, n) : 1)));
+  for (let i = 0; i < vCount; i++) {
+    const v = verts[i],
+      v3 = v * 3,
+      o = i * VERTEX_STRIDE;
+    const px = P[v3],
+      py = P[v3 + 1],
+      pz = P[v3 + 2];
+    const nx = N[v3],
+      ny = N[v3 + 1],
+      nz = N[v3 + 2],
+      invL = 1 / (Math.hypot(nx, ny, nz) || 1);
+    const w0 = k0[i],
+      w1 = k1[i];
+    dv.setInt16(o, (w0 << 16) >> 16, true);
+    dv.setInt16(o + 2, w0 >> 16, true);
+    dv.setInt16(o + 4, (w1 << 16) >> 16, true);
+    dv.setInt8(o + 8, (w1 << 8) >> 24);
+    dv.setInt8(o + 9, w1 >> 24);
+    dv.setInt8(o + 10, (k3[i] << 24) >> 24);
+    dv.setUint8(o + 11, Math.round(255 * (ao ? ao([px, py, pz], [nx * invL, ny * invL, nz * invL]) : 1)));
     dv.setUint32(o + 12, C[v], true);
-  });
+  }
   return finishMesh(blob, new Uint8Array(buf), idx);
 }
 export function finishMesh(blob: Blob, vb: Uint8Array, idx: Uint32Array): MeshHeader {
@@ -107,6 +187,46 @@ export function finishMesh(blob: Blob, vb: Uint8Array, idx: Uint32Array): MeshHe
   const v = blob.add(MeshoptEncoder.encodeVertexBuffer(sorted, count, VERTEX_STRIDE)),
     i = blob.add(MeshoptEncoder.encodeIndexBuffer(ib, idx.length, count < 65536 ? 2 : 4));
   return { vertexCount: count, indexCount: idx.length, vOff: v.off, vLen: v.len, iOff: i.off, iLen: i.len };
+}
+
+/** Two-pass typed-array triangle bucketing by centroid (avoids boxed number[] per tile). */
+export function bucketPacked(m: Mesh, level: number): { offs: Uint32Array; tris: Uint32Array } {
+  const P = m.pos.a,
+    I = m.idx.a,
+    idxN = m.idx.n,
+    invS = 1 / tileSize(level),
+    n = tilesAcross(level),
+    cells = n * n,
+    minX = WORLD.minX,
+    minZ = WORLD.minZ;
+  const counts = new Uint32Array(cells);
+  for (let t = 0; t < idxN; t += 3) {
+    const a = I[t] * 3,
+      b = I[t + 1] * 3,
+      c = I[t + 2] * 3;
+    const ix = Math.floor(((P[a] + P[b] + P[c]) / 3 - minX) * invS);
+    const iz = Math.floor(((P[a + 2] + P[b + 2] + P[c + 2]) / 3 - minZ) * invS);
+    if (ix >= 0 && iz >= 0 && ix < n && iz < n) counts[iz * n + ix] += 3;
+  }
+  const offs = new Uint32Array(cells + 1);
+  for (let k = 0; k < cells; k++) offs[k + 1] = offs[k] + counts[k];
+  const tris = new Uint32Array(offs[cells]);
+  const cursor = new Uint32Array(offs.subarray(0, cells));
+  for (let t = 0; t < idxN; t += 3) {
+    const a = I[t],
+      b = I[t + 1],
+      c = I[t + 2];
+    const ix = Math.floor(((P[a * 3] + P[b * 3] + P[c * 3]) / 3 - minX) * invS);
+    const iz = Math.floor(((P[a * 3 + 2] + P[b * 3 + 2] + P[c * 3 + 2]) / 3 - minZ) * invS);
+    if (ix < 0 || iz < 0 || ix >= n || iz >= n) continue;
+    const k = iz * n + ix,
+      o = cursor[k];
+    tris[o] = a;
+    tris[o + 1] = b;
+    tris[o + 2] = c;
+    cursor[k] = o + 3;
+  }
+  return { offs, tris };
 }
 
 /** Sort triangles into tiles by centroid. */
@@ -160,14 +280,26 @@ export function groundMesh(terrain: Terrain, level: number, ix: number, iz: numb
       idx.push(a, a + w, a + 1, a + 1, a + w, a + w + 1);
     }
   const xyz = m.pos.a.subarray(0, m.pos.n);
-  const [s] = MeshoptSimplifier.simplify(
-    new Uint32Array(idx),
-    xyz,
-    3,
-    0,
-    (0.02 * stride) / MeshoptSimplifier.getScale(xyz, 3),
-    ['LockBorder'],
-  );
+  // Compute extent directly: meshoptimizer's JS getScale passes vertex_positions.length instead of vertex count.
+  let x0 = Infinity,
+    y0 = Infinity,
+    z0 = Infinity,
+    x1 = -Infinity,
+    y1 = -Infinity,
+    z1 = -Infinity;
+  for (let i = 0; i < xyz.length; i += 3) {
+    const x = xyz[i],
+      y = xyz[i + 1],
+      z = xyz[i + 2];
+    if (x < x0) x0 = x;
+    if (x > x1) x1 = x;
+    if (y < y0) y0 = y;
+    if (y > y1) y1 = y;
+    if (z < z0) z0 = z;
+    if (z > z1) z1 = z;
+  }
+  const extent = Math.max(x1 - x0, y1 - y0, z1 - z0, 1e-6);
+  const [s] = MeshoptSimplifier.simplify(new Uint32Array(idx), xyz, 3, 0, (0.02 * stride) / extent, ['LockBorder']);
   const drop = 0.8 * stride,
     ring: number[] = [];
   for (let i = 0; i < n; i++) ring.push(i);
@@ -198,4 +330,22 @@ export const originOf = (level: number, ix: number, iz: number): P3 => {
   return [x + h, 0, z + h];
 };
 export { posStep };
-export const solidAO = (occ: Occluders) => (p: P3, n: P3) => occ.visibility(p, n);
+/** Per-tile sky-visibility cache (1 m voxel matching Occluders x 27 normal bins): deterministic per tile. */
+export const solidAO = (occ: Occluders) => {
+  const cache = new Map<number, number>();
+  return (p: P3, n: P3) => {
+    const qx = clampInt(Math.round(p[0]) + 2048, 0, 4095);
+    const qz = clampInt(Math.round(p[2]) + 2048, 0, 4095);
+    const qy = clampInt(Math.round(p[1]) + 128, 0, 511);
+    const ni =
+      (Math.round(n[0] * 1.4) + 1) * 9 + (Math.round(n[1] * 1.4) + 1) * 3 + (Math.round(n[2] * 1.4) + 1);
+    const key = ((qx * 4096 + qz) * 512 + qy) * 27 + ni;
+    let v = cache.get(key);
+    if (v === undefined) {
+      v = occ.visibility(p, n);
+      cache.set(key, v);
+    }
+    return v;
+  };
+};
+const clampInt = (v: number, lo: number, hi: number) => (v < lo ? lo : v > hi ? hi : v);

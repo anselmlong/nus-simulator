@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit && node bake/main.ts && vite build",
     "preview": "vite preview",
-    "data": "python3 scripts/enrich_world.py"
+    "data": "uv run --with numpy --with scipy --with pillow python scripts/enrich_world.py"
   },
   "dependencies": {
     "meshoptimizer": "^0.18.1",
