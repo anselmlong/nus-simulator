@@ -9,6 +9,10 @@ import type { MeshData } from './worker.ts';
 const NEAR = 40,
   MID = 125,
   PLANT = 62;
+/** Trees farther off than this cast their shadow from a baked view: at the shadow map's texel size it looks the same. */
+const CAST_MESH = 32;
+/** Light-mesh triangles within MID all round the camera. Past this, in dense wood, the switches come nearer. */
+const DENSE = 1_500_000;
 /** The light mesh starts to fade in this far before NEAR, as in treeVert. */
 const NEAR_BAND = 7;
 
@@ -101,6 +105,9 @@ export class Forest {
   private lod1: Batch[] = [];
   private plants: Batch[];
   private cast: Batch[] = [];
+  private castFlat: Batch;
+  private light: number[];
+  private eye = new THREE.Vector3();
   private flat: THREE.Mesh;
   private sphere = new THREE.Sphere();
   /** Scales every switch distance. */
@@ -113,6 +120,7 @@ export class Forest {
     const count = TREE_SPECIES.map(() => 0);
     for (let i = 4; i < data.length; i += TREE_FLOATS) count[data[i]]++;
     const geos = meshes.map(geometry);
+    this.light = TREE_SPECIES.map((_, k) => geos[k * 2 + 1].index!.count / 3);
     TREE_SPECIES.forEach((_, s) => {
       const near = new Batch(geos[s * 2], M.tree, Math.min(400, count[s])),
         light = new Batch(geos[s * 2 + 1], M.tree, count[s]),
@@ -133,20 +141,34 @@ export class Forest {
     this.scene.add(far.mesh);
     this.shadow1.add(far.twin(M.impostorDepth));
     this.flat = far.twin(M.impostorDepth);
-    this.shadow0.add(this.flat);
+    this.castFlat = new Batch(quad(), M.impostorDepth, data.length / TREE_FLOATS);
+    this.shadow0.add(this.flat, this.castFlat.mesh);
   }
   private put(b: Batch, i: number, role: number) {
     const d = this.data;
     b.add(d[i], d[i + 1], d[i + 2], d[i + 3], d[i + 4], d[i + 5], d[i + 6], role);
+  }
+  /** Depends on place alone, never on heading, so turning on the spot changes nothing. */
+  private crowding(p: THREE.Vector3): number {
+    const d = this.data,
+      reach = MID * this.detail;
+    let tris = 0;
+    this.grid.each(p.x, p.z, reach, (i) => {
+      const q = Math.hypot(d[i] - p.x, d[i + 1] - p.y, d[i + 2] - p.z);
+      if (q < reach) tris += this.light[d[i + 4]] * Math.min(1, (reach - q) / 20);
+    });
+    return Math.max(0.5, Math.min(1, Math.sqrt(DENSE / Math.max(1, tris))));
   }
   update(cam: THREE.PerspectiveCamera, frustum: THREE.Frustum, tiles: Tiles) {
     const all = [...this.lod0, ...this.lod1, ...this.plants],
       d = this.data,
       p = cam.position,
       s = this.sphere,
-      near = NEAR * this.detail,
-      mid = MID * this.detail,
+      k = this.detail * this.crowding(p),
+      near = NEAR * k,
+      mid = MID * k,
       reach = PLANT * this.detail;
+    this.eye.copy(p);
     M.shared.uReach.value.set(near, mid, reach);
     all.forEach((b) => b.begin());
     this.grid.each(p.x, p.z, mid + 12, (i) => {
@@ -174,20 +196,23 @@ export class Forest {
     }
     all.forEach((b) => b.end());
   }
-  /** Near cascade: the light mesh, or the baked view facing the sun once it covers a wide area. Far cascade: baked views. */
+  /** Near cascade: the light mesh close by, baked views facing the sun beyond. Far cascade: baked views only. */
   casters(cascade: 0 | 1, half: number, touches: (x: number, y: number, z: number, r: number) => boolean) {
     if (cascade) return;
     const wide = half > 150,
-      d = this.data;
+      d = this.data,
+      e = this.eye;
     this.flat.visible = wide;
-    this.cast.forEach((b) => b.begin());
+    const all = [...this.cast, this.castFlat];
+    all.forEach((b) => b.begin());
     if (!wide)
       for (let i = 0; i < d.length; i += TREE_FLOATS) {
         const sp = d[i + 4],
           k = d[i + 3];
-        if (touches(d[i], d[i + 1] + TREE_SPECIES[sp].height * 0.5 * k, d[i + 2], this.extent[sp] * k))
-          this.put(this.cast[sp], i, 1);
+        if (!touches(d[i], d[i + 1] + TREE_SPECIES[sp].height * 0.5 * k, d[i + 2], this.extent[sp] * k)) continue;
+        const near = Math.hypot(d[i] - e.x, d[i + 1] - e.y, d[i + 2] - e.z) < CAST_MESH;
+        this.put(near ? this.cast[sp] : this.castFlat, i, 1);
       }
-    this.cast.forEach((b) => b.end());
+    all.forEach((b) => b.end());
   }
 }

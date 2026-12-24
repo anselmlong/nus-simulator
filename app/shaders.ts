@@ -67,7 +67,7 @@ float grain() { return fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2
 
 /** Anti-aliased joint lines every s metres and w metres wide, fading out before they alias. d is the footprint of u. */
 const JOINT = /* glsl */ `
-float joint(float u, float d, float s, float w) { d /= s; float e = abs(fract(u / s - 0.5) - 0.5); return (1.0 - smoothstep(w / s, w / s + d * 1.2, e)) * (1.0 - smoothstep(0.15, 0.5, d)); }`;
+float joint(float u, float d, float s, float w) { d /= s; float e = abs(fract(u / s - 0.5) - 0.5), h = w / s; return sqrt(h / (h + 0.6 * d)) * (1.0 - smoothstep(w / s, w / s + d * 1.2, e)) * (1.0 - smoothstep(0.15, 0.5, d)); }`;
 
 export const solidVert = /* glsl */ `
 in vec4 aPos; in vec3 aNrm; in vec4 aCol; out vec3 vW; out vec3 vN; out vec4 vC; flat out int vM;
@@ -120,12 +120,12 @@ void main() {
       float run = smoothstep(0.52, 0.80, nf.g) * smoothstep(0.25, 0.70, nz.r); alb *= 0.80 + 0.32 * nz.r + 0.10 * (nz.g - 0.5); alb *= 1.0 - wall * 0.34 * run - (1.0 - wall) * 0.14 * smoothstep(0.45, 0.7, nz.r);
       alb *= 1.0 - 0.16 * max(upright * joint(uv.x, d.x, 2.4, 0.012), joint(uv.y, d.y, 1.2, 0.012)); break; }
     case ${MAT.brick}: { float r = floor(uv.y / 0.075); vec2 id = vec2(floor((uv.x + mod(r, 2.0) * 0.11) / 0.22), r); float each = fract(sin(dot(id, vec2(12.9, 78.2))) * 43758.5);
-      alb *= 0.86 + 0.18 * nf.g + 0.16 * mix(0.5, each, 1.0 - smoothstep(0.012, 0.04, max(d.x * 0.5, d.y))); alb = mix(alb, vec3(0.42, 0.38, 0.33), 0.5 * max(joint(uv.y, d.y, 0.075, 0.006), joint(uv.x + mod(r, 2.0) * 0.11, d.x, 0.22, 0.006) * (1.0 - smoothstep(0.008, 0.028, max(d.x, d.y))))); break; }
+      alb *= 0.78 + 0.20 * nf.g + 0.18 * nz.r + 0.16 * mix(0.5, each, 1.0 - smoothstep(0.012, 0.04, max(d.x * 0.5, d.y))); alb = mix(alb, vec3(0.42, 0.38, 0.33), 0.5 * max(joint(uv.y, d.y, 0.075, 0.006), joint(uv.x + mod(r, 2.0) * 0.11, d.x, 0.22, 0.006) * (1.0 - smoothstep(0.008, 0.028, max(d.x, d.y))))); break; }
     case ${MAT.paver}: alb *= 0.84 + 0.26 * nz.r + 0.14 * (nf.g - 0.5); alb *= 1.0 - 0.32 * max(joint(uv.x, d.x, 0.6, 0.006), joint(uv.y, d.y, 0.6, 0.006)); break;
     case ${MAT.timber}: alb *= 0.8 + 0.4 * nf.g; alb *= 1.0 - 0.4 * joint(uv.x, d.x, 0.14, 0.008); break;
     case ${MAT.solar}: alb *= 1.0 - 0.5 * max(joint(uv.x, d.x, 1.0, 0.02), joint(uv.y, d.y, 1.7, 0.02)); refl = 0.10; gloss = 1.0; break;
     case ${MAT.rooftile}: { bool ew = abs(n.x) > abs(n.z); alb *= 0.74 + 0.34 * nz.r + 0.24 * nf.g; alb *= 1.0 - 0.35 * joint(ew ? vW.z : vW.x, ew ? dw.z : dw.x, 0.3, 0.03); break; }
-    case ${MAT.hedge}: alb *= 0.30 + 1.0 * nz.g * (0.5 + nf.g); n = normalize(n + vec3(nz.g - 0.5, nf.g - 0.35, nf.r - 0.5) * 1.5); break;
+    case ${MAT.hedge}: alb *= 0.22 + 0.72 * nz.g * (0.5 + nf.g); n = normalize(n + vec3(nz.g - 0.5, nf.g - 0.35, nf.r - 0.5) * 1.5); break;
     case ${MAT.louvre}: alb *= 0.45 + 0.55 * smoothstep(0.2, 0.5, abs(fract(uv.y / 0.2) - 0.5) + d.y * 1.5); break;
     case ${MAT.membrane}: alb *= 0.76 + 0.30 * nz.r + 0.12 * nf.r; break;
     case ${MAT.sign}: glow = 0.12; break;
@@ -162,7 +162,7 @@ void main() {
 
   // Cow grass: mottled, yellower where it wears, thin over red-brown earth in deep shade and on steep banks.
   float dry = smoothstep(0.32, 0.70, a.r * 0.62 + b.r * 0.38);
-  vec3 lawn = mix(vec3(0.090, 0.121, 0.033), vec3(0.170, 0.176, 0.066), dry) * (0.45 + 1.0 * g.r) * (0.86 + 0.28 * b.g);
+  vec3 lawn = mix(vec3(0.066, 0.099, 0.027), vec3(0.122, 0.142, 0.050), dry) * (0.45 + 1.0 * g.r) * (0.86 + 0.28 * b.g);
   vec3 earth = mix(vec3(0.105, 0.068, 0.040), vec3(0.185, 0.128, 0.078), b.g) * (0.55 + 0.9 * g.b);
   float bare = smoothstep(0.66, 0.92, b.r * 0.55 + shade * 0.62 + slope * 0.55 + 0.25 * (g.r - 0.5)); lawn = mix(lawn, earth, bare * 0.85);
   vec3 fallen = mix(vec3(0.20, 0.115, 0.050), vec3(0.30, 0.20, 0.085), b.g) * (0.35 + 0.9 * g.g);
@@ -170,7 +170,7 @@ void main() {
 
   vec3 bed;
   if (green == 1) { bed = mix(earth * 0.62, fallen * 0.8, leaf); bed = mix(bed, vec3(0.045, 0.072, 0.020) * (0.4 + 1.2 * g.r), smoothstep(0.42, 0.62, b.r + 0.25 * (g.r - 0.5))); }
-  else if (green == 2) bed = mix(vec3(0.116, 0.155, 0.043), vec3(0.160, 0.178, 0.060), dry) * (0.62 + 0.72 * g.r);
+  else if (green == 2) bed = mix(vec3(0.080, 0.122, 0.034), vec3(0.112, 0.142, 0.046), dry) * (0.62 + 0.72 * g.r);
   else bed = mix(earth * 0.55, vec3(0.055, 0.080, 0.024) * (0.5 + g.r), smoothstep(0.35, 0.6, b.g));
 
   // Paving runs along its path.
@@ -178,7 +178,7 @@ void main() {
   float stain = 0.74 + 0.36 * a.g + 0.20 * (b.r - 0.4);
   if (pave == 1) {
     float r = floor(p.x / 0.1), s = p.y + mod(r, 2.0) * 0.1, id = fract(sin(dot(vec2(r, floor(s / 0.2)), vec2(12.9, 78.2))) * 43758.5);
-    paving = mix(vec3(0.225, 0.108, 0.080), vec3(0.300, 0.190, 0.145), mix(0.5, id, 1.0 - smoothstep(0.02, 0.06, max(dp.x, dp.y * 0.5))) * 0.7 + 0.3 * b.g) * stain * (0.8 + 0.4 * g.b);
+    paving = mix(vec3(0.190, 0.105, 0.082), vec3(0.262, 0.182, 0.148), mix(0.5, id, 1.0 - smoothstep(0.02, 0.06, max(dp.x, dp.y * 0.5))) * 0.7 + 0.3 * b.g) * stain * (0.8 + 0.4 * g.b);
     paving *= 1.0 - 0.45 * max(joint(p.x, dp.x, 0.1, 0.005), joint(s, dp.y, 0.2, 0.005) * (1.0 - smoothstep(0.012, 0.04, dp.x)));
   } else if (pave == 2) paving = vec3(0.285, 0.268, 0.242) * stain * (0.9 + 0.2 * g.b) * (1.0 - 0.35 * max(joint(p.x, dp.x, 0.6, 0.006), joint(p.y, dp.y, 0.3, 0.006)));
   else {
