@@ -119,12 +119,59 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       n4941538233 lies on building:part w1560211595 (3 levels), so both ends are building-relative. NUH and NCIS
       directions pages (2026) mention only the Level 8 Kent Ridge Wing -> Tower Block bridge and MRT Exit C.
       Needs a photo of the bridge / stair to read the rise.)
-- [ ] Switchback / dogleg ways the restored nodes now show as overlapping legs (legs 1.2-2 m apart, 2.6-3.4 m wide
-      ribbons, drawn as stacked slabs): steps w1308256617 (3-leg switchback at UTown (494-510, 699-705)), steps
-      w1315971816 (U at (549, 666-671)), covered w1203478924 (hairpin by the Kent Ridge Road footbridge (-322..-344,
-      794-800)) and footway w439015411 (zigzag at (-229..-253, -897..-906)). Check each on imagery / OSM (ramp vs
-      stair, flight widths) and redraw like w1561302418 (road_overrides.json ids.<way>.centre + width) or narrow
-      the legs to their real width.
+- [ ] Switchback rise: w1308256617 (3-leg PGPR switchback, ~46 m of flights) rises only 0.6 m on the DTM end
+      grades (13.2 -> 12.6 m), so it draws as 4 long risers; the real stair must rise several metres. Find the levels
+      at its ends (photo of the round PGPR building's stair, OSM ele / level) and the real flight length (z19 shows
+      white-railed flights only ~8 m wide west of a tree, vs OSM's 15.5 m legs).
+      (2026-12-24, blocked: fresh OSM API pull (bbox 103.7804-103.7814, 1.2899-1.2907): no ele / level / step_count
+      on the switchback or its end footways. It climbs from the court-side walk w276154443 (z ~705) to footway
+      w1310581361 (z ~699, along the round 2-storey building w238932795's south wall, whose south door
+      n12123569752 is level 0 and north door n12123569750 level 1). A parallel straight flight w1310581360
+      (step_count 47, incline up, handrail, gghx 2026) leaves the switchback's second turn (n12131546145) east to
+      w1310581361's far end, so the terrace is ~47 x 0.15 = 7 m above that turn (low confidence), but the OSM
+      lines can't be made one ground: w1310581361 is level at the top while the 47-step flight climbs 2.8 m south
+      of it and the switchback's top leg continues the same line west, descending. The DTM is flat there
+      (12.4-13.2 m, a valley in the 23 m grid; rises ~1.2 m / 10 m north). Hints: PGP MPH building w241523920 has
+      level:ref B1 rooms and B2 toilets by the courts (n12203388394), so the court walk is ~2 storeys below PGP L1.
+      Esri z19 shows a white-walled stair block only at the west end, against the round building, and a planted
+      slope east of it. Needs a photo / survey level of the terrace above the PGP courts to model the step.)
+- [ ] Hairpin ramp w1203478924's real fall and the AYE footbridge w157966993 landing: the ramp (wheelchair=yes,
+      incline=down from the deck end node) is drawn at grade, but OSM starts it at the deck landing, ~6.9 m up on
+      the game's 5.4 m-clearance deck: 38 m of ramp can't fall that at 1:12, so the deck is probably lower over the
+      kerb, or the ramp meets a lift / the stair's landing. Esri z19 shadows (low confidence): the deck's shadow
+      falls ~4.5 m west on the AYE, the north kerb wall's ~2 m, hinting the AYE runs ~2-3 m below the kerb here
+      (the DTM sees no cutting). Find a photo / LTA drawing of this footbridge's north landing.
+      (2026-12-25, blocked: OSM API pull: w157966993 (bridge=yes, covered=yes, layer=1, wheelchair=yes, 2 nodes,
+      ~27 m) crosses West Coast Highway (trunk, both carriageways), not the AYE, at the West Coast Park end; its north
+      kerb is WCH's, not Kent Ridge Road's. OSM tags maxheight=4.5 on the WCH segments right under it (w479540536,
+      w479540539, w528461171), but a full-map pull finds the same 4.5 on nearly every AYE / Clementi Road / NBV Road
+      segment under a structure (~50 ways): Singapore's generic vehicle height-limit sign, not a clearance, so the
+      deck keeps LTA's 5.4 m. Web search finds no photo / drawing of this footbridge. Still needs a photo.)
+- [ ] TLL ramp w1214527783 levels: its two legs (bridge=yes, incline=up) and the footway below stay at grade; the
+      Temasek Life Sciences Lab entrance it reaches and whether the legs are ramps or stepped (the z19 strips) are
+      unsourced. Find a photo of the Greenhouse-side ramp, then lift the legs (arc-length climb like stairs.ts).
+      (2026-12-25, blocked: web search finds no photo of the ramp; tll.org.sg greenhouse / location pages and the
+      Temasek 2014 "Inside TLL" article say nothing of external access (directions: "via Heng Mui Keng Terrace and
+      Business Link"); the greenhouse page's 360 tour isn't readable by a fetch. Needs a photo / someone on site.)
+- [ ] Campus maxheight=4.5 overrides (road_overrides.json: Lower Kent Ridge Road w664251193 / w688475482 /
+      w690616811) may be the generic Singapore 4.5 m height-limit sign (OSM carries 4.5 on ~50 AYE / Clementi Road
+      segments under structures), not the bridge clearance, so those decks may sit too low. Compare with photos of
+      bridges w142076344 / w1208965354; the 7 / 7.5 m tags elsewhere are clearly specific.
+      (2026-12-25, blocked: web search for Lower Kent Ridge Road footbridge clearance / height limit finds only OSM
+      way pages and LTA's generic development guide; no photo of the signs. Needs a street-level photo.)
+- [ ] Elevator link w1148565259 (covered, level=1, from the w1208965354 deck end to elevator n10686208824 at
+      (882.9, 131.3)) is not a bridge, so its roof is built from the ground and joins the deck roof as a steep tilted
+      sheet (pre-existing; its end now sits on the stair-core top). OSM level 1 = deck level: carry it on the deck
+      (a short level deck at the bridge height) or tag it bridge-like in road_overrides.json.
+- [ ] Stair-core enclosure: the NUH dogleg (w1561302429) is now rail-guarded with invisible parapet colliders under
+      the rails, but a real core is likely walled / balustraded solid. Find a photo of the stair by NUH bus stop 18071
+      (Lower Kent Ridge Road footbridge w1208965354) and, if walled, draw solid parapet panels under the rails.
+- [ ] Minor folded ways the switchback audit leaves: w1284887844 (indoor=yes footway drawn out to entrance
+      n11252774940 and back, a ribbon spur; indoor footways still draw as outdoor ribbons) and w144373279 (Varsity
+      Park Path 3, a 2.3 m wiggle; OSM edited it 2026-12-23 after the base pull).
+- [ ] Re-run scripts/audit_osm_steps.py: the "_audit" block in osm_steps.json is from 2026-12-15 and stale after
+      the DTM / ground-patch changes (a re-run now finds 10 opposite, 31 flat, 1 step_count mismatch: the PGP
+      w1310581360, 47 steps on a 0.5 m DTM rise); review the new flat / opposite ways for patches.
 - [ ] w874067395 (OSM building=roof, layer=1, 23 nodes, (374-501, -10..44) at the Science Drive 2 cul-de-sac end) is
       not in open_roofs.json, so it renders as a solid 3.5 m block standing over the road and the covered linkways
       w647085174 / w874067398. Esri z19 shows asphalt (road on a deck?) over most of it. Find what it is (canopy over
