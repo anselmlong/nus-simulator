@@ -501,6 +501,28 @@ def apply_building_parts(world: dict) -> None:
     print(f"[buildings] {n} outlines drawn as their parts")
 
 
+def apply_added_buildings(world: dict) -> None:
+    """building_overrides.json "add": sourced building masses the base OSM pull misses (OSM ways with no
+    building tag, e.g. a food court mapped as amenity only). Lat/lon nodes, projected like build_world.py."""
+    adds = json.loads(OVERRIDES.read_text()).get("add", []) if OVERRIDES.exists() else []
+    have = {b["id"] for b in world["buildings"]}
+    k_lat, k_lon = 111320.0, 111320.0 * math.cos(math.radians(world["origin"]["lat"]))
+    for a in adds:
+        if a["id"] in have:
+            print(f"[buildings] add {a['id']} already in the base, skipped")
+            continue
+        poly = [[round((lon - world["origin"]["lon"]) * k_lon, 2), round(-(lat - world["origin"]["lat"]) * k_lat, 2)]
+                for lat, lon in a["latlon"]]
+        b = {"id": a["id"], "poly": poly, "height": a["height"], "levels": a["levels"], "roof": "flat",
+             "style": a.get("style", "generic"), "cx": round(sum(p[0] for p in poly) / len(poly), 2),
+             "cz": round(sum(p[1] for p in poly) / len(poly), 2)}
+        if a.get("name"):
+            b["name"] = a["name"]
+        world["buildings"].append(b)
+    if adds:
+        print(f"[buildings] {len(adds)} added from building_overrides.json")
+
+
 def apply_building_overrides(world: dict) -> None:
     research = json.loads(OVERRIDES.read_text()) if OVERRIDES.exists() else {}
     defaults = json.loads(DEFAULTS.read_text()) if DEFAULTS.exists() else {}
@@ -2234,6 +2256,7 @@ def main():
     apply_dtm(world)
     fix_implausible_heights(world)
     apply_building_heights(world)
+    apply_added_buildings(world)
     apply_building_overrides(world)
     apply_open_roofs(world)
     apply_building_parts(world)

@@ -166,11 +166,6 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       (Lower Kent Ridge Road footbridge w1208965354) and, if walled, draw solid parapet panels under the rails.
       (2026-12-25, blocked: web search for the Lower Kent Ridge Road / NUH bus stop 18071 footbridge stair finds
       only OSM node pages, NUS campus maps and NUH / NCIS directions pages; no photo of the stair. Needs a photo.)
-- [ ] (in progress 2026-12-25, scheduled run) w874067395 (OSM building=roof, layer=1, 23 nodes, (374-501, -10..44) at the Science Drive 2 cul-de-sac end) is
-      not in open_roofs.json, so it renders as a solid 3.5 m block standing over the road and the covered linkways
-      w647085174 / w874067398. Esri z19 shows asphalt (road on a deck?) over most of it. Find what it is (canopy over
-      the drop-off vs. a deck the road runs on; OSM API, photos) and draw it accordingly; then audit the other
-      building=roof ways missing from open_roofs.json with an OSM API pull (the API answers from the sandbox).
 - [ ] Covered linkway ends at different levels (> 0.8 m, e.g. footbridge decks meeting grade linkways:
       w146928003 deck end on w876477001 at (-400.5, -123.2), w991613505 deck -> w991613506 at (-788.2, -914.9),
       w142076344 -> w546382547 at (-138.5, -240.5)): roofs overlap / stack with square ends. Probably right
@@ -421,3 +416,15 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       (osm_steps.json "_audit".opposite, 2026-12-25): w1118506762 (falls 2.5 m along incline=up, (1165, 279)),
       w933277800 (1.0 m, east of the campus over the Circle Line), w1087894374 (1.7 m), w1158481786 (0.8 m,
       (-184, 380)). Find photos / survey levels of each and add ground patches; re-run scripts/audit_osm_steps.py.
+- [ ] Frontier level 2 over Science Drive 2: w874067395 is now an open canopy (4.6 m over the highest ground) and the
+      Phase 1 glass hall w1186359926 a 4.6 m block under it, but KartaView 8315593/1178 (2022-07-15, from (424, 8)
+      looking SSE) shows a railed level-2 terrace on that slab, Frontier's curved grey roof sweeping over it, white
+      round columns, a 4.5 m height-limit sign and a yellow-black height bar on the slab fascia, and vines hanging
+      from the planted edge over the hall. Model the slab (thickness, railing), the terrace and the curved roof
+      (the 2 storeys of w141910213 meet it), and read the soffit height off the panorama against the 4.5 m bar.
+- [ ] Frontier Phase 1 hall w1186359926 (building_overrides.json "add") draws as a generic glass box: give it the
+      photo's look (full-height glazing between white round columns, dark green lower band from frontier-01/02 if
+      that is the same hall) and check whether its floor steps with the road (steps n11025586104 side, level 0).
+- [ ] Other OSM amenity / shop areas with a height tag but no building tag (like Frontier Phase 1, amenity=food_court
+      with height 28.8) are missing from the base pull. List them with an OSM API pull (tile the campus bbox as the
+      2026-12-25 building=roof audit did) and add the real enclosed ones via building_overrides.json "add".

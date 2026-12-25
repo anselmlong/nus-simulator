@@ -576,8 +576,13 @@ Finished backlog items and the work log of the old, runtime-built client (tag `p
       railed stair, green awnings, white band, teal glass, grey flat roof.
 - [x] CL Forum: stood 4-9 m above the lawn on a solid base. 360-degree photos from both sides show its floor at
       grade, so the block was 6 m too high rather than missing a storey (done 2026-12-22)
+- [x] w874067395 (building=roof, layer 1) at the Science Drive 2 end is Frontier's level-2 slab: KartaView
+      8315593/1178 (2022-07-15) shows the road running under it (4.5 m height-limit sign) between Frontier's white
+      west block and the Phase 1 (air-con) glass hall. Now an open canopy in open_roofs.json, with the hall
+      (OSM w1186359926, amenity only, so missing from the base) added via building_overrides.json "add" (done 2026-12-25)
 
 ## Work log
+- 2026-12-25: Frontier slab w874067395 drawn as an open canopy over the Science Drive 2 passage (was a 3.5 m block on the road) and Phase 1 glass hall w1186359926 added (new building_overrides.json "add", enrich_world.py apply_added_buildings; 4.6 m, low confidence); walked the passage headless unblocked; building=roof audit (OSM API, 36 tiles, 74 ways): every other roof is in open_roofs.json, removed as a bus shelter or replaced by the SRC landmark. Terrace / curved roof / hall look left as new items.
 - 2026-12-25: steps audit re-run on the game's ground (tools/steps-ground.ts): 8 opposite / 23 flat / 1 count mismatch; PGP flight w1315971827 patched to its 11 counted steps (1.65 m, low confidence); 10 unsourced ways recorded in ground_patches.json. Left: the PGP terrace level (switchback item).
 - 2026-12-25: folded ways: indoor spur w1284887844 dropped, Varsity Park Path 3 w144373279 hook straightened (low confidence, canopy); audit_switchbacks.py path fixed.
 - 2026-12-23: covered linkway roofs mitred at bends (campus.ts buildCoveredWalkways): bays next to a 3-100 deg OSM bend end on the turn bisector (403 bends; mitred bays baked into one split world-space mesh, +2 draw calls at the NBV slip view), no more notches / overlaps; short (< 1.2 m) segments keep their bay; polylines not filleted (straight-bay structures, footway ribbons already mitred). Left: joins between different ways, covered steps roofs.

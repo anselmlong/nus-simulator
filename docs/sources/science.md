@@ -72,6 +72,7 @@ Bridges on the map: S12-S13 at levels 2, 3, 4. S11 to S12/S13 at 2-4. S11-S7 at 
 - Id `w141910213` (475,9), world 9 m / 2, plus a roof piece near (430,20). Map: canteen on level 1, PitStop@FoS on level 2.
 - Massing (NUS images, cited only): a long low two-level curved building, open-sided, under a folded and curved grey standing-seam metal roof with sweeping eaves. At its west end stands the original pavilion with a square blue-grey pyramid roof (also s16-frontier-03, 2006).
 - Science Drive 2 (frontier-03, 2022): two-level grey bridge with a curved roof over the road, brick footpaths.
+- Road passage (KartaView 8315593/1178, 2022-07-15, camera (424, 8), bearing ~151): Science Drive 2 runs under the level-2 slab (OSM roof w874067395) between Frontier's white west block ("FRONTIER" in grey letters) and the Phase 1 (air-con) glass hall (OSM w1186359926); 4.5 m height-limit sign and a yellow-black height bar on the slab fascia; railed terrace above under the curved roof; vines hang from the planted edge over the hall.
 - Front (NUS image): white round columns, vines hanging from the roof edge, granite-sett path, black bollards.
 - Interiors (frontier-01, frontier-02; 2024): white round columns with a dark green lower band, dark green exposed ceiling, timber-look bulkhead over the stalls, beige and grey tile floor with a curved dark strip. Visible from outside because the sides are open.
 - Confidence: medium. Unknown: south side, precise roof geometry.

@@ -1569,5 +1569,79 @@
    "notes": "Temasek Hall central entrance / communal hall block: 3-storey asymmetric A-frame gable pavilion, warm cream render, terracotta-brown pitched roof",
    "hall": "Temasek Hall"
   }
- }
+ },
+ "add": [
+  {
+   "id": "w1186359926",
+   "name": "Frontier Phase 1 (air-con)",
+   "levels": 1,
+   "height": 4.6,
+   "style": "glass",
+   "latlon": [
+    [
+     1.2963609,
+     103.780209
+    ],
+    [
+     1.2963208,
+     103.7802386
+    ],
+    [
+     1.2962303,
+     103.7802937
+    ],
+    [
+     1.2962128,
+     103.7802642
+    ],
+    [
+     1.2962029,
+     103.7802476
+    ],
+    [
+     1.2962379,
+     103.7801518
+    ],
+    [
+     1.2963506,
+     103.7798431
+    ],
+    [
+     1.296406,
+     103.7798654
+    ],
+    [
+     1.296403,
+     103.7798748
+    ],
+    [
+     1.2963614,
+     103.7800056
+    ],
+    [
+     1.2963874,
+     103.7800138
+    ],
+    [
+     1.2963852,
+     103.7800209
+    ],
+    [
+     1.2963667,
+     103.7800815
+    ],
+    [
+     1.2963433,
+     103.7801581
+    ],
+    [
+     1.2963733,
+     103.7802007
+    ]
+   ],
+   "confidence": "medium",
+   "source": "OSM w1186359926 (amenity=food_court, no building tag, so not in the base pull; nodes from the OSM API 2026-12-25); KartaView 8315593/1178 (2022-07-15)",
+   "notes": "Single-storey glass shopfront hall with white round columns under Frontier's level-2 slab (open roof w874067395), east of the Science Drive 2 passage. Height = the slab's 4.6 m canopy clearance (low confidence); the OSM height 28.81 is a sea-level roof figure."
+  }
+ ]
 }
