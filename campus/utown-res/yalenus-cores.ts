@@ -255,12 +255,15 @@ function buildLowBlock(
     fh?: number;
     roof: 'pitched' | 'hip' | 'green';
     loggia?: boolean;
+    baseY?: number;
   },
 ) {
   const d = site.def(id);
   const ring = clean(d.poly);
   const g = groundRange(site, ring);
-  const y0 = g.min + 0.15;
+  // Seat 3-storey blocks near upper side of moderate slopes (with grounded plinth down to g.min - 2.4)
+  // so adjacent courtyard wings align their eaves cleanly as in yalenus-saga-01.jpg.
+  const y0 = o.baseY ?? (g.max - g.min > 1.8 ? g.max - 0.6 : g.min + 0.15);
   const fh = o.fh ?? 3.55;
   const top = y0 + o.floors * fh;
 
@@ -574,12 +577,12 @@ export default defineBuilding({
     buildLowBlock(b, site, 'w732229037', { floors: 3, fh: 3.6, roof: 'hip' }); // Cendana Dining Hall pavilion
 
     // 3-storey residential low blocks with deep overhanging timber-soffit eaves & planted L3 loggias (yalenus-saga-01!)
-    buildLowBlock(b, site, 'w732229047', { floors: 3, fh: 3.55, roof: 'pitched', loggia: true }); // East wing along Saga/Elm (foreground of yalenus-saga-01!)
+    buildLowBlock(b, site, 'w732229047', { floors: 3, fh: 3.55, roof: 'pitched', loggia: true, baseY: 13.0 }); // East wing along Saga/Elm (foreground of yalenus-saga-01!)
     buildLowBlock(b, site, 'w732229046', { floors: 3, fh: 3.55, roof: 'pitched', loggia: true }); // Saga north-centre low wing
     buildLowBlock(b, site, 'w732229042', { floors: 3, fh: 3.55, roof: 'pitched', loggia: true }); // Saga west low wing
     buildLowBlock(b, site, 'w732229043', { floors: 3, fh: 3.55, roof: 'pitched', loggia: false }); // Elm west link wing
     buildLowBlock(b, site, 'w732229052', { floors: 3, fh: 3.55, roof: 'green', loggia: false }); // Cendana courtyard north link (planted roof deck in yalenus-courtyard-01!)
-    buildLowBlock(b, site, 'w732229038', { floors: 3, fh: 3.55, roof: 'pitched', loggia: true }); // Saga East north connector
+    buildLowBlock(b, site, 'w732229038', { floors: 2, fh: 3.65, roof: 'green', loggia: false, baseY: 13.0 }); // Flat-parapet connector between w732229047 and Saga East (yalenus-saga-01!)
     buildLowBlock(b, site, 'w732229039', { floors: 3, fh: 3.55, roof: 'pitched', loggia: false }); // Saga south bridge wing
 
     // 2-storey green-roofed low connectors
