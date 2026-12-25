@@ -1,0 +1,50 @@
+[
+  {
+    "id": "science-s16-lt31",
+    "pos": [468.0, 11.4, -68.0],
+    "look": [445.0, 26.0, -24.0],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/science/s16-lt31-01.jpg"
+  },
+  {
+    "id": "science-frontier-bridge",
+    "pos": [416.0, 16.8, -9.0],
+    "look": [424.0, 23.0, 24.0],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/science/frontier-03.jpg"
+  },
+  {
+    "id": "science-frontier-interior",
+    "pos": [483.0, 17.7, 21.0],
+    "look": [460.0, 18.0, 7.0],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/science/frontier-02.jpg"
+  },
+  {
+    "id": "science-s17-lt33",
+    "pos": [486.0, 11.6, -82.0],
+    "look": [474.0, 24.0, -125.0],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/science/s17-01.jpg"
+  },
+  {
+    "id": "science-s15-bridge",
+    "pos": [400.0, 14.8, -98.0],
+    "look": [426.0, 21.0, -64.0],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/science/s15-01.jpg"
+  },
+  {
+    "id": "science-lt27",
+    "pos": [486.0, 11.7, -84.0],
+    "look": [495.0, 16.0, -50.0],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/science/lt27-01.jpg"
+  },
+  {
+    "id": "science-s12-s13",
+    "pos": [300.0, 18.8, -56.0],
+    "look": [278.0, 27.0, -32.0],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/science/s12-s13-01.jpg"
+  },
+  {
+    "id": "science-s9",
+    "pos": [445.0, 18.8, 40.0],
+    "look": [418.0, 36.0, 76.0],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/science/s9-01.jpg"
+  }
+]
