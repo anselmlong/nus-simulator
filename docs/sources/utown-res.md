@@ -127,3 +127,11 @@ View-only pages (copyright; nothing saved):
 | https://usp.nus.edu.sg/?p=4841 | 21 floors, 600 rooms (search quote only) |
 | https://www.skyscrapercenter.com/building/nus-university-town-graduate-residences-north-tower/24011 | 25 floors, about 86 m (via repo override; page not readable here) |
 | https://www.openstreetmap.org (ODbL, OpenStreetMap contributors) | ids, storeys, names |
+
+---
+
+## Modelling notes (implemented in `campus/utown-res/`)
+- **CAPT and RC4 long facade evidence**: `yalenus-cendana-01.jpg` (lower-right background) shows RC4/CAPT's long elevation at close range: crisp white concrete outer frame and parapet with square top vent openings, white structural piers every 3 bays, white slab lines, and deep warm bronze-brown vertical balcony fins framing recessed dark balconies.
+- **UTR signage and heights**: `utown-towers-02.jpg` puts the west-facing orange "NUS" sign on South Tower (`r7765114_0`), with North Tower (`r7765113_0`) behind the ERC prow to the left. Calibrating against CREATE Tower in `utown-towers-02.jpg` and `utown-skyline-01.jpg` gives ~88 m (North, 25F) and ~84 m (South, 24F), matching Skyscraper Center's ~86 m estimate rather than OSM's 96-98.7 m.
+- **Yale-NUS heights**: calibrated to ~3.15 m residential storeys + ~3.45 m podium + stepped fluted lantern crown (~80 m Elm, ~71 m Saga East, ~61 m Saga West, ~84 m Cendana Tall, ~45 m Cendana Short), matching `utown-core/erc-04.jpg`. East Core (`w732229050`) is modelled at 3 storeys to match `yalenus-courtyard-01.jpg` and `yalenus-facade-01.jpg` rather than OSM's 5L/20 m.
+- **Naming**: Cinnamon is retained under OSM id `w124542228` (Acacia Tower); retired Yale-NUS signage is omitted.

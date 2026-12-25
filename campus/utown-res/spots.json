@@ -7,25 +7,25 @@
   },
   {
     "id": "utown-res-utr",
-    "pos": [-433, 16.9, -996],
-    "look": [-275, 45, -918],
+    "pos": [-390, 15.8, -955],
+    "look": [-266, 52, -915],
     "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/utown-res/utown-towers-02.jpg"
   },
   {
     "id": "utown-res-utr-skyline",
-    "pos": [-129, 66, -422],
-    "look": [-280, 62, -910],
+    "pos": [-235, 36, -685],
+    "look": [-285, 56, -915],
     "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/utown-res/utown-skyline-01.jpg"
   },
   {
     "id": "utown-res-yalenus-saga",
-    "pos": [-431, 16.0, -1049],
-    "look": [-460, 42, -1006],
+    "pos": [-428, 16.0, -1052],
+    "look": [-460, 46, -1006],
     "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/utown-res/yalenus-saga-01.jpg"
   },
   {
     "id": "utown-res-yalenus-elm",
-    "pos": [-393, 15.2, -1208],
+    "pos": [-390, 15.2, -1208],
     "look": [-446, 36, -1108],
     "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/utown-res/yalenus-facade-01.jpg"
   },
@@ -42,9 +42,9 @@
     "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/utown-res/yalenus-westcore-01.jpg"
   },
   {
-    "id": "utown-res-cendana-rc4",
-    "pos": [-446, 14.8, -1251],
-    "look": [-426, 42, -1286],
+    "id": "utown-res-capt-rc4",
+    "pos": [-405, 14.8, -1265],
+    "look": [-352, 34, -1245],
     "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/utown-res/yalenus-cendana-01.jpg"
   }
 ]

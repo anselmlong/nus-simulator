@@ -296,11 +296,17 @@ export default defineBuilding({
       dressTowerRing(b, ring, y0, 3, POD_FH);
 
       // Full 25F tall core (22 residential storeys above 3F podium) with dramatic projecting 2-storey sky-garden
-      // balconies on the west/SW side (yalenus-cendana-01.jpg & yalenus-campus-02.jpg)
+      // balconies on the west/SW side (yalenus-cendana-01.jpg & yalenus-campus-02.jpg).
+      // Both wings extend from y0 so neither can ever overhang a narrower podium corner.
       const mainFloors = 22;
       const mainTop = podTop + mainFloors * RES_FH;
       const tallShaft = localRect(o.c, o.u, -12.8, 12.6, -4.9, 8.6);
       const westWing = localRect(o.c, o.u, -6.9, 4.9, -12.8, -4.5);
+
+      plinth(b, tallShaft, g.min - 2.4, y0 + 0.1);
+      plinth(b, westWing, g.min - 2.4, y0 + 0.1);
+      dressTowerRing(b, tallShaft, y0, 3, POD_FH);
+      dressTowerRing(b, westWing, y0, 3, POD_FH);
 
       dressTowerRing(b, tallShaft, podTop, mainFloors, RES_FH, (a, c, len) => {
         if (len > 18 && facing(a, c, -0.98, -0.12, 0.7)) {
@@ -336,10 +342,12 @@ export default defineBuilding({
       const resFloors = 10; // 3 + 10 = 13 storeys (~41.8 m + 3.4 m crown = ~45.2 m)
       const resTop = podTop + resFloors * RES_FH;
       dressTowerRing(b, ring, podTop, resFloors, RES_FH);
-      lanternCrown(b, localRect(o.c, o.u, -11.5, 11.5, -9.8, 9.8), resTop, 3.4);
+      // Use the actual L-shaped tower ring (never a wider bounding rectangle) so the crown stays flush!
+      lanternCrown(b, ring, resTop, 3.4);
       // Tall crisp white/cream stair-core bay rising on the west side (prominent on left of Cendana Short in yalenus-courtyard-01!)
       const coreBox = localRect(o.c, o.u, 3.0, 12.6, -2.5, 10.6);
-      b.prism(coreBox, podTop, resTop + 4.8, PAL.ynCream, {
+      plinth(b, coreBox, g.min - 2.4, y0 + 0.1);
+      b.prism(coreBox, y0, resTop + 4.4, PAL.ynCream, {
         top: PAL.podiumRoof,
         reach: 'always',
         occlude: false,
@@ -349,8 +357,8 @@ export default defineBuilding({
         const a = coreBox[i],
           c = coreBox[(i + 1) % coreBox.length];
         const L = dist2(a, c);
-        wallBox(b, a, c, 0, 0.4, podTop, resTop + 4.8, 0.02, 0.22, PAL.ynPilaster, 'far');
-        wallBox(b, a, c, L - 0.4, L, podTop, resTop + 4.8, 0.02, 0.22, PAL.ynPilaster, 'far');
+        wallBox(b, a, c, 0, 0.4, podTop, resTop + 4.4, 0.02, 0.22, PAL.ynPilaster, 'far');
+        wallBox(b, a, c, L - 0.4, L, podTop, resTop + 4.4, 0.02, 0.22, PAL.ynPilaster, 'far');
         for (let k = 3; k <= resFloors + 1; k += 3) {
           const y = podTop + k * RES_FH;
           wallBox(b, a, c, 0, L, y - 0.14, y + 0.14, 0.02, 0.22, PAL.ynPilaster, 'far');
