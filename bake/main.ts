@@ -159,7 +159,7 @@ class TilePool {
     this.shapes = shapes;
     this.lods = lods;
     // Two lean workers keep peak RSS well under 1.5 GB while cutting full-bake wall time sharply.
-    const maxW = Number(process.env.BAKE_WORKERS) || Math.min(2, Math.max(1, availableParallelism() - 1));
+    const maxW = Number(process.env.BAKE_WORKERS) || Math.min(process.availableMemory() < 3e9 ? 1 : 2, Math.max(1, availableParallelism() - 1));
     if (totalJobs < 4 || maxW <= 1) return;
     const nWorkers = Math.min(maxW, totalJobs);
     const init: WorkerInit = {
