@@ -159,12 +159,11 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       bridges w142076344 / w1208965354; the 7 / 7.5 m tags elsewhere are clearly specific.
       (2026-12-25, blocked: web search for Lower Kent Ridge Road footbridge clearance / height limit finds only OSM
       way pages and LTA's generic development guide; no photo of the signs. Needs a street-level photo.)
-- [ ] Stair-core enclosure (in progress 2026-12-25, scheduled run): the NUH dogleg (w1561302429) is now rail-guarded with invisible parapet colliders under
+- [ ] Stair-core enclosure: the NUH dogleg (w1561302429) is now rail-guarded with invisible parapet colliders under
       the rails, but a real core is likely walled / balustraded solid. Find a photo of the stair by NUH bus stop 18071
       (Lower Kent Ridge Road footbridge w1208965354) and, if walled, draw solid parapet panels under the rails.
-- [ ] Minor folded ways the switchback audit leaves: w1284887844 (indoor=yes footway drawn out to entrance
-      n11252774940 and back, a ribbon spur; indoor footways still draw as outdoor ribbons) and w144373279 (Varsity
-      Park Path 3, a 2.3 m wiggle; OSM edited it 2026-12-23 after the base pull).
+      (2026-12-25, blocked: web search for the Lower Kent Ridge Road / NUH bus stop 18071 footbridge stair finds
+      only OSM node pages, NUS campus maps and NUH / NCIS directions pages; no photo of the stair. Needs a photo.)
 - [ ] Re-run scripts/audit_osm_steps.py: the "_audit" block in osm_steps.json is from 2026-12-15 and stale after
       the DTM / ground-patch changes (a re-run now finds 10 opposite, 31 flat, 1 step_count mismatch: the PGP
       w1310581360, 47 steps on a 0.5 m DTM rise); review the new flat / opposite ways for patches.
@@ -415,3 +414,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       ((882.93, 131.28), level 0;1) behind invisible lift doors, with nothing drawn: no shaft, no doors, so the deck
       reads as stopping in mid-air. Find a photo of the lift by NUH bus stop 18071 (Lower Kent Ridge Road footbridge
       w1208965354) for its size, side and finish, then draw the shaft (plain material unless the photo gives one).
+- [ ] Indoor footways draw as outdoor ribbons: OSM highway=footway ways with indoor=yes (e.g. i4.0 corridor
+      w1284887843, which still runs from outside its SW wall into the building) are drawn like paths, hidden inside
+      solid buildings or poking out of walls. Pull the indoor=yes footways (OSM API, bbox per area), carry the tag
+      into world.json, and skip or clip them to outside building footprints unless a landmark has a walk-in interior.

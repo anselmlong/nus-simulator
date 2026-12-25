@@ -548,6 +548,73 @@
       "kind": "footway",
       "source": "OSM w1561302430 (highway=footway, covered=yes, level=0; 2026-12-25 API pull): the level-0 link from elevator n10686208824 to footway w230638329 (n14206033775), right under the level-1 link deck w1148565259, which is its cover. Re-classed to an open footway ribbon so no ground roof stands inside that deck.",
       "confidence": "medium"
+    },
+    "w144373279": {
+      "pts": [
+        [
+          -883.01,
+          127.47
+        ],
+        [
+          -890.77,
+          127.62
+        ],
+        [
+          -896.78,
+          126.65
+        ],
+        [
+          -903.34,
+          126.94
+        ],
+        [
+          -908.02,
+          124.42
+        ],
+        [
+          -908.76,
+          119.06
+        ],
+        [
+          -909.65,
+          114.73
+        ],
+        [
+          -907.34,
+          84.12
+        ],
+        [
+          -913.34,
+          77.24
+        ],
+        [
+          -919.01,
+          72.17
+        ],
+        [
+          -923.49,
+          69.93
+        ],
+        [
+          -927.51,
+          74.41
+        ],
+        [
+          -928.86,
+          73.5
+        ],
+        [
+          -923.01,
+          30.51
+        ]
+      ],
+      "source": "2026-12-25: OSM w144373279 (Varsity Park Path 3, highway=footway, v5 2026-12-23 API pull) hooks west to (-913.94, 125.3), south 2.7 m and back east to (-908.02, 124.42) before running south: two antiparallel legs 2.3 m apart, closer than the 2.6 m ribbon, so they drew as stacked / z-fighting ribbons (scripts/audit_switchbacks.py). The v5 edit only added a node inside the hook. Esri World Imagery z19 (2026-12-25 crop) shows unbroken tree canopy over the whole bend, so the hook can't be checked; the three hook nodes (no other way uses them) are dropped and the path turns straight from (-903.34, 126.94) to (-908.02, 124.42).",
+      "confidence": "low"
+    },
+    "w1284887844": {
+      "drop": true,
+      "source": "2026-12-25: OSM w1284887844 (highway=footway, indoor=yes, v2 2024-07-13 API pull) is a corridor spur inside i4.0 (w54619703): from its own end (-81.45, 251.3) to corridor w1284887843 (also indoor=yes), 14 m west out to entrance n11252774940 on the wall and back 14 m to w1284887843 3.6 m further south, a folded triangle that drew as overlapping ribbons inside the building. i4.0 has no walk-in interior, so the indoor spur is dropped.",
+      "confidence": "high"
     }
   },
   "shrubClear": [

@@ -578,6 +578,7 @@ Finished backlog items and the work log of the old, runtime-built client (tag `p
       grade, so the block was 6 m too high rather than missing a storey (done 2026-12-22)
 
 ## Work log
+- 2026-12-25: folded ways: indoor spur w1284887844 dropped, Varsity Park Path 3 w144373279 hook straightened (low confidence, canopy); audit_switchbacks.py path fixed.
 - 2026-12-23: covered linkway roofs mitred at bends (campus.ts buildCoveredWalkways): bays next to a 3-100 deg OSM bend end on the turn bisector (403 bends; mitred bays baked into one split world-space mesh, +2 draw calls at the NBV slip view), no more notches / overlaps; short (< 1.2 m) segments keep their bay; polylines not filleted (straight-bay structures, footway ribbons already mitred). Left: joins between different ways, covered steps roofs.
 - 2026-12-23: Clementi Road slip w265150882 re-shaped from Esri z19 (road_overrides.json `pts`, new validated polyline override in enrich_world.py): kink node dropped, one node moved onto the kerb-read centre; fillet R ~11 -> ~26 m. Left: NBV Road slip w168241645 under canopy on every release (new blocked item).
 - 2026-12-23: slip lanes' curved kerbs: *_link ways (64, non-bridge) filleted at every node turning >= 3 deg with tangent arcs joining at segment midpoints (enrich_world.py apply_link_fillets, kerb_returns.json linkFillet); <= 0.33 m off OSM on slip lanes, <= 1.9 m on expressway ramps; kerb returns / island noses unchanged, planting kept on the raw OSM lines (trees / shrubs byte-identical). Left: two slip lanes tighter than R 15 m, faceted walkways.
@@ -980,3 +981,11 @@ Finished backlog items and the work log of the old, runtime-built client (tag `p
       bridges.ts closes that end with a lift-door barrier; w1561302430 re-classed to an open footway. Headless walk:
       junction -> link level at 23.8 m, stopped at the lift end; stair core still climbs onto the deck. Lift shaft
       undrawn (no footprint / photo), new item)
+- [x] Minor folded ways the switchback audit leaves: w1284887844 (indoor=yes footway drawn out to entrance
+      n11252774940 and back, a ribbon spur; indoor footways still draw as outdoor ribbons) and w144373279 (Varsity
+      Park Path 3, a 2.3 m wiggle; OSM edited it 2026-12-23 after the base pull).
+      (done 2026-12-25: OSM API pull: w1284887844 is an indoor=yes corridor spur entirely inside i4.0 (w54619703):
+      dropped (road_overrides.json). w144373279 v5 (2026-12-23) only added a node inside the 2.3 m hook; canopy
+      hides the bend on Esri z19, so the three hook nodes are dropped via a "pts" override (low confidence).
+      scripts/audit_switchbacks.py now reads data/world.json (was public/data); it reports 3 folded ways left, all
+      closed areas / known switchbacks. General indoor-footway handling is a new item)
