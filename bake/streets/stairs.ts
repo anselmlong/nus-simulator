@@ -33,10 +33,29 @@ const RISER = 0.16,
   SAMPLE = 0.05,
   /** Untagged flights get rails where a tread stands this far clear of the slope. */
   PROUD = 0.5,
+  TURN_JOIN = 3,
   RAIL_INSET = 0.12;
 
 const concrete = surf('concrete', '#b9b6ac'),
   side = surf('concrete', '#a8a59b');
+
+/** Share of the climb done by `s` metres along a switchback. Turns over 60 degrees are flat landings. */
+function climb(tr: Track, half: number): (s: number) => number {
+  const flat: [number, number][] = [];
+  for (let i = 1; i < tr.pts.length - 1; i++) {
+    const s = tr.s[i],
+      u = tr.dir(s - 0.01),
+      v = tr.dir(s + 0.01),
+      last = flat[flat.length - 1];
+    if (u[0] * v[0] + u[1] * v[1] >= 0.5) continue;
+    // The short cross piece between two turns is landing too.
+    if (last && s - tr.s[i - 1] < TURN_JOIN && last[1] >= tr.s[i - 1]) last[1] = s + half;
+    else flat.push([s - half, s + half]);
+  }
+  const rising = (s: number) => flat.reduce((k, [a, b]) => k - Math.max(0, Math.min(s, b) - a), s),
+    total = rising(tr.length);
+  return total > tr.length * 0.4 ? (s) => rising(s) / total : (s) => s / tr.length;
+}
 
 export function planFlights(
   world: WorldData,
@@ -51,8 +70,9 @@ export function planFlights(
     const tr = new Track(r.pts);
     if (tr.length < 0.6 || [0.25, 0.5, 0.75].filter((f) => inBuilding(...tr.at(f * tr.length))).length >= 2) continue;
     const n = Math.ceil(tr.length / SAMPLE),
-      half = Math.max(r.width, 2.2) / 2,
-      at = (i: number) => (tr.length * i) / n;
+      half = (r.switchback ? r.width : Math.max(r.width, 2.2)) / 2,
+      at = (i: number) => (tr.length * i) / n,
+      climbed = r.switchback ? climb(tr, half) : (s: number) => s / tr.length;
     // On a cross slope the high side leads, except at the ends, which must meet the path.
     const h: number[] = [];
     for (let i = 0; i <= n; i++) {
@@ -65,7 +85,11 @@ export function planFlights(
     if (goal) {
       const a = goal[0] ?? h[0],
         b = goal[1] ?? h[n];
-      for (let i = 0; i <= n; i++) h[i] = Math.max(h[i], lerp(a, b, i / n));
+      for (let i = 0; i <= n; i++) h[i] = Math.max(r.switchback ? -Infinity : h[i], lerp(a, b, climbed(at(i))));
+    } else if (r.switchback) {
+      // Legs side by side share one stretch of survey ground, so only the two ends say how high it climbs.
+      const [a, b] = [h[0], h[n]];
+      for (let i = 0; i <= n; i++) h[i] = lerp(a, b, climbed(at(i)));
     }
     const low = Math.min(h[0], h[n]),
       rise = Math.abs(h[n] - h[0]),
