@@ -78,7 +78,11 @@ export default defineBuilding({
     ]),
   ],
   build(b, site) {
-    const ring = clean(site.def('w54583930').poly);
+    const rawRing = clean(site.def('w54583930').poly);
+    // Trim the narrow elevated 1-storey Conservatory Drive overpass arm (v16-v17 at x>-368, z<-545)
+    // out of the tall 15 m museum massing; it is built separately below as the real open-underneath
+    // white covered bridge connecting UCC/Museum to LKCNHM & YST (yst-05.jpg, lkcnhm-16.jpg).
+    const ring = clean(rawRing.filter((p) => !(p[0] > -368 && p[1] < -545)));
     const pcRing = clean(site.def('w314372011').poly);
     const g = groundRange(site, ring);
     const low = g.min - 2.0;
@@ -138,9 +142,9 @@ export default defineBuilding({
         continue;
       }
 
-      // Zone E: NUS Museum eastern wing (v16..v21, x > -463, facing south or east)
+      // Zone E: NUS Museum eastern wing (v15..v21, x > -463, facing south or east)
       if (mx > -463 && (en[1] > 0.6 || en[0] > 0.65)) {
-        buildMuseumEdge(b, a, c, low, en[1] > 0.6, len > 45 && en[1] > 0.6, en[0] > 0.7 && len > 30);
+        buildMuseumEdge(b, a, c, low, en[1] > 0.6, len > 45 && en[1] > 0.6, en[0] > 0.7 && len > 12);
         continue;
       }
 
@@ -163,11 +167,48 @@ export default defineBuilding({
     // 4. Open foyer entrance lobby & curved stair behind the porte-cochère (ucc-09, ucc-10)
     buildFoyerInterior(b);
 
-    // 5. Forecourt features: 2023 brown wedge sign (ucc-12), 3 Ng Eng Teng gold sculptures (ucc-03..05),
+    // 5. Elevated 1-storey white covered overpass bridge over Conservatory Drive linking UCC/Museum to LKCNHM & YST (yst-05.jpg, lkcnhm-16.jpg)
+    buildConservatoryOverpass(b, site);
+
+    // 6. Forecourt features: 2023 brown wedge sign (ucc-12), 3 Ng Eng Teng gold sculptures (ucc-03..05),
     //    red-brick footpath, Heritage Trail boards (museum-01), and Bismarck / royal palms.
     buildForecourt(b, site);
   },
 });
+
+function buildConservatoryOverpass(b: Builder, site: { ground(x: number, z: number): number }) {
+  // Elevated white covered linkway deck spanning cleanly above Conservatory Drive (~4.4 m headroom)
+  // Connects from YST east walkway / UCC edge (-368, -568) across to LKCNHM entrance canopy (-358, -560)
+  const deckY = 11.4;
+  const roofY = 13.4;
+  const deckRing = clean([
+    [-371.0, -568.5],
+    [-358.2, -564.8],
+    [-361.8, -554.5],
+    [-373.5, -559.5],
+  ]);
+  b.prism(deckRing, deckY - 0.55, deckY + 0.1, PAL.canopyWhite, {
+    bottom: PAL.canopyWhite,
+    reach: 'always',
+    collide: true,
+  });
+  // Solid white parapet rails along both sides of the elevated bridge (yst-05.jpg center-left)
+  b.prism(deckRing, roofY - 0.35, roofY + 0.15, PAL.canopyWhite, {
+    bottom: PAL.canopyWhite,
+    reach: 'always',
+    collide: false,
+  });
+  // Four chunky grey columns clear of the Conservatory Drive carriageway
+  for (const [cx, cz] of [
+    [-370.0, -566.5],
+    [-371.5, -559.5],
+    [-360.5, -563.5],
+    [-362.5, -556.0],
+  ] as P2[]) {
+    const gy = site.ground(cx, cz);
+    b.column(cx, cz, 0.36, gy - 0.5, deckY - 0.5, PAL.ribWall, 'mid');
+  }
+}
 
 function buildFoyerEdge(b: Builder, a: P2, c: P2, low: number, hasEntrance: boolean) {
   const len = dist2(a, c);
@@ -404,14 +445,14 @@ function buildMuseumEdge(
   // Second "NUS MUSEUM" sign high on the east wall facing LKCNHM (lkcnhm-04 far right)
   if (hasEastSign) {
     wallText(b, a, c, 'NUS MUSEUM', {
-      fromLeft: Math.max(6, len * 0.36),
+      fromLeft: Math.max(1.5, (len - 9.5) / 2),
       y: MUSEUM_TOP - 2.8,
-      height: 1.1,
+      height: 0.9,
       out: 0.28,
       depth: 0.12,
       surface: PAL.museumSign,
       font: 'helvetiker_bold',
-      spacing: 1.06,
+      spacing: 1.04,
       reach: 'far',
     });
   }
@@ -658,13 +699,13 @@ function buildForecourt(b: Builder, site: { ground(x: number, z: number): number
     });
   }
 
-  // 3. Red-brick footpath along the curved front lawn (ucc-02, ucc-06)
+  // 3. Red-brick footpath along the outer road edge of the front lawn (ucc-02, ucc-06)
   const pathPts = resample(
     [
-      [-554, -552],
-      [-541, -543],
-      [-528, -533],
-      [-516, -526],
+      [-555, -540],
+      [-542, -533],
+      [-529, -526],
+      [-516, -522],
     ],
     4,
   );

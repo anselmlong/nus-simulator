@@ -50,10 +50,10 @@ export const PAL = {
   ystWestStone: surf('concrete', '#B59E92'),
 
   // LKCNHM
-  rockDark: surf('concrete', '#5E5C5D'),
-  rockMid: surf('concrete', '#6A6766'),
-  rockFacet: surf('concrete', '#7A7876'),
-  rockSouth: surf('concrete', '#736E6B'),
+  rockDark: surf('concrete', '#555354'),
+  rockMid: surf('concrete', '#605D5C'),
+  rockFacet: surf('concrete', '#706D6B'),
+  rockSouth: surf('concrete', '#5C5856'),
   terracotta: surf('render', '#9A5B47'),
   terracottaDark: surf('render', '#7D4738'),
   podiumWhite: surf('render', '#E6E5E0'),

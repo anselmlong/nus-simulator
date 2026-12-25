@@ -591,9 +591,9 @@ function buildEntranceAndGrounds(b: Builder, site: { ground(x: number, z: number
   wallBox(b, ribA, ribB, 0, dist2(ribA, ribB), gStreet - 0.4, PLAZA + 0.6, -1.8, 0.1, PAL.ribWall, 'mid', true);
 
   // 2. Roadside dark slate sign: "NUS  LKCNHM | LEE KONG CHIAN NATURAL HISTORY MUSEUM" (lkcnhm-08, -16)
-  // Positioned beside Conservatory Drive in front of the south scoop (~(-346, -522)), facing SSW toward camera (-353,-511)
-  const sgA: P2 = [-341.2, -523.8]; // Right (east)
-  const sgB: P2 = [-349.8, -521.0]; // Left (west) -> edgeNormal(sgA, sgB) points SSW (+z)!
+  // Oriented facing south-west along Conservatory Drive so it reads cleanly in both lkcnhm-08 and lkcnhm-16
+  const sgA: P2 = [-342.8, -522.0]; // South-East end (right)
+  const sgB: P2 = [-350.6, -526.2]; // North-West end (left) -> edgeNormal(sgA, sgB) points SW!
   const sgG = Math.min(site.ground(sgA[0], sgA[1]), site.ground(sgB[0], sgB[1]));
   wallBox(b, sgA, sgB, 0, dist2(sgA, sgB), sgG - 0.3, sgG + 1.55, -0.25, 0.25, PAL.signSlate, 'mid', true);
   wallText(b, sgA, sgB, 'NUS', {

@@ -19,8 +19,8 @@
   },
   {
     "id": "ucc-sports-yst",
-    "pos": [-398.0, 10.8, -555.5],
-    "look": [-374.0, 17.5, -582.0],
+    "pos": [-364.5, 10.6, -550.0],
+    "look": [-381.0, 17.8, -585.0],
     "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/ucc-sports/yst-03.jpg"
   },
   {
@@ -31,14 +31,14 @@
   },
   {
     "id": "ucc-sports-lkcnhm-south",
-    "pos": [-364.0, 10.6, -517.0],
-    "look": [-330.0, 21.0, -546.0],
+    "pos": [-367.5, 9.8, -535.5],
+    "look": [-333.0, 19.5, -547.0],
     "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/ucc-sports/lkcnhm-16.jpg"
   },
   {
     "id": "ucc-sports-mpsh",
-    "pos": [-112.5, 22.0, -451.0],
-    "look": [-72.0, 20.5, -456.0],
+    "pos": [-110.0, 21.8, -438.0],
+    "look": [-74.0, 20.5, -460.0],
     "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/ucc-sports/mpsh-01.jpg"
   },
   {
