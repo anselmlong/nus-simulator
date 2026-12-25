@@ -90,7 +90,7 @@ function buildTwinSlabTower(b: Builder, site: Site, id: string, slideOffset: num
   const resFloors = 17;
   const resFh = 3.25;
   const resTop = podTop + resFloors * resFh;
-  const crownH = 4.6;
+  const crownH = 3.85;
 
   // Grounded plinth & 3-storey podium
   plinth(b, ring, g.min - 2.2, y0 + 0.1);

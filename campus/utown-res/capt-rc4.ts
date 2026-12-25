@@ -3,7 +3,6 @@ import {
   defineBuilding,
   dist2,
   obb,
-  offset,
   type Builder,
   type FacadeRecipe,
   type P2,
@@ -114,7 +113,7 @@ function buildNotchedTower(b: Builder, site: Site, id: string) {
   b.storeys(ring, { y0, floors: podFloors, floorH: podFh, base: g.min - 1.5 }, HALL_RECIPE);
 
   // Main tower shaft on exact OSM 12/13-vertex notched-end footprint
-  b.prism(offset(ring, -0.06), podTop, resTop + paraH, PAL.white, {
+  b.prism(ring, podTop, resTop + paraH, PAL.white, {
     top: PAL.podiumRoof,
     reach: 'always',
     collide: true,

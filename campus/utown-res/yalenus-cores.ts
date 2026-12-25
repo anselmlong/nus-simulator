@@ -139,7 +139,7 @@ function coreFacade(
   c: P2,
   y0: number,
   fh: number,
-  o: { colonnade?: boolean; terracottaDeck?: boolean; canopyGlass?: boolean } = {},
+  o: { colonnade?: boolean; terracottaDeck?: boolean; canopyGlass?: boolean; streetSide?: boolean } = {},
 ) {
   const L = dist2(a, c);
   if (L < 2) return;
@@ -155,22 +155,50 @@ function coreFacade(
   wallQuad(b, a, c, 0, L, y0, y3, 0, PAL.ynCream, 'always');
 
   // Horizontal cornice bands at L2 and L3
-  wallBox(b, a, c, 0, L, y1 - 0.25, y1 + 0.22, 0.02, 0.35, PAL.ynPilaster, 'far');
-  wallBox(b, a, c, 0, L, y2 - 0.22, y2 + 0.22, 0.02, 0.35, PAL.ynPilaster, 'far');
+  wallBox(b, a, c, 0, L, y1 - 0.22, y1 + 0.22, 0.02, 0.36, PAL.ynPilaster, 'far');
+  wallBox(b, a, c, 0, L, y2 - 0.22, y2 + 0.22, 0.02, 0.36, PAL.ynPilaster, 'far');
 
-  // Ground floor & L2 dark multi-pane bronze windows with louvred patterned screens (yalenus-westcore-01, cendana-01)
+  if (o.streetSide) {
+    // East Core street elevation along College Ave West (yalenus-facade-01.jpg):
+    // mostly pale cream precast walls with crisp horizontal bands, louvered service bays on L1,
+    // tall slatted vertical screen bays on L2, and an open colonnade on L3 under timber eaves!
+    for (let i = 0; i < n; i++) {
+      const u0 = i * bw + 0.45;
+      const u1 = (i + 1) * bw - 0.45;
+      // L1: pale cream wall with alternate grey louvered service doors
+      if (i % 2 === 1) {
+        wallQuad(b, a, c, u0 + 0.15, u1 - 0.15, y0 + 0.1, y1 - 0.45, 0.04, PAL.ynScreen, 'mid');
+      }
+      // L2: recessed slatted grey metal screen window bays framed cleanly in cream precast
+      wallQuad(b, a, c, u0 + 0.2, u1 - 0.2, y1 + 0.45, y2 - 0.35, 0.04, PAL.ynScreen, 'far');
+      wallBox(b, a, c, (u0 + u1) / 2 - 0.08, (u0 + u1) / 2 + 0.08, y1 + 0.45, y2 - 0.35, 0.02, 0.16, PAL.ynPilaster, 'mid');
+      // L3: bright open-air verandah bays with light railing under overhanging warm timber roof
+      wallQuad(b, a, c, u0, u1, y2 + 0.25, y3 - 0.2, 0.03, PAL.ynCreamShade, 'far');
+      wallBox(b, a, c, u0, u1, y2 + 0.22, y2 + 1.1, 0.04, 0.16, PAL.railMetal, 'near');
+    }
+    for (let i = 0; i <= n; i++) {
+      const u = i * bw;
+      wallBox(b, a, c, u - 0.2, u + 0.2, y0, y3, 0.02, 0.36, PAL.ynPilaster, 'far');
+    }
+    return;
+  }
+
+  // Courtyard elevation (yalenus-westcore-01.jpg): crisp white frames, narrower multi-pane dark windows with white
+  // mullions/dividers, white L2 parapet fascia, and open L3 verandah columns under deep timber soffit
   for (let i = 0; i < n; i++) {
-    const u0 = i * bw + 0.36;
-    const u1 = (i + 1) * bw - 0.36;
-    // Ground floor dark opening + vertical screen
+    const u0 = i * bw + 0.42;
+    const u1 = (i + 1) * bw - 0.42;
+    const um = (u0 + u1) / 2;
+    // Ground floor dark opening + lattice transom
     wallQuad(b, a, c, u0, u1, y0 + 0.15, y1 - 0.45, 0.04, PAL.darkGlass, 'far');
-    wallBox(b, a, c, u0, u1, y1 - 0.85, y1 - 0.35, 0.04, 0.18, PAL.ynScreen, 'mid');
-    // Level 2 tall dark window with projecting hood
-    wallQuad(b, a, c, u0, u1, y1 + 0.45, y2 - 0.35, 0.04, PAL.darkGlass, 'far');
-    wallBox(b, a, c, u0 - 0.06, u1 + 0.06, y2 - 0.4, y2 - 0.28, 0.02, 0.48, PAL.ynHood, 'mid');
-    // Level 3 open-air verandah bays (deeply shaded cream alcove + metal balustrade)
-    wallQuad(b, a, c, u0, u1, y2 + 0.25, y3 - 0.2, 0.03, PAL.ynCreamShade, 'far');
-    wallBox(b, a, c, u0, u1, y2 + 0.22, y2 + 1.15, 0.04, 0.14, PAL.railMetal, 'near');
+    wallBox(b, a, c, u0, u1, y1 - 0.9, y1 - 0.35, 0.04, 0.18, PAL.ynScreen, 'mid');
+    // Level 2 framed pair of dark slatted windows (crisp white pier between them matching westcore-01)
+    wallQuad(b, a, c, u0 + 0.12, um - 0.18, y1 + 0.48, y2 - 0.38, 0.04, PAL.darkGlass, 'far');
+    wallQuad(b, a, c, um + 0.18, u1 - 0.12, y1 + 0.48, y2 - 0.38, 0.04, PAL.darkGlass, 'far');
+    wallBox(b, a, c, um - 0.14, um + 0.14, y1 + 0.22, y2 - 0.22, 0.02, 0.28, PAL.ynPilaster, 'mid');
+    // Level 3 open verandah alcove + pale railing
+    wallQuad(b, a, c, u0, u1, y2 + 0.22, y3 - 0.18, 0.03, PAL.ynCreamShade, 'far');
+    wallBox(b, a, c, u0, u1, y2 + 0.22, y2 + 1.15, 0.12, 0.22, PAL.ynPilaster, 'mid');
   }
 
   // Slender pale vertical columns standing proud on all 3 storeys
@@ -237,7 +265,7 @@ function buildLowBlock(
   const top = y0 + o.floors * fh;
 
   plinth(b, ring, g.min - 2.4, y0 + 0.1);
-  b.prism(offset(ring, -0.06), y0, top, PAL.ynCream, {
+  b.prism(ring, y0, top, PAL.ynCream, {
     top: o.roof === 'green' ? PAL.hedge : PAL.podiumRoof,
     reach: 'always',
     collide: true,
@@ -252,7 +280,9 @@ function buildLowBlock(
     if (len < 1.5) continue;
 
     yaleNusFace(b, a, c, y0, o.floors, fh, {
-      bay: 3.2,
+      bay: 3.4,
+      openFrac: 0.4,
+      hoodDepth: 0.48,
       ribbedEnd: len <= 9.5,
       pilasterEvery: 1,
     });
@@ -261,7 +291,7 @@ function buildLowBlock(
     if (len > 10) {
       wallBox(b, a, c, 1.0, len - 1.0, y0 + 0.2, y0 + fh - 0.55, 0.02, 0.12, PAL.ynScreen, 'near');
       // Prominent moulded white cornice band above ground floor (yalenus-saga-01)
-      wallBox(b, a, c, -0.05, len + 0.05, y0 + fh - 0.24, y0 + fh + 0.18, 0.02, 0.34, PAL.ynPilaster, 'far');
+      wallBox(b, a, c, 0, len, y0 + fh - 0.22, y0 + fh + 0.18, 0.02, 0.3, PAL.ynPilaster, 'far');
     }
 
     // Open planted 2-bay loggia cut into top floor on long facades (yalenus-saga-01!)
@@ -277,9 +307,9 @@ function buildLowBlock(
 
   const ob = obb(ring);
   if (o.roof === 'hip' || o.roof === 'pitched') {
-    pitchedRoof(b, ob.c, ob.u, ob.hu, ob.hv, top, Math.min(3.8, Math.max(2.0, ob.hv * 0.22)), {
-      overU: 1.8,
-      overV: 2.3,
+    pitchedRoof(b, ob.c, ob.u, ob.hu, ob.hv, top, Math.min(3.4, Math.max(1.8, ob.hv * 0.2)), {
+      overU: 1.2,
+      overV: 2.0,
       hip: o.roof === 'hip',
       roofSurf: PAL.ynRoof,
       soffitSurf: PAL.ynSoffit,
@@ -449,8 +479,10 @@ export default defineBuilding({
           const a = wr[i],
             c = wr[(i + 1) % wr.length];
           const isCourtFace = facing(a, c, -0.95, -0.14, 0.7);
+          const isStreetFace = facing(a, c, 0.95, 0.14, 0.7);
           coreFacade(b, a, c, yStreet, fh, {
             canopyGlass: isCourtFace,
+            streetSide: isStreetFace,
           });
         }
         const wc: P2 = [
@@ -482,32 +514,45 @@ export default defineBuilding({
 
     // ── 3. Central Courtyard (between West Core & East Core, yalenus-courtyard-01 & westcore-01) ──
     {
-      const cY = site.ground(-462, -1185);
-      // Bio-pond water channel hugging West Core's east colonnade
-      const pond = clean([
-        [-471.5, -1158],
-        [-464.5, -1157],
-        [-459.0, -1212],
-        [-466.5, -1213],
-      ]);
-      b.prism(pond, cY - 0.8, cY + 0.08, PAL.plinth, { top: PAL.ynWater, reach: 'far', collide: false });
-      // Wetland reed/shrub planting bordering the pond
+      // Bio-pond water channel hugging West Core's east colonnade: 3 stepped shallow basins following the slope
+      const basins: P2[][] = [
+        [[-471.2, -1158], [-464.5, -1157], [-462.7, -1175], [-469.5, -1176]],
+        [[-469.5, -1176], [-462.7, -1175], [-460.9, -1193], [-468.0, -1194]],
+        [[-468.0, -1194], [-460.9, -1193], [-459.0, -1212], [-466.5, -1213]],
+      ];
+      for (const pts of basins) {
+        const basin = clean(pts);
+        const bg = groundRange(site, basin);
+        const wy = bg.mid + 0.06;
+        b.prism(offset(basin, 0.28), bg.min - 0.6, wy + 0.04, PAL.plinth, {
+          top: PAL.concrete,
+          reach: 'far',
+          collide: false,
+        });
+        b.prism(basin, bg.min - 0.5, wy + 0.08, PAL.plinth, {
+          top: PAL.ynWater,
+          reach: 'far',
+          collide: false,
+        });
+      }
+      // Wetland reed/shrub planting bordering the pond (follows terrain naturally via undefined y)
       const reedEdge = clean([
-        [-464.8, -1158],
-        [-461.8, -1158],
+        [-464.5, -1158],
+        [-461.6, -1158],
         [-456.5, -1210],
         [-459.5, -1210],
       ]);
-      b.planting(reedEdge, { size: 0.7, density: 1.3, y: cY + 0.05 });
+      b.planting(reedEdge, { size: 0.72, density: 1.3 });
 
-      // Dark timber viewing deck beside the pond (yalenus-westcore-01 bottom-left)
+      // Dark timber viewing deck beside the pond (seated flush on local ground, yalenus-westcore-01 bottom-left)
       const deck = clean([
         [-463.5, -1172],
         [-458.2, -1171.2],
         [-457.5, -1176.2],
         [-462.8, -1177.0],
       ]);
-      b.prism(deck, cY - 0.5, cY + 0.22, PAL.ynSoffitBeam, { top: PAL.ynSoffitBeam, reach: 'mid' });
+      const dg = groundRange(site, deck);
+      b.prism(deck, dg.min - 0.4, dg.mid + 0.24, PAL.ynSoffitBeam, { top: PAL.ynSoffitBeam, reach: 'mid' });
 
       // Curved stepping-stone path winding across the lawn (yalenus-courtyard-01 & westcore-01)
       for (let i = 0; i < 24; i++) {

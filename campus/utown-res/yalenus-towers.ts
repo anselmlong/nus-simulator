@@ -129,7 +129,7 @@ function dressTowerRing(
   custom?: (a: P2, c: P2, len: number, idx: number) => boolean,
 ) {
   const top = y0 + floors * fh;
-  b.prism(offset(ring, -0.06), y0, top, PAL.ynCream, {
+  b.prism(ring, y0, top, PAL.ynCream, {
     top: PAL.podiumRoof,
     reach: 'always',
     collide: true,
@@ -337,13 +337,25 @@ export default defineBuilding({
       const resTop = podTop + resFloors * RES_FH;
       dressTowerRing(b, ring, podTop, resFloors, RES_FH);
       lanternCrown(b, localRect(o.c, o.u, -11.5, 11.5, -9.8, 9.8), resTop, 3.4);
-      // Slightly raised stair/lift core box at north-west corner (clearly visible in yalenus-courtyard-01.jpg!)
-      const coreBox = localRect(o.c, o.u, 2.0, 11.8, 1.0, 10.2);
-      b.prism(coreBox, resTop, resTop + 5.8, PAL.ynCream, {
+      // Tall crisp white/cream stair-core bay rising on the west side (prominent on left of Cendana Short in yalenus-courtyard-01!)
+      const coreBox = localRect(o.c, o.u, 3.0, 12.6, -2.5, 10.6);
+      b.prism(coreBox, podTop, resTop + 4.8, PAL.ynCream, {
         top: PAL.podiumRoof,
         reach: 'always',
         occlude: false,
       });
+      // Corner pilasters and 3-storey scoring on the stair core
+      for (let i = 0; i < coreBox.length; i++) {
+        const a = coreBox[i],
+          c = coreBox[(i + 1) % coreBox.length];
+        const L = dist2(a, c);
+        wallBox(b, a, c, 0, 0.4, podTop, resTop + 4.8, 0.02, 0.22, PAL.ynPilaster, 'far');
+        wallBox(b, a, c, L - 0.4, L, podTop, resTop + 4.8, 0.02, 0.22, PAL.ynPilaster, 'far');
+        for (let k = 3; k <= resFloors + 1; k += 3) {
+          const y = podTop + k * RES_FH;
+          wallBox(b, a, c, 0, L, y - 0.14, y + 0.14, 0.02, 0.22, PAL.ynPilaster, 'far');
+        }
+      }
     }
   },
 });

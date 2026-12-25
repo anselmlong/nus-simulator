@@ -268,9 +268,9 @@ export default defineBuilding({
         [-243.4, -903.4],
         [-264.2, -898.8],
       ]);
-      const tFloors = 22; // 2 podium + 22 tower = 24 storeys (~79.2 m + 4.8 m frame = ~84 m)
+      const tFloors = 22; // 2 podium + 22 tower = 24 storeys (~79.2 m + 5.1 m frame = ~84.3 m)
       const tTop = podTop + tFloors * fh;
-      const frameTop = tTop + 4.6;
+      const frameTop = tTop + 5.1;
 
       // Solid core for collision & occlusion
       b.prism(offset(tower, -0.08), podTop, tTop, PAL.utrBuff, {
@@ -333,19 +333,19 @@ export default defineBuilding({
       if (westEdge) {
         const [a, c] = westEdge; // a = SW corner, c = NW corner
         const L = dist2(a, c);
-        // Vertical leg at south end (u = -0.7 .. 2.7), standing proud by 0.85 m
-        wallBox(b, a, c, -0.75, 2.7, podTop, frameTop, -0.3, 0.85, PAL.utrFrame, 'always');
-        // Top horizontal frame bar running across entire west face, cantilevered proud with a narrow sky gap underneath!
-        wallBox(b, a, c, -0.75, L + 0.9, tTop + 0.95, frameTop, -0.3, 0.92, PAL.utrFrame, 'always');
-        // Recessed dark soffit/connector strip above north end so sky peeks under the overhanging left corner (utown-towers-02.jpg)
-        wallBox(b, a, c, 2.7, L * 0.65, tTop, tTop + 0.95, -0.25, 0.2, PAL.utrFrameDark, 'far');
+        // Vertical leg at south end (u = -0.8 .. 3.1), standing proud by 0.9 m
+        wallBox(b, a, c, -0.8, 3.1, podTop, frameTop, -0.3, 0.9, PAL.utrFrame, 'always');
+        // Top horizontal frame bar running across entire west face, cantilevered proud with a sky gap underneath
+        wallBox(b, a, c, -0.8, L + 1.0, tTop + 0.9, frameTop, -0.3, 0.96, PAL.utrFrame, 'always');
+        // Recessed dark soffit/connector strip above south-middle so sky peeks under the overhanging left corner (utown-towers-02.jpg)
+        wallBox(b, a, c, 3.1, L * 0.62, tTop, tTop + 0.9, -0.25, 0.2, PAL.utrFrameDark, 'far');
 
         // Orange raised "NUS" letters near the left (north) end of South Tower's top dark grey band, facing WEST!
         wallText(b, a, c, 'NUS', {
-          fromLeft: 2.6,
-          y: tTop + 1.65,
-          height: 2.25,
-          out: 0.98,
+          fromLeft: 2.3,
+          y: tTop + 1.85,
+          height: 2.45,
+          out: 1.02,
           surface: PAL.nusOrange,
           font: 'helvetiker_bold',
           depth: 0.16,
@@ -357,18 +357,18 @@ export default defineBuilding({
       if (southEdge) {
         const [a, c] = southEdge; // a = SE corner, c = SW corner
         const L = dist2(a, c);
-        // Left (west) vertical leg at u = L-2.6 .. L+0.8
-        wallBox(b, a, c, L - 2.6, L + 0.8, podTop, frameTop, -0.3, 0.85, PAL.utrFrame, 'always');
+        // Left (west) vertical leg at u = L-3.1 .. L+0.8
+        wallBox(b, a, c, L - 3.1, L + 0.85, podTop, frameTop, -0.3, 0.9, PAL.utrFrame, 'always');
         // Top horizontal dark grey frame bar spanning the south face
-        wallBox(b, a, c, -0.3, L + 0.8, tTop + 0.95, frameTop, -0.3, 0.88, PAL.utrFrame, 'always');
+        wallBox(b, a, c, -0.3, L + 0.85, tTop + 0.9, frameTop, -0.3, 0.92, PAL.utrFrame, 'always');
         // Pale east end return rising to meet the top bar (visible at right of South Tower in utown-skyline-01)
-        wallBox(b, a, c, -0.2, 2.4, podTop, tTop + 0.95, -0.2, 0.32, PAL.utrBuffLight, 'always');
+        wallBox(b, a, c, -0.2, 2.4, podTop, tTop + 0.9, -0.2, 0.32, PAL.utrBuffLight, 'always');
         // Second orange "NUS" sign on south face top band (distant skyline views)
         wallText(b, a, c, 'NUS', {
-          fromLeft: 3.4,
-          y: tTop + 1.65,
-          height: 2.1,
-          out: 0.94,
+          fromLeft: 3.6,
+          y: tTop + 1.85,
+          height: 2.25,
+          out: 0.98,
           surface: PAL.nusOrange,
           font: 'helvetiker_bold',
           depth: 0.14,

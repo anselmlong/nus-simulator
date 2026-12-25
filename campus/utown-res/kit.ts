@@ -33,8 +33,8 @@ export const PAL = {
   metalRoof: surf('metal', '#6f7477'),
 
   // UTown Residence (UTR)
-  utrBuff: surf('render', '#d8ccb9'),
-  utrBuffLight: surf('render', '#e2d9c9'),
+  utrBuff: surf('render', '#dfd3c0'),
+  utrBuffLight: surf('render', '#e8dfd0'),
   utrFrame: surf('render', '#696d72'),
   utrFrameDark: surf('metal', '#55595e'),
   utrOchre: surf('render', '#c5774b'),
@@ -50,8 +50,8 @@ export const PAL = {
   ynBronze: surf('metal', '#282a2e'),
   ynHood: surf('metal', '#707478'),
   ynRoof: surf('metal', '#64686b'),
-  ynSoffit: surf('timber', '#8a5838'),
-  ynSoffitBeam: surf('timber', '#633d25'),
+  ynSoffit: surf('timber', '#9e653d'),
+  ynSoffitBeam: surf('timber', '#6d4428'),
   ynTerracotta: surf('paver', '#966651'),
   ynCanopyGlass: surf('glass', '#7c9689'),
   ynScreen: surf('louvre', '#4a4d50'),
@@ -452,6 +452,8 @@ export function yaleNusFace(
   floorH: number,
   o: {
     bay?: number;
+    openFrac?: number;
+    hoodDepth?: number;
     ribbedEnd?: boolean;
     wall?: Surface;
     pilaster?: Surface;
@@ -477,7 +479,7 @@ export function yaleNusFace(
   for (let k = 0; k <= floors; k += 3) {
     const y = y0 + k * floorH;
     if (k > 0 && k < floors) {
-      wallBox(b, a, bPt, -0.05, L + 0.05, y - 0.16, y + 0.14, 0.02, 0.26, pilaster, 'far');
+      wallBox(b, a, bPt, 0, L, y - 0.14, y + 0.14, 0.02, 0.24, pilaster, 'far');
     }
   }
   // Thin intermediate floor string-lines
@@ -514,7 +516,8 @@ export function yaleNusFace(
   const bay = o.bay ?? 3.15;
   const n = Math.max(1, Math.round(usable / bay));
   const bw = usable / n;
-  const winW = bw * 0.6;
+  const winW = bw * (o.openFrac ?? 0.48);
+  const hoodDepth = o.hoodDepth ?? 0.56;
   const pilEvery = o.pilasterEvery ?? (n >= 5 ? 2 : 1);
 
   // Corner & intermediate raised white pilasters
@@ -523,14 +526,14 @@ export function yaleNusFace(
     const isMajor = isEdge || i % pilEvery === 0;
     const u = isEdge ? (i === 0 ? 0.25 : L - 0.25) : pier + i * bw;
     const pw = isMajor ? 0.46 : 0.26;
-    const pd = isMajor ? 0.24 : 0.12;
+    const pd = isMajor ? 0.22 : 0.12;
     wallBox(b, a, bPt, u - pw / 2, u + pw / 2, y0, topY, 0.02, pd, pilaster, isMajor ? 'far' : 'mid');
   }
 
   for (let k = 0; k < floors; k++) {
     const fy = y0 + k * floorH;
-    const s = fy + floorH * 0.22;
-    const h = fy + floorH * 0.82;
+    const s = fy + floorH * 0.24;
+    const h = fy + floorH * 0.8;
     for (let i = 0; i < n; i++) {
       const uc = pier + (i + 0.5) * bw;
       const u0 = uc - winW / 2;
@@ -540,7 +543,7 @@ export function yaleNusFace(
       // Centre dark bronze mullion dividing paired casements (flat proud strip = 2 tris)
       wallQuad(b, a, bPt, uc - 0.04, uc + 0.04, s, h, 0.07, frameSurf, 'near');
       // Projecting flat grey perforated metal shelf-hood (6 tris, visible up to 400 m!)
-      wallShelf(b, a, bPt, u0 - 0.08, u1 + 0.08, h - 0.02, h + 0.1, 0.02, 0.68, hood, 'mid');
+      wallShelf(b, a, bPt, u0 - 0.06, u1 + 0.06, h - 0.02, h + 0.09, 0.02, hoodDepth, hood, 'mid');
     }
   }
 }
