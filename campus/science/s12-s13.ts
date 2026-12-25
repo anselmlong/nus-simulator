@@ -146,12 +146,20 @@ export default defineBuilding({
           reach: 'far',
         });
       }
-      // North face (n≈(0.34, -0.94), L≈6.4) -> small slit windows near the corner
+      // North face (n≈(0.34, -0.94), L≈6.4) -> slit windows & "SCIENCE S12" facing Lower Kent Ridge Road (s12-s13-01.jpg)
       if (n[1] < -0.7 && L > 4) {
         for (let f = 0; f < 4; f++) {
           const wy = y12_0 + f * fh12 + 1.9;
-          wallBox(b, a, c, L - 1.7, L - 0.4, wy, wy + 0.55, 0.01, 0.12, PAL.glassDark, 'mid');
+          wallBox(b, a, c, L - 1.5, L - 0.35, wy, wy + 0.55, 0.01, 0.12, PAL.glassDark, 'mid');
         }
+        wallText(b, a, c, 'SCIENCE S12', {
+          fromLeft: 1.5,
+          y: y12_0 + 2.45 * fh12,
+          height: 0.44,
+          out: 0.14,
+          surface: PAL.signDark,
+          reach: 'far',
+        });
       }
     }
 
@@ -271,8 +279,8 @@ export default defineBuilding({
       });
     }
 
-    // Orange-topped cream blade sign "S13" on the sloping lawn facing Lower Kent Ridge Road (s13-01.jpg)
-    const gBlade = site.ground(295.5, -42.5);
-    bladeSign(b, 295.5, -42.5, gBlade, Math.atan2(-0.35, -0.94), 'S13');
+    // Orange-topped cream blade sign "S13" on the sloping green lawn east of Science Drive 3 (s13-01.jpg)
+    const gBlade = site.ground(302.0, -39.5);
+    bladeSign(b, 302.0, -39.5, gBlade, Math.atan2(-0.35, -0.94), 'S13');
   },
 });

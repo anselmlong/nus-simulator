@@ -217,7 +217,7 @@ export default defineBuilding({
     const gSign = site.ground(494.0, -76.0);
     const signU: P2 = [0.91, -0.41];
     const signAlong: P2 = [-0.91, 0.41]; // reading left-to-right when viewed from NNW (Lower Kent Ridge Road)
-    const plinthRing = localRect([495.0, -75.5], signU, -4.6, 4.6, -0.5, 0.5);
+    const plinthRing = localRect([494.6, -75.3], signU, -5.8, 5.2, -0.5, 0.5);
     b.prism(plinthRing, gSign - 0.6, gSign + 0.35, PAL.concrete, { reach: 'mid' });
     b.text('Science', {
       at: [498.6, gSign + 0.35, -77.1],

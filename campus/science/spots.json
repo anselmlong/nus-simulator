@@ -25,8 +25,8 @@
   },
   {
     "id": "science-s15-bridge",
-    "pos": [392.0, 14.8, -112.0],
-    "look": [425.0, 21.0, -68.0],
+    "pos": [416.0, 13.6, -93.0],
+    "look": [436.0, 20.0, -68.0],
     "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/science/s15-01.jpg"
   },
   {
