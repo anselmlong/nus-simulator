@@ -159,7 +159,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       bridges w142076344 / w1208965354; the 7 / 7.5 m tags elsewhere are clearly specific.
       (2026-12-25, blocked: web search for Lower Kent Ridge Road footbridge clearance / height limit finds only OSM
       way pages and LTA's generic development guide; no photo of the signs. Needs a street-level photo.)
-- [ ] Stair-core enclosure: the NUH dogleg (w1561302429) is now rail-guarded with invisible parapet colliders under
+- [ ] Stair-core enclosure (in progress 2026-12-25, scheduled run): the NUH dogleg (w1561302429) is now rail-guarded with invisible parapet colliders under
       the rails, but a real core is likely walled / balustraded solid. Find a photo of the stair by NUH bus stop 18071
       (Lower Kent Ridge Road footbridge w1208965354) and, if walled, draw solid parapet panels under the rails.
 - [ ] Minor folded ways the switchback audit leaves: w1284887844 (indoor=yes footway drawn out to entrance
