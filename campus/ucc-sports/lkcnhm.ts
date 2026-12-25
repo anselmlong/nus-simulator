@@ -199,8 +199,8 @@ function buildRockHull(b: Builder) {
     occlude: false,
   });
 
-  // Solid interior core for collision, occlusion, and backing behind the south scoop
-  b.prism(rect(4.2, LU - 4.2, 3.0, LV - 7.8), PLAZA, PLAZA + 28.5, PAL.rockDark, {
+  // Solid interior core for collision, occlusion, and backing behind the south scoop (inset well clear of corner facets)
+  b.prism(rect(8.0, LU - 11.0, 5.5, LV - 8.5), PLAZA, PLAZA + 23.5, PAL.rockDark, {
     reach: 'always',
     collide: true,
     occlude: true,
@@ -431,17 +431,17 @@ function buildPlanksAndWindows(b: Builder) {
     });
   }
 
-  // 2. Sloping concrete plank relief bands on East & West faces (~36 deg tilt, lkcnhm-03, -11, -16)
-  for (let k = 0; k < 7; k++) {
-    const h0 = 3.5 + k * 3.8;
-    const v0 = 8.0;
-    const v1 = 44.0;
-    const dh = 10.5;
-    if (h0 + dh > 29.0) continue;
-    // East face sloping plank line
-    strut(b, pt3(LU - 0.3, v0, h0), pt3(LU - 0.3, v1, h0 + dh), 0.18, 0.22, PAL.rockFacet, 'near');
-    // West face sloping plank line
-    strut(b, pt3(0.9, v1, h0), pt3(0.9, v0, h0 + dh), 0.18, 0.22, PAL.rockFacet, 'near');
+  // 2. Sloping concrete plank relief bands on East & West faces (constrained cleanly inside the octagonal faces)
+  for (let k = 0; k < 5; k++) {
+    const h0 = 5.0 + k * 3.1;
+    const v0 = 14.0;
+    const v1 = 38.0;
+    const dh = 6.2;
+    if (h0 + dh > 22.0) continue;
+    // East face sloping plank line (flush against the middle vertical band u = LU - 0.55)
+    strut(b, pt3(LU - 0.55, v0, h0), pt3(LU - 0.55, v1, h0 + dh), 0.14, 0.16, PAL.rockFacet, 'near');
+    // West face sloping plank line (flush against the middle vertical band u = 1.05)
+    strut(b, pt3(1.05, v1, h0), pt3(1.05, v0, h0 + dh), 0.14, 0.16, PAL.rockFacet, 'near');
   }
 
   // 3. NORTH FACE WINDOW ROW: ~14 small dark square windows scattered horizontally at 2/3 height on west 2/3 (lkcnhm-03, -04, -05)
@@ -516,11 +516,13 @@ function buildPlanksAndWindows(b: Builder) {
     });
   }
 
-  // 6. WEST FACE WINDOWS: diagonal string of 5 small dark square windows (lkcnhm-16)
+  // 6. WEST FACE WINDOWS: diagonal string of 5 small dark square windows seated flush in the leaning west face (lkcnhm-16)
   for (let k = 0; k < 5; k++) {
-    const wv = 22.0 + k * 4.2;
-    const wh = 12.5 + k * 2.8;
-    b.prism(rect(0.4, 1.25, wv - 0.65, wv + 0.65), PLAZA + wh - 0.65, PLAZA + wh + 0.65, PAL.signSlate, {
+    const wv = 20.5 + k * 4.4;
+    const wh = 11.5 + k * 3.2;
+    // Track the exact leaning west face profile (u=1.1 at h=17.8, sloping back to u=3.8 at h=29.3)
+    const uWall = wh <= 17.8 ? lerp(2.0, 0.9, (wh - 7.5) / 10.3) : lerp(0.9, 3.8, (wh - 17.8) / 11.5);
+    b.prism(rect(uWall - 0.15, uWall + 0.55, wv - 0.65, wv + 0.65), PLAZA + wh - 0.65, PLAZA + wh + 0.65, PAL.signSlate, {
       reach: 'mid',
       collide: false,
       occlude: false,
@@ -550,8 +552,8 @@ function buildEntranceAndGrounds(b: Builder, site: { ground(x: number, z: number
   const pNR: P2 = [-345.4, -558.8]; // Right-back PEAK (north-east, towards museum)
 
   const gStreet = site.ground(-356, -554); // ~7.3 m
-  const yLow = gStreet + 4.1; // ~11.4 m (left/west eaves)
-  const yPeak = gStreet + 7.6; // ~14.9 m (right/east folded peak)
+  const yLow = gStreet + 4.4; // ~11.7 m (left/west eaves)
+  const yPeak = gStreet + 8.1; // ~15.4 m (right/east folded peak)
 
   // Folded tilted white roof slab
   slopedSlab(

@@ -23,9 +23,9 @@ import { PAL, groundRange, wallBox, wallText } from './kit.ts';
  * - Because no open exterior photograph was found, the exterior massing is kept restrained and
  *   honest, with all non-documented exterior details explicitly recorded in `guesses`.
  */
-const USC_DATUM = 12.8; // East pool-side ground level (12.0..14.0 m)
-const L3_Y = USC_DATUM + 9.4; // 22.2 m (L3 indoor sports hall floor)
-const USC_TOP = USC_DATUM + 17.6; // 30.4 m (tall L3 sports hall roof)
+const USC_DATUM = 13.65; // East pool-side ground level matching outdoor pool deck (13.7 m)
+const L3_Y = USC_DATUM + 9.4; // 23.05 m (L3 indoor sports hall floor)
+const USC_TOP = USC_DATUM + 17.6; // 31.25 m (tall L3 sports hall roof)
 
 const POOL_DECK = 13.7; // Graded concrete deck around the outdoor 50 m Main Pool & Training Pool
 
@@ -60,13 +60,13 @@ export default defineBuilding({
     'outdoor pool deck elevation (13.7 m), 8 Olympic lanes, and starting block dimensions',
   ],
   grades: [
-    // Level pad for the outdoor 50 m Main Pool & Training Pool deck east of USC
+    // Level pad for the outdoor 50 m Main Pool, Training Pool deck, and USC's east poolside colonnade
     {
       ring: clean([
-        [-72, -390],
+        [-84, -390],
         [-31, -392],
         [-29, -309],
-        [-68, -308],
+        [-82, -308],
       ]),
       y: POOL_DECK - 0.15,
       falloff: 6,

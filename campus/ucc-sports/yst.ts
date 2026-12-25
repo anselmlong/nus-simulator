@@ -288,8 +288,8 @@ function buildSouthFoyer(b: Builder, a: P2, c: P2, low: number) {
     const u = lerp(0.5, len - 0.5, f);
     const roofY = lerp(yFrontE, yFrontW, f) - 0.72;
     const pTop2 = pt(u, overS - 0.45);
-    const pBot2 = pt(u, lerp(0.32, 0.15, f)); // pierces glass at ~1/3 height (y = PLAZA + 4.7 m)
-    const yBot = PLAZA + 4.65;
+    const pBot2 = pt(u, -0.55); // cleanly pierces inside the leaning glass curtain wall at ~1/3 height (yst-02, yst-03)
+    const yBot = PLAZA + 4.35;
 
     // Inclined cream cylindrical strut (r = 0.26 m)
     roundStrut(b, [pBot2[0], yBot, pBot2[1]], [pTop2[0], roofY, pTop2[1]], 0.26, PAL.ystStrut, 10, 'always');
@@ -497,13 +497,13 @@ function buildPlazaAndSign(b: Builder, site: { ground(x: number, z: number): num
   b.prism(retWall, site.ground(-368, -562) - 1.0, PLAZA + 0.35, PAL.ystWhite, { reach: 'mid', collide: true, occlude: false });
 
   // 5. 2022 dark-grey sign slab at the right (SE) foot of the foyer glass: "YSTCM | YONG SIEW TOH CONSERVATORY of MUSIC" (yst-03)
-  const signA: P2 = [-371.2, -570.6]; // East end
-  const signB: P2 = [-377.6, -570.4]; // West end (standing south facing north, B is left, A is right -> edgeNormal(signA, signB) faces south!)
+  const signA: P2 = [-370.8, -570.6]; // East end
+  const signB: P2 = [-379.0, -570.4]; // West end (standing south facing north, B is left, A is right -> edgeNormal(signA, signB) faces south!)
   wallBox(b, signA, signB, 0, dist2(signA, signB), PLAZA - 0.2, PLAZA + 1.55, -0.25, 0.25, PAL.ystSignBg, 'mid', true);
   wallText(b, signA, signB, 'YSTCM', {
     fromLeft: 0.45,
-    y: PLAZA + 0.42,
-    height: 0.62,
+    y: PLAZA + 0.46,
+    height: 0.54,
     out: 0.28,
     depth: 0.04,
     surface: PAL.ystSignFg,
@@ -511,8 +511,8 @@ function buildPlazaAndSign(b: Builder, site: { ground(x: number, z: number): num
     reach: 'mid',
   });
   wallText(b, signA, signB, 'YONG SIEW TOH', {
-    fromLeft: 3.6,
-    y: PLAZA + 0.92,
+    fromLeft: 4.45,
+    y: PLAZA + 0.94,
     height: 0.16,
     out: 0.28,
     depth: 0.03,
@@ -521,8 +521,8 @@ function buildPlazaAndSign(b: Builder, site: { ground(x: number, z: number): num
     reach: 'near',
   });
   wallText(b, signA, signB, 'CONSERVATORY', {
-    fromLeft: 3.6,
-    y: PLAZA + 0.68,
+    fromLeft: 4.45,
+    y: PLAZA + 0.7,
     height: 0.16,
     out: 0.28,
     depth: 0.03,
@@ -531,8 +531,8 @@ function buildPlazaAndSign(b: Builder, site: { ground(x: number, z: number): num
     reach: 'near',
   });
   wallText(b, signA, signB, 'of MUSIC', {
-    fromLeft: 3.6,
-    y: PLAZA + 0.44,
+    fromLeft: 4.45,
+    y: PLAZA + 0.46,
     height: 0.16,
     out: 0.28,
     depth: 0.03,

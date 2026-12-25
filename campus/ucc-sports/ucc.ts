@@ -140,7 +140,7 @@ export default defineBuilding({
 
       // Zone E: NUS Museum eastern wing (v16..v21, x > -463, facing south or east)
       if (mx > -463 && (en[1] > 0.6 || en[0] > 0.65)) {
-        buildMuseumEdge(b, a, c, low, en[1] > 0.6, mx > -435 && mx < -405 && en[1] > 0.6, en[0] > 0.7 && len > 30);
+        buildMuseumEdge(b, a, c, low, en[1] > 0.6, len > 45 && en[1] > 0.6, en[0] > 0.7 && len > 30);
         continue;
       }
 
@@ -389,7 +389,7 @@ function buildMuseumEdge(
   // Raised dark grey "NUS MUSEUM" lettering on the south bending wall just above the stone (museum-01)
   if (hasSouthSign) {
     wallText(b, a, c, 'NUS MUSEUM', {
-      fromLeft: Math.max(4, len * 0.22),
+      fromLeft: Math.max(4, len - 22.0),
       y: MUSEUM_STONE_TOP + 0.95,
       height: 1.05,
       out: 0.28,
@@ -516,37 +516,35 @@ function buildPorteCochere(b: Builder, pcRing: Ring) {
     b.column(cx, cz, 0.42, DATUM - 0.6, beamY0 + 0.05, PAL.uccCream, 'mid');
   }
 
-  // Shallow arched curved glazed barrel vault spanning over the porte-cochère (ucc-01)
-  // Axis runs roughly along (-519,-526) -> (-506,-521) (east-northeast), curving north-south across width
-  const c0: P2 = [-519.2, -526.0];
-  const c1: P2 = [-506.0, -521.2];
-  const axisL = dist2(c0, c1);
-  const ux = (c1[0] - c0[0]) / axisL;
-  const uz = (c1[1] - c0[1]) / axisL;
-  const vx = -uz;
+  // Shallow arched curved glazed barrel vault centered directly over the porte-cochère OBB (-510.3, -531.7) (ucc-01)
+  const pcCenter: P2 = [-510.3, -531.7];
+  const ux = 0.941; // along drive (WSW -> ENE)
+  const uz = 0.338;
+  const vx = -uz; // perpendicular (across drive depth)
   const vz = ux;
+  const halfLen = 7.0;
+  const halfSpan = 6.8;
   const segs = 10;
-  const span = 14.5;
-  const rise = 1.55;
+  const rise = 1.45;
   const arcPt = (u: number, f: number): P3 => {
     const ang = lerp(-0.55, 0.55, f);
-    const s = (f - 0.5) * span;
+    const s = (f - 0.5) * (halfSpan * 2);
     const y = beamY1 + rise * Math.cos(ang * (Math.PI / 1.1));
-    return [c0[0] + ux * u + vx * (s + 6.5), y, c0[1] + uz * u + vz * (s + 6.5)];
+    return [pcCenter[0] + ux * u + vx * s, y, pcCenter[1] + uz * u + vz * s];
   };
   for (let i = 0; i < segs; i++) {
     const f0 = i / segs;
     const f1 = (i + 1) / segs;
-    const p00 = arcPt(0.4, f0);
-    const p10 = arcPt(axisL - 0.4, f0);
-    const p11 = arcPt(axisL - 0.4, f1);
-    const p01 = arcPt(0.4, f1);
+    const p00 = arcPt(-halfLen, f0);
+    const p10 = arcPt(halfLen, f0);
+    const p11 = arcPt(halfLen, f1);
+    const p01 = arcPt(-halfLen, f1);
     polyFace(b, [p00, p10, p11, p01], PAL.uccCanopyGlass, [0, 1, 0], 'mid');
     polyFace(b, [p01, p11, p10, p00], PAL.uccCanopyGlass, [0, -1, 0], 'mid');
   }
   // Curved structural ribs along the barrel vault
   for (let r = 0; r <= 4; r++) {
-    const u = lerp(0.5, axisL - 0.5, r / 4);
+    const u = lerp(-halfLen + 0.3, halfLen - 0.3, r / 4);
     for (let i = 0; i < segs; i++) {
       roundStrut(b, arcPt(u, i / segs), arcPt(u, (i + 1) / segs), 0.08, PAL.uccCream, 5, 'near');
     }
@@ -587,13 +585,13 @@ function buildFoyerInterior(b: Builder) {
 function buildForecourt(b: Builder, site: { ground(x: number, z: number): number }) {
   // 1. 2023 brown panelled wedge sign "UNIVERSITY / CULTURAL / CENTRE" along the south-west lawn edge (ucc-12)
   // Oriented facing south-southeast toward Kent Ridge Crescent; high left end (west), sloping down right (east)
-  const sL: P2 = [-530.5, -523.5];
-  const sR: P2 = [-520.2, -519.6];
+  const sL: P2 = [-533.0, -523.8];
+  const sR: P2 = [-522.8, -519.8];
   const sLen = dist2(sL, sR);
   const st: P2 = [(sR[0] - sL[0]) / sLen, (sR[1] - sL[1]) / sLen];
   const sn: P2 = [-st[1], st[0]]; // ensure normal faces south (+z)
   const outN: P2 = sn[1] > 0 ? sn : [-sn[0], -sn[1]];
-  const sBase = Math.min(site.ground(sL[0], sL[1]), site.ground(sR[0], sR[1])) - 0.3;
+  const sBase = Math.min(site.ground(sL[0], sL[1]), site.ground(sR[0], sR[1])) - 1.4;
   const sTopL = site.ground(sL[0], sL[1]) + 3.45;
   const sTopR = site.ground(sR[0], sR[1]) + 1.95;
 
