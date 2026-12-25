@@ -722,7 +722,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       planStairRails now follows the edges round bends (no chord between long tread midpoints) and trims the
       inner rail a tread half-width each side of sharp (> 60 deg) turns, so turn landings keep only the stretch
       facing the gap between legs. Leftovers split out below)
-- [ ] Hairpin ramp w1203478924's real fall and the AYE footbridge w157966993 landing: the ramp (wheelchair=yes,
+- [ ] (in progress 2026-12-25, scheduled run) Hairpin ramp w1203478924's real fall and the AYE footbridge w157966993 landing: the ramp (wheelchair=yes,
       incline=down from the deck end node) is drawn at grade, but OSM starts it at the deck landing, ~6.9 m up on
       the game's 5.4 m-clearance deck: 38 m of ramp can't fall that at 1:12, so the deck is probably lower over the
       kerb, or the ramp meets a lift / the stair's landing. Esri z19 shadows (low confidence): the deck's shadow
