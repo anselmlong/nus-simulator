@@ -901,3 +901,70 @@ Finished backlog items and the work log of the old, runtime-built client (tag `p
       corner nodes on 32 ways (up to 1.48 m off) go back in via scripts/data/road_nodes.json + enrich_world.py
       apply_road_nodes (base kept for planting: trees / shrubs byte-identical; w1561302418 skipped, its centre
       override wins). Base left unrebuilt; switchbacks this exposed split out below)
+- [x] Switchback / dogleg ways the restored nodes now show as overlapping legs (legs 1.2-2 m apart, 2.6-3.4 m wide
+      ribbons, drawn as stacked slabs): steps w1308256617 (3-leg switchback at UTown (494-510, 699-705)), steps
+      w1315971816 (U at (549, 666-671)), covered w1203478924 (hairpin by the Kent Ridge Road footbridge (-322..-344,
+      794-800)) and footway w439015411 (zigzag at (-229..-253, -897..-906)). Check each on imagery / OSM (ramp vs
+      stair, flight widths) and redraw like w1561302418 (road_overrides.json ids.<way>.centre + width) or narrow
+      the legs to their real width.
+      (done 2026-12-24: OSM API pull: none carries width / step_count; z19 can't resolve ~1.3 m legs (canopy / roofs).
+      New road_overrides.json ids.<way>.switchback {legWidth, roof?} -> enrich_world.py narrows each to its OSM leg
+      centreline spacing (w1308256617 1.5 m, w1315971816 1.3 m, w1203478924 1.26 m, w439015411 1.1 m) and flags
+      'switchback'; stairs.ts climbs such flights by arc length (legs side by side share one DTM height) with no 2.2 m
+      width floor; w1203478924 (a covered wheelchair ramp, incline=down) gets one 2.52 m roof on its hairpin centreline
+      (campus.ts roofPts / roofWidth, low confidence). Follow-ups below)
+- [x] Covered hairpin ramp w1203478924 (Kent Ridge Road north kerb): its west leg end (-329.96, 798.85) reads
+      8.2 m on the ground lookup vs ~1.0-1.6 m at the turn / east end, a 7 m drop over 14 m (DTM / road-cut
+      artefact beside the Kent Ridge Road footbridge). Check the ground shaping there and the ramp's real fall
+      (1:12 for a wheelchair ramp would be ~1.2 m per leg).
+      (done 2026-12-24: not the DTM: the 8.2 m reading is the top tread of footbridge stair w157966994, lifted to
+      the AYE footbridge deck (bridges.ts targets), whose default 2.8 m width covers the ramp's west end and the
+      first 8 m of its east leg (OSM puts the ramp 1.1 m from the stair's centreline). Footpath ribbons draped on
+      the tread lookup and rose as a ~7 m sheet up the stair side. terrain.ts now drapes all path ribbons on the
+      ground under stair flights (drapeUnderStairs; treads cover them where they meet): 54 ways had a sample
+      lifted > 0.3 m, the worst 5-8 m (w174886385, w167293144, w431715546, w162218918, w1203478923). Real fall
+      split out below.)
+- [x] Audit other switchbacks: scan all footway / steps / covered ways for parallel legs < their width apart
+      (the four fixed here came from the restored corner nodes; base ways may hold more) and add switchback
+      overrides; stair handrails on switchbacks run diagonally across the turn landings (planStairRails joins
+      the last tread of one leg to the first of the next).
+      (done 2026-12-24: new scripts/audit_switchbacks.py lists antiparallel side-by-side legs closer than the drawn
+      width; 7 more got switchback overrides from a fresh OSM API pull: steps w1135080139 (2.2 m), w174886393
+      (covered, 2.4 m), w459364016 (2.4 m), footways w1186360525 (wheelchair zigzag, 1.6 m), w1315971819 (2.45 m),
+      w1315975137 (PGPR layer -1 zigzag, 0.85 m, low) and covered ramp w1203478923 (0.97 m + one hairpin roof, low).
+      planStairRails now follows the edges round bends (no chord between long tread midpoints) and trims the
+      inner rail a tread half-width each side of sharp (> 60 deg) turns, so turn landings keep only the stretch
+      facing the gap between legs. Leftovers split out below)
+- [x] Switchback footpath ribbons keep the 2.2 m width floor (terrain.ts buildVectorPathsMesh Math.max(width,
+      2.2)), so the narrowed legs of w1203478924 (1.26 m) / w439015411 (1.1 m) still draw as overlapping ribbons
+      (z-fight under one roof); use r.width for switchback ways as stairs.ts does.
+      (done 2026-12-24: buildVectorPathsMesh draws switchback ways at r.width, no 2.2 m floor)
+- [x] Bridge hairpin ramp w1214527783 (bridge=yes, footway, incline=up, (92-118, 291-324)): OSM draws a 35.8 m leg
+      out and a 37.6 m leg back 0.27-0.3 m apart (scripts/audit_switchbacks.py), so its two bridge decks overlap.
+      Find what it is (photo / imagery: a ramp up to a link bridge?) and give it real leg spacing or a centre
+      override; switchback.legWidth can't go below 0.8 m.
+      (done 2026-12-25: it leaves the top of the private footway w1214527782/4 (incline=up from Prince George's Park
+      road along the Greenhouse w84517830's SE wall) and folds back SW and NE again to the Temasek Life Sciences Lab
+      w84517831 wall: 3 legs within 0.8 m. Esri z19 shows a ~5 m band of parallel strips beside the Greenhouse.
+      road_overrides.json pts + switchback redraw it as two 1.6 m legs at 2.1 / 3.7 m off the footway (low
+      confidence); campus.ts bridge decks keep switchback leg widths (no 2.8 m floor). Levels split out below)
+- [x] Tiny looped covered stairs w1561302427 (level 1) / w1561302429 (level 0) at (885-887, 134-136): ~2 x 3 m
+      U loops with legs 0.4-0.85 m apart, drawn as 2.8 m tread slabs stacked in one spot. Probably a stair core
+      (check OSM tags around it / NUH-side buildings); hide them (indoor) or model one flight.
+      (done 2026-12-25: OSM API pull: they are the stacked dogleg stair core (level 0 loop + level 1 loop, elevator
+      n10686208824 level 0;1 beside) at the east end of covered footbridge w1208965354 over Lower Kent Ridge Road by
+      NUH bus stop 18071; in game they drew as roof bays on columns with no treads (both loop ends sat < 1 m from the
+      deck end, so both got the deck height) and the deck had no way up. Redrawn as one dogleg (road_overrides.json
+      centre + switchback {legWidth 1.3, roof}, deck end / foot nodeMerges, stub + upper loop dropped; the centre
+      check now lets shared nodes survive as the centre's ends; covered steps take a switchback roof as one level
+      roof over all legs). Played in headless Chromium: ground 19.6 m -> deck 22.94 m and onto the bridge. Low
+      confidence on size / turn; follow-ups below)
+- [x] NUH footbridge stair core (w1561302429) follow-ups: the far-end turn is a sloped run of winder treads (the
+      arc-length climb has no flat landing) and the core is open at height: nothing stops a player walking off the
+      turn's outer end (seen in the walk test). Give switchback stairs a flat landing per turn and a parapet / wall
+      on the core's open sides (a stair core is usually walled; no photo found).
+      (done 2026-12-25: stairs.ts turnLandings: every switchback flight keeps half a leg width each side of a sharp
+      (> 60 deg) vertex, and a dogleg's whole cross piece, flat; the climb is spread over the legs only (the NUH core
+      now 23 treads at 0.28-0.30 m / 0.157 m risers with a flat 21.37 m landing; w174886393 also gets its landings).
+      The handrails of switchback flights carry thin parapet colliders (194 strips); headless walk: blocked by the far
+      landing wall and leg 2's outer wall, then up onto the deck. Solid core walls left out (unsourced); follow-ups below)

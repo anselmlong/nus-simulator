@@ -122,11 +122,12 @@ export function linkways(b: Builder, occ: Occluders, t: Terrain, c: Shelter) {
     defs = new Map<string, RoadDef>();
   for (const r of c.roads) {
     if (r.kind !== 'covered' || r.tunnel || r.landmark || r.indoor) continue;
-    const pts = r.pts.filter((p, i) => !i || dist2(p, r.pts[i - 1]) >= 0.3);
+    const line = r.roofPts ?? r.pts,
+      pts = line.filter((p, i) => !i || dist2(p, line[i - 1]) >= 0.3);
     if (pts.length < 2 || !pts.some((p) => c.near(p[0], p[1]))) continue;
     const deck = c.plan.decks.get(r.id);
     defs.set(r.id, r);
-    ways.push({ id: r.id, pts, width: clamp(r.width, 2.3, 3.8), at: (x, z) => (deck ? Math.max(deckAt(deck, x, z), t.at(x, z)) : t.at(x, z)) });
+    ways.push({ id: r.id, pts, width: clamp(r.roofWidth ?? r.width, 2.3, 3.8), at: (x, z) => (deck ? Math.max(deckAt(deck, x, z), t.at(x, z)) : t.at(x, z)) });
   }
   const { covers: all, halves } = splitCovers(ways),
     covers = dropDoubles(all),
@@ -244,7 +245,20 @@ function coveredFlights(c: Shelter): Bay[] {
   const out: Bay[] = [];
   for (const f of c.flights) {
     if (!f.road.covered) continue;
-    const width = clamp(f.half * 2, 2.3, 3.8);
+    const width = clamp(f.road.roofWidth ?? f.half * 2, 2.3, 3.8);
+    if (f.road.roofPts) {
+      // One level roof over all the legs of a stair core, clear of its highest tread.
+      const y = Math.max(...f.treads.map((q) => q.y)),
+        line = f.road.roofPts;
+      for (let k = 1; k < line.length; k++) {
+        const [a, b] = [line[k - 1], line[k]];
+        out.push({
+          a, b, ya: y, yb: y, width, ka: 0, kb: 0, posts: true, branch: false, deck: false, style: styleAt(f.road, a),
+          cover: { id: f.road.id, pts: [a, b], width, at: () => y },
+        });
+      }
+      continue;
+    }
     let i = 0,
       lift = true;
     while (i < f.treads.length) {

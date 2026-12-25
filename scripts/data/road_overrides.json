@@ -345,6 +345,195 @@
       "width": 2.8,
       "source": "OSM w1561302418 (covered=yes, highway=steps, incline=down, level=0;1; v1 2026-09-22, API pull 2026-12-24) is a U of 4 nodes: n14206033730 (718.45, 391.69, on level-1 footway w1561302419 from the bridge w883108098 landing) -> 4.96 m east -> 1.37 m north -> 4.96 m back west -> n14206033727 (718.49, 390.34, on level-0 footway w1561302417), i.e. a dogleg stair whose two side-by-side flights (centrelines 1.37 m apart) turn at an east landing; the base build dropped the NE corner node, so it drew as a twisted triangle with a doubled stepped roof. Both connectors are gone after the (716.4, 391.0) nodeMerges, so the stair is redrawn as one 2.8 m way along the U's centreline (one roof over both flights). Esri World Imagery z19 (2026-12-24) shows a dark grey roof east of the white N-S linkway roof there (consistent with covered, but shadowed and offset). The flights' rise (level 0 -> 1) is not modelled: the DTM is flat there (~27.1-27.4 m) and the bridge deck end sits at grade.",
       "confidence": "medium"
+    },
+    "w1308256617": {
+      "switchback": {
+        "legWidth": 1.5
+      },
+      "source": "OSM w1308256617 (highway=steps, no width / step_count / incline, v2 2024-08-23) is a 3-leg switchback east of the round PGPR building ((494-510, 699-705)): legs at z 703.06 / 701.57 / 699.06 (centreline spacing 1.49 m and 2.51 m) drew as 2.8 m tread slabs stacked over each other. Narrowed to 1.5 m legs; the stair builder climbs it by arc length between the DTM end grades (13.2 -> 12.6 m, far less than a 46 m switchback must rise: the 23 m DTM can't see it, so the riser count is still low confidence). z19 shows white-railed zigzag flights there, east part under a tree. OSM API pull 2026-12-24; Esri World Imagery z19 (~0.3 m/px, z20 not served) can't resolve the legs (canopy / roofs / ~1.3 m spacing), so the leg width is the OSM leg-centreline spacing (legs abut), not a measured width.",
+      "confidence": "low"
+    },
+    "w1315971816": {
+      "switchback": {
+        "legWidth": 1.3
+      },
+      "source": "OSM w1315971816 (highway=steps, layer=-1, v1 2024-09-16) at PGPR (548.6-550.0, 665.8-670.6) is a U: two N-S flights 1.31 m apart (centrelines) joined by a 1.3 m landing; drew as two overlapping 2.8 m ribbons. Narrowed to 1.3 m legs. OSM API pull 2026-12-24; Esri World Imagery z19 (~0.3 m/px, z20 not served) can't resolve the legs (canopy / roofs / ~1.3 m spacing), so the leg width is the OSM leg-centreline spacing (legs abut), not a measured width.",
+      "confidence": "medium"
+    },
+    "w1203478924": {
+      "switchback": {
+        "legWidth": 1.26,
+        "roof": {
+          "pts": [
+            [
+              -343.5,
+              794.11
+            ],
+            [
+              -322.08,
+              800.57
+            ]
+          ],
+          "width": 2.52
+        }
+      },
+      "source": "OSM w1203478924 (covered=yes, highway=footway, incline=down, surface=concrete, wheelchair=yes, v2 2026-02-03) on Kent Ridge Road's north kerb beside the footbridge stair is a hairpin ramp: a 14.3 m leg west, a 1.26 m turn, a 22.4 m leg back east (legs parallel, centrelines 1.26 m apart); drew as two overlapping 3.4 m roofs / ribbons. Narrowed to 1.26 m legs under one 2.52 m roof on the hairpin's centreline from the turn to the east leg's end (one roof is inferred: z19 shows one white strip along the kerb there, low confidence). OSM API pull 2026-12-24; Esri World Imagery z19 (~0.3 m/px, z20 not served) can't resolve the legs (canopy / roofs / ~1.3 m spacing), so the leg width is the OSM leg-centreline spacing (legs abut), not a measured width.",
+      "confidence": "low"
+    },
+    "w439015411": {
+      "switchback": {
+        "legWidth": 1.1
+      },
+      "source": "OSM w439015411 (highway=footway, incline=down, surface=paved, v4 2020-09-23) at UTown (-229..-253, -897..-906) zigzags in three legs 1.13-1.44 m apart (centrelines) down to the service entrance n4366419786 ('waste disposal', level 0); drew as overlapping 2.6 m ribbons. Narrowed to 1.1 m legs (the closest spacing). OSM API pull 2026-12-24; Esri World Imagery z19 (~0.3 m/px, z20 not served) can't resolve the legs (canopy / roofs / ~1.3 m spacing), so the leg width is the OSM leg-centreline spacing (legs abut), not a measured width.",
+      "confidence": "medium"
+    },
+    "w1135080139": {
+      "switchback": {
+        "legWidth": 2.2
+      },
+      "source": "OSM w1135080139 (highway=steps, level=0;1, v1 2023-01-25) at (-533..-537, 297-301) is a 4-node U: a 3.2 m flight, a 2.25 m landing, a 3.3 m flight back (centrelines 2.17-2.25 m apart); drew as two overlapping 2.8 m tread slabs. Narrowed to 2.2 m legs. OSM API pull 2026-12-24 (switchback audit: antiparallel legs closer than the drawn width); Esri World Imagery z19 can't resolve legs this close, so the leg width is the OSM leg-centreline spacing (legs abut), not a measured width.",
+      "confidence": "medium"
+    },
+    "w1203478923": {
+      "switchback": {
+        "legWidth": 0.97,
+        "roof": {
+          "pts": [
+            [
+              -353.74,
+              819.7
+            ],
+            [
+              -332.21,
+              827.89
+            ]
+          ],
+          "width": 1.94
+        }
+      },
+      "source": "OSM w1203478923 (covered=yes, highway=footway, incline=up, wheelchair=yes, v1 2023-08-30) by the Kent Ridge Road footbridge (-332..-354, 819-828) is a hairpin ramp: a 23.0 m leg west, a 0.97 m turn, a 15.3 m leg back east (parallel, centrelines 0.97 m apart, like its neighbour w1203478924); drew as two overlapping 3.4 m roofs / ribbons. Narrowed to 0.97 m legs under one roof on the hairpin centreline from the turn to the long leg's east end (the roof renders at its 2.3 m floor; one roof inferred, low confidence). 0.97 m is under the 1.2 m a wheelchair ramp normally needs, so OSM's legs are probably drawn too close. OSM API pull 2026-12-24 (switchback audit: antiparallel legs closer than the drawn width); Esri World Imagery z19 can't resolve legs this close, so the leg width is the OSM leg-centreline spacing (legs abut), not a measured width.",
+      "confidence": "low"
+    },
+    "w174886393": {
+      "switchback": {
+        "legWidth": 2.4
+      },
+      "source": "OSM w174886393 (covered=yes, highway=steps, v2 2023-04-27) at (-512..-516, -1325..-1333) is a 4-node U: a 7.5 m flight, a 2.4 m landing, an 8.1 m flight back (centrelines 2.41 m apart); drew as overlapping 2.8 m tread slabs. Narrowed to 2.4 m legs (stepped roof bays per leg then abut at 2.4 m). OSM API pull 2026-12-24 (switchback audit: antiparallel legs closer than the drawn width); Esri World Imagery z19 can't resolve legs this close, so the leg width is the OSM leg-centreline spacing (legs abut), not a measured width.",
+      "confidence": "medium"
+    },
+    "w459364016": {
+      "switchback": {
+        "legWidth": 2.4
+      },
+      "source": "OSM w459364016 (highway=steps, v4 2020-10-13) at (81.6-86.5, -53.6..-57.7) is a U: a 3.8 m flight, a rounded ~3.5 m turn, a 3.7 m flight back (centrelines 2.42-2.6 m apart); drew as overlapping 2.8 m tread slabs. Narrowed to 2.4 m legs. OSM API pull 2026-12-24 (switchback audit: antiparallel legs closer than the drawn width); Esri World Imagery z19 can't resolve legs this close, so the leg width is the OSM leg-centreline spacing (legs abut), not a measured width.",
+      "confidence": "medium"
+    },
+    "w1186360525": {
+      "switchback": {
+        "legWidth": 1.6
+      },
+      "source": "OSM w1186360525 (highway=footway, wheelchair=yes, v1 2023-07-02) ends in a 3-leg zigzag ramp at (487.6-500.8, -9.8..-15.4): 16.9 m, 12.7 m and 12.8 m legs joined by 1.75 / 1.59 m turns (centrelines 1.59-1.89 m apart); drew as overlapping 2.6 m ribbons. Narrowed to 1.6 m legs (the closest spacing; the 28 m and 20 m approach legs share that width, low confidence). OSM API pull 2026-12-24 (switchback audit: antiparallel legs closer than the drawn width); Esri World Imagery z19 can't resolve legs this close, so the leg width is the OSM leg-centreline spacing (legs abut), not a measured width.",
+      "confidence": "medium"
+    },
+    "w1315971819": {
+      "switchback": {
+        "legWidth": 2.45
+      },
+      "source": "OSM w1315971819 (highway=footway, surface=concrete, v2 2026-02-02) at PGPR (549.1-561.3, 641.9-647.3) is a U: an 11.4 m leg, a 2.5 m turn, an 11.5 m leg back (centrelines 2.48 m apart); drew as overlapping 2.6 m ribbons. Narrowed to 2.45 m legs. OSM API pull 2026-12-24 (switchback audit: antiparallel legs closer than the drawn width); Esri World Imagery z19 can't resolve legs this close, so the leg width is the OSM leg-centreline spacing (legs abut), not a measured width.",
+      "confidence": "medium"
+    },
+    "w1315975137": {
+      "switchback": {
+        "legWidth": 0.85
+      },
+      "source": "OSM w1315975137 (highway=footway, layer=-1, v4 2024-09-27) at PGPR (610.6-644.2, 625.9-670.5) ends in a 3-leg zigzag: 34.7 m, 32.4 m and 32.5 m legs joined by 0.84 / 1.05 m turns (centrelines 0.83-1.15 m apart); drew as overlapping 2.6 m ribbons. Narrowed to 0.85 m legs (the closest spacing; the approach legs share that width). Legs under a metre apart are probably drawn too close in OSM (a zigzag ramp this long would be ~1.2 m+ wide), so the width is low confidence. OSM API pull 2026-12-24 (switchback audit: antiparallel legs closer than the drawn width); Esri World Imagery z19 can't resolve legs this close, so the leg width is the OSM leg-centreline spacing (legs abut), not a measured width.",
+      "confidence": "low"
+    },
+    "w1214527783": {
+      "pts": [
+        [
+          111.7,
+          293.67
+        ],
+        [
+          112.72,
+          294.38
+        ],
+        [
+          92.82,
+          324.13
+        ],
+        [
+          94.14,
+          325.02
+        ],
+        [
+          114.05,
+          295.27
+        ],
+        [
+          117.66,
+          291.35
+        ]
+      ],
+      "switchback": {
+        "legWidth": 1.6
+      },
+      "source": "OSM w1214527783 (bridge=yes, highway=footway, incline=up, v1 2023-10-10, 2026-12-25 API pull) leaves the top of the private footway w1214527782/w1214527784 (incline=up, from Prince George's Park road along the Greenhouse w84517830's SE wall), runs 35.8 m back SW and 37.6 m NE again to the Temasek Life Sciences Laboratory w84517831 wall: three side-by-side legs drawn 0.3-0.8 m apart, so its two decks overlapped the footway and each other. Esri World Imagery z19 (~0.3 m/px) shows a ~5 m band of long parallel light strips along the Greenhouse's SE side east of the footway (a zigzag ramp / stepped structure; legs not resolvable). Redrawn as two legs parallel to the footway at 2.1 m and 3.7 m from its centreline (outside its 2.6 m ribbon), 1.6 m wide, same 35.8 m length and the same end nodes; leg offsets / width inferred, levels (the TLL entrance floor) unknown, so the decks stay at grade.",
+      "confidence": "low"
+    },
+    "w1561302427": {
+      "drop": true,
+      "source": "Upper loop of the NUH footbridge stair core; folded into w1561302429. OSM (API pull 2026-12-25) maps the stair from footway w230638329 up to the east end of covered footbridge w1208965354 (Lower Kent Ridge Road, by NUH bus stop 18071) as two ~2 x 3 m U loops in one spot: covered steps w1561302429 (level 0, incline up, from n11201463479 on the footway) and w1561302427 (level 1, from their shared node n14206033767 to n14206033768 on bridge stub w1561302428), legs 0.4-0.85 m apart, beside elevator n10686208824 (level 0;1). That is a stacked dogleg stair core, which the game's one-height-per-(x, z) ground can't stack, so it drew as roof bays over columns with no treads (both loops' ends sat within 1 m of the deck end). Redrawn as ONE dogleg on the loops' axis (perpendicular to the footway, toward the loops): a 1.3 m leg up from the ground, a turn at the far end, a 1.3 m leg back up to the deck, legs abutting, 1.6 m off the footway centreline so the upper treads stay clear of it, leg run 3.65 m (OSM's legs are ~2-3 m); stub w1561302428 and loop w1561302427 dropped, the deck end moved onto the stair top (nodeMerges). Rise = the bridges.ts deck (~3.4 m over the DTM there). The real core's size, flight count and turn are unsourced (no photo found): low confidence.",
+      "confidence": "low"
+    },
+    "w1561302428": {
+      "drop": true,
+      "source": "0.99 m bridge stub from stair loop w1561302427 to the w1208965354 deck end; the deck end now lands on the redrawn stair top (nodeMerges). See w1561302429.",
+      "confidence": "low"
+    },
+    "w1561302431": {
+      "kind": "footway",
+      "source": "Covered 0.45 m link from footway w230638329 to the stair core's bottom (n11201463479); now joins the redrawn stair's foot (nodeMerges), re-classed to an uncovered footway ribbon because a ground-level roof there would cut through the core's upper treads. See w1561302429.",
+      "confidence": "low"
+    },
+    "w1561302429": {
+      "centre": [
+        [
+          887.03,
+          134.67
+        ],
+        [
+          888.85,
+          137.84
+        ],
+        [
+          887.72,
+          138.48
+        ],
+        [
+          885.91,
+          135.32
+        ]
+      ],
+      "switchback": {
+        "legWidth": 1.3,
+        "roof": {
+          "pts": [
+            [
+              886.47,
+              135.0
+            ],
+            [
+              888.61,
+              138.72
+            ]
+          ],
+          "width": 2.8
+        }
+      },
+      "source": "OSM (API pull 2026-12-25) maps the stair from footway w230638329 up to the east end of covered footbridge w1208965354 (Lower Kent Ridge Road, by NUH bus stop 18071) as two ~2 x 3 m U loops in one spot: covered steps w1561302429 (level 0, incline up, from n11201463479 on the footway) and w1561302427 (level 1, from their shared node n14206033767 to n14206033768 on bridge stub w1561302428), legs 0.4-0.85 m apart, beside elevator n10686208824 (level 0;1). That is a stacked dogleg stair core, which the game's one-height-per-(x, z) ground can't stack, so it drew as roof bays over columns with no treads (both loops' ends sat within 1 m of the deck end). Redrawn as ONE dogleg on the loops' axis (perpendicular to the footway, toward the loops): a 1.3 m leg up from the ground, a turn at the far end, a 1.3 m leg back up to the deck, legs abutting, 1.6 m off the footway centreline so the upper treads stay clear of it, leg run 3.65 m (OSM's legs are ~2-3 m); stub w1561302428 and loop w1561302427 dropped, the deck end moved onto the stair top (nodeMerges). Rise = the bridges.ts deck (~3.4 m over the DTM there). The real core's size, flight count and turn are unsourced (no photo found): low confidence.",
+      "confidence": "low"
     }
   },
   "shrubClear": [
@@ -397,6 +586,34 @@
       ],
       "source": "OSM maps the junction of covered ways w1561302417 (N) / w883108098 (S, bridge) at (716.4, 390.4-391.7) as two nodes 1.3 m apart joined by four short covered edges (w1561302416 / w1561302420 west, w1561302417 tail / w1561302419 east, i.e. two parallel roofs < 1 roof width apart). Esri World Imagery z19 (~0.3 m/px, z20 not available there), 2026-12-24 crop: one continuous N-S linkway roof through the spot. Merged into one node so the N-S roof is continuous and the arms are single ways.",
       "confidence": "medium"
+    },
+    {
+      "at": [
+        887.03,
+        134.67
+      ],
+      "from": [
+        [
+          885.1,
+          134.47
+        ]
+      ],
+      "source": "Foot of the NUH footbridge stair core (n11201463479) moved to the redrawn dogleg's foot; see ids.w1561302429.",
+      "confidence": "low"
+    },
+    {
+      "at": [
+        885.91,
+        135.32
+      ],
+      "from": [
+        [
+          884.59,
+          133.81
+        ]
+      ],
+      "source": "East end of covered footbridge w1208965354 (and the elevator link w1148565259 from it) moved 2 m onto the redrawn stair core's top (replaces bridge stub w1561302428); see ids.w1561302429.",
+      "confidence": "low"
     }
   ]
 }

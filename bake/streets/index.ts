@@ -51,7 +51,7 @@ export function streets(b: Builder, occ: Occluders, mapped: WorldData, t: Terrai
     if ((PATHS.has(r.kind) || r.bridge) && !r.tunnel && !r.underground && !r.indoor)
       for (let i = 1; i < r.pts.length; i++) {
         const [a, e] = [r.pts[i - 1], r.pts[i]],
-          half = (r.kind === 'steps' ? Math.max(r.width, 2.2) : r.width) / 2;
+          half = (r.kind === 'steps' && !r.switchback ? Math.max(r.width, 2.2) : r.width) / 2;
         taken.add(bbox([a, e]), { a, b: e, half, roof: (r.kind === 'covered' || !!r.covered) && atGrade(r) }, half + 1);
       }
   const hits = (x: number, z: number, pad: number, roof: boolean) => taken.at(x, z).some((s) => (!roof || s.roof) && segDist(x, z, s.a, s.b) < s.half + pad),
