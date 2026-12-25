@@ -54,6 +54,8 @@ float sunlight(vec3 w, vec3 n) {
   return mix(near, mix(far, 1.0, smoothstep(0.44, 0.5, g)), smoothstep(0.44, 0.49, e));
 }
 vec3 ambient(vec3 n, float ao) { return mix(BOUNCE, SKY, n.y * 0.5 + 0.5) * ao; }
+/** Under a roof most light is sun thrown back by the paving outside: warm, and gone again by the open air. */
+vec3 bounced(float ao) { float c = 1.0 - ao; return vec3(0.76, 0.64, 0.50) * c * c * (0.45 + 1.2 * ao); }
 /** Air light in rgb, already weighted, and its share in a. */
 vec4 haze(vec3 w) { vec3 v = w - cameraPosition; float d = length(v), a = 1.0 - exp(-d * 0.00020); return vec4(skyBase(vec3(v.x / d, 0.03, v.z / d)) * 0.90 * a, a); }
 vec3 tone(vec3 c) {
@@ -132,7 +134,7 @@ void main() {
     default: { float run = smoothstep(0.50, 0.85, nf.g) * smoothstep(0.3, 0.7, nz.r); alb *= 0.93 + 0.10 * nz.r; alb *= 1.0 - wall * vec3(0.15, 0.16, 0.18) * run - (1.0 - wall) * 0.20 * smoothstep(0.40, 0.72, nz.r); }
   }
   float nl = max(dot(n, uSun), 0.0), sh = nl > 0.0 ? sunlight(vW, normalize(vN)) : 0.0;
-  vec3 c = alb * (ambient(n, ao) + SUN * nl * sh) + alb * glow;
+  vec3 c = alb * (ambient(n, ao) + bounced(ao) + SUN * nl * sh) + alb * glow;
   if (refl > 0.0) {
     vec3 r = reflect(-V, n); float fr = refl + (1.0 - refl) * pow(1.0 - max(dot(n, V), 0.0), 5.0);
     vec3 e = gloss > 0.5 ? envColor(r, vW) : skyBase(vec3(r.x, abs(r.y), r.z)) * 0.8;
@@ -190,7 +192,7 @@ void main() {
   vec3 c = mix(lawn, bed, edge(d.b, fd.b)); c = mix(c, paving, edge(d.g, fd.g)); float road = edge(d.r, fd.r), kerb = edge(d.r + 0.16, fd.r) * (1.0 - road);
   c = mix(c, vec3(0.36, 0.35, 0.33) * (0.80 + 0.3 * b.g), kerb); c = mix(c, tar * (1.0 - 0.32 * smoothstep(0.45, 0.0, d.r)), road);
   c = mix(c, fallen, (road + edge(d.g, fd.g) * (1.0 - road)) * leaf * smoothstep(0.50, 0.85, shade + 0.4 * (b.g - 0.5)) * 0.7);
-  float nl = max(dot(n, uSun), 0.0); c *= ambient(n, m.a) + SUN * nl * sunlight(vW, n);
+  float nl = max(dot(n, uSun), 0.0); c *= ambient(n, m.a) + bounced(m.a) * mix(0.3, 1.0, max(road, edge(d.g, fd.g))) + SUN * nl * sunlight(vW, n);
   o = vec4(finish(c, vW), 1.0);
 }`;
 
@@ -201,7 +203,7 @@ vec3 spin(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(c * p.x -
 vec3 place() {
   vCell = int(aCol.a * 255.0 + 0.5); vT = vCell > 3 ? aCol.xy : (aCol.xy * 0.98 + 0.01 + vec2(float(vCell % 2), float(vCell / 2))) * 0.5;
   return iA.xyz + spin(aPos.xyz * ${f(TREE_STEP)}, iB.y) * iA.w; }`;
-/** The near mesh, the light mesh and the baked view split every pixel between them, so a swap never pops. */
+/** Each level grows in fully over the one before, which only then dissolves: a swap never pops and never shows through. */
 const SHARE = /* glsl */ `
 uniform vec4 uSpecies[${SPECIES}]; uniform vec3 uReach;
 float gone(float d, float reach, float band) { return smoothstep(reach - band, reach, d); }
@@ -215,14 +217,14 @@ void main() {
     vShare = vec2(gone(distance(cameraPosition, iA.xyz), uReach.z, uReach.z * 0.35), 1.0);
     alb = iB.z < 1.0 ? mix(vec3(0.055, 0.092, 0.024), vec3(0.108, 0.140, 0.034), tint) : iB.z < 2.0 ? vec3(0.27, 0.29, 0.040) : vec3(0.125, 0.045, 0.052);
   } else {
-    float d = away(iA, sp), near = gone(d, uReach.x, 7.0), mid = gone(d, uReach.y, 22.0); vShare = role == 0 ? vec2(near, 1.0) : vec2(mid, near);
+    float d = away(iA, sp), half1 = 3.5, half2 = 11.0; vShare = role == 0 ? vec2(gone(d, uReach.x, half1), 1.0) : vec2(gone(d, uReach.y, half2), gone(d, uReach.x - half1, half1));
     alb = uLeafCol[sp] * (0.80 + 0.40 * tint) * mix(vec3(1.0), vec3(1.22, 1.06, 0.80), max(0.0, tint - 0.65) * 1.6);
   }
   // Light is worked out per leaf spray, not per pixel: the crown's own clumps carry the shape, and a phone pays one texture read a pixel.
   if (vCell > 3) vLit = uBarkCol[sp] * (ambient(n, 0.25 + ao * 0.75) * 1.2 + SUN * max(nl, 0.0) * ao * sunlight(w + uSun * 0.4, n));
   else {
     float sh = sunlight(w + uSun * 0.9, vec3(0.0)), back = pow(max(dot(-V, uSun), 0.0), 3.0) * 0.7;
-    vLit = alb * 2.6 * (ambient(n, ao) + SUN * sh * min(1.0, ao * 1.5) * (max(0.0, nl * 0.75 + 0.25) + back * vec3(1.1, 1.2, 0.5)));
+    vLit = alb * 2.6 * (ambient(n, 0.2 + 0.8 * ao) + SUN * sh * min(1.0, ao * 1.5) * (max(0.0, nl * 0.75 + 0.25) + back * vec3(1.1, 1.2, 0.5)));
   }
   vHaze = haze(w); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
 }`;
@@ -244,7 +246,7 @@ in vec2 aQuad; in vec4 iA; in vec4 iB; uniform vec3 uEye; uniform float uOrtho; 
 const float EL[${ELS}] = float[${ELS}](${IMPOSTOR.el.map(f).join(', ')});
 void main() {
   int sp = int(iB.x + 0.5); vShare = 1.0 - uOrtho;
-  if (uOrtho < 0.5) { float d = away(iA, sp); vShare = gone(d, uReach.y, 22.0); if (vShare <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; } } else vShare = 1.0;
+  if (uOrtho < 0.5) { float d = away(iA, sp); vShare = gone(d, uReach.y - 11.0, 11.0); if (vShare <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; } } else vShare = 1.0;
   vec4 S = uSpecies[sp]; vec3 c = iA.xyz + vec3(0.0, S.y * 0.5 * iA.w, 0.0), v = normalize(mix(uEye - c, uEye, uOrtho));
   float el = degrees(asin(clamp(v.y, 0.0, 1.0))); int e = 0; for (int i = 1; i < ${ELS}; i++) if (el > (EL[i - 1] + EL[i]) * 0.5) e = i;
   float az = atan(v.z, v.x); vec3 R = normalize(vec3(sin(az), 0.0, -cos(az))), U = cross(v, R);
@@ -268,7 +270,7 @@ void main() {
   if (q >= vShare) discard; s.rgb /= max(s.a, 0.02); // stored premultiplied, so mipmaps carry no fringe
   float a = clamp((s.a - 0.4) / max(fwidth(s.a), 0.15) + 0.5, 0.0, 1.0); if (a < 0.3) discard;
   b = b * 2.0 - 1.0; vec3 n = normalize(vec3(vTurn.x * b.x - vTurn.y * b.z, b.y, vTurn.y * b.x + vTurn.x * b.z));
-  vec3 alb = lin(s.rgb) * (0.80 + 0.40 * vTurn.z) * mix(vec3(1.0), vec3(1.22, 1.06, 0.80), max(0.0, vTurn.z - 0.65) * 1.6), c = alb * (ambient(n, 0.85) + vSun * max(0.0, dot(n, uSun) * 0.75 + 0.25));
+  vec3 alb = lin(s.rgb) * (0.80 + 0.40 * vTurn.z) * mix(vec3(1.0), vec3(1.22, 1.06, 0.80), max(0.0, vTurn.z - 0.65) * 1.6), c = alb * (ambient(n, 0.93) + vSun * max(0.0, dot(n, uSun) * 0.75 + 0.25));
   o = vec4(tone(c * (1.0 - vHaze.a) + vHaze.rgb), a);
 }`;
 export const impostorDepthFrag = /* glsl */ `precision highp float; in vec2 vQ; flat in vec4 vCells; uniform sampler2D uImpostors; out vec4 o; ${CELL} void main() { if (texture(uImpostors, cell(vCells.xy)).a < 0.45) discard; o = vec4(1.0); }`;

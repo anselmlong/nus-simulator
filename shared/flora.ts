@@ -18,7 +18,7 @@ export const TREE_SPECIES: readonly Species[] = [
   { name: 'broadleaf', radius: 5, height: 11, leaf: [0.062, 0.1, 0.028], bark: [0.13, 0.105, 0.08] },
   { name: 'shrub', radius: 2.6, height: 4.4, leaf: [0.078, 0.122, 0.033], bark: [0.14, 0.11, 0.09] },
   { name: 'ornamental', radius: 3.4, height: 6.4, leaf: [0.1, 0.145, 0.036], bark: [0.19, 0.16, 0.13] },
-  { name: 'forest', radius: 5, height: 15, leaf: [0.055, 0.088, 0.027], bark: [0.15, 0.125, 0.095] },
+  { name: 'forest', radius: 5, height: 15, leaf: [0.055, 0.088, 0.027], bark: [0.1, 0.083, 0.062] },
   { name: 'royalpalm', radius: 3.4, height: 14, leaf: [0.075, 0.12, 0.034], bark: [0.33, 0.32, 0.29] },
 ];
 

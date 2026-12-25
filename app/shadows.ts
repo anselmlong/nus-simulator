@@ -80,6 +80,8 @@ export class Shadows {
   get busy() {
     return this.job !== null;
   }
+  private drew = false;
+  /** True when this frame spent time on a shadow map. */
   update(
     r: THREE.WebGLRenderer,
     eye: THREE.Vector3,
@@ -88,7 +90,8 @@ export class Shadows {
     tiles: Tiles,
     forest: Forest,
     settled: boolean,
-  ) {
+  ): boolean {
+    this.drew = false;
     if (!this.job) {
       for (const i of [0, 1] as const) {
         const c = this.c[i],
@@ -111,6 +114,7 @@ export class Shadows {
       }
     }
     if (this.job) this.slice(r, forest, SLICE);
+    return this.drew;
   }
   /** Did any tile that arrived since the last redraw land inside this cascade? */
   private touched(c: Cascade, arrivals: readonly THREE.Box3[]): boolean {
@@ -155,6 +159,7 @@ export class Shadows {
   private scene: THREE.Scene | null = null;
   private fresh = false;
   private slice(r: THREE.WebGLRenderer, forest: Forest, budget: number) {
+    this.drew = true;
     const j = this.job!,
       scene = this.scene!,
       from = { calls: r.info.render.calls, tris: r.info.render.triangles };
