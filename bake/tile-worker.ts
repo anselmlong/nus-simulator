@@ -6,6 +6,7 @@ import { GROUND_CELL, LEAF, posStep, tileOrigin, tileSize, type NodeEntry, type 
 import { PLANT_FLOATS } from '../shared/flora.ts';
 import { GroundShapes, type SharedGroundShapes } from './ground.ts';
 import { Occluders } from './occluders.ts';
+import { graft, type Verge } from './streets/verge.ts';
 import { Terrain } from './terrain.ts';
 import { Blob, encodeMesh, groundMesh, originOf, solidAO } from './tiles.ts';
 
@@ -22,6 +23,8 @@ export interface TileJob {
   iz: number;
   tris: Uint32Array;
   pick?: { walls: Float32Array; floors: Float32Array; shrubs: Float32Array };
+  /** Ground raised to the kerbs, leaf tiles only. */
+  verge?: Verge;
 }
 export type WorkerMsg = TileJob | { kind: 'release'; level: number } | null;
 export interface TileResult {
@@ -74,7 +77,7 @@ export function encodeTile(
   const { level, ix, iz, tris, pick } = job;
   const blob = new Blob(),
     origin = originOf(level, ix, iz),
-    g = groundMesh(terrain, level, ix, iz);
+    g = graft(groundMesh(terrain, level, ix, iz), job.verge);
   const header: TileHeader = {
     solid: tris.length ? encodeMesh(blob, lod, tris, origin, posStep(level), solidAO(occ)) : null,
     ground: encodeMesh(blob, g, g.idx.a.slice(0, g.idx.n), origin, posStep(level), null),

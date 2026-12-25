@@ -13,6 +13,7 @@ import {
 } from '../shared/format.ts';
 import { bbox, clamp, clean, dist2, edgeNormal, segDist, type P2, type Ring } from './geom.ts';
 import type { Occluders } from './occluders.ts';
+import { kerbFills } from './streets/outline.ts';
 import type { Terrain } from './terrain.ts';
 
 /**
@@ -190,6 +191,7 @@ export class GroundShapes {
         line(1, () => brick, pts, KERBSIDE.half);
       }
     }
+    for (const f of kerbFills(world)) poly(0, asphalt, f.ring);
     for (const l of world.landuse) {
       if (l.kind === 'parking') poly(0, carpark, l.poly);
       else if (l.kind === 'plaza') poly(1, stone, l.poly);

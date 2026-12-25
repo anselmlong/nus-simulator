@@ -1,4 +1,16 @@
-import { clean, defineBuilding, fillet, offset, resample, spline, surf, type P2 } from '../../bake/builder.ts';
+import {
+  clean,
+  defineBuilding,
+  fillet,
+  offset,
+  resample,
+  spline,
+  surf,
+  type Builder,
+  type P2,
+  type Surface,
+} from '../../bake/builder.ts';
+import { colonnade, oval, shift, solidFlight } from './kit.ts';
 
 /**
  * Education Resource Centre with the Ngee Ann Kongsi Auditorium.
@@ -124,6 +136,37 @@ const COURTS = (
     ],
   ] as P2[][]
 ).map((c) => fillet(clean(c), 2.5));
+/** Covered ring round both courts at café level, open to the terrace through the passage beside the café (first and last points). */
+const UNDER: P2[] = [
+  [-386, -1003],
+  [-404, -1003],
+  [-414, -1009],
+  [-416.5, -1020],
+  [-414.5, -1036],
+  [-415, -1048],
+  [-415.5, -1057],
+  [-410.5, -1068],
+  [-396, -1071.5],
+  [-387, -1068],
+  [-384.5, -1053],
+  [-378, -1046],
+  [-373.5, -1038],
+  [-371.5, -1022],
+  [-372.5, -1012],
+  [-377.5, -1006],
+  [-377.5, -1003],
+];
+const STAIR_HOLE: P2[] = [
+  [-411.7, -1012],
+  [-408.3, -1012],
+  [-408.3, -1021.5],
+  [-411.7, -1021.5],
+];
+const TILE = surf('paver', '#8d6552'),
+  COPING = surf('paver', '#ab8270'),
+  RED = surf('render', '#9c3f2a'),
+  STOOL = surf('concrete', '#6c6c68'),
+  FERN = surf('hedge', '#4a4030');
 /** Lawn edge of the terrace, west to east. */
 const EDGE = spline(
   [
@@ -145,14 +188,16 @@ export default defineBuilding({
   replacesRoads: ['w438739759', 'w439519693'],
   sources: [
     'references/utown-erc-green/ref_05.jpg: south front, heights, glazing, canopy, steps, sign, planting',
+    'dossiers/utown-core/erc-01..03.jpg: courtyard floor, bench ring and its tail, fern beds, stools, ledges, white bands, dark undercroft wall, red stair',
     'references/utown-colleges/ref_01.jpg: north-west side, open deck on round columns, ribbon glazing, eaves',
     'OSM w124549217, w124550688 footprints; courtyard grass polygons; w1230514316 linkway',
   ],
   guesses: [
     'north and east elevations repeat the south-west front',
     'roof build-up behind the eaves',
-    'interior is a dark core',
-    'courtyard tree positions',
+    'upper floors are dark cores',
+    'the courtyard floor is level with the café terrace and is reached by a passage beside the café',
+    'which courtyard the photos show, and where the ring, beds and red stair sit in it',
   ],
   grades: [
     {
@@ -172,24 +217,6 @@ export default defineBuilding({
     },
     {
       ring: [
-        [-420, -981],
-        [-402, -983.5],
-        [-404, -1001],
-        [-345, -1001],
-        [-339, -985],
-        [-336, -962],
-        [-338, -932],
-        [-346, -900],
-        [-362, -884],
-        [-395, -905],
-        [-424, -940],
-        [-420, -965],
-      ],
-      y: (_x, z) => LAWN - 1.7 * Math.max(0, Math.min(1, (z + 935) / 50)),
-      falloff: 13,
-    },
-    {
-      ring: [
         [-344, -990],
         [-340, -980],
         [-331, -979],
@@ -198,6 +225,9 @@ export default defineBuilding({
       y: T,
       falloff: 8,
     },
+    // the data's shrubs stand on the ground: keep them under the deck
+    { ring: offset(WING, -4), y: DECK - 1.2, falloff: 2 },
+    { ring: offset(clean(UNDER), 2.2), y: T - 0.4, falloff: 0.8 },
   ],
   clearTrees: [
     [
@@ -262,8 +292,8 @@ export default defineBuilding({
       [
         [-411, -1003],
         [-411, -996],
-        [-384.5, -991.6],
-        [-380, -1003],
+        [-386, -992],
+        [-386, -1003],
       ],
       T,
       T + 3.3,
@@ -275,8 +305,8 @@ export default defineBuilding({
         [
           [-411, -996],
           [-407, -991.8 - 0.9],
-          [-384.8, -988.4 - 2.4],
-          [-379, -999],
+          [-386, -991],
+          [-386, -1003],
         ],
         1.7,
       ),
@@ -291,10 +321,10 @@ export default defineBuilding({
     );
     b.prism(
       [
-        [-385, -998],
+        [-377.5, -998],
         [-371, -998],
         [-371, -1006],
-        [-385, -1006],
+        [-377.5, -1006],
       ],
       T,
       DECK,
@@ -324,7 +354,12 @@ export default defineBuilding({
       ],
       GREY,
     );
-    b.prism(offset(WING, -0.3), T + 3.3, DECK, SOFFIT, { top: PAVE, bottom: SOFFIT, sides: false, holes: COURTS });
+    b.prism(offset(WING, -0.3), T + 3.3, DECK, SOFFIT, {
+      top: PAVE,
+      bottom: SOFFIT,
+      sides: false,
+      holes: [...COURTS, STAIR_HOLE],
+    });
     b.barrier(WING, DECK, T + 6.1, true);
     b.railing(offset(WING, -0.4), T + 6.1, 0.35, IRON, null, true);
     b.text('EDUCATION RESOURCE CENTRE', {
@@ -338,13 +373,23 @@ export default defineBuilding({
 
     // --- Open deck: round columns, dark core, the orange stair.
     for (const p of resample(offset(WING, -2.6), 8.2, true)) b.column(p[0], p[1], 0.38, DECK, T + 9.8, POST, 'far');
-    b.glazing(offset(WING, -9), {
-      y0: DECK,
-      y1: T + 9.8,
-      bay: 2.4,
-      glass: DARK,
-      mullion: { width: 0.06, depth: 0.08, surface: IRON },
-      closed: true,
+    const core = resample(offset(WING, -4), 2.4, true),
+      open = [
+        [-422.5, -1026],
+        [-396, -994],
+        [-358, -1032],
+        [-402, -1092],
+      ];
+    core.forEach((p, i) => {
+      const q = core[(i + 1) % core.length];
+      if (open.some((o) => Math.hypot(p[0] - o[0], p[1] - o[1]) < 8)) return;
+      b.glazing([p, q], {
+        y0: DECK,
+        y1: T + 9.8,
+        bay: 2.4,
+        glass: DARK,
+        mullion: { width: 0.06, depth: 0.08, surface: IRON },
+      });
     });
     b.stairs([-396, -1000.4], [-389, -997.6], 2.2, DECK, T + 9.6, surf('render', '#b4532e'));
 
@@ -426,13 +471,7 @@ export default defineBuilding({
       surf('membrane', '#a9aaa6'),
       { sides: false },
     );
-    for (const c of COURTS) {
-      b.glazing(offset(c, 0.4).reverse(), { y0: DECK, y1: T + 17, bay: 2.4, glass: RIBBON, closed: true });
-      b.planting(offset(c, -1), { y: DECK, size: 1.3, density: 0.5 });
-    }
-    b.tree({ x: -397, z: -1026, y: DECK, radius: 13.5, species: 'broadleaf' });
-    b.tree({ x: -400, z: -1055, y: DECK, radius: 11, species: 'broadleaf' });
-    b.tree({ x: -386, z: -1034, y: DECK, radius: 10, species: 'broadleaf' });
+    courtyards(b);
 
     // --- Auditorium: a curved glass box lifted on drums over the café terrace.
     b.prism(HALL, T + 7.2, T + 7.9, GREY, { bottom: SOFFIT });
@@ -523,6 +562,140 @@ export default defineBuilding({
     }
   },
 });
+/** Two courts at café level: terracotta paving, white galleries with ledges under them, fern beds and the bench ring. */
+function courtyards(b: Builder) {
+  b.prism(UNDER, T - 0.9, T, TILE, { occlude: false });
+  b.glazing([...UNDER].reverse(), {
+    y0: T,
+    y1: T + 3.4,
+    bay: 2.7,
+    glass: surf('render', '#34322f'),
+    mullion: { width: 0.35, depth: 0.05, surface: surf('render', '#77716a') },
+  });
+  for (const c of COURTS) {
+    colonnade(b, offset(c, 1.2), 8, 0.36, T, T + 3.4, POST, 'mid', true);
+    b.sweep(
+      c,
+      [
+        [0.4, T + 5.8],
+        [0, T + 5.8],
+        [0, T + 4.5],
+        [-1, T + 4.35],
+        [-1, T + 4.15],
+        [0, T + 4.1],
+        [0, T + 3.8],
+        [-2, T + 3.6],
+        [-2, T + 3.35],
+        [0.3, T + 3.3],
+      ],
+      [WHITE, WHITE, STONE, WHITE, SOFFIT, DARK, STONE, WHITE, SOFFIT],
+    );
+    b.barrier(c, DECK, T + 5.8, true);
+    b.sweep(
+      c,
+      [
+        [0.4, T + 11.5],
+        [0, T + 11.5],
+        [0, T + 9.7],
+        [-0.5, T + 9.6],
+        [-0.5, T + 9.4],
+        [0.6, T + 9.3],
+      ],
+      WHITE,
+    );
+    b.barrier(c, T + 10, T + 11.5, true);
+    const back = offset(c, 1.6).reverse();
+    b.glazing([...back, back[0]], {
+      y0: T + 10.1,
+      y1: T + 15.2,
+      bay: 0.9,
+      glass: RIBBON,
+      mullion: { width: 0.09, depth: 0.16, surface: FRAME },
+    });
+    b.sweep(
+      c,
+      [
+        [0.3, T + 19.8],
+        [-0.2, T + 19.7],
+        [-1.1, T + 17.6],
+        [-1.4, T + 16.6],
+        [-1.2, T + 15.6],
+        [1.8, T + 15.1],
+      ],
+      [WHITE, WHITE, WHITE, WHITE, SOFFIT],
+    );
+  }
+
+  solidFlight(b, [-410, -1012.2], [-410, -1021.5], 2.4, T, DECK, T - 0.2, RED, RED);
+  b.railing([STAIR_HOLE[3], STAIR_HOLE[0], STAIR_HOLE[1], STAIR_HOLE[2]], DECK, 1.1, IRON, CLEAR);
+
+  // --- Bench ring round the big tree: a low outer wall, a sunken walk, a raised seat and the fern bed.
+  const C: P2 = [-391.5, -1019];
+  const ring = (r: number, w: number, y0: number, y1: number, s: Surface, top: Surface) =>
+    b.prism(oval(C, r, r, 0, 40), T + y0, T + y1, s, {
+      top,
+      holes: [oval(C, r - w, r - w, 0, 40)],
+      reach: 'mid',
+      occlude: false,
+    });
+  ring(7, 0.45, -0.1, 1, TILE, COPING);
+  ring(7.55, 0.55, 0.38, 0.5, COPING, COPING);
+  ring(5, 0.3, -0.1, 0.95, TILE, COPING);
+  ring(4.7, 2, -0.1, 0.55, TILE, COPING);
+  bed(b, oval(C, 2.7, 2.7), 0.5);
+  b.tree({ x: C[0] - 0.6, z: C[1], y: T + 0.4, radius: 9.5, species: 'broadleaf' });
+  const tail = spline(
+    [
+      [-389.4, -1025.6],
+      [-392.2, -1026.2],
+      [-395, -1027.2],
+      [-397.6, -1030.4],
+      [-399.4, -1034.6],
+      [-399.4, -1038],
+    ],
+    6,
+  );
+  for (let i = 0; i < tail.length - 1; i++)
+    b.prism(
+      [tail[i], tail[i + 1], ...shift([tail[i], tail[i + 1]], 0.45).reverse()],
+      T - 0.1,
+      T + 1 - (0.8 * i) / tail.length,
+      TILE,
+      {
+        top: COPING,
+        reach: 'mid',
+        occlude: false,
+      },
+    );
+
+  bed(b, oval([-389.5, -1035.6], 7.4, 3.6, -0.25), 0.14);
+  b.tree({ x: -394.5, z: -1036.8, y: T, radius: 5, species: 'broadleaf' });
+  bed(b, oval([-400.5, -1057], 6.2, 4.4, 0.35), 0.14);
+  b.tree({ x: -400, z: -1056, y: T, radius: 10, species: 'broadleaf' });
+  for (const [x, z] of [
+    [-394.6, -1029],
+    [-393.6, -1028.4],
+    [-395.4, -1030.6],
+    [-396.6, -1032.4],
+    [-396, -1033.6],
+    [-394.8, -1031.8],
+    [-397.4, -1034.8],
+    [-396.8, -1036.2],
+    [-391.4, -1028.2],
+    [-389.4, -1028],
+    [-387.2, -1027],
+    [-383.6, -1022.8],
+    [-383, -1021],
+    [-382.8, -1019.2],
+    [-382.9, -1017],
+  ] as P2[])
+    b.column(x, z, 0.27, T, T + 0.55, STOOL, 'near');
+}
+function bed(b: Builder, ring: P2[], h: number) {
+  b.prism(ring, T - 0.1, T + h, COPING, { top: FERN, reach: 'mid', occlude: false });
+  b.planting(ring, { y: T + h - 0.05, size: 0.9, density: 2 });
+}
+
 /** Shift an open west-to-east path towards the lawn (south). */
 function offsetPath(p: P2[], d: number): P2[] {
   return p.map((q, i) => {

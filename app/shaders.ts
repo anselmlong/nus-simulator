@@ -73,7 +73,9 @@ float joint(float u, float d, float s, float w) { d /= s; float e = abs(fract(u 
 
 export const solidVert = /* glsl */ `
 in vec4 aPos; in vec3 aNrm; in vec4 aCol; out vec3 vW; out vec3 vN; out vec4 vC; flat out int vM;
-void main() { vec4 w = modelMatrix * vec4(aPos.xyz, 1.0); vW = w.xyz; vN = aNrm; vC = vec4(aCol.rgb, aPos.w / 255.0); vM = int(aCol.a * 255.0 + 0.5); gl_Position = projectionMatrix * viewMatrix * w; }`;
+void main() { vec4 w = modelMatrix * vec4(aPos.xyz, 1.0); vW = w.xyz; vN = aNrm; vC = vec4(aCol.rgb, aPos.w / 255.0); vM = int(aCol.a * 255.0 + 0.5); gl_Position = projectionMatrix * viewMatrix * w;
+  // Paint lies on the ground: draw it as if 0.2 % nearer, or the two flicker at a distance.
+  if (vM == ${MAT.paint}) gl_Position.z += projectionMatrix[3][2] * 0.002 / 0.998; }`;
 
 /** Noise repeats per metre along and up a surface: a broad pattern and a fine one or a run-off streak, by material. */
 const SCALE: Record<keyof typeof MAT, [number, number, number, number]> = {

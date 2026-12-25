@@ -27,9 +27,9 @@ import { Builder, type BuildingModule, type Site } from './builder.ts';
 import { buildGeneric, type GenericSpec } from './generic.ts';
 import { bbox, type P2 } from './geom.ts';
 import { GroundShapes } from './ground.ts';
-import { bridge, linkway, markings, steps, surfaces } from './linear.ts';
 import { Occluders } from './occluders.ts';
 import { plant, type Planting } from './planting.ts';
+import { streets, type Streets } from './streets/index.ts';
 import { Terrain } from './terrain.ts';
 import { encodeTile, type SharedLod, type TileJob, type TileResult, type WorkerInit } from './tile-worker.ts';
 import { Blob, bucketPacked, splitLong } from './tiles.ts';
@@ -49,6 +49,7 @@ export interface Campus {
   occ: Occluders;
   shapes: GroundShapes;
   planting: Planting;
+  streets: Streets;
   near(x: number, z: number, pad?: number): boolean;
 }
 
@@ -129,16 +130,7 @@ export async function assemble(around?: [number, number, number]): Promise<Campu
       buildGeneric(builder, d, terrain, specs.get(d.id));
       generic++;
     }
-  const ownRoads = new Set(modules.flatMap((m) => m.replacesRoads ?? []));
-  for (const r of world.roads) {
-    if (ownRoads.has(r.id)) continue;
-    if (!r.pts.some((p) => near(p[0], p[1])) || r.tunnel || r.underground || r.indoor || r.landmark) continue;
-    if (r.bridge) bridge(builder, r, terrain);
-    else if (r.kind === 'steps') steps(builder, r, terrain);
-    else markings(builder, r, terrain);
-    if (r.kind === 'covered' || (r.kind === 'steps' && r.covered)) if (!r.bridge) linkway(builder, r, terrain);
-  }
-  surfaces(builder, world, terrain, near);
+  const roads = streets(builder, occ, world, terrain, new Set(modules.flatMap((m) => m.replacesRoads ?? [])), near);
   const planting = plant(
     world,
     builder,
@@ -152,7 +144,7 @@ export async function assemble(around?: [number, number, number]): Promise<Campu
   );
   const paving = modules.flatMap((m) => m.paving ?? []);
   const shapes = GroundShapes.build(world, { paving, beds: builder.beds, strips: planting.strips, owned: owner });
-  return { builder, terrain, occ, near, planting, shapes };
+  return { builder, terrain, occ, near, planting, streets: roads, shapes };
 }
 
 class TilePool {
@@ -344,7 +336,7 @@ async function bake() {
                   shrubs: new Float32Array(leaf[k].shrubs),
                 }
               : undefined;
-          jobs.push({ kind: 'tile', id, level, ix, iz, tris, pick });
+          jobs.push({ kind: 'tile', id, level, ix, iz, tris, pick, verge: level ? undefined : c.streets.verge.get(k) });
           jobCoords.push([ix, iz]);
           slots.push({ kind: 'job', id });
         }
