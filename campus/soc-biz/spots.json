@@ -1,0 +1,48 @@
+[
+  {
+    "id": "soc-biz-com1",
+    "pos": [-302.5, 30.2, 224.0],
+    "look": [-289.0, 35.5, 211.0],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/soc/com1-01.jpg"
+  },
+  {
+    "id": "soc-biz-com1-lobby",
+    "pos": [-290.2, 30.35, 214.0],
+    "look": [-282.5, 30.2, 208.0]
+  },
+  {
+    "id": "soc-biz-com2",
+    "pos": [-296.0, 28.0, 255.0],
+    "look": [-274.5, 33.5, 264.5],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/soc/com2-01.jpg"
+  },
+  {
+    "id": "soc-biz-com3",
+    "pos": [-121.0, 25.5, 215.0],
+    "look": [-162.0, 32.0, 198.0],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/soc/com4-01.jpg"
+  },
+  {
+    "id": "soc-biz-terrace",
+    "pos": [-227.5, 27.9, 273.5],
+    "look": [-225.5, 28.0, 250.0]
+  },
+  {
+    "id": "soc-biz-com4",
+    "pos": [-136.0, 26.8, 136.0],
+    "look": [-120.0, 34.0, 162.0],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/soc/com4-02.jpg"
+  },
+  {
+    "id": "soc-biz-biz1",
+    "pos": [-266.0, 22.0, 540.0],
+    "look": [-251.0, 26.5, 472.0],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/biz/biz1-02.jpg"
+  },
+  {
+    "id": "soc-biz-biz2",
+    "pos": [-150.0, 21.5, 405.0],
+    "look": [-138.0, 29.0, 365.0],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/biz/biz2-kv-01.jpg"
+  }
+]
