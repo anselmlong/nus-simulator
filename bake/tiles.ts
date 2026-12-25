@@ -85,7 +85,12 @@ export function encodeMesh(
     hMask = hCap - 1;
     table = new Int32Array(hCap).fill(-1);
     for (let i = 0; i < vCount; i++) {
-      let s = (Math.imul(k0[i], 0x9e3779b1) ^ Math.imul(k1[i], 0x85ebca77) ^ Math.imul(k2[i], 0xc2b2ae3d) ^ Math.imul(k3[i], 0x27d4eb2f)) & hMask;
+      let s =
+        (Math.imul(k0[i], 0x9e3779b1) ^
+          Math.imul(k1[i], 0x85ebca77) ^
+          Math.imul(k2[i], 0xc2b2ae3d) ^
+          Math.imul(k3[i], 0x27d4eb2f)) &
+        hMask;
       while (table[s] !== -1) s = (s + 1) & hMask;
       table[s] = i;
     }
@@ -125,7 +130,12 @@ export function encodeMesh(
       const w1 = (qz & 0xffff) | ((qnx & 0xff) << 16) | ((qny & 0xff) << 24);
       const w2 = C[v] | 0;
       const w3 = qnz & 0xff;
-      let s = (Math.imul(w0, 0x9e3779b1) ^ Math.imul(w1, 0x85ebca77) ^ Math.imul(w2, 0xc2b2ae3d) ^ Math.imul(w3, 0x27d4eb2f)) & hMask;
+      let s =
+        (Math.imul(w0, 0x9e3779b1) ^
+          Math.imul(w1, 0x85ebca77) ^
+          Math.imul(w2, 0xc2b2ae3d) ^
+          Math.imul(w3, 0x27d4eb2f)) &
+        hMask;
       while (true) {
         const cur = table[s];
         if (cur === -1) {
@@ -189,6 +199,43 @@ export function finishMesh(blob: Blob, vb: Uint8Array, idx: Uint32Array): MeshHe
   return { vertexCount: count, indexCount: idx.length, vOff: v.off, vLen: v.len, iOff: i.off, iLen: i.len };
 }
 
+/**
+ * Cut every triangle that would stick out more than a tile and a half from its tile's centre, which keeps all vertices
+ * inside the int16 range. Run before the mesh buffers are shared with the workers: it adds vertices.
+ */
+export function splitLong(m: Mesh, level: number) {
+  const S = tileSize(level),
+    mid = (v: number, o: number) =>
+      WORLD[o ? 'minZ' : 'minX'] + (Math.floor((v - WORLD[o ? 'minZ' : 'minX']) / S) + 0.5) * S,
+    out = (t: number, o: number) => {
+      const P = m.pos.a,
+        a = P[m.idx.a[t] * 3 + o],
+        b = P[m.idx.a[t + 1] * 3 + o],
+        c = P[m.idx.a[t + 2] * 3 + o],
+        lo = Math.min(a, b, c),
+        hi = Math.max(a, b, c);
+      if (hi - lo <= S) return false;
+      const at = mid((a + b + c) / 3, o);
+      return Math.max(hi - at, at - lo) > S * 1.5;
+    };
+  // Halves go back in the list: the first in place, the second at the end, where this loop reaches it.
+  for (let t = 0; t < m.idx.n; t += 3)
+    while (out(t, 0) || out(t, 2)) {
+      const P = m.pos.a,
+        v = [m.idx.a[t], m.idx.a[t + 1], m.idx.a[t + 2]],
+        len = [0, 1, 2].map((k) => Math.hypot(...[0, 1, 2].map((d) => P[v[k] * 3 + d] - P[v[(k + 1) % 3] * 3 + d]))),
+        k = len.indexOf(Math.max(...len)),
+        [a, b, c] = [v[k], v[(k + 1) % 3], v[(k + 2) % 3]],
+        half = (l: { a: Float32Array }): P3 => {
+          const at = (d: number) => (l.a[a * 3 + d] + l.a[b * 3 + d]) / 2;
+          return [at(0), at(1), at(2)];
+        },
+        h = m.vert(half(m.pos), half(m.nrm), m.col.a[a]);
+      m.idx.a.set([a, h, c], t);
+      m.idx.push(h, b, c);
+    }
+}
+
 /** Two-pass typed-array triangle bucketing by centroid (avoids boxed number[] per tile). */
 export function bucketPacked(m: Mesh, level: number): { offs: Uint32Array; tris: Uint32Array } {
   const P = m.pos.a,
@@ -227,30 +274,6 @@ export function bucketPacked(m: Mesh, level: number): { offs: Uint32Array; tris:
     cursor[k] = o + 3;
   }
   return { offs, tris };
-}
-
-/** Sort triangles into tiles by centroid. */
-export function bucket(m: Mesh, level: number): Map<number, number[]> {
-  const out = new Map<number, number[]>(),
-    P = m.pos.a,
-    I = m.idx.a,
-    S = tileSize(level),
-    n = tilesAcross(level);
-  for (let t = 0; t < m.idx.n; t += 3) {
-    const a = I[t],
-      b = I[t + 1],
-      c = I[t + 2],
-      x = (P[a * 3] + P[b * 3] + P[c * 3]) / 3,
-      z = (P[a * 3 + 2] + P[b * 3 + 2] + P[c * 3 + 2]) / 3;
-    const ix = Math.floor((x - WORLD.minX) / S),
-      iz = Math.floor((z - WORLD.minZ) / S);
-    if (ix < 0 || iz < 0 || ix >= n || iz >= n) continue;
-    const k = iz * n + ix;
-    let l = out.get(k);
-    if (!l) out.set(k, (l = []));
-    l.push(a, b, c);
-  }
-  return out;
 }
 
 /** Terrain tile: the shared lattice, simplified with locked borders, plus a skirt that hides seams between levels. */
@@ -337,8 +360,7 @@ export const solidAO = (occ: Occluders) => {
     const qx = clampInt(Math.round(p[0]) + 2048, 0, 4095);
     const qz = clampInt(Math.round(p[2]) + 2048, 0, 4095);
     const qy = clampInt(Math.round(p[1]) + 128, 0, 511);
-    const ni =
-      (Math.round(n[0] * 1.4) + 1) * 9 + (Math.round(n[1] * 1.4) + 1) * 3 + (Math.round(n[2] * 1.4) + 1);
+    const ni = (Math.round(n[0] * 1.4) + 1) * 9 + (Math.round(n[1] * 1.4) + 1) * 3 + (Math.round(n[2] * 1.4) + 1);
     const key = ((qx * 4096 + qz) * 512 + qy) * 27 + ni;
     let v = cache.get(key);
     if (v === undefined) {

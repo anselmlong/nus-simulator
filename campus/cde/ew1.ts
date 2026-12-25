@@ -1,0 +1,172 @@
+import { clean, defineBuilding, surf, type Builder, type P3, type Site } from '../../bake/builder.ts';
+import { C, Face, facing, faces, inset, pipes, railing, tube } from './kit.ts';
+
+const SHEET = surf('louvre', '#dcdedf'),
+  WHITE = surf('render', '#dfe0de'),
+  RUST = surf('louvre', '#a3543f'),
+  TRUSS = surf('metal', '#c9cdd0'),
+  GREY = surf('render', '#66707a'),
+  SLAB = surf('concrete', '#a9adae'),
+  BRICK = surf('brick', '#9a4a34'),
+  BLOCK = surf('glass', '#a9bcb8'),
+  GREEN = surf('metal', '#2f5a48');
+
+export default defineBuilding({
+  id: 'cde-ew1',
+  replaces: ['w54619717', 'w624224897'],
+  sources: [
+    '.audit/dossiers/cde/ew1-01.jpg: EW1 west side near the north corner, EW1 letters, large laboratory opening, white ribbed sheet, rust fascia and white truss under a deep overhang, casement strip',
+    '.audit/dossiers/cde/ew1-02.jpg: EW1 west side near the south end, four-leaf shutter between piers, plain white wall, strip window, ramp rails',
+    '.audit/dossiers/cde/ew1-03.jpg: EW1 east side, two rows of dark strip windows between white piers with eave brackets',
+    '.audit/dossiers/cde/ew1a-01.jpg: EW1A sloping slab roof, dark grey piers, brick infill, glass blocks, outside stair, red hose boxes',
+    '.audit/dossiers/cde/ew1a-02.jpg: EW1A east side, light metal cladding, dark shutter, green roof edge',
+    'OSM: outlines',
+  ],
+  guesses: ['EW1 eaves at 41 m, scaled from the doors in ew1-01 and ew1-02', 'EW1 south end', 'EW1A north end', 'laboratory interior'],
+  build(b: Builder, site: Site) {
+    const r = clean(site.def('w54619717').poly),
+      fs = faces(r),
+      EAVE = 41.3,
+      TOP = 43.8,
+      west = fs.reduce((m, f) => (f.n[0] < 0 && f.len > m.len ? f : m), new Face([0, 0], [0.1, 0]));
+    b.prism(r, 28, EAVE + 0.2, WHITE);
+    const eaves = inset(r, (f) => (facing(f.n, 245) || (facing(f.n, 335) && f.len > 20) ? -2.5 : -1.3));
+    b.prism(eaves, EAVE + 0.3, TOP, WHITE, { bottom: surf('metal', '#8b9296'), top: surf('metal', '#9aa0a3') });
+    for (const f of faces(eaves)) if (facing(f.n, 245) || facing(f.n, 335)) f.panel(b, 0, f.len, EAVE + 0.3, TOP, 0.03, RUST, 'always');
+    const truss = (f: Face, every: number) => {
+      const n = Math.max(1, Math.round(f.len / every));
+      for (let i = 0; i <= n; i++) {
+        const u = (f.len * i) / n;
+        tube(b, f.p(u, EAVE - 1.7, 0.1), f.p(u, EAVE + 0.2, 2.3), 0.06, TRUSS, 'near');
+        if (i < n) {
+          tube(b, f.p(u, EAVE + 0.2, 2.2), f.p(u + f.len / n / 2, EAVE - 0.5, 1.1), 0.045, TRUSS, 'near');
+          tube(b, f.p(u + f.len / n / 2, EAVE - 0.5, 1.1), f.p(u + f.len / n, EAVE + 0.2, 2.2), 0.045, TRUSS, 'near');
+        }
+      }
+      tube(b, f.p(0, EAVE - 0.5, 1.1), f.p(f.len, EAVE - 0.5, 1.1), 0.05, TRUSS, 'near');
+    };
+    const ground = (f: Face, u: number, o = 0.6) => {
+        const p = f.at(u, o);
+        return site.ground(p[0], p[1]);
+      },
+      strip = (f: Face, u0: number, u1: number, y0: number, y1: number) => {
+        f.panel(b, u0, u1, y0, y1, 0.04, C.darkGlass, 'far');
+        const n = Math.max(2, Math.round((u1 - u0) / 1.2));
+        for (let i = 0; i <= n; i++) f.bar(b, u0 + ((u1 - u0) * i) / n - 0.03, u0 + ((u1 - u0) * i) / n + 0.03, y0, y1, 0.04, 0.1, C.rail, 'near');
+        for (const y of [y0, (y0 + y1) / 2, y1 - 0.05]) f.bar(b, u0, u1, y, y + 0.05, 0.04, 0.1, C.rail, 'near');
+      };
+
+    // west side: ribbed sheet above, strip windows and shutters below
+    const BAY = west.len / 12;
+    for (let i = 0; i < 12; i++) {
+      const u0 = i * BAY + 0.35,
+        u1 = (i + 1) * BAY - 0.35,
+        g = ground(west, (u0 + u1) / 2);
+      const kind = i === 10 ? 'lab' : i === 1 || i === 6 ? 'shutter' : i === 2 || i === 3 ? 'plain' : 'strip';
+      if (kind !== 'plain') west.bar(b, u0, u1, kind === 'lab' ? g + 5.6 : g + 3.9, EAVE, 0, 0.1, SHEET, 'far');
+      if (kind === 'strip') strip(west, u0 + 0.2, u1 - 0.2, g + 1.4, g + 3.7);
+      if (kind === 'shutter') {
+        west.panel(b, u0 + 1.2, u1 - 1.2, g - 0.3, g + 3.7, 0.05, surf('louvre', '#b3b6b5'), 'far');
+        west.bar(b, u0, u1, g + 3.7, g + 3.95, 0, 0.25, WHITE, 'mid');
+      }
+      if (kind === 'lab') {
+        west.panel(b, u0 + 0.9, u1, g - 0.4, g + 5.4, 0.04, surf('interior', '#2b2c2e'), 'always');
+        west.bar(b, u1 - 0.9, u1, g - 0.4, g + 5.4, 0.05, 0.12, C.greyLouvre, 'mid');
+        west.text(b, 'STRUCTURAL ENGINEERING LABORATORY', west.len - u1 + 2.2, g + 5.75, 0.16, C.sign, { out: 0.13, reach: 'near' });
+      }
+    }
+    for (let i = 0; i <= 12; i++) {
+      const u = Math.min(west.len - 0.35, Math.max(0.35, i * BAY));
+      west.bar(b, u - 0.3, u + 0.3, 28, EAVE + 0.3, 0, 0.35, WHITE, 'mid');
+      pipes(b, west, [u + 0.5], 28, EAVE + 0.4, 0.1, 0.12, C.steel);
+    }
+    truss(west, 4.8);
+    west.text(b, 'EW1', 1.2, EAVE - 1.9, 0.75, C.sign, { out: 0.14, reach: 'far', depth: 0.12 });
+    const north = fs.find((f) => facing(f.n, 335, 5) && f.len > 20)!;
+    north.bar(b, 0.4, north.len - 0.4, 36.5, EAVE, 0, 0.1, SHEET, 'far');
+    for (let u = 1; u < north.len - 6; u += 7) {
+      const g = ground(north, u + 3);
+      if (g < 34) strip(north, u, u + 5.8, g + 1.2, Math.min(36.3, g + 3.4));
+    }
+    truss(north, 4.8);
+
+    // east side: white piers with brackets, two rows of strip windows
+    for (const f of fs.filter((q) => facing(q.n, 65, 20) && q.len > 12)) {
+      const n = Math.round(f.len / 7.6),
+        w = f.len / n;
+      for (let i = 0; i <= n; i++) {
+        const u = Math.min(f.len - 0.3, Math.max(0.3, i * w));
+        f.bar(b, u - 0.22, u + 0.22, 30, EAVE + 0.3, 0, 0.28, WHITE, 'mid');
+        tube(b, f.p(u, EAVE - 0.9, 0.25), f.p(u, EAVE + 0.3, 1.2), 0.1, WHITE, 'near');
+        if (i === n) continue;
+        const g = Math.max(ground(f, i * w + 0.5), ground(f, i * w + w - 0.5));
+        if (EAVE - g > 4.6) strip(f, i * w + 0.5, i * w + w - 0.5, g + 0.75, g + 1.75);
+        strip(f, i * w + 0.5, i * w + w - 0.5, EAVE - 1.8, EAVE - 0.6);
+        f.bar(b, i * w + 0.3, i * w + w - 0.3, EAVE - 2.35, EAVE - 2.28, 0.05, 0.12, TRUSS, 'near');
+      }
+    }
+    const south = fs.find((f) => facing(f.n, 155, 8) && f.len > 20)!,
+      sg = ground(south, 14);
+    south.panel(b, 11, 17, sg - 0.3, sg + 3.6, 0.05, C.shutter);
+    strip(south, 2, 9, sg + 1.4, sg + 2.8);
+    strip(south, 19, 27, sg + 1.4, sg + 2.8);
+
+    // ---- EW1A: one slab roof rising from the lower road to Engineering Drive 3
+    const a = clean(site.def('w624224897').poly),
+      fa = faces(a),
+      w = fa.find((f) => facing(f.n, 271, 10))!,
+      e = fa.find((f) => facing(f.n, 91, 10))!,
+      W0 = 31.8,
+      E0 = 36.8;
+    // floor of the sloping slab above a point, by its share of the way across
+    const across = (p: readonly number[]) => ((p[0] - w.a[0]) * -w.n[0] + (p[1] - w.a[1]) * -w.n[1]) / 20,
+      roofY = (p: readonly number[]) => W0 + (E0 - W0) * across(p);
+    b.prism(a, 24, W0 - 0.1, GREY);
+    const big = inset(a, (f) => (f.is(w) ? -1.8 : f.is(e) ? -0.6 : -1.6));
+    const up = (p: readonly number[], d: number): P3 => [p[0], roofY(p) + d, p[1]];
+    for (const f of faces(a)) {
+      // walls run up to meet the slope
+      b.face([[f.a[0], W0 - 0.2, f.a[1]], [f.b[0], W0 - 0.2, f.b[1]], up(f.b, 0), up(f.a, 0)], [f.n[0], 0, f.n[1]], f.is(e) ? surf('metal', '#b9c0c4') : GREY);
+      b.barrier([f.a, f.b], 24, 36);
+    }
+    b.face(big.map((p) => up(p, 0.95)), [-0.24, 0.97, 0], surf('membrane', '#8d918f'));
+    b.face(big.map((p) => up(p, 0)), [0.24, -0.97, 0], C.offWhite);
+    for (const f of faces(big)) b.face([up(f.a, 0), up(f.b, 0), up(f.b, 0.95), up(f.a, 0.95)], [f.n[0], 0, f.n[1]], f.n[0] > 0.8 ? GREEN : SLAB);
+
+    const s = fa.find((f) => facing(f.n, 181, 10))!,
+      n = fa.find((f) => facing(f.n, 1, 10))!;
+    for (const [f, k] of [
+      [w, 9],
+      [s, 4],
+      [n, 4],
+    ] as const) {
+      const step = (f === w ? f.len : 12) / k,
+        from = f === s ? f.len - 12 : 0;
+      for (let i = 0; i <= k; i++) {
+        const u = from + Math.min(from + step * k - 0.3 - from, Math.max(0.3, i * step)),
+          p = f.at(u);
+        f.bar(b, u - 0.28, u + 0.28, 24, roofY(p) + 0.1, 0, 0.42, GREY, 'far');
+        if (i === k) continue;
+        const u0 = from + i * step + 0.6,
+          u1 = from + (i + 1) * step - 0.35,
+          glass = f === w ? i === 0 || i === 1 : i === k - 1;
+        const g = ground(f, (u0 + u1) / 2),
+          roof = Math.min(roofY(f.at(u0)), roofY(f.at(u1)));
+        f.panel(b, u0, u1, g - 0.5, g + 1.2, 0.03, BRICK, 'far');
+        if (glass) f.panel(b, u0 + 0.4, u1 - 0.4, g + 1.9, roof - 0.35, 0.03, BLOCK, 'far');
+        else f.panel(b, u0, u1, g + 1.35, roof - 0.5, 0.03, BRICK, 'far');
+      }
+    }
+    // concrete stair and landing on the west side
+    const wg = ground(w, 9, 1),
+      deck = wg + 1.9;
+    b.prism(w.rect(12.6, 22, 0.42, 1.8), deck - 0.2, deck, C.concrete, { bottom: C.concrete });
+    b.stairs(w.at(8.6, 1.1), w.at(12.6, 1.1), 1.3, ground(w, 8.6, 1.1), deck, C.concrete);
+    railing(b, w.sub(12.8, 22, 1.8), 0, 9.2, deck, 'rails', GREEN);
+    w.panel(b, 14, 16, deck, deck + 2.1, 0.06, C.offWhite);
+    for (const u of [5.3, 12]) w.bar(b, u - 0.35, u + 0.35, wg + 0.6, wg + 1.9, 0.42, 0.65, surf('paint', '#b3272d'), 'mid');
+    s.panel(b, 0.8, 6.4, ground(s, 3) - 0.3, ground(s, 3) + 4.6, 0.05, C.shutter, 'far');
+    for (let u = 0; u < e.len; u += 3) e.bar(b, u, u + 0.04, 26, E0, 0, 0.03, C.rail, 'near');
+    e.bar(b, 0, e.len, E0 - 1.9, E0, 0.02, 0.09, surf('louvre', '#a9b0b3'), 'mid');
+  },
+});

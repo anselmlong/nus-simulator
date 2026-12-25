@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {
+  GROUND_KIND_TEX,
   GROUND_TEX,
   LEVELS,
   posStep,
@@ -34,8 +35,13 @@ interface Node {
   kids: Node[];
   state: 'idle' | 'loading' | 'ready';
   group?: THREE.Group;
+  /** Chosen for this view, in view last frame, and how far it has faded in (0 to 1). */
+  chosen: boolean;
+  seen: boolean;
+  fade: number;
   shadow?: THREE.Mesh;
   tex?: THREE.DataTexture;
+  kinds?: THREE.DataTexture;
   collision?: CollisionData;
   shrubs?: Float32Array;
   used: number;
@@ -48,6 +54,8 @@ export interface LoadedLeaf {
   shrubs: Float32Array;
 }
 
+/** Seconds a swap between two levels of detail takes. */
+const FADE = 0.35;
 /** Distance at which a node of each level gives way to its children, metres. */
 const REFINE = [0, 170, 420, 1050];
 
@@ -59,8 +67,12 @@ export class Tiles {
   private roots: Node[] = [];
   private frame = 0;
   private ready: { n: Node; d: TileData }[] = [];
-  /** Bumped whenever what could be drawn changes. */
-  version = 0;
+  /** Bounds of every tile that has arrived, in order, so shadows know what changed since they were drawn. */
+  readonly arrivals: THREE.Box3[] = [];
+  /** A swap between levels is under way: keep drawing frames. */
+  fading = false;
+  private eye = new THREE.Vector3(1e9, 0, 0);
+  private time = 0;
   detail = 1;
   /** Tiles out of view are freed, oldest first, while the GPU holds more than this. */
   budgetMB = 260;
@@ -73,15 +85,17 @@ export class Tiles {
     this.loader = loader;
     this.base = base;
     for (const e of m.nodes) {
-      const [x, z] = tileOrigin(e.l, e.x, e.z),
-        s = tileSize(e.l),
-        key = `${e.l}-${e.x}-${e.z}`;
+      const key = `${e.l}-${e.x}-${e.z}`,
+        [x0, z0, x1, z1] = e.b;
       this.nodes.set(key, {
         e,
         key,
-        box: new THREE.Box3(new THREE.Vector3(x, e.y0, z), new THREE.Vector3(x + s, e.y1, z + s)),
+        box: new THREE.Box3(new THREE.Vector3(x0, e.y0, z0), new THREE.Vector3(x1, e.y1, z1)),
         kids: [],
         state: 'idle',
+        chosen: false,
+        seen: false,
+        fade: 0,
         used: 0,
       });
     }
@@ -97,10 +111,9 @@ export class Tiles {
   update(cam: THREE.PerspectiveCamera, frustum: THREE.Frustum) {
     this.frame++;
     const want: { n: Node; d: number }[] = [];
-    for (const n of this.nodes.values()) if (n.group) n.group.visible = false;
+    for (const n of this.nodes.values()) n.chosen = false;
     const visit = (n: Node) => {
-      const d = n.box.distanceToPoint(cam.position),
-        inView = frustum.intersectsBox(n.box);
+      const d = n.box.distanceToPoint(cam.position);
       n.used = this.frame;
       if (n.state === 'idle') want.push({ n, d: d - n.e.l * 1e4 });
       if (n.kids.length && d < REFINE[n.e.l] * this.detail) {
@@ -108,10 +121,10 @@ export class Tiles {
         const near = REFINE[n.e.l] * this.detail * 0.4;
         let whole = true;
         for (const k of n.kids) {
+          k.used = this.frame;
           if (k.state === 'ready') continue;
           const seen = frustum.intersectsBox(k.box),
             kd = k.box.distanceToPoint(cam.position);
-          k.used = this.frame;
           if (seen) whole = false;
           if (k.state === 'idle' && (seen || kd < near)) want.push({ n: k, d: kd + (seen ? 0 : 500) });
         }
@@ -120,15 +133,53 @@ export class Tiles {
           return;
         }
       }
-      if (n.group && inView) n.group.visible = true;
+      n.chosen = n.state === 'ready';
     };
     this.roots.forEach(visit);
+    this.blend(cam.position, frustum);
     want.sort((a, b) => a.d - b.d);
     for (const { n } of want) {
       if (this.inflight >= 6) break;
       this.request(n);
     }
     this.evict();
+  }
+  /**
+   * Fade between levels with complementary MSAA coverage masks (see `cover`), which costs the shaders nothing. Tiles
+   * that were out of view, and every tile after a jump, change at once.
+   */
+  private blend(eye: THREE.Vector3, frustum: THREE.Frustum) {
+    const now = performance.now(),
+      step = Math.min(0.1, (now - this.time) / 1000) / FADE,
+      jump = this.eye.distanceTo(eye) > 60;
+    this.time = now;
+    this.eye.copy(eye);
+    this.fading = false;
+    for (const n of this.nodes.values()) {
+      if (!n.group) continue;
+      const seen = frustum.intersectsBox(n.box),
+        goal = n.chosen ? 1 : 0;
+      // A coarse tile that returns because a finer one is missing has nothing under it to blend with.
+      const hole = n.chosen && n.kids.some((k) => k.state !== 'ready');
+      if (jump || !n.seen || !seen || hole) n.fade = goal;
+      else n.fade = goal ? Math.min(1, n.fade + step) : Math.max(0, n.fade - step);
+      n.seen = seen;
+      n.group.visible = seen && n.fade > 0;
+      if (n.group.visible && n.fade < 1) this.fading = true;
+    }
+  }
+  /** Odd levels take the inverted mask, so a tile and the one replacing it always fill every sample between them. */
+  private cover(n: Node, mesh: THREE.Mesh) {
+    mesh.onBeforeRender = (r) => {
+      if (n.fade >= 1) return;
+      const gl = r.getContext();
+      gl.enable(gl.SAMPLE_COVERAGE);
+      if (n.e.l % 2) gl.sampleCoverage(1 - n.fade, true);
+      else gl.sampleCoverage(n.fade, false);
+    };
+    mesh.onAfterRender = (r) => {
+      if (n.fade < 1) r.getContext().disable(r.getContext().SAMPLE_COVERAGE);
+    };
   }
   private request(n: Node) {
     n.state = 'loading';
@@ -156,14 +207,13 @@ export class Tiles {
       this.inflight--;
       did = true;
     }
-    if (did) this.version++;
     return did;
   }
   private attach(n: Node, d: TileData) {
     n.mb =
       [d.solid, d.ground].reduce(
         (s, m) => s + (m ? m.pos.byteLength + m.nrm.byteLength + m.col.byteLength + m.idx.byteLength : 0),
-        (d.tex.byteLength * 4) / 3,
+        (d.tex.byteLength * 4) / 3 + d.kinds.byteLength,
       ) / 1e6;
     this.cost.gpuMB += n.mb;
     const { l, x, z } = n.e,
@@ -184,12 +234,15 @@ export class Tiles {
     n.tex.onUpdate = () => {
       n.tex!.image.data = null as never;
     };
+    n.kinds = new THREE.DataTexture(d.kinds, GROUND_KIND_TEX, GROUND_KIND_TEX, THREE.RGFormat);
+    n.kinds.needsUpdate = true;
     const add = (geo: THREE.BufferGeometry, m: THREE.Material) => {
       const k = new THREE.Mesh(geo, m);
       k.frustumCulled = false;
       k.matrixAutoUpdate = false;
       g.add(k);
       k.updateMatrixWorld(true);
+      this.cover(n, k);
       return k;
     };
     if (d.solid) {
@@ -201,10 +254,13 @@ export class Tiles {
       n.shadow.matrix.copy(g.matrixWorld);
       this.shadowScene.add(n.shadow);
     }
-    add(geometry(d.ground), M.ground(n.tex, ox, oz, s, sdfRange(l)));
+    add(geometry(d.ground), M.ground(n.tex, n.kinds, ox, oz, s, sdfRange(l)));
     if (d.collision && d.shrubs) this.leaves.set(n.key, { ix: x, iz: z, collision: d.collision, shrubs: d.shrubs });
     n.group = g;
     n.state = 'ready';
+    n.fade = 0;
+    n.seen = l < LEVELS - 1; // a tile seen "last frame" fades in over the one it replaces
+    this.arrivals.push(n.box);
     g.visible = false;
     this.scene.add(g);
   }
@@ -221,25 +277,24 @@ export class Tiles {
         if (m.material && m.material !== M.solid) (m.material as THREE.Material).dispose();
       });
       n.tex!.dispose();
+      n.kinds!.dispose();
       this.scene.remove(n.group!);
       if (n.shadow) this.shadowScene.remove(n.shadow);
       this.cost.gpuMB -= n.mb!;
       this.leaves.delete(n.key);
-      Object.assign(n, { state: 'idle', group: undefined, shadow: undefined, tex: undefined });
+      Object.assign(n, { state: 'idle', group: undefined, shadow: undefined, tex: undefined, kinds: undefined });
     }
   }
   /** Shadow casters for one cascade: the finest loaded tiles no finer than `level` touching the box. */
-  casters(level: number, touches: (b: THREE.Box3) => boolean) {
-    for (const n of this.nodes.values()) if (n.shadow) n.shadow.visible = false;
+  casters(level: number, touches: (b: THREE.Box3) => boolean): { mesh: THREE.Mesh; tris: number }[] {
+    const out: { mesh: THREE.Mesh; tris: number }[] = [];
     const visit = (n: Node) => {
-      if (!touches(n.box)) return;
-      if (n.e.l > level && n.kids.length && n.kids.every((k) => k.state === 'ready')) {
-        n.kids.forEach(visit);
-        return;
-      }
-      if (n.shadow) n.shadow.visible = true;
+      const kids = n.e.l > level ? n.kids.filter((k) => touches(k.box)) : [];
+      if (kids.length && kids.every((k) => k.state === 'ready')) kids.forEach(visit);
+      else if (n.shadow) out.push({ mesh: n.shadow, tris: n.e.tris });
     };
-    this.roots.forEach(visit);
+    this.roots.filter((n) => touches(n.box)).forEach(visit);
+    return out;
   }
   get rootsReady() {
     return this.roots.every((r) => r.state === 'ready');

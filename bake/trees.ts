@@ -1,54 +1,29 @@
-import { IMPOSTOR, TREE_STEP, VERTEX_STRIDE, type MeshHeader } from '../shared/format.ts';
-import { hash, lerp, type P3 } from './geom.ts';
-import { rasterise } from './raster.ts';
+import { TREE_STEP, VERTEX_STRIDE, type MeshHeader } from '../shared/format.ts';
+import { TREE_SPECIES, type Plant, type Species } from '../shared/flora.ts';
+import { clamp, hash, lerp, type P3 } from './geom.ts';
+import { CELL } from './leaves.ts';
 import { finishMesh, type Blob } from './tiles.ts';
 
 /**
- * Trees are a branch skeleton carrying flat leaf sprays, authored once per species in metres. A rain tree is a short
- * bole forking low into long, nearly level limbs under a wide shallow umbrella (utown-erc-green/ref_03,
- * utown-create-plaza/ref_01); its sprays lie in tiers with sky between them.
+ * A tree is a set of leaf clumps (flattened ellipsoids) joined by a skeleton that forks until every clump has a twig.
+ * Leaf cards sit on the clumps, take their normals from clump and crown, and are darkened by the clumps above and
+ * outside them, so a crown reads as separate lit masses with shade between.
  */
-export interface Species {
-  name: string;
-  radius: number;
-  height: number;
-  extent: number;
-  leaf: P3;
-  bark: P3;
-}
-const extent = (r: number, h: number) =>
-  Math.max(
-    ...IMPOSTOR.el.map((e) => {
-      const a = (e * Math.PI) / 180;
-      return Math.max(r, r * Math.sin(a) + (h / 2) * Math.cos(a));
-    }),
-  ) * 1.06;
-const sp = (name: string, radius: number, height: number, leaf: P3, bark: P3): Species => ({
-  name,
-  radius,
-  height,
-  extent: extent(radius, height),
-  leaf,
-  bark,
-});
-export const TREE_SPECIES: Species[] = [
-  sp('raintree', 9, 12, [82, 108, 50], [74, 64, 54]),
-  sp('palm', 3.2, 9, [92, 116, 58], [128, 118, 104]),
-  sp('broadleaf', 5, 10.5, [60, 86, 42], [92, 82, 70]),
-  sp('shrub', 2.6, 5, [74, 100, 46], [96, 86, 72]),
-  sp('ornamental', 3.4, 6, [104, 128, 62], [112, 102, 90]),
-];
-/** Atlas cells, 2 x 2. */
-const CELL = { feather: 0, broad: 1, frond: 2, fine: 3 };
+export const BARK = 255;
 
 const norm = (v: P3): P3 => {
   const l = Math.hypot(...v) || 1;
   return [v[0] / l, v[1] / l, v[2] / l];
 };
-const cross = (a: P3, b: P3): P3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+export const cross = (a: P3, b: P3): P3 => [
+  a[1] * b[2] - a[2] * b[1],
+  a[2] * b[0] - a[0] * b[2],
+  a[0] * b[1] - a[1] * b[0],
+];
 const add = (a: P3, b: P3, k = 1): P3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+const mix = (a: P3, b: P3, t: number): P3 => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 
-/** Vertex colour bytes mean: u, v, crown shade, cell (255 = bark). */
+/** Vertex colour bytes mean: u, v, sky seen through the crown, atlas cell or BARK. */
 export class TreeMesh {
   pos: number[] = [];
   nrm: number[] = [];
@@ -57,273 +32,360 @@ export class TreeMesh {
   private v(p: P3, n: P3, u: number, v: number, shade: number, cell: number) {
     this.pos.push(...p);
     this.nrm.push(...norm(n));
-    this.uv.push(u, v, shade, cell);
+    this.uv.push(u, v, clamp(shade, 0, 1), cell);
     return this.pos.length / 3 - 1;
   }
-  limb(a: P3, b: P3, ra: number, rb: number, sides: number) {
-    const d = norm(add(b, a, -1)),
-      s = norm(cross(d, Math.abs(d[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0])),
-      t = cross(d, s),
-      base = this.pos.length / 3;
-    for (let i = 0; i < sides; i++) {
-      const q = (i / sides) * Math.PI * 2,
-        n: P3 = [
-          s[0] * Math.cos(q) + t[0] * Math.sin(q),
-          s[1] * Math.cos(q) + t[1] * Math.sin(q),
-          s[2] * Math.cos(q) + t[2] * Math.sin(q),
-        ];
-      this.v(add(a, n, ra), n, i / sides, 0, 0.6, 255);
-      this.v(add(b, n, rb), n, i / sides, 1, 0.6, 255);
-    }
-    for (let i = 0; i < sides; i++) {
-      const j = (i + 1) % sides,
-        A = base + i * 2,
-        B = base + j * 2;
-      this.idx.push(A, B, A + 1, B, B + 1, A + 1);
-    }
-  }
-  /** A leaf spray: one quad, lit by the crown's shape rather than its own plane. */
-  card(c: P3, right: P3, up: P3, size: number, n: P3, shade: number, cell: number) {
-    const h = size / 2,
-      q = [
-        [-1, -1],
-        [1, -1],
-        [1, 1],
-        [-1, 1],
-      ].map(([a, b]) => this.v(add(add(c, right, a * h), up, b * h), n, (a + 1) / 2, (b + 1) / 2, shade, cell));
-    this.idx.push(q[0], q[1], q[2], q[0], q[2], q[3]);
-  }
-  strip(pts: P3[], side: P3, width: number, shade: number, cell: number) {
-    const ids = pts.map((p, i) => {
-      const v = i / (pts.length - 1),
-        n: P3 = [p[0] * 0.1, 1, p[2] * 0.1];
-      return [
-        this.v(add(p, side, -width / 2), n, 0, v, shade, cell),
-        this.v(add(p, side, width / 2), n, 1, v, shade, cell),
-      ];
+  /** A tapered tube through points; `shade` darkens it along its length. */
+  limb(pts: P3[], radii: number[], sides: number, shade: [number, number] = [0.8, 0.45]) {
+    const rings = pts.map((p, i) => {
+      const d = norm(add(pts[Math.min(pts.length - 1, i + 1)], pts[Math.max(0, i - 1)], -1)),
+        s = norm(cross(d, Math.abs(d[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0])),
+        t = cross(d, s),
+        base = this.pos.length / 3,
+        w = lerp(shade[0], shade[1], i / (pts.length - 1));
+      for (let k = 0; k <= sides; k++) {
+        const q = (k / sides) * Math.PI * 2,
+          n = add([s[0] * Math.cos(q), s[1] * Math.cos(q), s[2] * Math.cos(q)], t, Math.sin(q));
+        this.v(add(p, n, radii[i]), n, k / sides, i / pts.length, w, BARK);
+      }
+      return base;
     });
-    for (let i = 0; i < ids.length - 1; i++)
-      this.idx.push(ids[i][0], ids[i][1], ids[i + 1][1], ids[i][0], ids[i + 1][1], ids[i + 1][0]);
-  }
-}
-
-interface Crown {
-  bole: number;
-  limbs: number;
-  cards: number;
-  size: number;
-  tilt: number;
-  cell: number;
-  sides: number;
-  twigs: boolean;
-  tiers: number;
-  lift: number;
-  girth: number;
-}
-
-function branching(s: Species, c: Crown, seed: number): TreeMesh {
-  const m = new TreeMesh(),
-    R = s.radius,
-    H = s.height,
-    top: P3 = [0.3, H * c.bole, 0.2];
-  m.limb([0, -0.4, 0], [0.12, H * c.bole * 0.5, 0.1], c.girth * 1.25, c.girth, c.sides);
-  m.limb([0.12, H * c.bole * 0.5, 0.1], top, c.girth, c.girth * 0.85, c.sides);
-  const tips: P3[] = [];
-  for (let i = 0; i < c.limbs; i++) {
-    const a = ((i + hash(seed, i) * 0.6) / c.limbs) * Math.PI * 2,
-      reach = R * lerp(0.42, 0.62, hash(i, seed, 1)),
-      y1 = H * lerp(c.bole + 0.28, c.bole + 0.42, hash(i, seed, 2));
-    const mid: P3 = [top[0] + Math.cos(a) * reach * 0.5, lerp(top[1], y1, 0.62), top[2] + Math.sin(a) * reach * 0.5],
-      end: P3 = [Math.cos(a) * reach, y1, Math.sin(a) * reach];
-    m.limb(top, mid, c.girth * 0.55, c.girth * 0.36, Math.max(3, c.sides - 3));
-    m.limb(mid, end, c.girth * 0.36, c.girth * 0.2, Math.max(3, c.sides - 3));
-    if (c.twigs)
-      for (let k = 0; k < 3; k++) {
-        const b = a + (k - 1) * 0.75,
-          e: P3 = [
-            end[0] + Math.cos(b) * R * 0.3,
-            Math.min(H * 0.9, end[1] + H * 0.09),
-            end[2] + Math.sin(b) * R * 0.3,
-          ];
-        m.limb(
-          k === 1 ? end : mid,
-          k === 1 ? e : [lerp(mid[0], e[0], 0.7), e[1], lerp(mid[2], e[2], 0.7)],
-          c.girth * 0.18,
-          c.girth * 0.07,
-          3,
-        );
-        tips.push(e);
+    for (let i = 0; i < rings.length - 1; i++)
+      for (let k = 0; k < sides; k++) {
+        const a = rings[i] + k,
+          b = rings[i + 1] + k;
+        this.idx.push(a, a + 1, b, a + 1, b + 1, b);
       }
   }
-  for (let i = 0; i < c.cards; i++) {
-    // Sunflower spread over the crown plan, with lobes so the silhouette is uneven.
-    const f = (i + 0.5) / c.cards,
-      a = i * 2.39996 + hash(seed, i, 3) * 0.5,
-      lobe = 0.86 + 0.14 * Math.sin(a * 3 + seed) + 0.08 * Math.sin(a * 7 + seed * 2),
-      r = Math.sqrt(f) * lobe;
-    const tier = i % c.tiers,
-      crownTop = H * (1 - (1 - c.lift) * 0.62 * r * r),
-      depth = (H * c.lift * tier) / c.tiers;
-    const p: P3 = [
-      Math.cos(a) * r * (R - c.size * 0.32),
-      crownTop - depth - c.size * 0.1 - hash(i, 4) * H * 0.06,
-      Math.sin(a) * r * (R - c.size * 0.32),
-    ];
-    const out = norm([Math.cos(a) * r * 1.2, 0.35 + (1 - r) * 1.1 - tier * 0.15, Math.sin(a) * r * 1.2]);
-    const yaw = hash(i, seed, 5) * 6.28,
-      tilt = (hash(i, seed, 6) - 0.5) * c.tilt,
-      pitch = (hash(i, seed, 7) - 0.5) * c.tilt;
-    // Feathery sprays lie nearly level in tiers; other leaves clump round the crown's surface.
-    let right = norm([Math.cos(yaw), tilt, Math.sin(yaw)]),
-      fwd = norm([-Math.sin(yaw), pitch, Math.cos(yaw)]);
-    if (c.cell !== CELL.feather) {
-      const face = norm([
-          out[0] * 0.8 + tilt * 0.7,
-          Math.max(0.35, out[1]) + Math.abs(pitch) * 0.5,
-          out[2] * 0.8 - tilt * 0.7,
-        ]),
-        s = norm(cross(face, [0.02, 1, 0.01])),
-        t = cross(face, s);
-      right = norm(add([s[0] * Math.cos(yaw), s[1] * Math.cos(yaw), s[2] * Math.cos(yaw)], t, Math.sin(yaw)));
-      fwd = cross(face, right);
-    }
-    m.card(
-      p,
-      right,
-      fwd,
-      c.size * lerp(0.8, 1.2, hash(i, seed, 8)),
-      out,
-      lerp(1, 0.42, tier / Math.max(1, c.tiers - 1)) * lerp(0.82, 1, hash(i, 9)),
-      c.cell,
+  card(c: P3, right: P3, up: P3, w: number, h: number, n: P3, shade: number, cell: number) {
+    const q = [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+      [-1, 1],
+    ].map(([a, b]) =>
+      this.v(add(add(c, right, (a * w) / 2), up, (b * h) / 2), n, (a + 1) / 2, (b + 1) / 2, shade, cell),
     );
+    this.idx.push(q[0], q[1], q[2], q[0], q[2], q[3]);
   }
-  return m;
+  /** A frond: a strip whose two halves fold up from the rib like a shallow V. */
+  frond(pts: P3[], side: P3, width: number, fold: number, shade: number) {
+    const ids = pts.map((p, i) => {
+      const v = i / (pts.length - 1),
+        lift: P3 = [0, width * 0.5 * fold, 0],
+        n: P3 = [p[0] * 0.05, 1, p[2] * 0.05];
+      return [-1, 0, 1].map((s) =>
+        this.v(
+          add(add(p, side, (s * width) / 2), lift, Math.abs(s)),
+          add(n, side, -s * fold),
+          (s + 1) / 2,
+          v,
+          shade * lerp(0.75, 1, v),
+          CELL.frond,
+        ),
+      );
+    });
+    for (let i = 0; i < ids.length - 1; i++)
+      for (const k of [0, 1])
+        this.idx.push(ids[i][k], ids[i][k + 1], ids[i + 1][k + 1], ids[i][k], ids[i + 1][k + 1], ids[i + 1][k]);
+  }
 }
-function palm(s: Species, fronds: number, seg: number, sides: number): TreeMesh {
-  const m = new TreeMesh(),
-    H = s.height,
-    y = H * 0.74;
-  let p: P3 = [0, -0.3, 0];
-  for (let i = 1; i <= seg; i++) {
-    const q: P3 = [0.35 * Math.sin((i / seg) * 1.3), (y * i) / seg, (0.1 * i) / seg];
-    m.limb(p, q, 0.2, 0.15, sides);
-    p = q;
+
+interface Clump {
+  at: P3;
+  /** Horizontal and vertical radius. */
+  r: number;
+  h: number;
+}
+interface Habit {
+  /** Height of the first fork and trunk radius at the ground, metres. */
+  fork: number;
+  girth: number;
+  clumps: Clump[];
+  cell: number;
+  /** Leaf cards at full detail per square metre of clump, and their size in metres. */
+  density: number;
+  size: number;
+  /** 0: cards lie on the clump's surface. 1: cards lie level, in tiers. */
+  level: number;
+  /** How far limbs sag below the straight line to their clump: upright (0) to arching (1). */
+  arch: number;
+}
+
+/** How much light reaches p through the clumps, looking up, outward and between. */
+function open(p: P3, clumps: Clump[], out: P3): number {
+  const inside = (q: P3) =>
+    clumps.some(
+      (c) => ((q[0] - c.at[0]) / c.r) ** 2 + ((q[1] - c.at[1]) / c.h) ** 2 + ((q[2] - c.at[2]) / c.r) ** 2 < 0.72,
+    );
+  let sum = 0;
+  for (const d of [[0, 1, 0], norm([out[0], 1, out[2]]), norm([out[0], 0.25, out[2]])] as P3[]) {
+    let depth = 0;
+    for (let s = 0.35; s < 4.5; s += 0.45) if (inside(add(p, d, s))) depth += 0.45;
+    sum += Math.exp(-0.62 * depth);
   }
-  for (let i = 0; i < fronds; i++) {
-    const a = i * 2.39996,
-      up = lerp(1.1, -0.35, i / fronds),
-      L = s.radius * 1.12,
-      d: P3 = [Math.cos(a), 0, Math.sin(a)],
-      pts: P3[] = [];
-    for (let k = 0; k <= seg; k++) {
-      const t = k / seg;
-      pts.push([
-        p[0] + d[0] * L * t * Math.cos(up * 0.8),
-        p[1] + L * (Math.sin(up) * t - 0.62 * t * t),
-        p[2] + d[2] * L * t * Math.cos(up * 0.8),
-      ]);
+  return 0.2 + (0.8 * sum) / 3;
+}
+
+function grow(m: TreeMesh, h: Habit, seed: number, sides: number, finest: number) {
+  /** Fork toward the clumps, splitting them across their widest spread until each has its own limb. */
+  const branch = (from: P3, dir: P3, set: Clump[], r: number, depth: number) => {
+    if (r < finest) return;
+    const mean = set.reduce<P3>((s, c) => add(s, c.at, 1 / set.length), [0, 0, 0]),
+      last = set.length === 1,
+      to = last ? add(mean, [0, -set[0].h * 0.35, 0]) : mix(from, mean, depth ? 0.42 : 0.3),
+      len = Math.hypot(...add(to, from, -1)),
+      n = r > 0.05 ? 3 : 1,
+      pts: P3[] = [from];
+    for (let i = 1; i <= n; i++) {
+      const t = i / n,
+        straight = mix(from, to, t),
+        lead = add(from, dir, len * t),
+        wander = (hash(seed, depth, i, set.length) - 0.5) * 0.14 * len * (1 - t);
+      const q = mix(lead, straight, 0.35 + 0.65 * t);
+      pts.push([q[0] + wander, q[1] - h.arch * len * 0.16 * Math.sin(Math.PI * t), q[2] - wander]);
     }
-    m.strip(pts, [-d[2], 0, d[0]], 1.35, lerp(1, 0.55, i / fronds), CELL.frond);
+    const end = last ? Math.min(r * 0.35, 0.02) : r * 0.86;
+    m.limb(
+      pts,
+      pts.map((_, i) => lerp(r, end, i / n)),
+      Math.max(3, Math.round(sides * clamp(r / h.girth + 0.35, 0.4, 1))),
+      [0.72, last ? 0.35 : 0.5],
+    );
+    if (last) return;
+    const tip = pts[n],
+      heading = norm(add(pts[n], pts[n - 1], -1)),
+      spread = set.map((c) => add(c.at, mean, -1)),
+      axis = spread.reduce((a, b) => (Math.hypot(...b) > Math.hypot(...a) ? b : a)),
+      side = spread.map((v) => v[0] * axis[0] + v[1] * axis[1] * 0.5 + v[2] * axis[2]),
+      order = set.map((c, i) => ({ c, s: side[i] })).sort((a, b) => a.s - b.s),
+      cut = clamp(Math.round(set.length * lerp(0.36, 0.64, hash(seed, depth, set.length, 9))), 1, set.length - 1);
+    for (const part of [order.slice(0, cut), order.slice(cut)]) {
+      const share = part.length / set.length;
+      branch(
+        tip,
+        heading,
+        part.map((o) => o.c),
+        r * 0.86 * share ** 0.42,
+        depth + 1,
+      );
+    }
+  };
+  const foot: P3 = [0, -0.7, 0],
+    lean: P3 = [0.18 * (hash(seed, 1) - 0.5) * h.fork, h.fork, 0.18 * (hash(seed, 2) - 0.5) * h.fork];
+  // Roots flare at the ground, and the bole runs on below it so a slope never shows its underside.
+  m.limb(
+    [foot, [0, 0.05, 0], mix([0, 0, 0], lean, 0.12), mix([0, 0, 0], lean, 0.5), lean],
+    [1.7, 1.45, 1.06, 0.92, 0.66].map((k) => k * h.girth),
+    sides,
+    [0.75, 0.75],
+  );
+  // The first fork is three- or four-way: group clumps by bearing.
+  const ways = h.clumps.length > 9 ? 4 : 2,
+    by = h.clumps.map((c) => ({ c, a: Math.atan2(c.at[2], c.at[0]) })).sort((a, b) => a.a - b.a);
+  for (let w = 0; w < ways; w++) {
+    const part = by.slice(Math.floor((w * by.length) / ways), Math.floor(((w + 1) * by.length) / ways)).map((o) => o.c);
+    if (part.length)
+      branch(lean, norm([0, 1, 0]), part, h.girth * 1.12 * (part.length / h.clumps.length) ** 0.42, 1);
+  }
+}
+
+function foliage(m: TreeMesh, h: Habit, seed: number, density: number, size: number) {
+  const top = Math.max(...h.clumps.map((c) => c.at[1] + c.h)),
+    low = Math.min(...h.clumps.map((c) => c.at[1] - c.h)),
+    centre: P3 = [0, lerp(low, top, 0.35), 0];
+  h.clumps.forEach((c, ci) => {
+    const n = Math.max(3, Math.round(density * 4 * Math.PI * c.r * lerp(c.h, c.r, 0.4)));
+    for (let i = 0; i < n; i++) {
+      // Fibonacci sphere, thinned underneath, pushed in and out so the surface is ragged.
+      const y = 1 - ((i + 0.5) / n) * 1.62,
+        a = i * 2.39996 + ci,
+        q = Math.sqrt(Math.max(0, 1 - y * y)),
+        u: P3 = [Math.cos(a) * q, y, Math.sin(a) * q],
+        k = lerp(0.55, 1.0, Math.sqrt(hash(seed, ci, i)));
+      const p: P3 = [c.at[0] + u[0] * c.r * k, c.at[1] + u[1] * c.h * k, c.at[2] + u[2] * c.r * k],
+        crown = norm(add(p, centre, -1)),
+        face = norm([u[0] / c.r, u[1] / c.h, u[2] / c.r]),
+        n0 = norm([
+          face[0] * 0.75 + crown[0] * 0.55,
+          face[1] * 0.75 + crown[1] * 0.55 + 0.12,
+          face[2] * 0.75 + crown[2] * 0.55,
+        ]);
+      const j = (s: number) => hash(seed + s, ci, i) - 0.5,
+        tilt = lerp(0.95, 0.5, h.level),
+        plane = norm(mix(add(face, [j(1), j(2), j(3)], 2 * tilt * 0.75), [j(4) * 0.9, 1, j(5) * 0.9], h.level)),
+        s0 = norm(cross(plane, Math.abs(plane[1]) > 0.95 ? [1, 0, 0] : [0, 1, 0])),
+        t0 = cross(plane, s0),
+        yaw = hash(seed, i, ci, 6) * 6.283,
+        right = add([s0[0] * Math.cos(yaw), s0[1] * Math.cos(yaw), s0[2] * Math.cos(yaw)], t0, Math.sin(yaw));
+      const w = size * lerp(0.78, 1.22, hash(seed, i, ci, 7));
+      m.card(p, right, cross(plane, right), w, w, n0, open(p, h.clumps, crown), h.cell);
+    }
+  });
+}
+
+/** Rain tree: a low fork, long rising limbs, and thin level pads that only cover the top of the umbrella. */
+function umbrella(s: Species): Habit {
+  const n = 40,
+    clumps: Clump[] = [];
+  for (let i = 0; i < n; i++) {
+    const f = (i + 0.5) / n,
+      a = i * 2.39996 + (hash(i, 1) - 0.5) * 0.6,
+      r = Math.sqrt(f) * lerp(0.84, 0.98, hash(i, 2)) * (0.93 + 0.07 * Math.sin(a * 3)),
+      R = s.radius * lerp(0.2, 0.27, hash(i, 3)),
+      y = s.height * (0.93 - 0.33 * r ** 2.4 - 0.07 * hash(i, 4)) - R * 0.32;
+    clumps.push({ at: [Math.cos(a) * r * (s.radius - R * 0.8), y, Math.sin(a) * r * (s.radius - R * 0.8)], r: R, h: R * 0.42 });
+  }
+  return { fork: s.height * 0.2, girth: 0.48, clumps, cell: CELL.feather, density: 1.9, size: 1.55, level: 0.72, arch: 1 };
+}
+/** Clumps spread over an egg-shaped crown between two heights, with a few inside to close it. */
+function crown(s: Species, base: number, n: number, rel: [number, number], squash: number, broadest: number): Clump[] {
+  return Array.from({ length: n }, (_, i) => {
+    const f = (i + 0.5) / n,
+      y = lerp(0.02, 0.98, f),
+      a = i * 2.39996 + (hash(i, 21) - 0.5) * 0.9,
+      wide = Math.sin(Math.PI * clamp(y ** (Math.log(0.5) / Math.log(broadest)), 0.05, 0.95)) ** 0.62,
+      inner = i % 5 === 2 ? 0.35 : lerp(0.82, 1, hash(i, 22)),
+      R = s.radius * lerp(rel[0], rel[1], hash(i, 23)),
+      r = Math.max(0, s.radius * wide * inner - R * 0.72);
+    return {
+      at: [Math.cos(a) * r, lerp(s.height * base + R * squash, s.height - R * squash, y), Math.sin(a) * r],
+      r: R,
+      h: R * squash,
+    };
+  });
+}
+function habit(s: Species): Habit {
+  switch (s.name) {
+    case 'raintree':
+      return umbrella(s);
+    case 'broadleaf':
+      return { fork: s.height * 0.24, girth: 0.3, clumps: crown(s, 0.24, 24, [0.32, 0.44], 0.72, 0.42), cell: CELL.broad, density: 1.9, size: 1.15, level: 0.12, arch: 0.3 };
+    case 'forest':
+      return { fork: s.height * 0.34, girth: 0.24, clumps: crown(s, 0.26, 26, [0.32, 0.46], 0.75, 0.6), cell: CELL.broad, density: 1.5, size: 1.3, level: 0.1, arch: 0.15 };
+    case 'shrub':
+      return { fork: 0.35, girth: 0.09, clumps: crown(s, 0, 15, [0.36, 0.5], 0.82, 0.36), cell: CELL.broad, density: 3.6, size: 0.78, level: 0.1, arch: 0.2 };
+    default:
+      return { fork: s.height * 0.26, girth: 0.12, clumps: crown(s, 0.28, 18, [0.3, 0.42], 0.6, 0.45), cell: CELL.fine, density: 3, size: 0.9, level: 0.3, arch: 0.3 };
+  }
+}
+
+interface PalmHabit {
+  trunk: number[];
+  fronds: number;
+  length: number;
+  width: number;
+  /** Highest and lowest frond angle, radians from level. */
+  rise: [number, number];
+  droop: number;
+  shaft: number;
+}
+const PALMS: Record<string, PalmHabit> = {
+  palm: { trunk: [0.24, 0.15, 0.14], fronds: 20, length: 3.6, width: 1.35, rise: [1.15, -0.45], droop: 0.62, shaft: 0 },
+  // Royal type: a stout pale bole, smooth green crownshaft and plume-like fronds (dossier photo ucc-03).
+  royalpalm: { trunk: [0.3, 0.24, 0.2], fronds: 17, length: 3.9, width: 1.7, rise: [1.2, -0.25], droop: 0.7, shaft: 1.5 },
+};
+function palm(s: Species, p: PalmHabit, lod: 0 | 1): TreeMesh {
+  const m = new TreeMesh(),
+    seg = lod ? 3 : 6,
+    sides = lod ? 5 : 9,
+    y = s.height - p.length * 0.62,
+    bend = p.shaft ? 0 : 0.35,
+    line = (t: number): P3 => [bend * Math.sin(t * 1.3), lerp(-0.6, y - p.shaft, t), 0.1 * t];
+  const ts = Array.from({ length: seg + 1 }, (_, i) => i / seg);
+  m.limb(
+    ts.map(line),
+    ts.map((t) => (t < 0.5 ? lerp(p.trunk[0], p.trunk[1], t * 2) : lerp(p.trunk[1], p.trunk[2], t * 2 - 1))),
+    sides,
+    [0.85, 0.7],
+  );
+  const head = line(1);
+  if (p.shaft) {
+    const a = head,
+      b: P3 = [head[0], y, head[2]];
+    m.card(mix(a, b, 0.5), [1, 0, 0], [0, 1, 0], 0.4, p.shaft, [0, 0.3, 1], 0.8, CELL.fine);
+    m.card(mix(a, b, 0.5), [0, 0, 1], [0, 1, 0], 0.4, p.shaft, [1, 0.3, 0], 0.8, CELL.fine);
+    m.limb([a, b], [p.trunk[2] * 1.05, p.trunk[2] * 0.6], sides, [0.55, 0.5]);
+  }
+  const count = lod ? Math.round(p.fronds * 0.7) : p.fronds,
+    top: P3 = [head[0], y, head[2]],
+    bits = lod ? 3 : 6;
+  for (let i = 0; i < count; i++) {
+    const a = i * 2.39996,
+      up = lerp(p.rise[0], p.rise[1], (i + 0.5) / count),
+      L = p.length * lerp(0.9, 1.05, hash(i, 41)),
+      d: P3 = [Math.cos(a), 0, Math.sin(a)],
+      pts = Array.from({ length: bits + 1 }, (_, k): P3 => {
+        const t = k / bits;
+        return [
+          top[0] + d[0] * L * t * Math.cos(up * 0.8),
+          top[1] + L * (Math.sin(up) * t - p.droop * t * t),
+          top[2] + d[2] * L * t * Math.cos(up * 0.8),
+        ];
+      });
+    m.frond(pts, [-d[2], 0, d[0]], p.width, 0.35, lerp(1, 0.5, i / count));
   }
   return m;
 }
 
+/** Full detail to about 40 m, the light mesh to about 130 m. Both come from one habit, so the swap keeps its outline. */
 export function speciesMesh(i: number, lod: 0 | 1): TreeMesh {
-  const s = TREE_SPECIES[i],
-    hi = lod === 0;
-  switch (s.name) {
-    case 'palm':
-      return palm(s, hi ? 17 : 11, hi ? 4 : 2, hi ? 7 : 4);
-    case 'raintree':
-      return branching(
-        s,
-        {
-          bole: 0.3,
-          limbs: hi ? 7 : 5,
-          cards: hi ? 560 : 130,
-          size: hi ? 2.0 : 3.8,
-          tilt: 1.1,
-          cell: CELL.feather,
-          sides: hi ? 8 : 4,
-          twigs: hi,
-          tiers: 4,
-          lift: 0.3,
-          girth: 0.46,
-        },
-        11,
-      );
-    case 'broadleaf':
-      return branching(
-        s,
-        {
-          bole: 0.28,
-          limbs: hi ? 5 : 4,
-          cards: hi ? 430 : 105,
-          size: hi ? 1.6 : 3.0,
-          tilt: 1.9,
-          cell: CELL.broad,
-          sides: hi ? 7 : 4,
-          twigs: hi,
-          tiers: 5,
-          lift: 0.56,
-          girth: 0.27,
-        },
-        23,
-      );
-    case 'shrub':
-      return branching(
-        s,
-        {
-          bole: 0.12,
-          limbs: 4,
-          cards: hi ? 150 : 40,
-          size: hi ? 1.05 : 2.0,
-          tilt: 1.8,
-          cell: CELL.broad,
-          sides: 4,
-          twigs: false,
-          tiers: 4,
-          lift: 0.65,
-          girth: 0.09,
-        },
-        37,
-      );
-    default:
-      return branching(
-        s,
-        {
-          bole: 0.24,
-          limbs: 5,
-          cards: hi ? 190 : 54,
-          size: hi ? 1.15 : 2.1,
-          tilt: 1.2,
-          cell: CELL.fine,
-          sides: 5,
-          twigs: hi,
-          tiers: 3,
-          lift: 0.4,
-          girth: 0.12,
-        },
-        51,
-      );
+  const s = TREE_SPECIES[i];
+  if (PALMS[s.name]) return palm(s, PALMS[s.name], lod);
+  const m = new TreeMesh(),
+    h = habit(s);
+  if (lod) {
+    grow(m, h, i * 7 + 3, 5, h.girth * 0.16);
+    foliage(m, h, i * 7 + 3, h.density * 0.24, h.size * 1.85);
+  } else {
+    grow(m, h, i * 7 + 3, 9, 0.004);
+    foliage(m, h, i * 7 + 3, h.density, h.size);
   }
+  return m;
 }
-/** Knee-high planting: a handful of crossed sprays. */
-export function shrubMesh(): TreeMesh {
+
+/** Low planting at unit size: sizes in shared/flora.ts scale it. */
+export function plantMesh(kind: Plant): TreeMesh {
   const m = new TreeMesh();
-  for (let i = 0; i < 8; i++) {
-    const a = i * 2.4,
-      r = 0.18 + 0.22 * hash(i, 78),
-      t = lerp(0.4, 1.3, hash(i, 77));
-    m.card(
-      [Math.cos(a) * r, 0.26, Math.sin(a) * r],
-      norm([-Math.sin(a), 0, Math.cos(a)]),
-      norm([Math.cos(a) * 0.8 * t, 1, Math.sin(a) * 0.8 * t]),
-      0.95,
-      [Math.cos(a) * 0.6, 1, Math.sin(a) * 0.6],
-      0.6 + 0.4 * t,
-      CELL.broad,
-    );
+  if (kind === 'fern') {
+    // Arching fronds from one root: the fern beds at the ERC and the ground layer of the ridge woods.
+    for (let i = 0; i < 11; i++) {
+      const a = i * 2.39996,
+        up = lerp(1.15, 0.35, i / 10),
+        L = lerp(0.62, 0.85, hash(i, 51)),
+        d: P3 = [Math.cos(a), 0, Math.sin(a)];
+      m.frond(
+        [0, 0.5, 1].map((t): P3 => [
+          d[0] * L * t * Math.cos(up * 0.7),
+          L * (Math.sin(up) * t - 0.42 * t * t) - 0.03,
+          d[2] * L * t * Math.cos(up * 0.7),
+        ]),
+        [-d[2], 0, d[0]],
+        0.36,
+        0.3,
+        lerp(1, 0.6, i / 10),
+      );
+    }
+    return m;
+  }
+  // A clipped hedge length runs along x and closes with its neighbours; a mound is round and looser.
+  const hedge = kind === 'hedge',
+    n = hedge ? 60 : 30;
+  for (let i = 0; i < n; i++) {
+    const y = 1 - ((i + 0.5) / n) * 1.12,
+      a = i * 2.39996,
+      q = Math.sqrt(Math.max(0, 1 - y * y)),
+      u: P3 = [Math.cos(a) * q, y, Math.sin(a) * q];
+    const box = (v: number, k: number) => Math.sign(v) * Math.abs(v) ** k,
+      p: P3 = hedge
+        ? [box(u[0], 0.7) * 1.0, 0.36 + box(u[1], 0.45) * 0.3, box(u[2], 0.5) * 0.36]
+        : [u[0] * 0.46, 0.26 + u[1] * 0.36, u[2] * 0.46];
+    const j = (s: number) => hash(i, s, 61) - 0.5,
+      plane = norm(add(u, [j(1), j(2), j(3)], hedge ? 0.7 : 1.1)),
+      s0 = norm(cross(plane, Math.abs(plane[1]) > 0.95 ? [1, 0, 0] : [0, 1, 0])),
+      t0 = cross(plane, s0),
+      w = (hedge ? 0.48 : 0.5) * lerp(0.85, 1.2, hash(i, 62));
+    m.card(p, s0, t0, w, w, add(u, [0, 0.35, 0]), clamp(0.55 + 0.45 * y, 0.3, 1), hedge ? CELL.fine : CELL.broad);
   }
   return m;
 }
@@ -344,255 +406,4 @@ export function encodeTree(blob: Blob, m: TreeMesh): MeshHeader {
     dv.setUint8(o + 15, m.uv[i * 4 + 3]);
   }
   return finishMesh(blob, new Uint8Array(dv.buffer), new Uint32Array(m.idx));
-}
-
-// --- Leaf atlas: painted leaflet by leaflet, so edges and colour are ours and licence-free.
-export const ATLAS = 1024;
-export function leafAtlas(): Uint8Array {
-  const S = ATLAS,
-    half = S / 2,
-    px = new Float32Array(S * S * 4);
-  const leaf = (
-    cell: number,
-    x: number,
-    y: number,
-    ang: number,
-    len: number,
-    wid: number,
-    shade: number,
-    hue: number,
-  ) => {
-    const ox = (cell % 2) * half,
-      oy = (cell >> 1) * half,
-      cx = x * half,
-      cy = y * half,
-      L = (len * half) / 2,
-      W = (wid * half) / 2,
-      ca = Math.cos(ang),
-      sa = Math.sin(ang),
-      r = Math.ceil(Math.max(L, W)) + 1;
-    for (let j = Math.floor(cy - r); j <= cy + r; j++)
-      for (let i = Math.floor(cx - r); i <= cx + r; i++) {
-        if (i < 2 || j < 2 || i >= half - 2 || j >= half - 2) continue;
-        const dx = i + 0.5 - cx,
-          dy = j + 0.5 - cy,
-          u = (dx * ca + dy * sa) / L,
-          v = (-dx * sa + dy * ca) / W,
-          taper = 1 - 0.35 * u,
-          d = 1 - Math.sqrt(u * u + (v / taper) ** 2),
-          a = Math.min(1, Math.max(0, d * Math.min(L, W) + 0.5));
-        if (a <= 0) continue;
-        const k = ((oy + j) * S + ox + i) * 4,
-          rib = 1 + 0.12 * Math.exp(-v * v * 40),
-          c = shade * rib * (0.93 + 0.1 * u);
-        px[k] = px[k] * (1 - a) + a * c * (1 + hue);
-        px[k + 1] = px[k + 1] * (1 - a) + a * c;
-        px[k + 2] = px[k + 2] * (1 - a) + a * c * (1 - hue);
-        px[k + 3] = Math.max(px[k + 3], a);
-      }
-  };
-  const sh = (k: number, l: number) => 0.74 + 0.4 * hash(k, l, 13),
-    hu = (k: number) => (hash(k, 17) - 0.4) * 0.16;
-  // Rain tree: twice-pinnate sprays fanned over the card.
-  for (let t = 0; t < 17; t++) {
-    const a0 = t * 2.39996,
-      r0 = 0.06 + 0.3 * Math.sqrt(t / 17),
-      bx = 0.5 + Math.cos(a0) * r0,
-      by = 0.5 + Math.sin(a0) * r0,
-      a = a0 + (hash(t, 1) - 0.5) * 1.4;
-    for (let p = -4; p <= 4; p++) {
-      // pinnae
-      const u = p / 4,
-        qx = bx + Math.cos(a) * u * 0.13,
-        qy = by + Math.sin(a) * u * 0.13;
-      for (const s of [-1, 1]) {
-        const pa = a + s * 1.05,
-          pl = 0.1 * (1 - 0.3 * u * u);
-        leaf(CELL.feather, qx + Math.cos(pa) * pl * 0.5, qy + Math.sin(pa) * pl * 0.5, pa, pl, 0.005, 0.5, 0.1);
-        for (let l = 1; l <= 6; l++)
-          for (const z of [-1, 1]) {
-            const d = (l / 6) * pl;
-            leaf(
-              CELL.feather,
-              qx + Math.cos(pa) * d + Math.cos(pa + z * 1.2) * 0.011,
-              qy + Math.sin(pa) * d + Math.sin(pa + z * 1.2) * 0.011,
-              pa + z * 1.0,
-              0.03,
-              0.0145,
-              sh(t * 40 + p, l * s * z),
-              hu(t * 9 + p),
-            );
-          }
-      }
-    }
-  }
-  // Broadleaf: whorls of small leaves at twig ends, with gaps between the whorls.
-  for (let t = 0; t < 46; t++) {
-    const a = t * 2.39996,
-      r = 0.41 * Math.sqrt((t + 0.5) / 46),
-      x = 0.5 + Math.cos(a) * r,
-      y = 0.5 + Math.sin(a) * r,
-      depth = 0.8 + 0.3 * hash(t, 31);
-    for (let k = 0; k < 15; k++) {
-      const b = k * 2.39996 + t,
-        q = 0.018 + 0.042 * Math.sqrt(k / 15),
-        j = hash(k, t, 3);
-      leaf(
-        CELL.broad,
-        x + Math.cos(b) * q,
-        y + Math.sin(b) * q,
-        b + (j - 0.5) * 0.9,
-        0.062 * lerp(0.75, 1.15, j),
-        0.026,
-        sh(k, t) * depth,
-        hu(t * 20 + k),
-      );
-    }
-  }
-  for (let k = 0; k < 520; k++) {
-    const a = k * 2.39996,
-      r = 0.45 * Math.sqrt((k + 0.5) / 520),
-      j = hash(k, 4);
-    if (hash(k, 8) < 0.25) continue;
-    leaf(CELL.fine, 0.5 + Math.cos(a) * r, 0.5 + Math.sin(a) * r, a + (j - 0.5) * 3, 0.05, 0.022, sh(k, 6), hu(k));
-  }
-  // Palm frond: v runs along the rib.
-  leaf(CELL.frond, 0.5, 0.5, Math.PI / 2, 0.98, 0.022, 0.8, 0.15);
-  for (let k = 0; k < 44; k++)
-    for (const s of [-1, 1]) {
-      const v = 0.05 + 0.92 * (k / 44),
-        L = 0.46 * Math.sin(Math.PI * Math.min(1, 0.18 + v * 0.8)) ** 0.6,
-        a = s > 0 ? 0.42 : Math.PI - 0.42;
-      leaf(CELL.frond, 0.5 + Math.cos(a) * L * 0.5, v + Math.sin(a) * L * 0.5 - 0.03, a, L, 0.017, sh(k, s), hu(k));
-    }
-  const out = new Uint8Array(S * S * 4);
-  // Fill clear texels with the cell's mean so mipmaps do not darken leaf edges.
-  for (let c = 0; c < 4; c++) {
-    const ox = (c % 2) * half,
-      oy = (c >> 1) * half,
-      mean = [0, 0, 0];
-    let n = 0;
-    const each = (f: (k: number) => void) => {
-      for (let j = 0; j < half; j++) for (let i = 0; i < half; i++) f(((oy + j) * S + ox + i) * 4);
-    };
-    each((k) => {
-      if (px[k + 3] > 0.9) {
-        n++;
-        for (let q = 0; q < 3; q++) mean[q] += px[k + q];
-      }
-    });
-    each((k) => {
-      const a = px[k + 3];
-      for (let q = 0; q < 3; q++)
-        out[k + q] = Math.min(
-          255,
-          Math.round(150 * (a > 0.02 ? lerp(mean[q] / n, px[k + q], Math.min(1, a * 1.5)) : mean[q] / n)),
-        );
-      out[k + 3] = Math.round(a * 255);
-    });
-  }
-  return out;
-}
-
-/** Orthographic views of every species: rows are species x elevation, columns azimuth. */
-export function impostorAtlas(atlas: Uint8Array): { w: number; h: number; rgba: Uint8Array } {
-  const C = IMPOSTOR.cell,
-    w = C * IMPOSTOR.az,
-    h = C * IMPOSTOR.el.length * TREE_SPECIES.length,
-    out = new Uint8Array(w * h * 4),
-    SS = 3,
-    n = C * SS;
-  TREE_SPECIES.forEach((s, si) => {
-    const m = speciesMesh(si, 0),
-      nv = m.pos.length / 3;
-    IMPOSTOR.el.forEach((eDeg, ei) => {
-      for (let az = 0; az < IMPOSTOR.az; az++) {
-        const a = (az / IMPOSTOR.az) * Math.PI * 2,
-          e = (eDeg * Math.PI) / 180,
-          view: P3 = [Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)],
-          right: P3 = [Math.sin(a), 0, -Math.cos(a)],
-          up = cross(view, right);
-        const screen = new Float32Array(nv * 3);
-        for (let i = 0; i < nv; i++) {
-          const p: P3 = [m.pos[i * 3], m.pos[i * 3 + 1] - s.height / 2, m.pos[i * 3 + 2]],
-            d = (q: P3) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
-          screen[i * 3] = ((d(right) / s.extent) * 0.5 + 0.5) * n;
-          screen[i * 3 + 1] = (0.5 - (d(up) / s.extent) * 0.5) * n;
-          screen[i * 3 + 2] = 100 - d(view);
-        }
-        const at = (t: number, k: number, x: number, y: number, z: number) =>
-          m.uv[m.idx[t] * 4 + k] * x + m.uv[m.idx[t + 1] * 4 + k] * y + m.uv[m.idx[t + 2] * 4 + k] * z;
-        const texel = (t: number, x: number, y: number, z: number) => {
-          const cell = m.uv[m.idx[t] * 4 + 3],
-            u = Math.min(511, at(t, 0, x, y, z) * 512) | 0,
-            v = Math.min(511, at(t, 1, x, y, z) * 512) | 0;
-          return (((cell >> 1) * 512 + v) * ATLAS + (cell % 2) * 512 + u) * 4;
-        };
-        const r = rasterise(n, n, {
-          screen,
-          idx: m.idx,
-          test: (t, x, y, z) => m.uv[m.idx[t] * 4 + 3] === 255 || atlas[texel(t, x, y, z) + 3] > 110,
-        });
-        for (let y = 0; y < C; y++)
-          for (let x = 0; x < C; x++) {
-            const acc = [0, 0, 0];
-            let cov = 0;
-            for (let j = 0; j < SS; j++)
-              for (let i = 0; i < SS; i++) {
-                const k = (y * SS + j) * n + x * SS + i,
-                  t = r.id[k];
-                if (t < 0) continue;
-                cov++;
-                const b = r.bary[k * 2],
-                  c = r.bary[k * 2 + 1],
-                  shade = at(t, 2, 1 - b - c, b, c),
-                  bark = m.uv[m.idx[t] * 4 + 3] === 255,
-                  tx = bark ? 0 : texel(t, 1 - b - c, b, c);
-                for (let q = 0; q < 3; q++)
-                  acc[q] += bark ? s.bark[q] * 0.7 : s.leaf[q] * (atlas[tx + q] / 128) * shade;
-              }
-            const o = (((si * IMPOSTOR.el.length + ei) * C + y) * w + az * C + x) * 4;
-            for (let q = 0; q < 3; q++) out[o + q] = Math.min(255, cov ? acc[q] / cov : s.leaf[q] * 0.8);
-            out[o + 3] = Math.round((255 * cov) / (SS * SS));
-          }
-      }
-    });
-  });
-  return { w, h, rgba: out };
-}
-
-/** Tileable noise: R broad value noise, G fine, B cloud-like billow. */
-export function noiseTexture(size = 256): Uint8Array {
-  const out = new Uint8Array(size * size * 3);
-  const vn = (x: number, y: number, p: number, s: number) => {
-    const i = Math.floor(x),
-      j = Math.floor(y),
-      f = x - i,
-      g = y - j,
-      u = f * f * (3 - 2 * f),
-      v = g * g * (3 - 2 * g),
-      H = (a: number, b: number) => hash(((a % p) + p) % p, ((b % p) + p) % p, s);
-    return lerp(lerp(H(i, j), H(i + 1, j), u), lerp(H(i, j + 1), H(i + 1, j + 1), u), v);
-  };
-  const fbm = (x: number, y: number, p: number, o: number, s: number, bil = false) => {
-    let a = 0,
-      w = 0.5,
-      t = 0;
-    for (let k = 0; k < o; k++) {
-      const n = vn((x * p) / size, (y * p) / size, p, s + k);
-      a += w * (bil ? 1 - Math.abs(2 * n - 1) : n);
-      t += w;
-      w *= 0.5;
-      p *= 2;
-    }
-    return a / t;
-  };
-  for (let y = 0; y < size; y++)
-    for (let x = 0; x < size; x++) {
-      const o = (y * size + x) * 3;
-      out[o] = fbm(x, y, 4, 5, 1) * 255;
-      out[o + 1] = fbm(x, y, 32, 3, 20) * 255;
-      out[o + 2] = fbm(x, y, 4, 6, 40, true) * 255;
-    }
-  return out;
 }

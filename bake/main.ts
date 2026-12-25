@@ -1,7 +1,6 @@
 /**
  * node bake/main.ts                      bake the whole campus
  * node bake/main.ts --around x,z,radius  rebake only the tiles touching that box, at every level
- * node bake/main.ts --textures           also redraw assets/ (needs ffmpeg): after changing tree species or leaf art
  *   --levels 2                         with --around: leave the coarser levels as they were, which is far quicker
  *
  * Reads data/world.json and every module under campus/, writes public/campus/: a manifest, one compressed file per
@@ -11,13 +10,11 @@ import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { availableParallelism } from 'node:os';
 import { deflateRawSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
 import { Worker } from 'node:worker_threads';
 import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import {
   LEAF,
   LEVELS,
-  TREE_FLOATS,
   tileOrigin,
   tilesAcross,
   tileSize,
@@ -26,26 +23,18 @@ import {
   type Manifest,
   type NodeEntry,
 } from '../shared/format.ts';
-import { Builder, SPECIES, type BuildingModule, type Site, type TreeSpec } from './builder.ts';
+import { Builder, type BuildingModule, type Site } from './builder.ts';
 import { buildGeneric, type GenericSpec } from './generic.ts';
-import { bbox, clean, hash, inside, type P2, type Ring } from './geom.ts';
+import { bbox, type P2 } from './geom.ts';
 import { GroundShapes } from './ground.ts';
 import { Occluders } from './occluders.ts';
-import { png } from './raster.ts';
+import { plant, type Planting } from './planting.ts';
 import { streets, type Streets } from './streets/index.ts';
 import { Terrain } from './terrain.ts';
 import { encodeTile, type SharedLod, type TileJob, type TileResult, type WorkerInit } from './tile-worker.ts';
-import { Blob, bucketPacked } from './tiles.ts';
-import {
-  ATLAS,
-  encodeTree,
-  impostorAtlas,
-  leafAtlas,
-  noiseTexture,
-  shrubMesh,
-  speciesMesh,
-  TREE_SPECIES,
-} from './trees.ts';
+import { Blob, bucketPacked, splitLong } from './tiles.ts';
+import { encodeTree, plantMesh, speciesMesh } from './trees.ts';
+import { PLANT_FLOATS, PLANTS, TREE_SPECIES } from '../shared/flora.ts';
 import { loadWorld } from './world.ts';
 
 const ROOT = new URL('../', import.meta.url),
@@ -59,6 +48,7 @@ export interface Campus {
   terrain: Terrain;
   occ: Occluders;
   shapes: GroundShapes;
+  planting: Planting;
   streets: Streets;
   near(x: number, z: number, pad?: number): boolean;
 }
@@ -106,7 +96,13 @@ export async function assemble(around?: [number, number, number]): Promise<Campu
         f = g.falloff;
       const box: [number, number, number, number] = [x0 - f, z0 - f, x1 + f, z1 + f];
       for (const prev of modGrades)
-        if (prev.id !== m.id && box[0] < prev.box[2] && box[2] > prev.box[0] && box[1] < prev.box[3] && box[3] > prev.box[1])
+        if (
+          prev.id !== m.id &&
+          box[0] < prev.box[2] &&
+          box[2] > prev.box[0] &&
+          box[1] < prev.box[3] &&
+          box[3] > prev.box[1]
+        )
           console.warn(`warning: overlapping grades between ${prev.id} and ${m.id}`);
       modGrades.push({ id: m.id, box });
     }
@@ -135,31 +131,20 @@ export async function assemble(around?: [number, number, number]): Promise<Campu
       generic++;
     }
   const roads = streets(builder, occ, world, terrain, new Set(modules.flatMap((m) => m.replacesRoads ?? [])), near);
-  // Trees: surveyed positions, minus those inside buildings or cleared by a module.
-  const blocked: { ring: Ring; box: number[] }[] = [
-    ...world.buildings.map((b) => b.poly),
-    ...modules.flatMap((m) => m.clearTrees ?? []),
-  ].map((r) => ({ ring: clean(r), box: bbox(r) }));
-  for (const [x, z, r, s] of world.trees) {
-    if (
-      !near(x, z) ||
-      blocked.some((b) => x > b.box[0] && x < b.box[2] && z > b.box[1] && z < b.box[3] && inside(b.ring, x, z))
-    )
-      continue;
-    const k = [1.4, 1, 1.25, 0.9, 1][s]; // the survey's radii are generic; ref_01 and ref_03 show far broader crowns
-    builder.tree({ x, z, radius: r * k, species: SPECIES[s] });
-  }
-  if (world.shrubs)
-    for (let i = 0; i < world.shrubs.length; i += 4) {
-      const [x, z, s] = world.shrubs.slice(i, i + 3);
-      if (near(x, z)) builder.shrubs.push(x, terrain.at(x, z), z, s);
-    }
+  const planting = plant(
+    world,
+    builder,
+    terrain,
+    modules.flatMap((m) => m.clearTrees ?? []),
+    near,
+  );
   for (const t of builder.trees) occ.crown(t.x, t.z, t.radius);
   log(
     `${modules.length} modules, ${generic} generic buildings, ${builder.trees.length} trees, ${builder.lods.map((l) => l.triCount).join(' / ')} triangles per level`,
   );
   const paving = modules.flatMap((m) => m.paving ?? []);
-  return { builder, terrain, occ, near, streets: roads, shapes: new GroundShapes(world, paving, builder.beds, new Set(owner.keys())) };
+  const shapes = GroundShapes.build(world, { paving, beds: builder.beds, strips: planting.strips, owned: owner });
+  return { builder, terrain, occ, near, planting, streets: roads, shapes };
 }
 
 class TilePool {
@@ -306,8 +291,8 @@ async function bake() {
     over(q[0], q[1], q[2], q[3], (l) => l.floors.push(...f));
     i += 2 + n * 2;
   }
-  for (let i = 0; i < b.shrubs.length; i += 4) {
-    const s = b.shrubs.slice(i, i + 4);
+  for (let i = 0; i < c.planting.plants.length; i += PLANT_FLOATS) {
+    const s = c.planting.plants.slice(i, i + PLANT_FLOATS);
     over(s[0], s[2], s[0], s[2], (l) => l.shrubs.push(...s));
   }
 
@@ -322,6 +307,7 @@ async function bake() {
         if (touched(ox + S / 2, oz + S / 2, S / 2)) totalTouched++;
       }
   }
+  b.lods.forEach((m, level) => splitLong(m, level));
   const pool = new TilePool(terrain, occ, shapes, b.lods, totalTouched);
   try {
     for (let level = 0; level < LEVELS; level++) {
@@ -360,7 +346,7 @@ async function bake() {
       await pool.run(jobs, (r) => {
         const [ix, iz] = jobCoords[r.id];
         write(`${level}-${ix}-${iz}.bin`, r.file);
-        meta[r.id] = { l: level, x: ix, z: iz, y0: r.y0, y1: r.y1, bytes: r.file.length, tris: r.tris, v: r.v };
+        meta[r.id] = { l: level, x: ix, z: iz, y0: r.y0, y1: r.y1, b: r.b, bytes: r.file.length, tris: r.tris, v: r.v };
         bytes += r.file.length;
         lt += r.tris;
         lb += r.file.length;
@@ -374,60 +360,25 @@ async function bake() {
     pool.close();
   }
 
-  const inst = new Float32Array(b.trees.length * TREE_FLOATS);
-  b.trees.forEach((t: TreeSpec, i) => {
-    const s = SPECIES.indexOf(t.species);
-    inst.set(
-      [
-        t.x,
-        t.y ?? terrain.at(t.x, t.z),
-        t.z,
-        (t.radius / TREE_SPECIES[s].radius) * (0.92 + 0.16 * hash(t.x, t.z)),
-        s,
-        hash(t.z, t.x) * 6.283,
-        hash(t.x, t.z, 3),
-        0,
-      ],
-      i * TREE_FLOATS,
-    );
-  });
-  const instB = deflateRawSync(new Uint8Array(inst.buffer), { level: 9 }),
+  const instB = deflateRawSync(new Uint8Array(c.planting.trees.buffer), { level: 9 }),
     tb = new Blob(),
-    lods: Manifest['treeMeshes']['lods'] = [];
-  TREE_SPECIES.forEach((_, s) =>
-    ([0, 1] as const).forEach((lod) => lods.push({ species: s, lod, header: encodeTree(tb, speciesMesh(s, lod)) })),
-  );
-  lods.push({ species: -1, lod: 0, header: encodeTree(tb, shrubMesh()) });
+    lods = [
+      ...TREE_SPECIES.flatMap((_, s) => ([0, 1] as const).map((lod) => encodeTree(tb, speciesMesh(s, lod)))),
+      ...PLANTS.map((k) => encodeTree(tb, plantMesh(k))),
+    ];
   const meshB = deflateRawSync(tb.finish({}), { level: 9 });
   digest.update(instB);
   digest.update(meshB);
   bytes += write('trees.bin', instB) + write('tree-meshes.bin', meshB);
-  log(`tree meshes: ${lods.map((l) => l.header.indexCount / 3).join(', ')} triangles`);
-  const webp = (name: string, w: number, h: number, d: Uint8Array, ch: 3 | 4, q: string) => {
-    // lossy colour, lossless alpha
-    writeFileSync(new URL('tmp.png', ASSETS), png(w, h, d, ch));
-    const p = (f: string) => new URL(f, ASSETS).pathname;
-    execFileSync('ffmpeg', [
-      '-v',
-      'error',
-      '-y',
-      '-i',
-      p('tmp.png'),
-      '-c:v',
-      'libwebp',
-      ...(q === 'lossless' ? ['-lossless', '1'] : ['-quality', q]),
-      p(name),
-    ]);
-    rmSync(new URL('tmp.png', ASSETS));
+  log(`tree meshes: ${lods.map((l) => l.indexCount / 3).join(', ')} triangles`);
+  const textures: Manifest['textures'] = {
+    leaves: 'leaves.webp',
+    impostors: 'impostors.webp',
+    normals: 'normals.webp',
+    noise: 'noise.webp',
+    detail: 'detail.webp',
   };
-  if (process.argv.includes('--textures')) {
-    const atlas = leafAtlas(),
-      imp = impostorAtlas(atlas);
-    webp('leaves.webp', ATLAS, ATLAS, atlas, 4, '82');
-    webp('impostors.webp', imp.w, imp.h, imp.rgba, 4, '86');
-    webp('noise.webp', 256, 256, noiseTexture(), 3, 'lossless');
-  }
-  for (const f of ['leaves.webp', 'impostors.webp', 'noise.webp']) {
+  for (const f of Object.values(textures)) {
     const d = readFileSync(new URL(f, ASSETS));
     digest.update(d);
     write(f, d);
@@ -447,13 +398,9 @@ async function bake() {
   const manifest: Manifest = {
     version: digest.digest('hex').slice(0, 10),
     nodes,
-    trees: {
-      file: 'trees.bin',
-      count: b.trees.length,
-      species: TREE_SPECIES.map(({ name, radius, height, extent }) => ({ name, radius, height, extent })),
-    },
+    trees: { file: 'trees.bin', count: b.trees.length },
     treeMeshes: { file: 'tree-meshes.bin', lods },
-    textures: { leaves: 'leaves.webp', impostors: 'impostors.webp', noise: 'noise.webp' },
+    textures,
     areas,
     ground: { size: gSize, data: Buffer.from(gBuf.buffer).toString('base64') },
   };

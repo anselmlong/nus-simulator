@@ -160,6 +160,7 @@ async function boot() {
     return;
   }
 
+  if (phone) M.useLite();
   gl.info.autoReset = false;
   gl.shadowMap.enabled = false;
   gl.autoClear = false;
@@ -173,7 +174,7 @@ async function boot() {
   sky.renderOrder = 10;
 
   let tiles = new Tiles(manifest, loader, BASE),
-    shadows = new Shadows(),
+    shadows = new Shadows(phone),
     forest: Forest | null = null,
     forestReady = false,
     textures: THREE.Texture[] = [],
@@ -187,7 +188,7 @@ async function boot() {
     }
   };
   applyQuality();
-  M.shared.uNoise.value = noiseFallback;
+  M.shared.uNoise.value = M.shared.uDetail.value = noiseFallback;
   scene.add(tiles.scene, sky);
 
   const walk = new Walk(tiles, decodeCoarseGround(manifest.ground)),
@@ -297,26 +298,30 @@ async function boot() {
         wake();
         return t;
       });
-      const [leaves, impostors, , inst, meshes] = await Promise.all([
+      const [leaves, impostors, normals, detail, , inst, meshes] = await Promise.all([
         loadTex(manifest.textures.leaves, true, false),
         loadTex(manifest.textures.impostors, true, false),
+        loadTex(manifest.textures.normals, false, false),
+        loadTex(manifest.textures.detail, false, true),
         noiseP,
         loader.load({ kind: 'floats', url: `${BASE}${manifest.trees.file}?v=${manifest.version}` }),
         loader.load({
           kind: 'meshes',
           url: `${BASE}${manifest.treeMeshes.file}?v=${manifest.version}`,
-          headers: manifest.treeMeshes.lods.map((l) => l.header),
+          headers: manifest.treeMeshes.lods,
         }),
       ]);
       if (gen !== assetGen) {
-        leaves.dispose();
-        impostors.dispose();
+        for (const t of [leaves, impostors, normals, detail]) t.dispose();
         return;
       }
-      textures.push(leaves, impostors);
+      textures.push(leaves, impostors, normals, detail);
       M.shared.uLeaves.value = leaves;
       M.shared.uImpostors.value = impostors;
-      forest = new Forest(manifest, inst.floats!, meshes.meshes!);
+      M.shared.uNormals.value = normals;
+      M.shared.uDetail.value = detail;
+      detail.anisotropy = 4;
+      forest = new Forest(inst.floats!, meshes.meshes!);
       forest.scene.renderOrder = 5;
       applyQuality();
       scene.add(forest.scene);
@@ -424,9 +429,9 @@ async function boot() {
     applyQuality();
     walk.setTiles(tiles);
     scene.add(tiles.scene);
-    shadows = new Shadows();
+    shadows = new Shadows(phone);
     noiseFallback = fallbackNoise();
-    M.shared.uNoise.value = noiseFallback;
+    M.shared.uNoise.value = M.shared.uDetail.value = noiseFallback;
     frames = 0;
     dirty = true;
     resize();
@@ -544,7 +549,7 @@ async function boot() {
           window.__nus.ready = true;
         }
       }
-      if (frames < 2 && tiles.inflight === 0 && forestReady) dirty = true;
+      if ((frames < 3 && tiles.inflight === 0 && forestReady) || tiles.fading || shadows.busy) dirty = true;
     }
 
     // Stop rendering completely when idle and settled; wake() restarts on input or tile completion.
@@ -554,7 +559,8 @@ async function boot() {
   };
 
   Object.assign(window.__nus, {
-    settled: () => forestReady && frames >= 2 && tiles.inflight === 0 && !ctl.active(),
+    settled: () =>
+      forestReady && frames >= 3 && !tiles.inflight && !tiles.fading && !shadows.busy && !ctl.active(),
     stats: () => ({ ...stats }),
     setCamera: (p: [number, number, number], l: [number, number, number]) => {
       ctl.mode = 'fly';

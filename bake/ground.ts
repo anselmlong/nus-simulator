@@ -1,6 +1,17 @@
-import type { WorldData } from './world.ts';
-import { GROUND_TEX, LEAF, sdfRange, tileOrigin, tileSize, WORLD } from '../shared/format.ts';
-import { bbox, clamp, clean, type P2, type Ring } from './geom.ts';
+import type { RoadDef, WorldData } from './world.ts';
+import {
+  DRIVE_KIND,
+  GREEN_KIND,
+  GROUND_KIND_TEX,
+  GROUND_TEX,
+  LEAF,
+  PAVE_KIND,
+  sdfRange,
+  tileOrigin,
+  tileSize,
+  WORLD,
+} from '../shared/format.ts';
+import { bbox, clamp, clean, dist2, edgeNormal, segDist, type P2, type Ring } from './geom.ts';
 import type { Occluders } from './occluders.ts';
 import { kerbFills } from './streets/outline.ts';
 import type { Terrain } from './terrain.ts';
@@ -8,14 +19,18 @@ import type { Terrain } from './terrain.ts';
 /**
  * Roads, paths and beds are not geometry. Each tile carries signed distances to their edges, and the ground shader
  * draws crisp kerbs, joints and lawn edges from them. Junctions merge by taking the max, nothing z-fights, and a
- * whole tile of ground is one draw call.
+ * whole tile of ground is one draw call. A second, coarser map says what each surface is made of and which way its
+ * joints run.
  */
 type Channel = 0 | 1 | 2;
 export interface SharedGroundShapes {
   count: number;
-  /** Per shape (4 int32): [type (0=line, 1=poly), channel, floatOffset, floatCount]. */
+  /**
+   * Per shape (META int32): type (0 line, 1 poly), channel, floatOffset, floatCount, kind (index into DRIVE_KIND,
+   * PAVE_KIND or GREEN_KIND by channel), way the surface runs (0 to 255 for 0 to 180 degrees).
+   */
   meta: SharedArrayBuffer;
-  /** Packed floats: line=[x0,z0,x1,z1,ax,az,dx,dz,invL2,half], poly=[x0,z0,x1,z1,grow, p0x,p0z,...]. */
+  /** Packed floats: line=[x0,z0,x1,z1,ax,az,dx,dz,invL2,half], poly=[x0,z0,x1,z1,grow, then ax,az,bx,bz per edge, holes included]. */
   data: SharedArrayBuffer;
   /** CSR spatial grid over 16x16 LEAF cells. */
   bucketOff: SharedArrayBuffer;
@@ -23,11 +38,37 @@ export interface SharedGroundShapes {
 }
 
 const DRIVE = new Set(['expressway', 'primary', 'secondary', 'campus', 'service']);
+const META = 6;
+
+const wayOf = (a: P2, b: P2) => {
+  const t = Math.atan2(b[1] - a[1], b[0] - a[0]) / Math.PI;
+  return Math.round((t - Math.floor(t)) * 255);
+};
+
+/** Photos show red-brown brick on the footpaths beside these roads (docs/sources: grounds 5, central, fass, science). */
+const BRICK_BESIDE = new Set([
+  'Lower Kent Ridge Road',
+  'Kent Ridge Crescent',
+  'Kent Ridge Drive',
+  'Arts Link',
+  'Computing Drive',
+  'Science Drive 2',
+  'Science Drive 3',
+  'Engineering Drive 1',
+]);
+/** Brick path between the kerb and the field, unmapped in OSM (planting-04): road ids and side (-1 is north). */
+const KERBSIDE = { roads: ['w652569818', 'w652569819'], north: true, half: 1.1, from: 0.35 };
+/** Dull red carriageway: road-03 and s17-03 at LT27, ventus-01 on Kent Ridge Drive. Its full extent is unknown. */
+const RED: [name: string, x: number, z: number, r: number][] = [
+  ['Lower Kent Ridge Road', 485, -93, 55],
+  ['Kent Ridge Drive', -639, 131, 45],
+];
+
 const GRID_CELL = LEAF;
 const GRID_N = WORLD.size / GRID_CELL;
 
 function shapeDist(meta: Int32Array, data: Float32Array, si: number, x: number, z: number): number {
-  const m = si * 4,
+  const m = si * META,
     type = meta[m],
     off = meta[m + 2];
   if (type === 0) {
@@ -45,11 +86,11 @@ function shapeDist(meta: Int32Array, data: Float32Array, si: number, x: number, 
     pEnd = off + meta[m + 3];
   let inside = false,
     minD2 = Infinity;
-  let xj = data[pEnd - 2],
-    zj = data[pEnd - 1];
-  for (let i = pStart; i < pEnd; i += 2) {
-    const xi = data[i],
-      zi = data[i + 1];
+  for (let i = pStart; i < pEnd; i += 4) {
+    const xj = data[i],
+      zj = data[i + 1],
+      xi = data[i + 2],
+      zi = data[i + 3];
     if (zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) inside = !inside;
     const dx = xi - xj,
       dz = zi - zj,
@@ -59,10 +100,16 @@ function shapeDist(meta: Int32Array, data: Float32Array, si: number, x: number, 
       ez = z - zj - t * dz;
     const d2 = ex * ex + ez * ez;
     if (d2 < minD2) minD2 = d2;
-    xj = xi;
-    zj = zi;
   }
   return (inside ? 1 : -1) * Math.sqrt(minD2) + grow;
+}
+
+export interface GroundInput {
+  paving: Ring[];
+  beds: Ring[];
+  strips: [P2, P2, number][];
+  /** Building ids a module replaces: their aprons do not grow past the footprint. */
+  owned: ReadonlyMap<string, unknown>;
 }
 
 export class GroundShapes {
@@ -74,20 +121,19 @@ export class GroundShapes {
   private seen: Uint32Array;
   private stamp = 0;
 
-  constructor(world?: WorldData, paving: Ring[] = [], beds: Ring[] = [], replaced?: ReadonlySet<string>, shared?: SharedGroundShapes) {
-    if (shared) {
-      this.shared = shared;
-      this.meta = new Int32Array(shared.meta);
-      this.data = new Float32Array(shared.data);
-      this.bucketOff = new Int32Array(shared.bucketOff);
-      this.bucketIdx = new Int32Array(shared.bucketIdx);
-      this.seen = new Uint32Array(shared.count);
-      return;
-    }
+  constructor(shared: SharedGroundShapes) {
+    this.shared = shared;
+    this.meta = new Int32Array(shared.meta);
+    this.data = new Float32Array(shared.data);
+    this.bucketOff = new Int32Array(shared.bucketOff);
+    this.bucketIdx = new Int32Array(shared.bucketIdx);
+    this.seen = new Uint32Array(shared.count);
+  }
 
+  static build(world: WorldData, o: GroundInput): GroundShapes {
     const metaList: number[] = [];
     const dataList: number[] = [];
-    const addLine = (ch: Channel, pts: P2[], half: number) => {
+    const line = (ch: Channel, kind: (at: P2) => number, pts: Ring, half: number) => {
       for (let i = 0; i < pts.length - 1; i++) {
         const a = pts[i],
           b = pts[i + 1],
@@ -95,53 +141,86 @@ export class GroundShapes {
           dz = b[1] - a[1],
           l2 = dx * dx + dz * dz;
         const [x0, z0, x1, z1] = bbox([a, b]);
-        metaList.push(0, ch, dataList.length, 10);
+        metaList.push(0, ch, dataList.length, 10, kind(a), wayOf(a, b));
         dataList.push(x0 - half, z0 - half, x1 + half, z1 + half, a[0], a[1], dx, dz, l2 > 1e-9 ? 1 / l2 : 0, half);
       }
     };
-    const addPoly = (ch: Channel, ring: Ring, grow = 0) => {
+    const poly = (ch: Channel, kind: number, ring: Ring, grow = 0, holes: readonly Ring[] = []) => {
       const r = clean(ring);
       if (r.length < 3) return;
-      const [x0, z0, x1, z1] = bbox(r);
-      metaList.push(1, ch, dataList.length, 5 + r.length * 2);
+      const rings = [r, ...holes.map((h) => clean(h)).filter((h) => h.length > 2)],
+        [x0, z0, x1, z1] = bbox(r),
+        next = (i: number) => r[(i + 1) % r.length];
+      let long = 0;
+      for (let i = 1; i < r.length; i++) if (dist2(r[i], next(i)) > dist2(r[long], next(long))) long = i;
+      const edges = rings.reduce((n, q) => n + q.length, 0);
+      metaList.push(1, ch, dataList.length, 5 + edges * 4, kind, wayOf(r[long], next(long)));
       dataList.push(x0 - grow, z0 - grow, x1 + grow, z1 + grow, grow);
-      for (const p of r) dataList.push(p[0], p[1]);
+      for (const q of rings)
+        q.forEach((p, i) => {
+          const n = q[(i + 1) % q.length];
+          dataList.push(p[0], p[1], n[0], n[1]);
+        });
     };
 
-    if (world) {
-      for (const r of world.roads) {
-        if (r.bridge || r.tunnel || r.underground || r.indoor) continue;
-        addLine(DRIVE.has(r.kind) ? 0 : 1, r.pts, r.width / 2);
+    const { asphalt, carpark, red } = DRIVE_KIND,
+      { concrete, brick, stone, apron } = PAVE_KIND,
+      { forest, bed, turf } = GREEN_KIND;
+    const lined = world.roads.filter((r) => r.name && BRICK_BESIDE.has(r.name));
+    const byBrick = (r: RoadDef) => {
+      const m = r.pts[r.pts.length >> 1],
+        q: P2 = r.pts.length > 2 ? m : [(r.pts[0][0] + m[0]) / 2, (r.pts[0][1] + m[1]) / 2];
+      return lined.some((l) => l.pts.some((p, i) => i > 0 && segDist(q[0], q[1], l.pts[i - 1], p) < l.width / 2 + 7));
+    };
+    for (const r of world.roads) {
+      if (r.bridge || r.tunnel || r.underground || r.indoor) continue;
+      if (DRIVE.has(r.kind)) {
+        const isRed = (a: P2) => RED.some(([n, x, z, d]) => n === r.name && dist2(a, [x, z]) < d);
+        line(0, (a) => (isRed(a) ? red : asphalt), r.pts, r.width / 2);
+      } else {
+        const k = r.surface === 'brick' || (!r.surface && r.kind !== 'steps' && byBrick(r)) ? brick : concrete;
+        line(1, () => k, r.pts, r.width / 2);
       }
-      for (const s of kerbFills(world)) addPoly(0, s.ring);
-      for (const l of world.landuse) {
-        if (l.kind === 'parking') addPoly(0, l.poly);
-        else if (l.kind === 'plaza') addPoly(1, l.poly);
-        else if (l.kind === 'forest') addPoly(2, l.poly);
+      if (KERBSIDE.roads.includes(r.id)) {
+        const off = r.width / 2 + KERBSIDE.from + KERBSIDE.half;
+        const pts = r.pts.map((p, i): P2 => {
+          const n = edgeNormal(r.pts[Math.max(0, i - 1)], r.pts[Math.max(1, i)]),
+            s = n[1] < 0 === KERBSIDE.north ? 1 : -1;
+          return [p[0] + n[0] * off * s, p[1] + n[1] * off * s];
+        });
+        line(1, () => brick, pts, KERBSIDE.half);
       }
-      for (const b of world.buildings)
-        if (!b.openRoof && !b.minHeight && !b.partsOnly && !replaced?.has(b.id)) addPoly(1, b.poly, 1.2);
-      paving.forEach((p) => addPoly(1, p));
-      beds.forEach((p) => addPoly(2, p));
     }
+    for (const f of kerbFills(world)) poly(0, asphalt, f.ring);
+    for (const l of world.landuse) {
+      if (l.kind === 'parking') poly(0, carpark, l.poly);
+      else if (l.kind === 'plaza') poly(1, stone, l.poly);
+      else if (l.kind === 'forest') poly(2, forest, l.poly, 0, l.holes);
+      else if (l.kind === 'pitch') poly(2, turf, l.poly, 0, l.holes);
+    }
+    for (const b of world.buildings)
+      if (!b.openRoof && !b.minHeight && !b.partsOnly) poly(1, apron, b.poly, o.owned.has(b.id) ? 0 : 1.2);
+    o.paving.forEach((p) => poly(1, stone, p));
+    o.beds.forEach((p) => poly(2, bed, p));
+    o.strips.forEach(([a, b, half]) => line(2, () => bed, [a, b], half));
 
-    const count = metaList.length / 4;
+    const count = metaList.length / META;
     const metaBuf = new SharedArrayBuffer(Math.max(4, metaList.length * 4));
     const dataBuf = new SharedArrayBuffer(Math.max(4, dataList.length * 4));
-    this.meta = new Int32Array(metaBuf);
-    this.meta.set(metaList);
-    this.data = new Float32Array(dataBuf);
-    this.data.set(dataList);
+    const meta = new Int32Array(metaBuf);
+    meta.set(metaList);
+    const data = new Float32Array(dataBuf);
+    data.set(dataList);
 
     const buckets: number[][] = Array.from({ length: GRID_N * GRID_N }, () => []);
     const pad = sdfRange(3) + 2;
     let totalIdx = 0;
     for (let si = 0; si < count; si++) {
-      const off = this.meta[si * 4 + 2];
-      const i0 = clamp(Math.floor((this.data[off] - pad - WORLD.minX) / GRID_CELL), 0, GRID_N - 1);
-      const i1 = clamp(Math.floor((this.data[off + 2] + pad - WORLD.minX) / GRID_CELL), 0, GRID_N - 1);
-      const j0 = clamp(Math.floor((this.data[off + 1] - pad - WORLD.minZ) / GRID_CELL), 0, GRID_N - 1);
-      const j1 = clamp(Math.floor((this.data[off + 3] + pad - WORLD.minZ) / GRID_CELL), 0, GRID_N - 1);
+      const off = meta[si * META + 2];
+      const i0 = clamp(Math.floor((data[off] - pad - WORLD.minX) / GRID_CELL), 0, GRID_N - 1);
+      const i1 = clamp(Math.floor((data[off + 2] + pad - WORLD.minX) / GRID_CELL), 0, GRID_N - 1);
+      const j0 = clamp(Math.floor((data[off + 1] - pad - WORLD.minZ) / GRID_CELL), 0, GRID_N - 1);
+      const j1 = clamp(Math.floor((data[off + 3] + pad - WORLD.minZ) / GRID_CELL), 0, GRID_N - 1);
       for (let j = j0; j <= j1; j++)
         for (let i = i0; i <= i1; i++) {
           buckets[j * GRID_N + i].push(si);
@@ -150,23 +229,79 @@ export class GroundShapes {
     }
     const bucketOffBuf = new SharedArrayBuffer((GRID_N * GRID_N + 1) * 4);
     const bucketIdxBuf = new SharedArrayBuffer(Math.max(4, totalIdx * 4));
-    this.bucketOff = new Int32Array(bucketOffBuf);
-    this.bucketIdx = new Int32Array(bucketIdxBuf);
+    const bucketOff = new Int32Array(bucketOffBuf);
+    const bucketIdx = new Int32Array(bucketIdxBuf);
     let cur = 0;
     for (let b = 0; b < buckets.length; b++) {
-      this.bucketOff[b] = cur;
+      bucketOff[b] = cur;
       const list = buckets[b];
-      for (let k = 0; k < list.length; k++) this.bucketIdx[cur++] = list[k];
+      for (let k = 0; k < list.length; k++) bucketIdx[cur++] = list[k];
     }
-    this.bucketOff[buckets.length] = cur;
+    bucketOff[buckets.length] = cur;
 
-    this.shared = { count, meta: metaBuf, data: dataBuf, bucketOff: bucketOffBuf, bucketIdx: bucketIdxBuf };
-    this.seen = new Uint32Array(count);
-  }
-  static fromShared(shared: SharedGroundShapes): GroundShapes {
-    return new GroundShapes(undefined, [], [], undefined, shared);
+    return new GroundShapes({ count, meta: metaBuf, data: dataBuf, bucketOff: bucketOffBuf, bucketIdx: bucketIdxBuf });
   }
 
+  /** Shapes that may touch a square, in the order they were added. */
+  private touching(ox: number, oz: number, size: number, pad: number): number[] {
+    const cell = (v: number, o: number) => clamp(Math.floor((v - o) / GRID_CELL), 0, GRID_N - 1),
+      mark = ++this.stamp,
+      out: number[] = [];
+    for (let gz = cell(oz - pad, WORLD.minZ); gz <= cell(oz + size + pad, WORLD.minZ); gz++)
+      for (let gx = cell(ox - pad, WORLD.minX); gx <= cell(ox + size + pad, WORLD.minX); gx++) {
+        const k = gz * GRID_N + gx;
+        for (let i = this.bucketOff[k]; i < this.bucketOff[k + 1]; i++) {
+          const s = this.bucketIdx[i];
+          if (this.seen[s] === mark) continue;
+          this.seen[s] = mark;
+          out.push(s);
+        }
+      }
+    return out.sort((a, b) => a - b);
+  }
+
+  /**
+   * R: drive, pave and green kinds, two bits each. G: which way the paving runs. Read without filtering, so each value
+   * is carried a little past its shape's edge.
+   */
+  kinds(level: number, ix: number, iz: number): Uint8Array {
+    const n = GROUND_KIND_TEX,
+      [ox, oz] = tileOrigin(level, ix, iz),
+      step = tileSize(level) / n,
+      pad = step * 1.5 + 0.5,
+      best = new Float32Array(n * n * 3).fill(-pad),
+      out = new Uint8Array(n * n * 2);
+    const { meta, data } = this;
+    for (const s of this.touching(ox, oz, tileSize(level), pad)) {
+      const m = s * META,
+        ch = meta[m + 1],
+        box = meta[m + 2],
+        kind = meta[m + 4];
+      const i0 = Math.max(0, Math.floor((data[box] - pad - ox) / step)),
+        i1 = Math.min(n - 1, Math.ceil((data[box + 2] + pad - ox) / step)),
+        j0 = Math.max(0, Math.floor((data[box + 1] - pad - oz) / step)),
+        j1 = Math.min(n - 1, Math.ceil((data[box + 3] + pad - oz) / step));
+      // One distance per 8 x 8 block settles most texels: far outside is untouched, far inside one value will do.
+      const B = 8,
+        half = (B / 2) * step * 1.5;
+      for (let bj = j0 & ~7; bj <= j1; bj += B)
+        for (let bi = i0 & ~7; bi <= i1; bi += B) {
+          const c = shapeDist(meta, data, s, ox + (bi + B / 2) * step, oz + (bj + B / 2) * step);
+          if (c < -pad - half) continue;
+          for (let j = bj; j < bj + B; j++)
+            for (let i = bi; i < bi + B; i++) {
+              const k = j * n + i,
+                b = k * 3 + ch,
+                d = c > half ? c : shapeDist(meta, data, s, ox + (i + 0.5) * step, oz + (j + 0.5) * step);
+              if (d <= best[b]) continue;
+              best[b] = d;
+              out[k * 2] = (out[k * 2] & ~(3 << (ch * 2))) | (kind << (ch * 2));
+              if (ch === 1) out[k * 2 + 1] = meta[m + 5];
+            }
+        }
+    }
+    return out;
+  }
   /** Row-delta filtered planes, ready to deflate. */
   texture(level: number, ix: number, iz: number, terrain: Terrain, occ: Occluders): Uint8Array {
     const n = GROUND_TEX,
@@ -179,63 +314,45 @@ export class GroundShapes {
     const B = 8,
       reach = R + (B / 2) * step * 1.5;
     const meta = this.meta,
-      data = this.data,
-      bOff = this.bucketOff,
-      bIdx = this.bucketIdx,
-      seen = this.seen;
+      data = this.data;
 
-    const gx0 = clamp(Math.floor((ox - R - WORLD.minX) / GRID_CELL), 0, GRID_N - 1);
-    const gx1 = clamp(Math.floor((ox + size + R - WORLD.minX) / GRID_CELL), 0, GRID_N - 1);
-    const gz0 = clamp(Math.floor((oz - R - WORLD.minZ) / GRID_CELL), 0, GRID_N - 1);
-    const gz1 = clamp(Math.floor((oz + size + R - WORLD.minZ) / GRID_CELL), 0, GRID_N - 1);
-    const mark = ++this.stamp;
-
-    for (let gz = gz0; gz <= gz1; gz++)
-      for (let gx = gx0; gx <= gx1; gx++) {
-        const bk = gz * GRID_N + gx;
-        const start = bOff[bk],
-          end = bOff[bk + 1];
-        for (let li = start; li < end; li++) {
-          const si = bIdx[li];
-          if (seen[si] === mark) continue;
-          seen[si] = mark;
-          const m = si * 4,
-            ch = meta[m + 1],
-            off = meta[m + 2];
-          const i0 = Math.ceil((data[off] - R - ox) / step),
-            i1 = Math.floor((data[off + 2] + R - ox) / step),
-            j0 = Math.ceil((data[off + 1] - R - oz) / step),
-            j1 = Math.floor((data[off + 3] + R - oz) / step);
-          if (i1 < 0 || j1 < 0 || i0 >= n || j0 >= n) continue;
-          const base = ch * n * n;
-          const bj0 = Math.max(0, j0) & ~7,
-            bj1 = Math.min(n - 1, j1),
-            bi0 = Math.max(0, i0) & ~7,
-            bi1 = Math.min(n - 1, i1);
-          for (let bj = bj0; bj <= bj1; bj += B)
-            for (let bi = bi0; bi <= bi1; bi += B) {
-              const c = shapeDist(meta, data, si, ox + (bi + B / 2) * step, oz + (bj + B / 2) * step);
-              if (c < -reach) continue;
-              if (c > reach) {
-                for (let j = bj; j < bj + B; j++) {
-                  const row = base + j * n;
-                  for (let i = bi; i < bi + B; i++) out[row + i] = 255;
-                }
-                continue;
-              }
-              for (let j = bj; j < bj + B; j++) {
-                const row = base + j * n,
-                  wz = oz + j * step;
-                for (let i = bi; i < bi + B; i++) {
-                  const k = row + i;
-                  if (out[k] === 255) continue;
-                  const v = Math.round(clamp(127.5 + shapeDist(meta, data, si, ox + i * step, wz) * invR, 0, 255));
-                  if (v > out[k]) out[k] = v;
-                }
-              }
+    for (const si of this.touching(ox, oz, size, R)) {
+      const m = si * META,
+        ch = meta[m + 1],
+        off = meta[m + 2];
+      const i0 = Math.ceil((data[off] - R - ox) / step),
+        i1 = Math.floor((data[off + 2] + R - ox) / step),
+        j0 = Math.ceil((data[off + 1] - R - oz) / step),
+        j1 = Math.floor((data[off + 3] + R - oz) / step);
+      if (i1 < 0 || j1 < 0 || i0 >= n || j0 >= n) continue;
+      const base = ch * n * n;
+      const bj0 = Math.max(0, j0) & ~7,
+        bj1 = Math.min(n - 1, j1),
+        bi0 = Math.max(0, i0) & ~7,
+        bi1 = Math.min(n - 1, i1);
+      for (let bj = bj0; bj <= bj1; bj += B)
+        for (let bi = bi0; bi <= bi1; bi += B) {
+          const c = shapeDist(meta, data, si, ox + (bi + B / 2) * step, oz + (bj + B / 2) * step);
+          if (c < -reach) continue;
+          if (c > reach) {
+            for (let j = bj; j < bj + B; j++) {
+              const row = base + j * n;
+              for (let i = bi; i < bi + B; i++) out[row + i] = 255;
             }
+            continue;
+          }
+          for (let j = bj; j < bj + B; j++) {
+            const row = base + j * n,
+              wz = oz + j * step;
+            for (let i = bi; i < bi + B; i++) {
+              const k = row + i;
+              if (out[k] === 255) continue;
+              const v = Math.round(clamp(127.5 + shapeDist(meta, data, si, ox + i * step, wz) * invR, 0, 255));
+              if (v > out[k]) out[k] = v;
+            }
+          }
         }
-      }
+    }
 
     // Sky visibility varies slowly: evaluate every 8 texels (2.5 m at L0, matching GROUND_CELL) and interpolate.
     const q = 8,

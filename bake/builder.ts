@@ -38,8 +38,9 @@ const REACH: Record<Reach, number> = { near: 0, mid: 1, far: 2, always: 3 };
 /** Ring simplification tolerance per level, metres. */
 const TOLERANCE = [0, 0.12, 0.5, 1.5];
 
-export type TreeSpecies = 'raintree' | 'palm' | 'broadleaf' | 'shrub' | 'ornamental';
-export const SPECIES: TreeSpecies[] = ['raintree', 'palm', 'broadleaf', 'shrub', 'ornamental'];
+export type TreeSpecies = 'raintree' | 'palm' | 'broadleaf' | 'shrub' | 'ornamental' | 'forest' | 'royalpalm';
+/** Same order as TREE_SPECIES in shared/flora.ts. */
+export const SPECIES: TreeSpecies[] = ['raintree', 'palm', 'broadleaf', 'shrub', 'ornamental', 'forest', 'royalpalm'];
 /** Height follows from radius: each species keeps its own proportions. */
 export interface TreeSpec {
   x: number;

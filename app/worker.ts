@@ -1,5 +1,6 @@
 /** Fetch, inflate and decode tiles off the main thread. Buffers come back ready for the GPU. */
 import { MeshoptDecoder } from 'meshoptimizer';
+import { PLANT_FLOATS } from '../shared/flora.ts';
 import { GROUND_CELL, GROUND_TEX, LEAF, VERTEX_STRIDE, type MeshHeader, type TileHeader } from '../shared/format.ts';
 
 export interface MeshData {
@@ -17,6 +18,7 @@ export interface TileData {
   solid: MeshData | null;
   ground: MeshData;
   tex: Uint8Array<ArrayBuffer>;
+  kinds: Uint8Array<ArrayBuffer>;
   collision?: CollisionData;
   shrubs?: Float32Array;
 }
@@ -104,7 +106,8 @@ self.onmessage = async (e: MessageEvent<Job>) => {
       solid = h.solid ? mesh(buf, base, h.solid) : null,
       ground = mesh(buf, base, h.ground),
       tex = texture(buf, base + h.tex.off),
-      tile: TileData = { solid, ground, tex },
+      kinds = new Uint8Array(buf.slice(base + h.kinds.off, base + h.kinds.off + h.kinds.len)),
+      tile: TileData = { solid, ground, tex, kinds },
       extra: ArrayBuffer[] = [];
     if (h.collision) {
       const c = h.collision,
@@ -118,9 +121,9 @@ self.onmessage = async (e: MessageEvent<Job>) => {
         walls: f(c.wallOff, c.wallCount * 6),
         floors: f(c.floorOff, c.floorLen),
       };
-      tile.shrubs = f(c.shrubOff, c.shrubCount * 4);
+      tile.shrubs = f(c.shrubOff, c.shrubCount * PLANT_FLOATS);
     }
-    send({ id: j.id, tile, ms: performance.now() - t0 }, [...buffers(solid), ...buffers(ground), tex.buffer, ...extra]);
+    send({ id: j.id, tile, ms: performance.now() - t0 }, [...buffers(solid), ...buffers(ground), tex.buffer, kinds.buffer, ...extra]);
   } catch (err) {
     send({ id: j.id, error: String(err) });
   }
