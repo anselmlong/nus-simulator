@@ -578,6 +578,7 @@ Finished backlog items and the work log of the old, runtime-built client (tag `p
       grade, so the block was 6 m too high rather than missing a storey (done 2026-12-22)
 
 ## Work log
+- 2026-12-25: steps audit re-run on the game's ground (tools/steps-ground.ts): 8 opposite / 23 flat / 1 count mismatch; PGP flight w1315971827 patched to its 11 counted steps (1.65 m, low confidence); 10 unsourced ways recorded in ground_patches.json. Left: the PGP terrace level (switchback item).
 - 2026-12-25: folded ways: indoor spur w1284887844 dropped, Varsity Park Path 3 w144373279 hook straightened (low confidence, canopy); audit_switchbacks.py path fixed.
 - 2026-12-23: covered linkway roofs mitred at bends (campus.ts buildCoveredWalkways): bays next to a 3-100 deg OSM bend end on the turn bisector (403 bends; mitred bays baked into one split world-space mesh, +2 draw calls at the NBV slip view), no more notches / overlaps; short (< 1.2 m) segments keep their bay; polylines not filleted (straight-bay structures, footway ribbons already mitred). Left: joins between different ways, covered steps roofs.
 - 2026-12-23: Clementi Road slip w265150882 re-shaped from Esri z19 (road_overrides.json `pts`, new validated polyline override in enrich_world.py): kink node dropped, one node moved onto the kerb-read centre; fillet R ~11 -> ~26 m. Left: NBV Road slip w168241645 under canopy on every release (new blocked item).
@@ -989,3 +990,11 @@ Finished backlog items and the work log of the old, runtime-built client (tag `p
       hides the bend on Esri z19, so the three hook nodes are dropped via a "pts" override (low confidence).
       scripts/audit_switchbacks.py now reads data/world.json (was public/data); it reports 3 folded ways left, all
       closed areas / known switchbacks. General indoor-footway handling is a new item)
+- [x] Re-run scripts/audit_osm_steps.py: the "_audit" block in osm_steps.json is from 2026-12-15 and stale after
+      the DTM / ground-patch changes; review the new flat / opposite ways for patches.
+      (done 2026-12-25: the audit now checks the game's ground (baked Terrain with ground patches, road / path
+      levelling and module grades, read through new tools/steps-ground.ts; raw DTM kept per entry, --dtm forces
+      it): 193 outdoor ways, 8 opposite, 23 flat, 1 step_count mismatch (PGP w1310581360, switchback item). Fresh OSM
+      API pull of the 11 unreviewed ways: only w1315971827 (PGP, step_count 11) has a sourced rise, so it gets a
+      1.65 m ground patch (low confidence, anchor mid); the rest are recorded as noSource in ground_patches.json
+      "_auditReview20261225")

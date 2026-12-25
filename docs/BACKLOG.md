@@ -135,6 +135,8 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       level:ref B1 rooms and B2 toilets by the courts (n12203388394), so the court walk is ~2 storeys below PGP L1.
       Esri z19 shows a white-walled stair block only at the west end, against the round building, and a planted
       slope east of it. Needs a photo / survey level of the terrace above the PGP courts to model the step.)
+      (2026-12-25: the 11-step flight w1315971827 from the PGP side down to that terrace's footway w1315971826 now has
+      a 1.65 m ground patch (step_count x 0.15 m, anchor mid, low confidence); revisit it with the terrace level.)
 - [ ] Hairpin ramp w1203478924's real fall and the AYE footbridge w157966993 landing: the ramp (wheelchair=yes,
       incline=down from the deck end node) is drawn at grade, but OSM starts it at the deck landing, ~6.9 m up on
       the game's 5.4 m-clearance deck: 38 m of ramp can't fall that at 1:12, so the deck is probably lower over the
@@ -164,9 +166,6 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       (Lower Kent Ridge Road footbridge w1208965354) and, if walled, draw solid parapet panels under the rails.
       (2026-12-25, blocked: web search for the Lower Kent Ridge Road / NUH bus stop 18071 footbridge stair finds
       only OSM node pages, NUS campus maps and NUH / NCIS directions pages; no photo of the stair. Needs a photo.)
-- [ ] (in progress 2026-12-25, scheduled run) Re-run scripts/audit_osm_steps.py: the "_audit" block in osm_steps.json is from 2026-12-15 and stale after
-      the DTM / ground-patch changes (a re-run now finds 10 opposite, 31 flat, 1 step_count mismatch: the PGP
-      w1310581360, 47 steps on a 0.5 m DTM rise); review the new flat / opposite ways for patches.
 - [ ] w874067395 (OSM building=roof, layer=1, 23 nodes, (374-501, -10..44) at the Science Drive 2 cul-de-sac end) is
       not in open_roofs.json, so it renders as a solid 3.5 m block standing over the road and the covered linkways
       w647085174 / w874067398. Esri z19 shows asphalt (road on a deck?) over most of it. Find what it is (canopy over
@@ -418,3 +417,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       w1284887843, which still runs from outside its SW wall into the building) are drawn like paths, hidden inside
       solid buildings or poking out of walls. Pull the indoor=yes footways (OSM API, bbox per area), carry the tag
       into world.json, and skip or clip them to outside building footprints unless a landmark has a walk-in interior.
+- [ ] Steps whose OSM incline the game ground contradicts by > 0.5 m, with no step_count / level to patch from
+      (osm_steps.json "_audit".opposite, 2026-12-25): w1118506762 (falls 2.5 m along incline=up, (1165, 279)),
+      w933277800 (1.0 m, east of the campus over the Circle Line), w1087894374 (1.7 m), w1158481786 (0.8 m,
+      (-184, 380)). Find photos / survey levels of each and add ground patches; re-run scripts/audit_osm_steps.py.
