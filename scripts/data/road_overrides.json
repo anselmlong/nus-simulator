@@ -448,6 +448,39 @@
       },
       "source": "OSM w1315975137 (highway=footway, layer=-1, v4 2024-09-27) at PGPR (610.6-644.2, 625.9-670.5) ends in a 3-leg zigzag: 34.7 m, 32.4 m and 32.5 m legs joined by 0.84 / 1.05 m turns (centrelines 0.83-1.15 m apart); drew as overlapping 2.6 m ribbons. Narrowed to 0.85 m legs (the closest spacing; the approach legs share that width). Legs under a metre apart are probably drawn too close in OSM (a zigzag ramp this long would be ~1.2 m+ wide), so the width is low confidence. OSM API pull 2026-12-24 (switchback audit: antiparallel legs closer than the drawn width); Esri World Imagery z19 can't resolve legs this close, so the leg width is the OSM leg-centreline spacing (legs abut), not a measured width.",
       "confidence": "low"
+    },
+    "w1214527783": {
+      "pts": [
+        [
+          111.7,
+          293.67
+        ],
+        [
+          112.72,
+          294.38
+        ],
+        [
+          92.82,
+          324.13
+        ],
+        [
+          94.14,
+          325.02
+        ],
+        [
+          114.05,
+          295.27
+        ],
+        [
+          117.66,
+          291.35
+        ]
+      ],
+      "switchback": {
+        "legWidth": 1.6
+      },
+      "source": "OSM w1214527783 (bridge=yes, highway=footway, incline=up, v1 2023-10-10, 2026-12-25 API pull) leaves the top of the private footway w1214527782/w1214527784 (incline=up, from Prince George's Park road along the Greenhouse w84517830's SE wall), runs 35.8 m back SW and 37.6 m NE again to the Temasek Life Sciences Laboratory w84517831 wall: three side-by-side legs drawn 0.3-0.8 m apart, so its two decks overlapped the footway and each other. Esri World Imagery z19 (~0.3 m/px) shows a ~5 m band of long parallel light strips along the Greenhouse's SE side east of the footway (a zigzag ramp / stepped structure; legs not resolvable). Redrawn as two legs parallel to the footway at 2.1 m and 3.7 m from its centreline (outside its 2.6 m ribbon), 1.6 m wide, same 35.8 m length and the same end nodes; leg offsets / width inferred, levels (the TLL entrance floor) unknown, so the decks stay at grade.",
+      "confidence": "low"
     }
   },
   "shrubClear": [

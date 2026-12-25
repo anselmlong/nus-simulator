@@ -722,20 +722,38 @@ discover at the end of the relevant section. Keep items small enough for one run
       planStairRails now follows the edges round bends (no chord between long tread midpoints) and trims the
       inner rail a tread half-width each side of sharp (> 60 deg) turns, so turn landings keep only the stretch
       facing the gap between legs. Leftovers split out below)
-- [ ] (in progress 2026-12-25, scheduled run) Hairpin ramp w1203478924's real fall and the AYE footbridge w157966993 landing: the ramp (wheelchair=yes,
+- [ ] Hairpin ramp w1203478924's real fall and the AYE footbridge w157966993 landing: the ramp (wheelchair=yes,
       incline=down from the deck end node) is drawn at grade, but OSM starts it at the deck landing, ~6.9 m up on
       the game's 5.4 m-clearance deck: 38 m of ramp can't fall that at 1:12, so the deck is probably lower over the
       kerb, or the ramp meets a lift / the stair's landing. Esri z19 shadows (low confidence): the deck's shadow
       falls ~4.5 m west on the AYE, the north kerb wall's ~2 m, hinting the AYE runs ~2-3 m below the kerb here
       (the DTM sees no cutting). Find a photo / LTA drawing of this footbridge's north landing.
+      (2026-12-25, blocked: OSM API pull: w157966993 (bridge=yes, covered=yes, layer=1, wheelchair=yes, 2 nodes,
+      ~27 m) crosses West Coast Highway (trunk, both carriageways), not the AYE, at the West Coast Park end; its north
+      kerb is WCH's, not Kent Ridge Road's. OSM tags maxheight=4.5 on the WCH segments right under it (w479540536,
+      w479540539, w528461171), but a full-map pull finds the same 4.5 on nearly every AYE / Clementi Road / NBV Road
+      segment under a structure (~50 ways): Singapore's generic vehicle height-limit sign, not a clearance, so the
+      deck keeps LTA's 5.4 m. Web search finds no photo / drawing of this footbridge. Still needs a photo.)
 - [x] Switchback footpath ribbons keep the 2.2 m width floor (terrain.ts buildVectorPathsMesh Math.max(width,
       2.2)), so the narrowed legs of w1203478924 (1.26 m) / w439015411 (1.1 m) still draw as overlapping ribbons
       (z-fight under one roof); use r.width for switchback ways as stairs.ts does.
       (done 2026-12-24: buildVectorPathsMesh draws switchback ways at r.width, no 2.2 m floor)
-- [ ] Bridge hairpin ramp w1214527783 (bridge=yes, footway, incline=up, (92-118, 291-324)): OSM draws a 35.8 m leg
+- [x] Bridge hairpin ramp w1214527783 (bridge=yes, footway, incline=up, (92-118, 291-324)): OSM draws a 35.8 m leg
       out and a 37.6 m leg back 0.27-0.3 m apart (scripts/audit_switchbacks.py), so its two bridge decks overlap.
       Find what it is (photo / imagery: a ramp up to a link bridge?) and give it real leg spacing or a centre
       override; switchback.legWidth can't go below 0.8 m.
+      (done 2026-12-25: it leaves the top of the private footway w1214527782/4 (incline=up from Prince George's Park
+      road along the Greenhouse w84517830's SE wall) and folds back SW and NE again to the Temasek Life Sciences Lab
+      w84517831 wall: 3 legs within 0.8 m. Esri z19 shows a ~5 m band of parallel strips beside the Greenhouse.
+      road_overrides.json pts + switchback redraw it as two 1.6 m legs at 2.1 / 3.7 m off the footway (low
+      confidence); campus.ts bridge decks keep switchback leg widths (no 2.8 m floor). Levels split out below)
+- [ ] TLL ramp w1214527783 levels: its two legs (bridge=yes, incline=up) and the footway below stay at grade; the
+      Temasek Life Sciences Lab entrance it reaches and whether the legs are ramps or stepped (the z19 strips) are
+      unsourced. Find a photo of the Greenhouse-side ramp, then lift the legs (arc-length climb like stairs.ts).
+- [ ] Campus maxheight=4.5 overrides (road_overrides.json: Lower Kent Ridge Road w664251193 / w688475482 /
+      w690616811) may be the generic Singapore 4.5 m height-limit sign (OSM carries 4.5 on ~50 AYE / Clementi Road
+      segments under structures), not the bridge clearance, so those decks may sit too low. Compare with photos of
+      bridges w142076344 / w1208965354; the 7 / 7.5 m tags elsewhere are clearly specific.
 - [ ] Tiny looped covered stairs w1561302427 (level 1) / w1561302429 (level 0) at (885-887, 134-136): ~2 x 3 m
       U loops with legs 0.4-0.85 m apart, drawn as 2.8 m tread slabs stacked in one spot. Probably a stair core
       (check OSM tags around it / NUH-side buildings); hide them (indoor) or model one flight.
@@ -1384,3 +1402,4 @@ discover at the end of the relevant section. Keep items small enough for one run
 - 2026-12-24: switchback / dogleg ways with overlapping legs (w1308256617, w1315971816, w1203478924, w439015411) narrowed to their OSM leg spacing via new road_overrides.json switchback {legWidth, roof}; switchback stairs climb by arc length, the covered hairpin ramp gets one roof; switchback rise / ramp fall / wider audit left as new items.
 - 2026-12-24: PGP switchback rise blocked (no level source; the parallel 47-step flight w1310581360 suggests ~7 m but the OSM lines don't fit one ground; findings in the item). Hairpin ramp w1203478924 spike fixed: path ribbons no longer drape onto stair treads (54 ways, up to 8 m sheets beside deck-lifted footbridge stairs); ramp fall, switchback ribbon width and a stale steps audit added as items.
 - 2026-12-24: switchback audit: new scripts/audit_switchbacks.py; 7 more folded ways narrowed to their OSM leg spacing (road_overrides.json switchback: w1135080139, w174886393, w459364016, w1186360525, w1315971819, w1315975137, w1203478923 + hairpin roof); switchback footpath ribbons drop the 2.2 m floor; stair handrails follow bends and trim inner rails at sharp turns (no diagonals across switchback landings). Left: bridge hairpin w1214527783, stair loops w1561302427/429, L-flight inner rail check.
+- 2026-12-25: TLL hairpin bridge w1214527783 (3 OSM legs within 0.8 m by the Greenhouse) redrawn as two 1.6 m legs beside the footway (road_overrides.json pts + switchback, low confidence, from Esri z19); bridge decks keep switchback widths. WCH footbridge w157966993 ramp blocked (it crosses West Coast Highway, not the AYE; OSM maxheight=4.5 there is the generic SG sign, kept 5.4 m). Levels + campus 4.5 m overrides added as items.

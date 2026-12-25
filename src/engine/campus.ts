@@ -1771,7 +1771,8 @@ function buildBridges(
     const road = roads[rIdx];
     if (!road.bridge || road.tunnel || road.landmark || road.pts.length < 2) continue;
 
-    const halfW = Math.max(road.width * 0.5, 1.4);
+    // switchback legs (road_overrides.json switchback) keep their narrow leg width so side-by-side decks abut
+    const halfW = road.switchback ? road.width * 0.5 : Math.max(road.width * 0.5, 1.4);
     const deckThick = BRIDGE_DECK_THICK;
     const railH = 0.95;
 
