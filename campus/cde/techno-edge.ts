@@ -80,15 +80,16 @@ export default defineBuilding({
 
     // level 2 floor runs through hall, balcony and wing; its edge is the grey fascia with a white upstand
     const edge = R(-1, 31, 3.4, -2, [3, 4, 0, 0]);
-    const well = F.rect(26.2, 29, 1, -8);
+    // the slab opens over the road stair only as far as headroom needs
+    const well = F.rect(26.2, 29, 0, 3.3);
     for (const [r, holes] of [
-      [main, [well]],
+      [main, []],
       [wing, []],
-      [edge, [F.rect(26.2, 29, 1, -2)]],
+      [edge, [well]],
     ] as [P2[], P2[][]][])
-      b.prism(r, L2 - 0.55, L2, FLOOR, { bottom: SOFFIT, holes });
+      b.prism(r, L2 - (r === edge ? 0.3 : 0.55), L2, FLOOR, { bottom: SOFFIT, holes });
     const lip = R(-1.2, 32, 3.7, 1, [3, 4, 0, 0]);
-    b.prism(lip, L2 - 0.6, L2 - 0.35, C.steel, { bottom: SOFFIT, collide: false });
+    b.prism(lip, L2 - 0.6, L2 - 0.35, C.steel, { bottom: SOFFIT, collide: false, holes: [F.rect(26.2, 29, 1.1, 3.3)] });
     const curve = edge.filter((p) => dist2(p, F.at(31, -2)) > 1 && dist2(p, F.at(-1, -2)) > 1);
     for (let i = 0; i < curve.length - 1; i++) {
       const p = curve[i],
@@ -163,7 +164,7 @@ export default defineBuilding({
       for (const v of [-0.5, -3.4, -6.4]) table(b, F.at(u, v), L3, F.yaw, TIMBER, RED);
 
     // stair up from the road through the service floor, open at both ends
-    b.stairs(F.at(27.6, 6.4), F.at(27.6, -0.4), 2.6, G, L2, C.concrete);
+    b.stairs(F.at(27.6, 5.75), F.at(27.6, -0.42), 2.6, G, L2, C.concrete);
 
     // hall furniture and columns
     const inMain = (p: P2) => inside(main, p[0], p[1]);

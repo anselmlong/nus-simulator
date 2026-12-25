@@ -1,8 +1,8 @@
 import { clean, defineBuilding, fillet, surf, type Builder, type P2, type Site } from '../../bake/builder.ts';
 import { C, bladeSign, faces, fins, infill, inset, railing } from './kit.ts';
 
-const FIN = surf('metal', '#775c63'),
-  WALL = surf('metal', '#56383d'),
+const FIN = surf('render', '#7a4f4f'),
+  WALL = surf('render', '#5a3636'),
   PALE = surf('render', '#b9bfc1'),
   BAND = surf('louvre', '#4a4849'),
   SOFFIT = surf('render', '#9c958a');
