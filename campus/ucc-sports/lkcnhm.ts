@@ -117,7 +117,7 @@ function buildPodiumAndAnnexe(b: Builder, low: number) {
   }
 
   // Crisp overhanging WHITE podium fascia slab wrapping the entire museum plaza (lkcnhm-03, -04, -08)
-  const podiumRing = rect(-6.5, LU + 6.5, -14.5, LV + 6.0);
+  const podiumRing = rect(-4.2, LU + 6.5, -14.5, LV + 6.0);
   b.prism(podiumRing, PLAZA - 1.65, PLAZA, PAL.podiumWhite, {
     top: PAL.ystStone,
     bottom: PAL.podiumWhite,

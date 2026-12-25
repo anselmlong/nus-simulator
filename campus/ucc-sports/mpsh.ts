@@ -170,9 +170,9 @@ function buildMpshSouthWestFace(b: Builder, a: P2, c: P2, low: number) {
   const n = edgeNormal(a, c); // Facing SSW
   const pt = (u: number, o: number): P2 => [a[0] + t[0] * u + n[0] * o, a[1] + t[1] * u + n[1] * o];
 
-  // 1. Three wide recessed window bays between crisp white/cream square pilasters (u = 12..32 m, mpsh-01.jpg center-right)
-  const bayStart = 11.5;
-  const bayEnd = 31.5;
+  // 1. Three wide recessed window bays between crisp white/cream square pilasters (u = 16..33 m, mpsh-01.jpg center-right)
+  const bayStart = 15.8;
+  const bayEnd = 33.2;
   const bayW = (bayEnd - bayStart) / 3;
   for (let k = 0; k < 3; k++) {
     const u0 = bayStart + k * bayW + 0.35;
@@ -198,20 +198,20 @@ function buildMpshSouthWestFace(b: Builder, a: P2, c: P2, low: number) {
     wallBox(b, a, c, pu - 0.35, pu + 0.35, MPSH14_DATUM, MPSH14_TOP - 0.6, 0.05, 0.42, PAL.mpshCream, 'always');
   }
 
-  // 2. Near west corner (u = 32..39.5): paired small square bronze windows at L3 + glass-block transom + brick stair (mpsh-01.jpg)
-  wallBox(b, a, c, 33.4, 34.9, MPSH14_DATUM + 9.4, MPSH14_DATUM + 11.1, 0.02, 0.14, PAL.mpshWindow, 'mid');
-  wallBox(b, a, c, 36.2, 37.7, MPSH14_DATUM + 9.4, MPSH14_DATUM + 11.1, 0.02, 0.14, PAL.mpshWindow, 'mid');
+  // 2. Near west corner (u = 33.5..39.5): paired small square bronze windows at L3 + glass-block transom + brick stair (mpsh-01.jpg)
+  wallBox(b, a, c, 34.4, 35.8, MPSH14_DATUM + 9.4, MPSH14_DATUM + 11.1, 0.02, 0.14, PAL.mpshWindow, 'mid');
+  wallBox(b, a, c, 36.8, 38.2, MPSH14_DATUM + 9.4, MPSH14_DATUM + 11.1, 0.02, 0.14, PAL.mpshWindow, 'mid');
   // Glass-block horizontal strip & pink-brown door on raised brick landing (mpsh-01.jpg)
-  wallBox(b, a, c, 33.5, 38.0, MPSH14_DATUM + 4.8, MPSH14_DATUM + 5.7, 0.02, 0.14, PAL.mpshGlassBlock, 'near');
-  wallBox(b, a, c, 35.0, 36.8, MPSH14_DATUM + 1.2, MPSH14_DATUM + 3.9, 0.02, 0.14, PAL.mpshDoor, 'near');
+  wallBox(b, a, c, 34.2, 38.4, MPSH14_DATUM + 4.8, MPSH14_DATUM + 5.7, 0.02, 0.14, PAL.mpshGlassBlock, 'near');
+  wallBox(b, a, c, 35.4, 37.2, MPSH14_DATUM + 1.2, MPSH14_DATUM + 3.9, 0.02, 0.14, PAL.mpshDoor, 'near');
   // External brick landing + short stair + steel handrail
-  wallBox(b, a, c, 34.0, 38.6, low, MPSH14_DATUM + 1.2, 0.05, 2.2, PAL.mpshBrickDark, 'near', true);
-  b.stairs(pt(33.2, 1.3), pt(34.5, 1.3), 1.6, MPSH14_DATUM - 0.2, MPSH14_DATUM + 1.2, PAL.mpshPave);
-  b.railing([pt(34.0, 2.15), pt(38.5, 2.15), pt(38.5, 0.15)], MPSH14_DATUM + 1.2, 0.95, PAL.railDark);
+  wallBox(b, a, c, 34.4, 38.8, low, MPSH14_DATUM + 1.2, 0.05, 2.2, PAL.mpshBrickDark, 'near', true);
+  b.stairs(pt(33.6, 1.3), pt(34.9, 1.3), 1.6, MPSH14_DATUM - 0.2, MPSH14_DATUM + 1.2, PAL.mpshPave);
+  b.railing([pt(34.4, 2.15), pt(38.7, 2.15), pt(38.7, 0.15)], MPSH14_DATUM + 1.2, 0.95, PAL.railDark);
 
-  // 3. MAIN ENTRANCE PORCH near east end of SW face (u = 2.0..13.5 m, mpsh-01.jpg right)
-  const pU0 = 1.8;
-  const pU1 = 13.4;
+  // 3. MAIN ENTRANCE PORCH near east end of SW face (u = 5.0..15.6 m, clear of v5-v7 return, mpsh-01.jpg right)
+  const pU0 = 5.0;
+  const pU1 = 15.6;
   const pOut = 6.2;
   const porchY = MPSH14_DATUM + 4.4;
   // Brick-paved porch platform
