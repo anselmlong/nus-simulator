@@ -177,22 +177,20 @@ export default defineBuilding({
 });
 
 function buildConservatoryOverpass(b: Builder, site: { ground(x: number, z: number): number }) {
-  // Elevated white covered linkway deck spanning cleanly above Conservatory Drive (~4.4 m headroom)
-  // Connects from YST east walkway / UCC edge (-368, -568) across to LKCNHM entrance canopy (-358, -560)
+  // Elevated white covered linkway spanning cleanly above Conservatory Drive north of YST's loggia (yst-05.jpg center-left)
   const deckY = 11.4;
   const roofY = 13.4;
   const deckRing = clean([
-    [-371.0, -568.5],
-    [-358.2, -564.8],
-    [-361.8, -554.5],
-    [-373.5, -559.5],
+    [-365.5, -596.5],
+    [-345.0, -590.5],
+    [-347.2, -583.8],
+    [-367.5, -589.8],
   ]);
   b.prism(deckRing, deckY - 0.55, deckY + 0.1, PAL.canopyWhite, {
     bottom: PAL.canopyWhite,
     reach: 'always',
     collide: true,
   });
-  // Solid white parapet rails along both sides of the elevated bridge (yst-05.jpg center-left)
   b.prism(deckRing, roofY - 0.35, roofY + 0.15, PAL.canopyWhite, {
     bottom: PAL.canopyWhite,
     reach: 'always',
@@ -200,10 +198,10 @@ function buildConservatoryOverpass(b: Builder, site: { ground(x: number, z: numb
   });
   // Four chunky grey columns clear of the Conservatory Drive carriageway
   for (const [cx, cz] of [
-    [-370.0, -566.5],
-    [-371.5, -559.5],
-    [-360.5, -563.5],
-    [-362.5, -556.0],
+    [-364.5, -594.5],
+    [-366.0, -589.5],
+    [-346.5, -589.5],
+    [-348.0, -585.0],
   ] as P2[]) {
     const gy = site.ground(cx, cz);
     b.column(cx, cz, 0.36, gy - 0.5, deckY - 0.5, PAL.ribWall, 'mid');

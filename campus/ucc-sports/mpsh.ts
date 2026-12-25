@@ -246,14 +246,14 @@ function buildMpshSouthWestFace(b: Builder, a: P2, c: P2, low: number) {
   wallBox(b, a, c, pU0 + 1.5, pU1 - 1.5, MPSH14_DATUM + 0.15, porchY, -0.1, 0.15, PAL.mpshWindow, 'mid');
 
   // Raised dark capitals "MULTI-PURPOSE SPORTS HALL" centered on the porch beam (mpsh-01.jpg)
-  const beamA = pt(pU0, pOut + 0.02);
-  const beamB = pt(pU1, pOut + 0.02);
+  const beamA = pt(pU0, pOut + 0.04);
+  const beamB = pt(pU1, pOut + 0.04);
   wallText(b, beamA, beamB, 'MULTI-PURPOSE SPORTS HALL', {
-    fromLeft: 1.5,
-    y: porchY + 0.16,
+    fromLeft: 1.0,
+    y: porchY + 0.18,
     height: 0.32,
-    out: 0.06,
-    depth: 0.04,
+    out: 0.14,
+    depth: 0.05,
     surface: PAL.signDark,
     font: 'helvetiker_bold',
     spacing: 1.04,
