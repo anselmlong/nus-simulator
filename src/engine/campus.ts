@@ -2724,11 +2724,15 @@ function buildCoveredWalkways(
     if (road.kind !== 'steps' || !road.covered || road.pts.length < 2) continue;
     if (road.bridge || road.tunnel || road.landmark || road.conveying || road.indoor || road.underground) continue;
     if (mostlyInside(road.pts, inFootprint)) continue;
-    const width = clamp(Math.max(road.width, 2.3), 2.3, 3.8);
+    // a covered switchback / dogleg stair (road_overrides.json switchback.roof) gets one roof over all
+    // its legs, clearing the highest tread across its whole width (a stair core's roof)
+    const rp = road.roofPts ?? road.pts;
+    const width = clamp(Math.max(road.roofWidth ?? road.width, 2.3), 2.3, 3.8);
+    const lat = road.roofPts ? [-0.5, -0.25, 0, 0.25, 0.5] : [0];
     const colOff = width * 0.5 - 0.22;
-    for (let i = 0; i < road.pts.length - 1; i++) {
-      const a = road.pts[i];
-      const b = road.pts[i + 1];
+    for (let i = 0; i < rp.length - 1; i++) {
+      const a = rp[i];
+      const b = rp[i + 1];
       const dx = b[0] - a[0];
       const dz = b[1] - a[1];
       const segLen = Math.hypot(dx, dz);
@@ -2747,7 +2751,7 @@ function buildCoveredWalkways(
         let top = -Infinity;
         for (let j = 0; j <= 6; j++) {
           const t = t0 + ((t1 - t0) * j) / 6;
-          top = Math.max(top, terrain.getGroundHeight(a[0] + dx * t, a[1] + dz * t));
+          for (const f of lat) top = Math.max(top, terrain.getGroundHeight(a[0] + dx * t + nx * width * f, a[1] + dz * t + nz * width * f));
         }
         const roofY = top + clearance;
         roofs.push({ x: xm, y: roofY, z: zm, yaw, pitch: 0, len: pieceLen + 0.06, width, k0: 0, k1: 0 });

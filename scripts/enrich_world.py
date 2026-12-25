@@ -660,8 +660,9 @@ def apply_road_merges(world: dict) -> None:
     re-classes a way (a "covered" way whose roof imagery doesn't show becomes a plain "footway", width 2.6 m);
     ids.<way>.endAt [x, z] (a node of the way after the merges) drops the way's tail past that node;
     ids.<way>.centre [[x, z], ...] replaces a way OSM traced as a looped outline (a dogleg stair drawn as a U whose
-    two legs are its side-by-side flights) by one centreline whose width covers both legs; allowed only when no
-    remaining way shares the outline's nodes, so topology is unchanged.
+    two legs are its side-by-side flights) by one centreline whose width covers both legs (or, with switchback, by
+    the legs' own path); allowed only when every outline node a remaining way shares is one of the centre's two end
+    nodes, so topology is unchanged.
     Runs after planting so the canopy's rng stream is unchanged."""
     if not ROAD_OVERRIDES.exists():
         return
@@ -707,7 +708,9 @@ def apply_road_merges(world: dict) -> None:
     for r in out:
         centre = ids.get(r["id"], {}).get("centre")
         if isinstance(centre, list) and len(centre) >= 2:
-            mine = {(p[0], p[1]) for p in r["pts"]}
+            # an outline node another way shares must survive as one of the centre's two end nodes
+            ends = {(float(centre[0][0]), float(centre[0][1])), (float(centre[-1][0]), float(centre[-1][1]))}
+            mine = {(p[0], p[1]) for p in r["pts"]} - ends
             shared = [o["id"] for o in out if o is not r
                       and any((p[0], p[1]) in mine for p in o["pts"])]
             if shared:
@@ -722,7 +725,8 @@ def apply_road_merges(world: dict) -> None:
     # lie closer together than the way's default width (they drew as stacked, overlapping ribbons / treads). Each leg
     # is narrowed to legWidth (the leg centreline spacing from the OSM geometry, so neighbouring legs abut); the
     # stair builder then climbs it by arc length instead of by the DTM (legs side by side share one DTM height).
-    # roof {pts, width} (covered ways only) draws one roof over all the legs instead of one per leg.
+    # roof {pts, width} (covered ways / covered steps) draws one roof over all the legs instead of one per leg (on
+    # steps: level bays clearing the highest tread across the roof's whole width, campus.ts).
     n_sb = 0
     for r in out:
         sb = ids.get(r["id"], {}).get("switchback")
@@ -735,8 +739,9 @@ def apply_road_merges(world: dict) -> None:
         r["switchback"] = True
         roof = sb.get("roof")
         if roof is not None:
-            if r["kind"] != "covered" or not isinstance(roof.get("pts"), list) or len(roof["pts"]) < 2:
-                raise SystemExit(f"road_overrides {r['id']}.switchback.roof: covered ways only, pts >= 2")
+            roofed = r["kind"] == "covered" or (r["kind"] == "steps" and r.get("covered"))
+            if not roofed or not isinstance(roof.get("pts"), list) or len(roof["pts"]) < 2:
+                raise SystemExit(f"road_overrides {r['id']}.switchback.roof: covered ways / steps only, pts >= 2")
             r["roofPts"] = [[float(a), float(b)] for a, b in roof["pts"]]
             r["roofWidth"] = float(roof["width"])
         n_sb += 1

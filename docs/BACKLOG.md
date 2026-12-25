@@ -747,16 +747,37 @@ discover at the end of the relevant section. Keep items small enough for one run
       w84517831 wall: 3 legs within 0.8 m. Esri z19 shows a ~5 m band of parallel strips beside the Greenhouse.
       road_overrides.json pts + switchback redraw it as two 1.6 m legs at 2.1 / 3.7 m off the footway (low
       confidence); campus.ts bridge decks keep switchback leg widths (no 2.8 m floor). Levels split out below)
-- [ ] (in progress 2026-12-25, scheduled run) TLL ramp w1214527783 levels: its two legs (bridge=yes, incline=up) and the footway below stay at grade; the
+- [ ] TLL ramp w1214527783 levels: its two legs (bridge=yes, incline=up) and the footway below stay at grade; the
       Temasek Life Sciences Lab entrance it reaches and whether the legs are ramps or stepped (the z19 strips) are
       unsourced. Find a photo of the Greenhouse-side ramp, then lift the legs (arc-length climb like stairs.ts).
+      (2026-12-25, blocked: web search finds no photo of the ramp; tll.org.sg greenhouse / location pages and the
+      Temasek 2014 "Inside TLL" article say nothing of external access (directions: "via Heng Mui Keng Terrace and
+      Business Link"); the greenhouse page's 360 tour isn't readable by a fetch. Needs a photo / someone on site.)
 - [ ] Campus maxheight=4.5 overrides (road_overrides.json: Lower Kent Ridge Road w664251193 / w688475482 /
       w690616811) may be the generic Singapore 4.5 m height-limit sign (OSM carries 4.5 on ~50 AYE / Clementi Road
       segments under structures), not the bridge clearance, so those decks may sit too low. Compare with photos of
       bridges w142076344 / w1208965354; the 7 / 7.5 m tags elsewhere are clearly specific.
-- [ ] Tiny looped covered stairs w1561302427 (level 1) / w1561302429 (level 0) at (885-887, 134-136): ~2 x 3 m
+      (2026-12-25, blocked: web search for Lower Kent Ridge Road footbridge clearance / height limit finds only OSM
+      way pages and LTA's generic development guide; no photo of the signs. Needs a street-level photo.)
+- [x] Tiny looped covered stairs w1561302427 (level 1) / w1561302429 (level 0) at (885-887, 134-136): ~2 x 3 m
       U loops with legs 0.4-0.85 m apart, drawn as 2.8 m tread slabs stacked in one spot. Probably a stair core
       (check OSM tags around it / NUH-side buildings); hide them (indoor) or model one flight.
+      (done 2026-12-25: OSM API pull: they are the stacked dogleg stair core (level 0 loop + level 1 loop, elevator
+      n10686208824 level 0;1 beside) at the east end of covered footbridge w1208965354 over Lower Kent Ridge Road by
+      NUH bus stop 18071; in game they drew as roof bays on columns with no treads (both loop ends sat < 1 m from the
+      deck end, so both got the deck height) and the deck had no way up. Redrawn as one dogleg (road_overrides.json
+      centre + switchback {legWidth 1.3, roof}, deck end / foot nodeMerges, stub + upper loop dropped; the centre
+      check now lets shared nodes survive as the centre's ends; covered steps take a switchback roof as one level
+      roof over all legs). Played in headless Chromium: ground 19.6 m -> deck 22.94 m and onto the bridge. Low
+      confidence on size / turn; follow-ups below)
+- [ ] NUH footbridge stair core (w1561302429) follow-ups: the far-end turn is a sloped run of winder treads (the
+      arc-length climb has no flat landing) and the core is open at height: nothing stops a player walking off the
+      turn's outer end (seen in the walk test). Give switchback stairs a flat landing per turn and a parapet / wall
+      on the core's open sides (a stair core is usually walled; no photo found).
+- [ ] Elevator link w1148565259 (covered, level=1, from the w1208965354 deck end to elevator n10686208824 at
+      (882.9, 131.3)) is not a bridge, so its roof is built from the ground and joins the deck roof as a steep tilted
+      sheet (pre-existing; its end now sits on the stair-core top). OSM level 1 = deck level: carry it on the deck
+      (a short level deck at the bridge height) or tag it bridge-like in road_overrides.json.
 - [ ] Inner handrails now break a tread half-width each side of any sharp (> 60 deg) bend (stairs.ts
       planStairRails), which suits switchback landings but also gaps the inner rail of plain L-shaped flights;
       check an L flight in game and keep the inner corner continuous there if it looks wrong (e.g. only trim when
@@ -1403,3 +1424,4 @@ discover at the end of the relevant section. Keep items small enough for one run
 - 2026-12-24: PGP switchback rise blocked (no level source; the parallel 47-step flight w1310581360 suggests ~7 m but the OSM lines don't fit one ground; findings in the item). Hairpin ramp w1203478924 spike fixed: path ribbons no longer drape onto stair treads (54 ways, up to 8 m sheets beside deck-lifted footbridge stairs); ramp fall, switchback ribbon width and a stale steps audit added as items.
 - 2026-12-24: switchback audit: new scripts/audit_switchbacks.py; 7 more folded ways narrowed to their OSM leg spacing (road_overrides.json switchback: w1135080139, w174886393, w459364016, w1186360525, w1315971819, w1315975137, w1203478923 + hairpin roof); switchback footpath ribbons drop the 2.2 m floor; stair handrails follow bends and trim inner rails at sharp turns (no diagonals across switchback landings). Left: bridge hairpin w1214527783, stair loops w1561302427/429, L-flight inner rail check.
 - 2026-12-25: TLL hairpin bridge w1214527783 (3 OSM legs within 0.8 m by the Greenhouse) redrawn as two 1.6 m legs beside the footway (road_overrides.json pts + switchback, low confidence, from Esri z19); bridge decks keep switchback widths. WCH footbridge w157966993 ramp blocked (it crosses West Coast Highway, not the AYE; OSM maxheight=4.5 there is the generic SG sign, kept 5.4 m). Levels + campus 4.5 m overrides added as items.
+- 2026-12-25: NUH footbridge stair core (looped steps w1561302427 / w1561302429 by bus stop 18071) redrawn as one covered dogleg from the footway to the w1208965354 deck (was roof bays with no treads; the deck had no way up), low confidence on size; played up to the deck in headless Chromium. TLL ramp levels and the Lower Kent Ridge Road maxheight item noted blocked (no photo). Left: flat landing / core walls, elevator link roof.
