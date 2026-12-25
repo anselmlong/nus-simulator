@@ -620,6 +620,9 @@ def apply_road_overrides(world: dict) -> None:
     """scripts/data/road_overrides.json ids.<way id>: "landmark": true marks a way a hand-built
     landmark draws itself (src/landmarks/*), so the generic linkway/canopy builder skips it;
     "maxheight": metres is OSM's signed height limit on a road under a bridge (src/engine/bridges.ts);
+    "bridge": true carries a way on a deck though OSM gives it only a level (a level-1 link off a footbridge);
+    "liftEnd": [x, z] (one of the way's end nodes) is an OSM highway=elevator there: bake/streets/decks.ts holds the
+    deck level to that end instead of landing it on the ground;
     "pts": [[x, z], ...] replaces the way's polyline where imagery shows a different curve than the OSM nodes (a
     digitising kink, a node off the kerb). The replacement must keep the end nodes and every node the way shares
     with another way (junctions, crossings), so topology is unchanged; the OSM polyline is kept on r["_osmPts"]
@@ -649,6 +652,13 @@ def apply_road_overrides(world: dict) -> None:
             r["landmark"] = True
         if isinstance(src.get("maxheight"), (int, float)) and 2 <= src["maxheight"] <= 12:
             r["maxheight"] = src["maxheight"]
+        if src.get("bridge") is True:
+            r["bridge"] = True
+        if isinstance(src.get("liftEnd"), list):
+            q = [float(src["liftEnd"][0]), float(src["liftEnd"][1])]
+            if q not in (list(r["pts"][0]), list(r["pts"][-1])):
+                raise SystemExit(f"road_overrides {r['id']}.liftEnd {q} is not an end node")
+            r["liftEnd"] = q
         hit += 1
     print(f"[roads] {hit} overrides")
 

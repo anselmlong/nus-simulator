@@ -70,6 +70,8 @@ export interface RoadDef {
   surface?: 'brick' | 'concrete';
   /** OSM maxheight (m) on a road under a bridge (scripts/data/road_overrides.json): deck soffit clearance */
   maxheight?: number;
+  /** An end node that is an OSM highway=elevator (scripts/data/road_overrides.json liftEnd): the deck stays level to it */
+  liftEnd?: [number, number];
   /** highway=steps only, from OSM (scripts/data/osm_steps.json): direction along pts */
   incline?: 'up' | 'down';
   /** highway=steps only: OSM step_count (risers) */

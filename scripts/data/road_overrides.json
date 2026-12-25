@@ -534,6 +534,20 @@
       },
       "source": "OSM (API pull 2026-12-25) maps the stair from footway w230638329 up to the east end of covered footbridge w1208965354 (Lower Kent Ridge Road, by NUH bus stop 18071) as two ~2 x 3 m U loops in one spot: covered steps w1561302429 (level 0, incline up, from n11201463479 on the footway) and w1561302427 (level 1, from their shared node n14206033767 to n14206033768 on bridge stub w1561302428), legs 0.4-0.85 m apart, beside elevator n10686208824 (level 0;1). That is a stacked dogleg stair core, which the game's one-height-per-(x, z) ground can't stack, so it drew as roof bays over columns with no treads (both loops' ends sat within 1 m of the deck end). Redrawn as ONE dogleg on the loops' axis (perpendicular to the footway, toward the loops): a 1.3 m leg up from the ground, a turn at the far end, a 1.3 m leg back up to the deck, legs abutting, 1.6 m off the footway centreline so the upper treads stay clear of it, leg run 3.65 m (OSM's legs are ~2-3 m); stub w1561302428 and loop w1561302427 dropped, the deck end moved onto the stair top (nodeMerges). Rise = the bridges.ts deck (~3.4 m over the DTM there). The real core's size, flight count and turn are unsourced (no photo found): low confidence.",
       "confidence": "low"
+    },
+    "w1148565259": {
+      "bridge": true,
+      "liftEnd": [
+        882.93,
+        131.28
+      ],
+      "source": "OSM w1148565259 (highway=footway, covered=yes, level=1, v2 2026-09-22; 2026-12-25 API pull) runs 5 m from the east end of covered footbridge w1208965354 (Lower Kent Ridge Road, by NUH bus stop 18071) to elevator n10686208824 (highway=elevator, level=0;1, wheelchair=yes), passing over footway w230638329; its level-0 twin w1561302430 runs from the same elevator to that footway. So it is the footbridge's level-1 arm to the lift: carried on a level deck at the footbridge's height (bake/streets/decks.ts liftEnd) instead of a roof sloping up from the ground. The lift shaft itself is not drawn (no footprint or photo).",
+      "confidence": "medium"
+    },
+    "w1561302430": {
+      "kind": "footway",
+      "source": "OSM w1561302430 (highway=footway, covered=yes, level=0; 2026-12-25 API pull): the level-0 link from elevator n10686208824 to footway w230638329 (n14206033775), right under the level-1 link deck w1148565259, which is its cover. Re-classed to an open footway ribbon so no ground roof stands inside that deck.",
+      "confidence": "medium"
     }
   },
   "shrubClear": [

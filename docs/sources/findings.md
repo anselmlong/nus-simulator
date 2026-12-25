@@ -890,6 +890,7 @@ Finished backlog items and the work log of the old, runtime-built client (tag `p
 - 2026-12-23: covered linkway roofs wholly under another same-level roof dropped (3: OSM duplicate w1089532206 / w1198036794, reversed copy at UTown (884, 133), w628773208's tail); near-parallel partial overlaps, level-mismatched ends, past-end branches and hairpins split into new backlog items.
 - 2026-12-24: near-parallel covered linkway pairs: (716, 391) split junction merged into one node (2 duplicate edges dropped, 1 tail cut) via new road_overrides.json nodeMerges / drop / endAt (enrich_world.py apply_road_merges); w874067398 under the Science Drive 2 canopy re-classed an open footway (low confidence); looped covered steps there and the solid building=roof w874067395 over Science Drive 2 split out.
 - 2026-12-24: looped covered steps w1561302418 (OSM dogleg stair drawn as a U, NE corner lost to the 1.5 m simplifier) redrawn as one 2.8 m covered flight on its centreline via new road_overrides.json ids.<way>.centre; bridge landing level and the road-node simplifier split out.
+- 2026-12-25: NUH footbridge lift link w1148565259 (OSM level 1) carried as a level bridge deck to elevator n10686208824 (road_overrides.json bridge + liftEnd, decks.ts / bridges.ts lift-door barrier), its level-0 twin w1561302430 an open footway; lift shaft still undrawn (backlog).
 
 - [x] build_world.py drops interior road / footway nodes closer than 1.5 m to the previous kept node (section 2,
       `simp`), which deletes real corners on short ways (w1561302418 lost its U corner, turning it into a twisted
@@ -968,3 +969,14 @@ Finished backlog items and the work log of the old, runtime-built client (tag `p
       now 23 treads at 0.28-0.30 m / 0.157 m risers with a flat 21.37 m landing; w174886393 also gets its landings).
       The handrails of switchback flights carry thin parapet colliders (194 strips); headless walk: blocked by the far
       landing wall and leg 2's outer wall, then up onto the deck. Solid core walls left out (unsourced); follow-ups below)
+- [x] Elevator link w1148565259 (covered, level=1, from the w1208965354 deck end to elevator n10686208824 at
+      (882.9, 131.3)) is not a bridge, so its roof is built from the ground and joins the deck roof as a steep tilted
+      sheet (pre-existing; its end now sits on the stair-core top). OSM level 1 = deck level: carry it on the deck
+      (a short level deck at the bridge height) or tag it bridge-like in road_overrides.json.
+      (done 2026-12-25: OSM API pull: w1148565259 is level 1 from the deck end to elevator n10686208824 (level 0;1)
+      and the "reversed copy" w1561302430 dropped on 2026-12-23 is really its level-0 twin (elevator -> footway
+      w230638329). road_overrides.json gives w1148565259 "bridge": true + new "liftEnd" (enrich_world.py), so
+      decks.ts carries it as one level deck at the footbridge height (23.8 m) and doesn't land the lift end;
+      bridges.ts closes that end with a lift-door barrier; w1561302430 re-classed to an open footway. Headless walk:
+      junction -> link level at 23.8 m, stopped at the lift end; stair core still climbs onto the deck. Lift shaft
+      undrawn (no footprint / photo), new item)

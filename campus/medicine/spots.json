@@ -46,5 +46,10 @@
     "pos": [662.0, 17.5, 65.0],
     "look": [598.0, 42.0, 62.0],
     "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/medicine/md11-01.jpg"
+  },
+  {
+    "id": "medicine-nuh-footbridge-lift",
+    "pos": [875.0, 21.4, 129.0],
+    "look": [886.0, 23.0, 135.0]
   }
 ]
