@@ -39,12 +39,12 @@ export default defineBuilding({
     'flat roof deck with standard rooftop plant enclosures behind the thick white parapet fascia',
   ],
   clearTrees: [
-    // Keep Business Link road portal approach & exit clear of generic trees
+    // Keep Business Link road portal approach & median sightline (biz2-kv-01.jpg) clear of overgrown world trees
     clean([
-      [-150.0, 385.0],
-      [-126.0, 376.0],
+      [-164.0, 402.0],
+      [-126.0, 382.0],
       [-122.0, 336.0],
-      [-146.0, 345.0],
+      [-158.0, 355.0],
     ]),
   ],
   build(b, site) {
@@ -123,11 +123,14 @@ export default defineBuilding({
     b.box([busX, yRoad + 2.35, busZ], [0.08, 0.22, 0.85], PAL.nusOrange, { yaw: yawTunnel, reach: 'near' });
     b.box([busX, yRoad + 1.9, busZ], [0.08, 0.45, 0.85], PAL.signWhite, { yaw: yawTunnel, reach: 'near' });
 
-    // Small grey-roofed security/drop-off kiosk tucked against the left (west) portal pier on the south approach (biz2-kv-01.jpg)
-    const [kx, kz] = wingPt(uTunnelWest + 2.6, -2.1);
+    // Small hipped-roof security/drop-off kiosk tucked west of the left portal pier (biz2-kv-01.jpg), clear of the OSM bus shelter
+    const [kx, kz] = wingPt(uTunnelWest + 4.0, -2.0);
     const gKiosk = site.ground(kx, kz);
-    b.box([kx, gKiosk, kz], [2.6, 2.55, 2.2], PAL.biz2PortalWall, { yaw: Math.atan2(uz, ux), collide: true, reach: 'near' });
-    b.box([kx, gKiosk + 2.55, kz], [3.4, 0.32, 3.0], PAL.biz2KioskRoof, { yaw: Math.atan2(uz, ux), reach: 'mid' });
+    const yawKiosk = Math.atan2(uz, ux);
+    b.box([kx, gKiosk, kz], [2.5, 2.55, 2.1], PAL.biz2PortalWall, { yaw: yawKiosk, collide: true, reach: 'near' });
+    b.box([kx, gKiosk + 2.55, kz], [3.4, 0.25, 2.9], PAL.biz2KioskRoof, { yaw: yawKiosk, reach: 'mid' });
+    b.box([kx, gKiosk + 2.8, kz], [2.2, 0.35, 1.9], PAL.biz2KioskRoof, { yaw: yawKiosk, reach: 'mid' });
+    b.box([kx, gKiosk + 3.15, kz], [1.1, 0.28, 0.95], PAL.biz2KioskRoof, { yaw: yawKiosk, reach: 'near' });
 
     // --- 2. Four Continuous Upper Horizontal Bridge Storeys spanning OVER Business Link (yPortalTop .. yTop) ---
     // Flat acoustic bridge soffit closing the tunnel ceiling (yPortalTop .. yPortalTop + 0.55)
@@ -153,16 +156,16 @@ export default defineBuilding({
     };
     b.storeys(fp, { y0: yPortalTop, floors: upperFloors, floorH, parapet: atticH }, upperRecipe);
 
-    // Bold dark brown-grey ribbed horizontal balcony parapet bands (#49464B) + continuous thick off-white roof attic fascia (biz2-kv-01.jpg, biz2-03.jpg)
+    // Bold dark brown-grey ribbed horizontal balcony parapet bands (#49464B) + continuous smooth off-white roof attic fascia (biz2-kv-01.jpg, biz2-03.jpg)
     for (let i = 0; i < fp.length; i++) {
       const a = fp[i];
       const c = fp[(i + 1) % fp.length];
       const L = dist2(a, c);
       if (L < 8) continue;
-      // Continuous thick off-white top attic/parapet band wrapping the entire curve!
-      wallBox(b, a, c, 0, L, yTop - 0.15, yTop + atticH, 0.0, 0.62, PAL.biz2White, 'always');
+      // Continuous thick smooth off-white top attic/parapet band wrapping the entire curve (flush with piers below!)
+      wallBox(b, a, c, 0, L, yTop - 0.15, yTop + atticH, 0.0, 0.78, PAL.biz2White, 'always');
       // Continuous off-white bridge soffit beam right above the road portal
-      wallBox(b, a, c, 0, L, yPortalTop - 0.1, yPortalTop + 0.75, 0.0, 0.55, PAL.biz2White, 'always');
+      wallBox(b, a, c, 0, L, yPortalTop - 0.1, yPortalTop + 0.75, 0.0, 0.78, PAL.biz2White, 'always');
 
       // On every long facade (L > 35 m), add crisp dark brown-grey horizontal parapet bands & vertical off-white piers
       if (L > 35) {
@@ -172,13 +175,13 @@ export default defineBuilding({
           // Thin horizontal dark railing bar above each parapet band
           wallBox(b, a, c, 0.4, L - 0.4, yBand0 + 1.85, yBand0 + 1.94, 0.1, 0.2, PAL.metalDark, 'near');
         }
-        // Projecting off-white structural piers running uninterrupted from portal beam to top attic fascia!
+        // Projecting off-white structural piers terminating cleanly into the smooth top attic fascia (biz2-kv-01.jpg!)
         const nPiers = Math.max(2, Math.round(L / 7.8));
         for (let k = 0; k <= nPiers; k++) {
           const u = (L * k) / nPiers;
           const u0 = Math.max(0, u - 0.38);
           const u1 = Math.min(L, u + 0.38);
-          wallBox(b, a, c, u0, u1, yPortalTop - 0.1, yTop + atticH, 0.02, 0.76, PAL.biz2White, 'always');
+          wallBox(b, a, c, u0, u1, yPortalTop - 0.1, yTop - 0.1, 0.02, 0.76, PAL.biz2White, 'always');
         }
       }
     }
@@ -190,19 +193,9 @@ export default defineBuilding({
     // Edge [1]->[2] (-166.8, 341.9) -> (-85.9, 371.7), outward normal (0.35, -0.94) facing NE Business Link bend
     wallText(b, fp[1], fp[2], 'BIZ2', {
       fromLeft: 26.0,
-      y: yTop + 0.65,
-      height: 1.05,
-      out: 0.72,
-      surface: PAL.signDark,
-      font: 'helvetiker_bold',
-      reach: 'far',
-    });
-    // Also place `BIZ2` on the south approach parapet above the Business Link portal
-    wallText(b, fp[3], fp[4], 'BIZ2', {
-      fromLeft: wingL - uTunnelWest + 4.5,
-      y: yTop + 0.65,
-      height: 1.05,
-      out: 0.72,
+      y: yTop + 0.7,
+      height: 0.9,
+      out: 0.84,
       surface: PAL.signDark,
       font: 'helvetiker_bold',
       reach: 'far',

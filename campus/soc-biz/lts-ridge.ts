@@ -7,7 +7,7 @@ import {
   type P2,
   type Site,
 } from '../../bake/builder.ts';
-import { groundRange, PAL, wallBox } from './kit.ts';
+import { groundRange, PAL, slopedRailing, wallBox } from './kit.ts';
 
 /**
  * Older Business-cluster Lecture Theatres (LT 16, LT 17, LT 18, LT 19)
@@ -49,17 +49,7 @@ export default defineBuilding({
     const gTop = site.ground(-256.5, 344.5);
     if (gTop > gFoot + 0.3) {
       b.stairs([-259.0, 353.5], [-256.5, 344.5], 2.2, gFoot, gTop, PAL.concrete);
-      b.railing(
-        [
-          [-260.1, 353.5],
-          [-257.6, 344.5],
-        ],
-        (gFoot + gTop) * 0.5,
-        1.0,
-        PAL.metalDark,
-        null,
-        false,
-      );
+      slopedRailing(b, [-260.1, 353.5], [-257.6, 344.5], gFoot, gTop, 1.0, PAL.metalDark);
     }
 
     // --- w1150409850: 1-storey red-brick & white-rendered substation shed (biz-old-blocks-01.jpg center!) ---

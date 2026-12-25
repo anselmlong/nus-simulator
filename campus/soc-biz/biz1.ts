@@ -4,12 +4,13 @@ import {
   dist2,
   lerp,
   offset,
+  surf,
   type Builder,
   type FacadeRecipe,
   type P2,
   type P3,
 } from '../../bake/builder.ts';
-import { clipHalfPlane, groundRange, PAL, strut, wallBox, wallText } from './kit.ts';
+import { clipHalfPlane, groundRange, PAL, slopedRailing, strut, wallBox, wallText } from './kit.ts';
 
 /**
  * BIZ1 — Mochtar Riady Building (w140087160, 15 Kent Ridge Drive), Cox Architecture (2010).
@@ -161,8 +162,19 @@ export default defineBuilding({
         mullion: { width: 0.06, depth: 0.07, surface: PAL.metalLight },
       },
     );
-    // Levels 5-8: bright pale blue-green reflective glass curtain wall with alternating sage spandrel strips
-    b.storeys(fp, { y0: yPortalTop + floorH, floors: 4, floorH }, curtainRecipe);
+    // Levels 5-8: bright pale blue-green reflective glass curtain wall with slimmer sage-teal spandrels (biz1-02.jpg)
+    const upperCurtainRecipe: FacadeRecipe = {
+      kind: 'curtain',
+      wall: surf('glass', '#7c948c'),
+      glass: surf('glass', '#588aa2'),
+      spandrel: surf('glass', '#7c948c'),
+      bay: 1.6,
+      sill: 0.35,
+      head: 3.45,
+      reveal: 0.08,
+      mullion: { width: 0.06, depth: 0.08, surface: PAL.metalLight },
+    };
+    b.storeys(fp, { y0: yPortalTop + floorH, floors: 4, floorH }, upperCurtainRecipe);
     b.roof(fp, yTop, 0.35, PAL.roofDeck, PAL.metalLight);
     b.roofPlant(fp, yTop, PAL.metalMid);
 
@@ -178,68 +190,65 @@ export default defineBuilding({
       collide: false,
       reach: 'far',
     });
-    // Tall silver-white uppercase `NUS BUSINESS SCHOOL` standing right above the south roof parapet!
-    // Edge [9]->[14] sweeps west along the south front; centered on [10]->[13] facing south (+z)
-    const signRight: P2 = [-240.0, 478.2];
-    const signLeft: P2 = [-268.0, 473.8];
+    // Tall silver-white uppercase `NUS BUSINESS SCHOOL` slightly left of center above the south roof parapet (biz1-02.jpg)
+    const signRight: P2 = [-244.0, 478.0];
+    const signLeft: P2 = [-271.0, 473.6];
     wallText(b, signRight, signLeft, 'NUS BUSINESS SCHOOL', {
-      fromLeft: 2.2,
-      y: yParapet + 0.12,
-      height: 1.45,
+      fromLeft: 2.0,
+      y: yParapet + 0.1,
+      height: 1.15,
       out: 0.2,
       surface: PAL.signWhite,
       font: 'helvetiker_bold',
-      spacing: 1.06,
-      depth: 0.14,
+      spacing: 1.04,
+      depth: 0.12,
       reach: 'always',
     });
 
     // --- 5. Iconic Branching White V/Y Exoskeleton Diagonal Columns ("Aesop's Reeds", biz1-01.jpg, biz1-02.jpg) ---
-    buildExoskeleton(b, fp, yBase + 2.5, yPodium, yPortalTop, yTop, yParapet);
+    buildExoskeleton(b, fp, yBase, yPodium, yPortalTop, yTop, yParapet);
 
     // --- 6. Sweeping Dark-Granite Ceremonial Entry Stairs & Plinth Sign at SW Corner (biz1-kv-02.jpg) ---
-    // Wide ceremonial stairs climbing from Kent Ridge Drive / Hon Sui Sen Drive corner (-272, 476) up to podium (-269, 469)
+    // Wide ceremonial stairs climbing from Kent Ridge Drive / Hon Sui Sen Drive corner (-274.5, 477.5) up to podium (-267, 468.8)
     const stairFoot: P2 = [-274.5, 477.5];
     const stairTop: P2 = [-267.0, 468.8];
     const gFoot = site.ground(stairFoot[0], stairFoot[1]);
     b.stairs(stairFoot, stairTop, 16.5, gFoot, yPodium, PAL.biz1Granite);
-    // Stainless steel center & side handrails along the grand granite stairs
+    // True sloped stainless steel center & side handrails following the grand granite stairs
     for (const off of [-8.0, 0.0, 8.0]) {
       const dx = stairTop[0] - stairFoot[0];
       const dz = stairTop[1] - stairFoot[1];
       const L = Math.hypot(dx, dz);
       const nx = -dz / L;
       const nz = dx / L;
-      b.railing(
-        [
-          [stairFoot[0] + nx * off, stairFoot[1] + nz * off],
-          [stairTop[0] + nx * off, stairTop[1] + nz * off],
-        ],
-        (gFoot + yPodium) * 0.5,
+      slopedRailing(
+        b,
+        [stairFoot[0] + nx * off, stairFoot[1] + nz * off],
+        [stairTop[0] + nx * off, stairTop[1] + nz * off],
+        gFoot,
+        yPodium,
         1.0,
         PAL.metalLight,
-        null,
-        false,
       );
     }
 
     // White concrete retaining plinth wall beside the grand stairs signed `NUS BUSINESS SCHOOL / MOCHTAR RIADY BUILDING` (biz1-kv-02.jpg)
-    const plA: P2 = [-279.0, 468.5];
-    const plB: P2 = [-284.5, 462.5];
+    const plA: P2 = [-278.4, 469.4];
+    const plB: P2 = [-286.2, 461.0];
     const gPl = site.ground(plA[0], plA[1]);
-    wallBox(b, plA, plB, 0, dist2(plA, plB), gPl - 0.8, gPl + 3.2, 0.0, 0.7, PAL.biz1ColumnWhite, 'mid', true);
+    wallBox(b, plA, plB, 0, dist2(plA, plB), gPl - 1.0, gPl + 3.2, 0.0, 0.7, PAL.biz1ColumnWhite, 'mid', true);
     wallText(b, plA, plB, 'NUS BUSINESS SCHOOL', {
-      fromLeft: 0.6,
-      y: gPl + 2.35,
-      height: 0.34,
+      fromLeft: 4.8,
+      y: gPl + 2.28,
+      height: 0.25,
       out: 0.76,
       surface: PAL.signDark,
       reach: 'mid',
     });
     wallText(b, plA, plB, 'MOCHTAR RIADY BUILDING', {
-      fromLeft: 0.6,
+      fromLeft: 4.6,
       y: gPl + 1.82,
-      height: 0.28,
+      height: 0.21,
       out: 0.76,
       surface: PAL.signDark,
       reach: 'mid',
