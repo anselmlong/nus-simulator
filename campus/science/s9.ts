@@ -71,17 +71,11 @@ function s9RoundedFrame(
     const um = lerp(u0 + frameT, u1 - frameT, f);
     wallBox(b, a, c, um - 0.08, um + 0.08, yStart, yEnd, 0.35, depth - 0.12, PAL.steelDark, 'mid');
   }
-  // Crisp thick white aluminium frame border (top, bottom, left, right + chamfered corner fillets!)
+  // Crisp thick white aluminium frame border (top, bottom, left, right)
   wallBox(b, a, c, u0, u1, y0, y0 + frameT, 0.01, depth, PAL.s9White, 'always');
   wallBox(b, a, c, u0, u1, y1 - frameT, y1, 0.01, depth, PAL.s9White, 'always');
   wallBox(b, a, c, u0, u0 + frameT, y0, y1, 0.01, depth, PAL.s9White, 'always');
   wallBox(b, a, c, u1 - frameT, u1, y0, y1, 0.01, depth, PAL.s9White, 'always');
-  // Corner rounding gussets inside the 4 inner corners to suggest the iconic rounded inner corners
-  const gus = 0.75;
-  wallBox(b, a, c, u0 + frameT, u0 + frameT + gus, y0 + frameT, y0 + frameT + gus, 0.4, depth, PAL.s9White, 'mid');
-  wallBox(b, a, c, u1 - frameT - gus, u1 - frameT, y0 + frameT, y0 + frameT + gus, 0.4, depth, PAL.s9White, 'mid');
-  wallBox(b, a, c, u0 + frameT, u0 + frameT + gus, y1 - frameT - gus, y1 - frameT, 0.4, depth, PAL.s9White, 'mid');
-  wallBox(b, a, c, u1 - frameT - gus, u1 - frameT, y1 - frameT - gus, y1 - frameT, 0.4, depth, PAL.s9White, 'mid');
 }
 
 export default defineBuilding({
@@ -157,17 +151,17 @@ export default defineBuilding({
 
       // East protruding facade (edge [7]: (433.6,70.7)->(425.8,93.0), L=23.6, n=(0.94,0.33), s9-01.jpg!)
       if (n[0] > 0.75 && L > 20) {
-        // Lower stacked rounded white frame (floors 1..4)
-        s9RoundedFrame(b, a, c, 2.5, L - 2.5, y0 + 4.4, y0 + 19.6, 1.55);
+        // Lower stacked rounded white frame (floors 1..4) wrapping flush to the NE corner
+        s9RoundedFrame(b, a, c, 0.0, L - 2.5, y0 + 4.4, y0 + 19.6, 1.55);
         // Upper towering stacked rounded white frame (floors 6..16, recessed dark waist at floor 5!)
-        s9RoundedFrame(b, a, c, 2.5, L - 2.5, y0 + 24.4, yCrown1 - 0.3, 1.55);
+        s9RoundedFrame(b, a, c, 0.0, L - 2.5, y0 + 24.4, yCrown1 - 0.3, 1.55);
       }
 
       // North-east lobe face (edge [6]: (414.3,64.0)->(433.6,70.7), L=20.4, n=(0.33,-0.94), s9-01.jpg right side!)
       if (n[1] < -0.75 && n[0] > 0.2 && L > 18 && L < 22) {
-        // Flanking lower white frame wrap turning the corner around the east end (s9-01.jpg!)
-        s9RoundedFrame(b, a, c, L - 11.5, L - 0.4, y0 + 4.4, y0 + 19.6, 1.35);
-        s9RoundedFrame(b, a, c, L - 11.5, L - 0.4, y0 + 24.4, yCrown1 - 0.3, 1.35);
+        // Flanking lower & upper white frames turning seamlessly around the NE corner (s9-01.jpg!)
+        s9RoundedFrame(b, a, c, L - 11.5, L + 1.5, y0 + 4.4, y0 + 19.6, 1.45);
+        s9RoundedFrame(b, a, c, L - 11.5, L + 1.5, y0 + 24.4, yCrown1 - 0.3, 1.45);
       }
 
       // Main north face (edge [4]: (395.6,43.2)->(418.7,51.5), L=24.5, n=(0.34,-0.94), frontier-03.jpg & NUS photo)
@@ -250,31 +244,45 @@ export default defineBuilding({
       b.column(bx, bz, 0.07, by - 0.1, by + 0.85, PAL.steelDark, 'near');
     }
 
-    // --- 6. Adjacent Utility/Link Blocks (w1086101786, w142075681, w141906100) ---
-    for (const [id, lv] of [
-      [LINK_SE_ID, 3],
-      [LINK_W_ID, 3],
-      [LINK_SW_ID, 3],
-    ] as [string, number][]) {
+    // --- 6. Elevated Overhead Linkways Spanning Roads & Footways (w1086101786, w142075681, w141906100) ---
+    // These three OSM polygons span directly over Science Drive 2, Science Drive 4, and pedestrian footways
+    // (w142075681 carries the warm yellow-soffit overhead bridge seen in s4a-01.jpg). Raise them clear on
+    // slender perimeter columns (~4.8 m clear headroom) so every roadway and walk stays completely open below.
+    for (const [id, soffit] of [
+      [LINK_SE_ID, PAL.whiteWall],
+      [LINK_W_ID, PAL.yellowSoffit],
+      [LINK_SW_ID, PAL.yellowSoffit],
+    ] as [string, typeof PAL.whiteWall][]) {
       const lp = clean(site.def(id).poly);
       const gl = groundRange(site, lp);
-      const fh = 3.6;
-      const yL0 = gl.min + 0.1;
-      b.storeys(
-        lp,
-        { y0: yL0, floors: lv, floorH: fh, parapet: 0.6, base: gl.min - 1.8 },
-        {
-          kind: 'ribbon',
-          wall: PAL.whiteWall,
-          glass: PAL.glassDark,
-          bay: 2.4,
-          sill: 1.1,
-          head: 2.5,
-          reveal: 0.22,
-          mullion: { width: 0.06, depth: 0.06, surface: PAL.steel },
-        },
-      );
-      b.roof(lp, yL0 + lv * fh, 0.6, PAL.roofDeck, PAL.whiteWall);
+      const yDeck = gl.max + 4.8;
+      const yRoof = yDeck + 3.6;
+      b.prism(lp, yDeck - 0.45, yDeck, PAL.whiteWall, {
+        top: PAL.concrete,
+        bottom: soffit,
+        reach: 'always',
+        collide: false,
+      });
+      b.glazing(lp, {
+        y0: yDeck + 0.9,
+        y1: yRoof - 0.3,
+        bay: 2.2,
+        closed: true,
+        glass: PAL.glassDark,
+        mullion: { width: 0.07, depth: 0.06, surface: PAL.steel },
+        reach: 'mid',
+      });
+      b.prism(lp, yRoof - 0.3, yRoof + 0.2, PAL.whiteWall, {
+        top: PAL.roofDeck,
+        bottom: PAL.whiteWall,
+        reach: 'always',
+        collide: false,
+      });
+      // Corner support piers only, keeping the road lanes clear underneath
+      for (let i = 0; i < lp.length; i += Math.max(1, Math.floor(lp.length / 4))) {
+        const p = lp[i];
+        b.column(p[0], p[1], 0.28, site.ground(p[0], p[1]) - 0.6, yDeck - 0.45, PAL.whiteWall, 'mid');
+      }
     }
 
     // Add quiet white retaining wall along the west road edge facing S8 (s8-s9-01.jpg)

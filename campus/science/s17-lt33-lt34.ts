@@ -117,11 +117,16 @@ export default defineBuilding({
             wallBox(b, a, c, u - 0.05, u + 1.6, wy0 - 0.08, wy0, 0.01, 0.22, PAL.concrete, 'near');
           }
         }
-        // Level 3 (f=2): open recessed dark gallery corridor with horizontal white railing (s17-03.jpg)
+        // Level 3 (f=2): open recessed dark gallery corridor with crisp white horizontal rails & piers (s17-03.jpg)
         const yGal = y0 + 2 * floorH;
-        wallBox(b, a, c, 12.0, L - 2.0, yGal + 1.0, yGal + floorH - 0.35, 0.01, 0.14, PAL.glassDark, 'far');
-        wallBox(b, a, c, 12.0, L - 2.0, yGal + 0.05, yGal + 1.0, 0.01, 0.18, PAL.steelLight, 'mid');
-        wallBox(b, a, c, 12.0, L - 2.0, yGal + floorH - 0.35, yGal + floorH, 0.01, 0.32, PAL.renderGrey, 'mid');
+        wallBox(b, a, c, 12.0, L - 2.0, yGal + 1.0, yGal + floorH - 0.35, 0.01, 0.1, PAL.glassDark, 'far');
+        wallBox(b, a, c, 12.0, L - 2.0, yGal + 0.05, yGal + 0.3, 0.01, 0.35, PAL.renderGrey, 'mid');
+        wallBox(b, a, c, 12.0, L - 2.0, yGal + 0.92, yGal + 1.04, 0.2, 0.3, PAL.steelLight, 'mid');
+        wallBox(b, a, c, 12.0, L - 2.0, yGal + 0.55, yGal + 0.64, 0.2, 0.28, PAL.steelLight, 'near');
+        wallBox(b, a, c, 12.0, L - 2.0, yGal + floorH - 0.35, yGal + floorH, 0.01, 0.35, PAL.renderGrey, 'mid');
+        for (let u = 13.0; u <= L - 2.5; u += 4.8) {
+          wallBox(b, a, c, u - 0.16, u + 0.16, yGal + 0.05, yGal + floorH - 0.35, 0.08, 0.32, PAL.renderGrey, 'mid');
+        }
 
         // Levels 4..7 (f=3..6):
         // - East half (u = 6..30): punched square blue windows (s17-01.jpg, s17-02.jpg)

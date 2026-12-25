@@ -362,12 +362,12 @@ export default defineBuilding({
     b.railing([bP2(-23.5, -5.2), bP2(18.5, -5.2)], yBrDeck, 1.08, PAL.steelLight, null, false);
     b.railing([bP2(-23.5, 8.2), bP2(18.5, 8.2)], yBrDeck, 1.08, PAL.steelLight, null, false);
 
-    // East abutment white service/stair pavilion beside Science Drive 2 (frontier-03.jpg left side)
-    const eastAbut = localRect(brC, brU, 7.5, 19.0, -5.5, 7.5);
+    // East abutment white service/stair pavilion beside Science Drive 2 (frontier-03.jpg left side, clear of road!)
+    const eastAbut = localRect(brC, brU, 10.6, 20.5, -5.5, 7.5);
     b.prism(eastAbut, site.ground(428, 22) - 1.5, yBrDeck - 0.5, PAL.whiteWall, { reach: 'always' });
     // Dark service doors on east abutment facing Science Drive 2
-    const [eaA, eaB] = outwardEdge(bP2(7.5, -5.5), bP2(18.5, -5.5), -brV[0], -brV[1]);
-    wallBox(b, eaA, eaB, 2.0, 7.5, site.ground(426, 18) + 0.1, site.ground(426, 18) + 2.4, 0.01, 0.12, PAL.louvreGrey, 'near');
+    const [eaA, eaB] = outwardEdge(bP2(10.6, -5.5), bP2(20.0, -5.5), -brV[0], -brV[1]);
+    wallBox(b, eaA, eaB, 1.5, 6.5, site.ground(428, 18) + 0.1, site.ground(428, 18) + 2.4, 0.01, 0.12, PAL.louvreGrey, 'near');
 
     // West side trailing green planter vines & recessed dark glass under-croft (frontier-03.jpg right side)
     const westPlanter = localRect(brC, brU, -24.0, -6.5, -6.2, -4.6);
@@ -389,8 +389,8 @@ export default defineBuilding({
       reach: 'mid',
     });
 
-    // Clear road portal support columns flanking Science Drive 2 (east u = +6.5, west u = -6.5)
-    for (const cu of [-6.8, 6.8]) {
+    // Clear road portal support columns flanking both lanes of Science Drive 2
+    for (const cu of [-7.5, 9.6]) {
       for (const cv of [-4.6, 1.5, 7.2]) {
         const p = bP2(cu, cv);
         const gy = site.ground(p[0], p[1]);
@@ -401,16 +401,16 @@ export default defineBuilding({
     for (const cu of [-20, -12, -4, 4, 12, 18]) {
       for (const cv of [-4.6, 6.8]) {
         const p = bP2(cu, cv);
-        b.column(p[0], p[1], 0.22, yBrDeck, yBrDeck + 4.0, PAL.whiteWall, 'mid');
+        b.column(p[0], p[1], 0.22, yBrDeck, yBrDeck + 4.3, PAL.whiteWall, 'mid');
       }
     }
 
     // Undulating sweeping wave-curved dark-grey ribbed-fascia roof canopy (frontier-03.jpg!)
-    const segs = 14;
-    const waveY = (t: number) => yBrDeck + 3.85 + 0.85 * Math.sin(t * Math.PI * 1.35 + 0.6);
+    const segs = 16;
+    const waveY = (t: number) => yBrDeck + 3.95 + 1.05 * Math.sin(t * Math.PI * 1.65 - 0.35);
     const vN = -6.6;
     const vS = 9.4;
-    const fasciaH = 0.72;
+    const fasciaH = 0.82;
     for (let i = 0; i < segs; i++) {
       const f0 = i / segs;
       const f1 = (i + 1) / segs;

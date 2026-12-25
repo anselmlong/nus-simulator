@@ -185,7 +185,7 @@ function buildScienceLouvreBlock(
       const t = k / steps;
       const px = lerp(a[0], c[0], t) + n[0] * 1.1;
       const pz = lerp(a[1], c[1], t) + n[1] * 1.1;
-      b.column(px, pz, 0.07, yL5Top + 0.4, yRoofEave - 0.2, PAL.steelLight, 'near');
+      b.column(px, pz, 0.07, yL5Top + 0.4, yRoofEave - 0.55, PAL.steelLight, 'near');
     }
   }
 }

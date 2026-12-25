@@ -271,8 +271,8 @@ export default defineBuilding({
       });
     }
 
-    // Orange-topped cream blade sign "S13" on the sloping lawn beside Science Drive 3 (s13-01.jpg)
+    // Orange-topped cream blade sign "S13" on the sloping lawn facing Lower Kent Ridge Road (s13-01.jpg)
     const gBlade = site.ground(295.5, -42.5);
-    bladeSign(b, 295.5, -42.5, gBlade, Math.atan2(0.35, 0.94), 'S13');
+    bladeSign(b, 295.5, -42.5, gBlade, Math.atan2(-0.35, -0.94), 'S13');
   },
 });

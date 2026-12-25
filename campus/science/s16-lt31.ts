@@ -87,7 +87,7 @@ export default defineBuilding({
       sill: 1.55,
       head: 3.15,
       reveal: 0.12,
-      endPier: 3.2,
+      endPier: 0.45,
       mullion: { width: 0.06, depth: 0.04, surface: PAL.steelDark },
     };
     const endSquareWin: FacadeRecipe = {
@@ -308,17 +308,17 @@ export default defineBuilding({
       reach: 'far',
     });
     wallText(b, rwA, rwB, 'SCIENCE AUDITORIUM', {
-      fromLeft: 1.05,
-      y: yPod1 - 1.25,
-      height: 0.44,
+      fromLeft: 0.65,
+      y: yPod1 - 1.2,
+      height: 0.35,
       out: 0.14,
       surface: PAL.signDark,
       reach: 'mid',
     });
     wallText(b, rwA, rwB, 'LT31', {
-      fromLeft: 3.3,
-      y: yPod1 - 2.0,
-      height: 0.56,
+      fromLeft: 2.7,
+      y: yPod1 - 1.95,
+      height: 0.48,
       out: 0.14,
       surface: PAL.signDark,
       reach: 'mid',

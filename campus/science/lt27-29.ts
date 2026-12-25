@@ -11,6 +11,7 @@ import {
 } from '../../bake/builder.ts';
 import {
   barrelRoofOnRing,
+  barrelVaultBox,
   groundRange,
   localRect,
   outwardEdge,
@@ -117,37 +118,39 @@ export default defineBuilding({
     });
     // Triple-stepped grey fascia cornice (~1.0 m deep)
     steppedFascia(b, lt27Poly, y27Eave + 0.1, 1.0);
-    // Shallow curved silver-grey barrel-vault roof
-    barrelRoofOnRing(b, lt27Poly, y27Eave + 0.05, 1.85, {
-      overhang: 0.5,
+    // Shallow curved silver-grey barrel-vault roof tucked cleanly inside LT27's splayed footprint (lt27-01.jpg)
+    barrelVaultBox(b, [495.8, -45.5], [0.905, -0.425], 11.8, 12.8, y27Eave - 0.05, 1.85, {
       roofSurf: PAL.roofMetal,
       gableSurf: PAL.whiteTile,
+      soffitSurf: PAL.steelLight,
+      segs: 10,
+      thick: 0.24,
+      reach: 'always',
     });
 
     // Main north-facing sign wall: find the broad NNW face facing Lower Kent Ridge Road
-    // Edges [12] (492.0,-60.3)->(501.0,-64.8) (L=10.1, n=(-0.44,-0.90)) and [9] (485.6,-61.8)->(490.0,-60.0)
     const signA: P2 = [491.8, -60.4];
     const signB: P2 = [501.2, -64.9];
     const [sA, sB] = outwardEdge(signA, signB, -0.44, -0.9);
-    // Raised dark capitals "LIM SENG TJOE / LECTURE THEATRE (LT27)" (lt27-01.jpg, 02.jpg, 03.jpg)
+    // Raised dark capitals "LIM SENG TJOE / LECTURE THEATRE (LT27)" clearing the right slot window (lt27-01.jpg, 02.jpg, 03.jpg)
     wallText(b, sA, sB, 'LIM SENG TJOE', {
-      fromLeft: 0.6,
-      y: y27Eave - 2.3,
-      height: 0.56,
+      fromLeft: 0.35,
+      y: y27Eave - 2.25,
+      height: 0.46,
       out: 0.14,
       surface: PAL.signDark,
       reach: 'far',
     });
     wallText(b, sA, sB, 'LECTURE THEATRE (LT27)', {
-      fromLeft: 0.6,
-      y: y27Eave - 3.15,
-      height: 0.48,
+      fromLeft: 0.35,
+      y: y27Eave - 3.0,
+      height: 0.35,
       out: 0.14,
       surface: PAL.signDark,
       reach: 'far',
     });
     // Tall vertical dark slot window right beside the stair notch corner (lt27-03.jpg)
-    wallBox(b, sA, sB, 0.4, 1.5, y27Over + 0.8, y27Eave - 2.0, 0.01, 0.14, PAL.glassDark, 'mid');
+    wallBox(b, sA, sB, 0.25, 1.15, y27Over + 0.8, y27Eave - 1.9, 0.01, 0.14, PAL.glassDark, 'mid');
 
     // Recessed NW stair notch, walkable white-sided exterior stair, & cantilevered flat metal canopy (lt27-01, 03, 04)
     const notchA: P2 = [485.8, -61.8];
@@ -156,28 +159,49 @@ export default defineBuilding({
     const yLand = y27Over + 2.8; // upper stair landing
     // Walkable exterior stair climbing along the front notch from right/west up to the east landing
     b.stairs([483.8, -62.5], [489.6, -61.2], 2.0, gNotch, yLand, PAL.whiteTile);
-    // White solid stair side parapet & stainless steel handrail
+    // Solid white stair side parapet & stainless handrail matching lt27-01.jpg / lt27-04.jpg
+    for (let k = 0; k < 5; k++) {
+      const f0 = k / 5;
+      const f1 = (k + 1) / 5;
+      const x0 = lerp(483.8, 489.6, f0);
+      const z0 = lerp(-63.5, -62.2, f0);
+      const x1 = lerp(483.8, 489.6, f1);
+      const z1 = lerp(-63.5, -62.2, f1);
+      const yStep = lerp(gNotch, yLand, f1);
+      b.prism(
+        clean([
+          [x0, z0 - 0.12],
+          [x1, z1 - 0.12],
+          [x1, z1 + 0.12],
+          [x0, z0 + 0.12],
+        ]),
+        Math.max(gNotch - 0.3, yStep - 1.2),
+        yStep + 0.75,
+        PAL.whiteTile,
+        { reach: 'mid', collide: false, occlude: false },
+      );
+    }
     b.railing(
       [
         [483.8, -63.5],
         [489.6, -62.2],
       ],
-      lerp(gNotch, yLand, 0.5),
-      1.05,
+      lerp(gNotch, yLand, 0.5) + 0.4,
+      0.85,
       PAL.steelLight,
       null,
       false,
     );
     // Upper landing slab + thin flat cantilevered metal canopy above the landing (lt27-01.jpg, lt27-04.jpg)
     const landPoly = clean([
-      [485.0, -63.4],
-      [491.4, -61.8],
-      [490.5, -58.6],
-      [484.2, -60.2],
+      [485.4, -62.8],
+      [491.0, -61.4],
+      [490.2, -58.6],
+      [484.8, -60.0],
     ]);
-    b.prism(landPoly, yLand - 0.3, yLand, PAL.whiteTile, { bottom: PAL.concrete, reach: 'mid' });
-    const canPoly = offset(landPoly, 0.6);
-    b.prism(canPoly, yLand + 2.75, yLand + 3.0, PAL.ltFascia, {
+    b.prism(landPoly, yLand - 0.35, yLand, PAL.whiteTile, { bottom: PAL.concrete, reach: 'mid' });
+    const canPoly = offset(landPoly, 0.55);
+    b.prism(canPoly, yLand + 2.65, yLand + 2.9, PAL.ltFascia, {
       top: PAL.roofMetal,
       bottom: PAL.concrete,
       collide: false,
@@ -185,18 +209,19 @@ export default defineBuilding({
       reach: 'mid',
     });
     for (const p of [notchA, notchB]) {
-      b.column(p[0] - 0.8, p[1] - 1.2, 0.16, y27G - 0.5, yLand + 2.75, PAL.whiteTile, 'mid');
+      b.column(p[0] - 0.4, p[1] - 0.8, 0.16, y27G - 0.5, yLand + 2.65, PAL.whiteTile, 'mid');
     }
 
     // --- 2. Science Drive 1 Mouth Forecourt (science-drive-1-01.jpg, lt27-01.jpg) ---
-    // Large freestanding white 3D "Science" letters on the lawn in front of LT27
+    // Large freestanding white 3D "Science" letters on the lawn facing NNW toward Lower Kent Ridge Road
     const gSign = site.ground(494.0, -76.0);
-    const signU: P2 = [0.91, -0.41]; // facing NNW toward Lower Kent Ridge Road
+    const signU: P2 = [0.91, -0.41];
+    const signAlong: P2 = [-0.91, 0.41]; // reading left-to-right when viewed from NNW (Lower Kent Ridge Road)
     const plinthRing = localRect([495.0, -75.5], signU, -4.6, 4.6, -0.5, 0.5);
     b.prism(plinthRing, gSign - 0.6, gSign + 0.35, PAL.concrete, { reach: 'mid' });
     b.text('Science', {
-      at: [491.4, gSign + 0.35, -73.8],
-      along: signU,
+      at: [498.6, gSign + 0.35, -77.1],
+      along: signAlong,
       height: 1.45,
       depth: 0.28,
       surface: PAL.signWhite,

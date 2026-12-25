@@ -1,8 +1,8 @@
 [
   {
     "id": "science-s16-lt31",
-    "pos": [468.0, 11.4, -68.0],
-    "look": [445.0, 26.0, -24.0],
+    "pos": [472.0, 11.4, -74.0],
+    "look": [445.0, 25.0, -24.0],
     "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/science/s16-lt31-01.jpg"
   },
   {
@@ -19,14 +19,14 @@
   },
   {
     "id": "science-s17-lt33",
-    "pos": [486.0, 11.6, -82.0],
-    "look": [474.0, 24.0, -125.0],
+    "pos": [496.0, 11.6, -78.0],
+    "look": [475.0, 22.0, -124.0],
     "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/science/s17-01.jpg"
   },
   {
     "id": "science-s15-bridge",
-    "pos": [400.0, 14.8, -98.0],
-    "look": [426.0, 21.0, -64.0],
+    "pos": [392.0, 14.8, -112.0],
+    "look": [425.0, 21.0, -68.0],
     "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/science/s15-01.jpg"
   },
   {
@@ -37,14 +37,14 @@
   },
   {
     "id": "science-s12-s13",
-    "pos": [300.0, 18.8, -56.0],
+    "pos": [314.0, 17.8, -46.0],
     "look": [278.0, 27.0, -32.0],
     "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/science/s12-s13-01.jpg"
   },
   {
     "id": "science-s9",
-    "pos": [445.0, 18.8, 40.0],
-    "look": [418.0, 36.0, 76.0],
+    "pos": [454.0, 18.8, 36.0],
+    "look": [418.0, 34.0, 78.0],
     "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/science/s9-01.jpg"
   }
 ]
