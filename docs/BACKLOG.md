@@ -166,7 +166,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       (Lower Kent Ridge Road footbridge w1208965354) and, if walled, draw solid parapet panels under the rails.
       (2026-12-25, blocked: web search for the Lower Kent Ridge Road / NUH bus stop 18071 footbridge stair finds
       only OSM node pages, NUS campus maps and NUH / NCIS directions pages; no photo of the stair. Needs a photo.)
-- [ ] w874067395 (OSM building=roof, layer=1, 23 nodes, (374-501, -10..44) at the Science Drive 2 cul-de-sac end) is
+- [ ] (in progress 2026-12-25, scheduled run) w874067395 (OSM building=roof, layer=1, 23 nodes, (374-501, -10..44) at the Science Drive 2 cul-de-sac end) is
       not in open_roofs.json, so it renders as a solid 3.5 m block standing over the road and the covered linkways
       w647085174 / w874067398. Esri z19 shows asphalt (road on a deck?) over most of it. Find what it is (canopy over
       the drop-off vs. a deck the road runs on; OSM API, photos) and draw it accordingly; then audit the other
