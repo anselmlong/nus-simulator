@@ -592,12 +592,12 @@ function buildEntranceAndGrounds(b: Builder, site: { ground(x: number, z: number
 
   // 2. Roadside dark slate sign: "NUS  LKCNHM | LEE KONG CHIAN NATURAL HISTORY MUSEUM" (lkcnhm-08, -16)
   // Oriented facing south-west along Conservatory Drive so it reads cleanly in both lkcnhm-08 and lkcnhm-16
-  const sgA: P2 = [-342.8, -522.0]; // South-East end (right)
+  const sgA: P2 = [-340.6, -520.8]; // South-East end (right)
   const sgB: P2 = [-350.6, -526.2]; // North-West end (left) -> edgeNormal(sgA, sgB) points SW!
   const sgG = Math.min(site.ground(sgA[0], sgA[1]), site.ground(sgB[0], sgB[1]));
   wallBox(b, sgA, sgB, 0, dist2(sgA, sgB), sgG - 0.3, sgG + 1.55, -0.25, 0.25, PAL.signSlate, 'mid', true);
   wallText(b, sgA, sgB, 'NUS', {
-    fromLeft: 0.7,
+    fromLeft: 0.6,
     y: sgG + 0.85,
     height: 0.32,
     out: 0.27,
@@ -607,9 +607,9 @@ function buildEntranceAndGrounds(b: Builder, site: { ground(x: number, z: number
     reach: 'mid',
   });
   wallText(b, sgA, sgB, 'LKCNHM', {
-    fromLeft: 2.2,
-    y: sgG + 0.52,
-    height: 0.68,
+    fromLeft: 2.1,
+    y: sgG + 0.56,
+    height: 0.56,
     out: 0.27,
     depth: 0.04,
     surface: PAL.signWhite,
@@ -617,7 +617,7 @@ function buildEntranceAndGrounds(b: Builder, site: { ground(x: number, z: number
     reach: 'mid',
   });
   wallText(b, sgA, sgB, 'LEE KONG CHIAN', {
-    fromLeft: 6.1,
+    fromLeft: 7.4,
     y: sgG + 1.0,
     height: 0.17,
     out: 0.27,
@@ -627,7 +627,7 @@ function buildEntranceAndGrounds(b: Builder, site: { ground(x: number, z: number
     reach: 'near',
   });
   wallText(b, sgA, sgB, 'NATURAL HISTORY', {
-    fromLeft: 6.1,
+    fromLeft: 7.4,
     y: sgG + 0.76,
     height: 0.17,
     out: 0.27,
@@ -637,7 +637,7 @@ function buildEntranceAndGrounds(b: Builder, site: { ground(x: number, z: number
     reach: 'near',
   });
   wallText(b, sgA, sgB, 'MUSEUM', {
-    fromLeft: 6.1,
+    fromLeft: 7.4,
     y: sgG + 0.52,
     height: 0.17,
     out: 0.27,
