@@ -1,0 +1,50 @@
+[
+  {
+    "id": "utown-res-tembusu-acacia",
+    "pos": [-408, 10.6, -932],
+    "look": [-392, 24, -976.2],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/utown-core/erc-04.jpg"
+  },
+  {
+    "id": "utown-res-utr",
+    "pos": [-430, 16.8, -999],
+    "look": [-275, 48, -915],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/utown-res/utown-towers-02.jpg"
+  },
+  {
+    "id": "utown-res-utr-skyline",
+    "pos": [-129, 66, -422],
+    "look": [-280, 62, -910],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/utown-res/utown-skyline-01.jpg"
+  },
+  {
+    "id": "utown-res-yalenus-saga",
+    "pos": [-444, 15.2, -1040],
+    "look": [-458, 38, -1005],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/utown-res/yalenus-saga-01.jpg"
+  },
+  {
+    "id": "utown-res-yalenus-elm",
+    "pos": [-400, 14.9, -1185],
+    "look": [-445, 36, -1115],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/utown-res/yalenus-facade-01.jpg"
+  },
+  {
+    "id": "utown-res-yalenus-courtyard",
+    "pos": [-448, 38, -1108],
+    "look": [-478, 14, -1208],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/utown-res/yalenus-courtyard-01.jpg"
+  },
+  {
+    "id": "utown-res-yalenus-westcore",
+    "pos": [-452, 8.6, -1181],
+    "look": [-484, 16, -1192],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/utown-res/yalenus-westcore-01.jpg"
+  },
+  {
+    "id": "utown-res-cendana-rc4",
+    "pos": [-414, 14.5, -1246],
+    "look": [-434, 42, -1285],
+    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/utown-res/yalenus-cendana-01.jpg"
+  }
+]
