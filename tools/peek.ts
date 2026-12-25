@@ -4,6 +4,7 @@
  */
 import { writeFileSync } from 'node:fs';
 import { assemble } from '../bake/main.ts';
+import { graft } from '../bake/streets/verge.ts';
 import { groundMesh } from '../bake/tiles.ts';
 import { png, rasterise } from '../bake/raster.ts';
 import { LEAF, WORLD } from '../shared/format.ts';
@@ -27,7 +28,7 @@ for (let iz = 0; iz < 16; iz++)
     const x = WORLD.minX + (ix + 0.5) * LEAF,
       z = WORLD.minZ + (iz + 0.5) * LEAF;
     if (!c.near(x, z, 80)) continue;
-    const g = groundMesh(c.terrain, 0, ix, iz),
+    const g = graft(groundMesh(c.terrain, 0, ix, iz), level ? undefined : c.streets.verge.get(iz * 16 + ix)),
       base = P.length / 3;
     for (let i = 0; i < g.pos.n; i++) {
       P.push(g.pos.a[i]);

@@ -122,6 +122,12 @@ export class Occluders {
       S[o + m * 2 + 1] = m < cnt ? ts[m] : 0;
     }
   }
+  /** Whether something solid starts between two heights above this point, such as a roof. */
+  above(x: number, z: number, y0: number, y1: number): boolean {
+    const o = ((Math.floor(z) - WORLD.minZ) * N + Math.floor(x) - WORLD.minX) * STRIDE;
+    for (let m = 0; m < STRIDE; m += 2) if (this.spans[o + m] >= encY(y0) && this.spans[o + m] <= encY(y1)) return true;
+    return false;
+  }
   /** Tree crowns only darken the ground under them. */
   crown(x: number, z: number, r: number) {
     const j0 = Math.max(WORLD.minZ, Math.floor(z - r)),
