@@ -770,7 +770,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       check now lets shared nodes survive as the centre's ends; covered steps take a switchback roof as one level
       roof over all legs). Played in headless Chromium: ground 19.6 m -> deck 22.94 m and onto the bridge. Low
       confidence on size / turn; follow-ups below)
-- [ ] NUH footbridge stair core (w1561302429) follow-ups: the far-end turn is a sloped run of winder treads (the
+- [ ] (in progress 2026-12-25, scheduled run) NUH footbridge stair core (w1561302429) follow-ups: the far-end turn is a sloped run of winder treads (the
       arc-length climb has no flat landing) and the core is open at height: nothing stops a player walking off the
       turn's outer end (seen in the walk test). Give switchback stairs a flat landing per turn and a parapet / wall
       on the core's open sides (a stair core is usually walled; no photo found).
