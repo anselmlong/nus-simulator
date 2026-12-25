@@ -747,7 +747,7 @@ discover at the end of the relevant section. Keep items small enough for one run
       w84517831 wall: 3 legs within 0.8 m. Esri z19 shows a ~5 m band of parallel strips beside the Greenhouse.
       road_overrides.json pts + switchback redraw it as two 1.6 m legs at 2.1 / 3.7 m off the footway (low
       confidence); campus.ts bridge decks keep switchback leg widths (no 2.8 m floor). Levels split out below)
-- [ ] TLL ramp w1214527783 levels: its two legs (bridge=yes, incline=up) and the footway below stay at grade; the
+- [ ] (in progress 2026-12-25, scheduled run) TLL ramp w1214527783 levels: its two legs (bridge=yes, incline=up) and the footway below stay at grade; the
       Temasek Life Sciences Lab entrance it reaches and whether the legs are ramps or stepped (the z19 strips) are
       unsourced. Find a photo of the Greenhouse-side ramp, then lift the legs (arc-length climb like stairs.ts).
 - [ ] Campus maxheight=4.5 overrides (road_overrides.json: Lower Kent Ridge Road w664251193 / w688475482 /
