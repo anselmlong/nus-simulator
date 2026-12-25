@@ -164,7 +164,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       (Lower Kent Ridge Road footbridge w1208965354) and, if walled, draw solid parapet panels under the rails.
       (2026-12-25, blocked: web search for the Lower Kent Ridge Road / NUH bus stop 18071 footbridge stair finds
       only OSM node pages, NUS campus maps and NUH / NCIS directions pages; no photo of the stair. Needs a photo.)
-- [ ] Re-run scripts/audit_osm_steps.py: the "_audit" block in osm_steps.json is from 2026-12-15 and stale after
+- [ ] (in progress 2026-12-25, scheduled run) Re-run scripts/audit_osm_steps.py: the "_audit" block in osm_steps.json is from 2026-12-15 and stale after
       the DTM / ground-patch changes (a re-run now finds 10 opposite, 31 flat, 1 step_count mismatch: the PGP
       w1310581360, 47 steps on a 0.5 m DTM rise); review the new flat / opposite ways for patches.
 - [ ] w874067395 (OSM building=roof, layer=1, 23 nodes, (374-501, -10..44) at the Science Drive 2 cul-de-sac end) is
