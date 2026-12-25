@@ -770,14 +770,26 @@ discover at the end of the relevant section. Keep items small enough for one run
       check now lets shared nodes survive as the centre's ends; covered steps take a switchback roof as one level
       roof over all legs). Played in headless Chromium: ground 19.6 m -> deck 22.94 m and onto the bridge. Low
       confidence on size / turn; follow-ups below)
-- [ ] (in progress 2026-12-25, scheduled run) NUH footbridge stair core (w1561302429) follow-ups: the far-end turn is a sloped run of winder treads (the
+- [x] NUH footbridge stair core (w1561302429) follow-ups: the far-end turn is a sloped run of winder treads (the
       arc-length climb has no flat landing) and the core is open at height: nothing stops a player walking off the
       turn's outer end (seen in the walk test). Give switchback stairs a flat landing per turn and a parapet / wall
       on the core's open sides (a stair core is usually walled; no photo found).
+      (done 2026-12-25: stairs.ts turnLandings: every switchback flight keeps half a leg width each side of a sharp
+      (> 60 deg) vertex, and a dogleg's whole cross piece, flat; the climb is spread over the legs only (the NUH core
+      now 23 treads at 0.28-0.30 m / 0.157 m risers with a flat 21.37 m landing; w174886393 also gets its landings).
+      The handrails of switchback flights carry thin parapet colliders (194 strips); headless walk: blocked by the far
+      landing wall and leg 2's outer wall, then up onto the deck. Solid core walls left out (unsourced); follow-ups below)
 - [ ] Elevator link w1148565259 (covered, level=1, from the w1208965354 deck end to elevator n10686208824 at
       (882.9, 131.3)) is not a bridge, so its roof is built from the ground and joins the deck roof as a steep tilted
       sheet (pre-existing; its end now sits on the stair-core top). OSM level 1 = deck level: carry it on the deck
       (a short level deck at the bridge height) or tag it bridge-like in road_overrides.json.
+- [ ] Switchback turn corners: legs' treads end at the turn vertex and the landing tread spans only the cross piece,
+      so the outer corner square (half a leg width each way) at each turn is untreaded and the outer rail cuts it
+      diagonally (seen on the NUH core). Add a corner landing square per sharp turn (tread at the landing level) and
+      run the outer rail round its two edges.
+- [ ] Stair-core enclosure: the NUH dogleg (w1561302429) is now rail-guarded with invisible parapet colliders under
+      the rails, but a real core is likely walled / balustraded solid. Find a photo of the stair by NUH bus stop 18071
+      (Lower Kent Ridge Road footbridge w1208965354) and, if walled, draw solid parapet panels under the rails.
 - [ ] Inner handrails now break a tread half-width each side of any sharp (> 60 deg) bend (stairs.ts
       planStairRails), which suits switchback landings but also gaps the inner rail of plain L-shaped flights;
       check an L flight in game and keep the inner corner continuous there if it looks wrong (e.g. only trim when
@@ -1425,3 +1437,4 @@ discover at the end of the relevant section. Keep items small enough for one run
 - 2026-12-24: switchback audit: new scripts/audit_switchbacks.py; 7 more folded ways narrowed to their OSM leg spacing (road_overrides.json switchback: w1135080139, w174886393, w459364016, w1186360525, w1315971819, w1315975137, w1203478923 + hairpin roof); switchback footpath ribbons drop the 2.2 m floor; stair handrails follow bends and trim inner rails at sharp turns (no diagonals across switchback landings). Left: bridge hairpin w1214527783, stair loops w1561302427/429, L-flight inner rail check.
 - 2026-12-25: TLL hairpin bridge w1214527783 (3 OSM legs within 0.8 m by the Greenhouse) redrawn as two 1.6 m legs beside the footway (road_overrides.json pts + switchback, low confidence, from Esri z19); bridge decks keep switchback widths. WCH footbridge w157966993 ramp blocked (it crosses West Coast Highway, not the AYE; OSM maxheight=4.5 there is the generic SG sign, kept 5.4 m). Levels + campus 4.5 m overrides added as items.
 - 2026-12-25: NUH footbridge stair core (looped steps w1561302427 / w1561302429 by bus stop 18071) redrawn as one covered dogleg from the footway to the w1208965354 deck (was roof bays with no treads; the deck had no way up), low confidence on size; played up to the deck in headless Chromium. TLL ramp levels and the Lower Kent Ridge Road maxheight item noted blocked (no photo). Left: flat landing / core walls, elevator link roof.
+- 2026-12-25: switchback stairs get flat turn landings (stairs.ts turnLandings: ±half leg width at sharp turns + a dogleg's cross piece; climb spread over the legs) and parapet colliders under their handrails; NUH core walked headless (walls hold at the landing, reaches the deck). Left: untreaded outer corner squares at turns, solid core walls (unsourced), elevator link roof.

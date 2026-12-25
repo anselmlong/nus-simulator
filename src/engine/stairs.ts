@@ -41,6 +41,8 @@ export interface StairFlight {
   calibrated: boolean;
   /** draw handrails on both sides */
   rails: boolean;
+  /** a switchback / dogleg (road_overrides.json switchback): its rails also get parapet colliders */
+  switchback: boolean;
 }
 
 /** A straight handrail piece (world coords, rail top line). */
@@ -51,6 +53,8 @@ export interface StairRail {
   bx: number;
   by: number;
   bz: number;
+  /** the rail tops a solid parapet (switchback / dogleg flights): it also blocks the player */
+  wall?: boolean;
 }
 
 /** A handrail post from the tread top up to the rail. */
@@ -72,6 +76,53 @@ const RAIL_INSET = 0.12;
 const POST_GAP = 1.6;
 /** untagged flights get rails when a tread top stands this far above the lowest ground under it */
 const PROUD = 0.5;
+/** a switchback vertex bending more than this (cos 60 deg) is a turn with a flat landing */
+const TURN_COS = 0.5;
+/** turns joined by a segment shorter than this share one landing (a dogleg's cross piece) */
+const LANDING_JOIN = 3;
+
+/**
+ * Arc-length stretches of a switchback polyline that are flat turn landings: half a leg width
+ * either side of each sharp vertex, plus the short cross segment between two sharp vertices
+ * (a dogleg's far end), merged. A flight's climb is spread over the rest of its length only.
+ */
+export function turnLandings(pts: [number, number][], halfW: number): [number, number][] {
+  const segLen: number[] = [];
+  const cum = [0];
+  for (let i = 0; i + 1 < pts.length; i++) {
+    segLen.push(Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]));
+    cum.push(cum[i] + segLen[i]);
+  }
+  const total = cum[cum.length - 1];
+  const sharp: number[] = [];
+  for (let i = 1; i + 1 < pts.length; i++) {
+    const l0 = segLen[i - 1] || 1;
+    const l1 = segLen[i] || 1;
+    const dot =
+      ((pts[i][0] - pts[i - 1][0]) * (pts[i + 1][0] - pts[i][0]) + (pts[i][1] - pts[i - 1][1]) * (pts[i + 1][1] - pts[i][1])) / (l0 * l1);
+    if (dot < TURN_COS) sharp.push(i);
+  }
+  const iv: [number, number][] = [];
+  for (let j = 0; j < sharp.length; j++) {
+    const i = sharp[j];
+    const a = Math.max(0, cum[i] - halfW);
+    let b = Math.min(total, cum[i] + halfW);
+    // a short cross segment to the next sharp vertex is all landing
+    if (j + 1 < sharp.length && sharp[j + 1] === i + 1 && segLen[i] < LANDING_JOIN) b = Math.min(total, cum[i + 1] + halfW);
+    if (iv.length && a <= iv[iv.length - 1][1] + 1e-6) iv[iv.length - 1][1] = Math.max(iv[iv.length - 1][1], b);
+    else iv.push([a, b]);
+  }
+  // never flatten the whole flight
+  const flat = iv.reduce((acc, [a, b]) => acc + b - a, 0);
+  return flat < total * 0.6 ? iv : [];
+}
+
+/** arc length `s` minus the landing stretches before it */
+function climbLength(s: number, landings: [number, number][]): number {
+  let out = s;
+  for (const [a, b] of landings) if (s > a) out -= Math.min(s, b) - a;
+  return out;
+}
 
 function pip(px: number, pz: number, poly: [number, number][]): boolean {
   let inside = false;
@@ -160,25 +211,38 @@ export function planStairFlights(
         samples.push({ x, z, h: height(x, z), seg: i });
       }
     }
+    // Climb fraction per sample: by arc length; a switchback's turns are flat landings (half a leg
+    // width each side of a sharp vertex, and a dogleg's whole cross piece), so the legs carry the rise.
+    // switchback legs keep their own (narrow) width so neighbouring legs abut instead of stacking
+    const halfW = (r.switchback ? r.width : Math.max(r.width, 2.2)) / 2 + (r.switchback ? 0 : 0.06);
+    const landings = r.switchback ? turnLandings(pts, halfW) : [];
+    const climbTotal = climbLength(total, landings);
+    const frac: number[] = [0];
+    {
+      let acc = 0;
+      for (let k = 1; k < samples.length; k++) {
+        acc += Math.hypot(samples[k].x - samples[k - 1].x, samples[k].z - samples[k - 1].z);
+        frac.push(climbTotal > 0 ? Math.min(1, climbLength(acc, landings) / climbTotal) : k / (samples.length - 1));
+      }
+    }
     // A flight landing on a lifted footbridge deck climbs straight from the ground at its other
     // end to the deck (the real stair-tower layout is unsourced: low confidence).
     const tgt = targets.get(r.id);
     if (tgt) {
       const yA = tgt[0] ?? samples[0].h;
       const yB = tgt[1] ?? samples[samples.length - 1].h;
-      const n = samples.length - 1;
-      for (let k = 0; k <= n; k++) samples[k].h = Math.max(samples[k].h, yA + ((yB - yA) * k) / n);
+      for (let k = 0; k < samples.length; k++) {
+        const y = yA + (yB - yA) * frac[k];
+        // a switchback's legs stand over one another's ground: follow the planned climb exactly
+        samples[k].h = r.switchback ? y : Math.max(samples[k].h, y);
+      }
     }
     // A switchback's legs lie side by side (a metre or two apart) in one DTM cell, so the DTM can't say how
     // far up each leg is: climb at an even grade by arc length between the two end grades instead.
     if (r.switchback && !tgt) {
       const yA = samples[0].h;
       const yB = samples[samples.length - 1].h;
-      let acc = 0;
-      for (let k = 1; k < samples.length; k++) {
-        acc += Math.hypot(samples[k].x - samples[k - 1].x, samples[k].z - samples[k - 1].z);
-        samples[k].h = yA + ((yB - yA) * acc) / total;
-      }
+      for (let k = 1; k < samples.length; k++) samples[k].h = yA + (yB - yA) * frac[k];
     }
     const h0 = samples[0].h;
     const h1 = samples[samples.length - 1].h;
@@ -199,8 +263,6 @@ export function planStairFlights(
     const level = (h: number): number => Math.max(0, Math.ceil((h - base) / riser - 1e-4));
 
     const treads: StairTread[] = [];
-    // switchback legs keep their own (narrow) width so neighbouring legs abut instead of stacking
-    const halfW = (r.switchback ? r.width : Math.max(r.width, 2.2)) / 2 + (r.switchback ? 0 : 0.06);
     let runStart = 0;
     const flush = (a: number, b: number): void => {
       // samples a..b inclusive share one level and one segment
@@ -248,7 +310,7 @@ export function planStairFlights(
     let proud = 0;
     for (const t of treads) proud = Math.max(proud, t.y - (t.yBot + 0.35));
     const rails = r.handrail ?? proud > PROUD;
-    flights.push({ id: r.id, treads, calibrated, rails });
+    flights.push({ id: r.id, treads, calibrated, rails, switchback: !!r.switchback });
   }
   return flights;
 }
@@ -295,7 +357,7 @@ export function planStairRails(flights: StairFlight[]): { rails: StairRail[]; po
             const p = run[i];
             if (i > 0) {
               const q = run[i - 1];
-              rails.push({ ax: q.x, ay: q.y + RAIL_H, az: q.z, bx: p.x, by: p.y + RAIL_H, bz: p.z });
+              rails.push({ ax: q.x, ay: q.y + RAIL_H, az: q.z, bx: p.x, by: p.y + RAIL_H, bz: p.z, wall: f.switchback || undefined });
               acc += Math.hypot(p.x - q.x, p.z - q.z);
             }
             if (acc >= POST_GAP || i === run.length - 1) {

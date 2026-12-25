@@ -491,6 +491,7 @@ export class TerrainSystem implements TerrainQuery {
     if (stairMesh) this.mesh.add(splitInstanced(stairMesh, 320));
     const railMesh = this.buildStairRailMesh();
     if (railMesh) this.mesh.add(railMesh);
+    this.addColliders(this.stairParapetColliders());
 
     // 5. Razor-sharp 3D vector pedestrian footpaths, covered linkways, cycleways & steps (order 7)
     const pathsMesh = this.buildVectorPathsMesh();
@@ -766,6 +767,44 @@ export class TerrainSystem implements TerrainQuery {
     group.add(om, gm);
     for (const g of [...opaque, ...glass]) g.dispose();
     return group;
+  }
+
+  /**
+   * Thin colliders under the handrails of switchback / dogleg flights (a stair core's legs and turn
+   * landing stand metres above the ground with nothing else to stop a walk off the side). One strip
+   * per rail piece, from just below its lower tread to the rail top.
+   */
+  private stairParapetColliders(): ColliderBox[] {
+    const out: ColliderBox[] = [];
+    const T = 0.04;
+    for (const r of planStairRails(this.stairFlights).rails) {
+      if (!r.wall) continue;
+      const dx = r.bx - r.ax;
+      const dz = r.bz - r.az;
+      const l = Math.hypot(dx, dz);
+      if (l < 0.05) continue;
+      const nx = (-dz / l) * T;
+      const nz = (dx / l) * T;
+      const ex = (dx / l) * T;
+      const ez = (dz / l) * T;
+      const poly: [number, number][] = [
+        [r.ax - ex + nx, r.az - ez + nz],
+        [r.bx + ex + nx, r.bz + ez + nz],
+        [r.bx + ex - nx, r.bz + ez - nz],
+        [r.ax - ex - nx, r.az - ez - nz],
+      ];
+      out.push({
+        id: 'stair-parapet',
+        minX: Math.min(...poly.map((p) => p[0])),
+        maxX: Math.max(...poly.map((p) => p[0])),
+        minY: Math.min(r.ay, r.by) - 1.2,
+        maxY: Math.max(r.ay, r.by),
+        minZ: Math.min(...poly.map((p) => p[1])),
+        maxZ: Math.max(...poly.map((p) => p[1])),
+        poly,
+      });
+    }
+    return out;
   }
 
   /** Handrails (rails + posts) of the stair flights: two instanced meshes, galvanised grey. */
