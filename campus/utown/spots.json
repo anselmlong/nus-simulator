@@ -1,0 +1,11 @@
+[
+  {"id": "utown-core-src", "pos": [-397.2, 17.1, -987.3], "look": [-424.7, 13.5, -945.7], "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/utown-core/src-01.jpg"},
+  {"id": "utown-core-create-tower", "pos": [-384.7, 16.9, -984.4], "look": [-378.8, 23.3, -935.2], "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/utown-core/create-02.jpg"},
+  {"id": "utown-core-erc", "pos": [-408, 10.6, -932], "look": [-392, 24, -976.2], "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/utown-core/erc-04.jpg"},
+  {"id": "utown-core-erc-court", "pos": [-379.6, 17.1, -1030.5], "look": [-394, 11.6, -1023.6], "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/utown-core/erc-02.jpg"},
+  {"id": "utown-core-create-skyline", "pos": [-129, 66, -422], "look": [-143.1, 62.9, -471], "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/utown-core/create-01.jpg"},
+  {"id": "utown-core-plaza", "pos": [-302.1, 15.95, -840.7], "look": [-287.8, 17.6, -854.7], "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/utown-core/town-plaza-01.jpg"},
+  {"id": "utown-core-entrance", "pos": [-365, 21.9, -1365], "look": [-366.8, 21.4, -1354], "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/utown-core/utown-entrance-01.jpg"},
+  {"id": "utown-core-flavours", "pos": [-371.5, 16.0, -866], "look": [-389, 15.2, -873]},
+  {"id": "utown-core-fine-food", "pos": [-292.6, 16.0, -817.6], "look": [-313, 15.4, -824]}
+]

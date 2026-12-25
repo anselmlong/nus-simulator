@@ -2,6 +2,7 @@ import type { WorldData } from './world.ts';
 import { GROUND_TEX, LEAF, sdfRange, tileOrigin, tileSize, WORLD } from '../shared/format.ts';
 import { bbox, clamp, clean, type P2, type Ring } from './geom.ts';
 import type { Occluders } from './occluders.ts';
+import { kerbFills } from './streets/outline.ts';
 import type { Terrain } from './terrain.ts';
 
 /**
@@ -112,6 +113,7 @@ export class GroundShapes {
         if (r.bridge || r.tunnel || r.underground || r.indoor) continue;
         addLine(DRIVE.has(r.kind) ? 0 : 1, r.pts, r.width / 2);
       }
+      for (const s of kerbFills(world)) addPoly(0, s.ring);
       for (const l of world.landuse) {
         if (l.kind === 'parking') addPoly(0, l.poly);
         else if (l.kind === 'plaza') addPoly(1, l.poly);

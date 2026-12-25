@@ -30,9 +30,9 @@ import { Builder, SPECIES, type BuildingModule, type Site, type TreeSpec } from 
 import { buildGeneric, type GenericSpec } from './generic.ts';
 import { bbox, clean, hash, inside, type P2, type Ring } from './geom.ts';
 import { GroundShapes } from './ground.ts';
-import { bridge, linkway, markings, steps, surfaces } from './linear.ts';
 import { Occluders } from './occluders.ts';
 import { png } from './raster.ts';
+import { streets, type Streets } from './streets/index.ts';
 import { Terrain } from './terrain.ts';
 import { encodeTile, type SharedLod, type TileJob, type TileResult, type WorkerInit } from './tile-worker.ts';
 import { Blob, bucketPacked } from './tiles.ts';
@@ -59,6 +59,7 @@ export interface Campus {
   terrain: Terrain;
   occ: Occluders;
   shapes: GroundShapes;
+  streets: Streets;
   near(x: number, z: number, pad?: number): boolean;
 }
 
@@ -133,16 +134,7 @@ export async function assemble(around?: [number, number, number]): Promise<Campu
       buildGeneric(builder, d, terrain, specs.get(d.id));
       generic++;
     }
-  const ownRoads = new Set(modules.flatMap((m) => m.replacesRoads ?? []));
-  for (const r of world.roads) {
-    if (ownRoads.has(r.id)) continue;
-    if (!r.pts.some((p) => near(p[0], p[1])) || r.tunnel || r.underground || r.indoor || r.landmark) continue;
-    if (r.bridge) bridge(builder, r, terrain);
-    else if (r.kind === 'steps') steps(builder, r, terrain);
-    else markings(builder, r, terrain);
-    if (r.kind === 'covered' || (r.kind === 'steps' && r.covered)) if (!r.bridge) linkway(builder, r, terrain);
-  }
-  surfaces(builder, world, terrain, near);
+  const roads = streets(builder, occ, world, terrain, new Set(modules.flatMap((m) => m.replacesRoads ?? [])), near);
   // Trees: surveyed positions, minus those inside buildings or cleared by a module.
   const blocked: { ring: Ring; box: number[] }[] = [
     ...world.buildings.map((b) => b.poly),
@@ -167,7 +159,7 @@ export async function assemble(around?: [number, number, number]): Promise<Campu
     `${modules.length} modules, ${generic} generic buildings, ${builder.trees.length} trees, ${builder.lods.map((l) => l.triCount).join(' / ')} triangles per level`,
   );
   const paving = modules.flatMap((m) => m.paving ?? []);
-  return { builder, terrain, occ, near, shapes: new GroundShapes(world, paving, builder.beds, new Set(owner.keys())) };
+  return { builder, terrain, occ, near, streets: roads, shapes: new GroundShapes(world, paving, builder.beds, new Set(owner.keys())) };
 }
 
 class TilePool {
@@ -358,7 +350,7 @@ async function bake() {
                   shrubs: new Float32Array(leaf[k].shrubs),
                 }
               : undefined;
-          jobs.push({ kind: 'tile', id, level, ix, iz, tris, pick });
+          jobs.push({ kind: 'tile', id, level, ix, iz, tris, pick, verge: level ? undefined : c.streets.verge.get(k) });
           jobCoords.push([ix, iz]);
           slots.push({ kind: 'job', id });
         }

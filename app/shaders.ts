@@ -54,7 +54,9 @@ vec3 finish(vec3 c, vec3 w) {
 
 export const solidVert = /* glsl */ `
 in vec4 aPos; in vec3 aNrm; in vec4 aCol; out vec3 vW; out vec3 vN; out vec4 vC; flat out int vM;
-void main() { vec4 w = modelMatrix * vec4(aPos.xyz, 1.0); vW = w.xyz; vN = aNrm; vC = vec4(aCol.rgb, aPos.w / 255.0); vM = int(aCol.a * 255.0 + 0.5); gl_Position = projectionMatrix * viewMatrix * w; }`;
+void main() { vec4 w = modelMatrix * vec4(aPos.xyz, 1.0); vW = w.xyz; vN = aNrm; vC = vec4(aCol.rgb, aPos.w / 255.0); vM = int(aCol.a * 255.0 + 0.5); gl_Position = projectionMatrix * viewMatrix * w;
+  // Paint lies on the ground: draw it as if 0.2 % nearer, or the two flicker at a distance.
+  if (vM == ${MAT.paint}) gl_Position.z += projectionMatrix[3][2] * 0.002 / 0.998; }`;
 export const solidFrag = `${LIGHT}
 in vec3 vW; in vec3 vN; in vec4 vC; flat in int vM; out vec4 o;
 /** Anti-aliased joint lines every s metres, fading out before they alias. */
