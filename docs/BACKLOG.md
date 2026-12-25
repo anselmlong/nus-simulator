@@ -159,7 +159,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       bridges w142076344 / w1208965354; the 7 / 7.5 m tags elsewhere are clearly specific.
       (2026-12-25, blocked: web search for Lower Kent Ridge Road footbridge clearance / height limit finds only OSM
       way pages and LTA's generic development guide; no photo of the signs. Needs a street-level photo.)
-- [ ] Elevator link w1148565259 (covered, level=1, from the w1208965354 deck end to elevator n10686208824 at
+- [ ] (in progress 2026-12-25, scheduled run) Elevator link w1148565259 (covered, level=1, from the w1208965354 deck end to elevator n10686208824 at
       (882.9, 131.3)) is not a bridge, so its roof is built from the ground and joins the deck roof as a steep tilted
       sheet (pre-existing; its end now sits on the stair-core top). OSM level 1 = deck level: carry it on the deck
       (a short level deck at the bridge height) or tag it bridge-like in road_overrides.json.
