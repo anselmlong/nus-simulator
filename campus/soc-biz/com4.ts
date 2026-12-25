@@ -82,7 +82,7 @@ export default defineBuilding({
       const nPiers = Math.max(1, Math.round(L / baySpan));
       for (let k = 0; k <= nPiers; k++) {
         const u = (L * k) / nPiers;
-        const pw = k === 0 || k === nPiers ? 1.1 : 0.95;
+        const pw = k === 0 || k === nPiers ? 1.0 : 0.8;
         const u0 = Math.max(0, u - pw / 2);
         const u1 = Math.min(L, u + pw / 2);
         const gLocal = Math.min(site.ground(a[0], a[1]), site.ground(c[0], c[1]));

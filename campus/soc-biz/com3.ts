@@ -3,13 +3,14 @@ import {
   defineBuilding,
   dist2,
   edgeNormal,
+  hash,
   inside,
   offset,
   type Builder,
   type FacadeRecipe,
   type P2,
 } from '../../bake/builder.ts';
-import { circleRing, clipHalfPlane, groundRange, PAL, wallBox, wallText } from './kit.ts';
+import { circleRing, clipHalfPlane, groundRange, PAL, slopedRailing, wallBox, wallText } from './kit.ts';
 
 /**
  * COM3 — Sea Building (r15780831_0, 11 Research Link) + WALK-IN THE TERRACE CANTEEN
@@ -54,16 +55,16 @@ export default defineBuilding({
     'flat green-bordered roof deck with rooftop plant enclosures',
   ],
   grades: [
-    // Level ground smoothly inside The Terrace south-wing hall so terrain never pokes through the tiled canteen floor
+    // Level ground smoothly inside The Terrace south-wing footprint (west/south graded down so hill never pokes through floor; east kept inset at x=-207.5 from Research Link valley)
     {
       ring: clean([
-        [-248.0, 246.0],
-        [-203.0, 246.0],
-        [-203.0, 290.0],
-        [-232.0, 294.0],
+        [-252.0, 246.0],
+        [-207.5, 246.0],
+        [-207.5, 294.0],
+        [-252.0, 294.0],
       ]),
-      y: 26.05,
-      falloff: 5.5,
+      y: 25.95,
+      falloff: 2.2,
     },
   ],
   clearTrees: [
@@ -72,6 +73,13 @@ export default defineBuilding({
       [-200.0, 244.0],
       [-200.0, 294.0],
       [-252.0, 294.0],
+    ]),
+    // Keep the immediate Research Link link-bridge sightline (com4-01.jpg) clear of overgrown world trees
+    clean([
+      [-155.0, 195.0],
+      [-128.0, 195.0],
+      [-128.0, 222.0],
+      [-155.0, 222.0],
     ]),
   ],
   build(b, site) {
@@ -133,10 +141,19 @@ export default defineBuilding({
       const c = curvePts[i + 1];
       const L = dist2(a, c);
       if (L < 1.0) continue;
-      // Dark charcoal planter trough rim sitting on the podium ledge
-      wallBox(b, a, c, 0, L, yPodiumTop + 0.05, yPodiumTop + 0.95, 0.25, 0.95, PAL.com3Fascia, 'mid');
-      // Dense cascading green creeper curtain overflowing ~1.4 m down over the podium lip! (com3-01.jpg)
-      wallBox(b, a, c, 0.05, L - 0.05, yPodiumTop - 1.15, yPodiumTop + 1.05, 0.75, 1.25, PAL.com3Ivy, 'mid');
+      // Dark charcoal planter trough rim sitting cleanly on the podium ledge
+      wallBox(b, a, c, 0, L, yPodiumTop + 0.05, yPodiumTop + 0.85, 0.22, 0.9, PAL.com3Fascia, 'mid');
+      // Organic cascading green ivy curtains in varied draped strips overflowing the planter rim (com3-01.jpg)
+      const nDrape = Math.max(2, Math.round(L / 1.4));
+      for (let k = 0; k < nDrape; k++) {
+        const u0 = (L * k) / nDrape;
+        const u1 = (L * (k + 1)) / nDrape;
+        const h1 = hash(a[0] + k * 1.7, a[1] + i * 3.1);
+        const h2 = hash(c[0] + k * 2.3, c[1] + i * 1.9);
+        const drop = 0.55 + h1 * 1.05;
+        const ivySurf = h2 > 0.45 ? PAL.com3Ivy : PAL.com3IvyLight;
+        wallBox(b, a, c, u0 + 0.03, u1 - 0.03, yPodiumTop - drop, yPodiumTop + 0.95 + h2 * 0.25, 0.72, 1.05 + h1 * 0.25, ivySurf, 'mid');
+      }
     }
     // Slim silver-grey vertical picket railing behind the cascading ivy along the curve
     const railPts = curvePts.map((p, idx) => {
@@ -163,9 +180,12 @@ export default defineBuilding({
     }
 
     // --- 4. Sweeping Upper Stratified Curved Research Levels (yL3 .. yRoof) across full COM3 footprint ---
-    // L3 (yL3 .. yL4): vertically ribbed/corrugated silver-grey curved metal bands + recessed dark ribbon slots (com3-01.jpg)
+    // L3 (yL3 .. yL4): vertically ribbed/corrugated silver-grey curved metal perimeter fascia band (com3-01.jpg).
+    // Kept as a hollow perimeter ring ABOVE yL3 so it never covers The Terrace's white ceiling or circular light wells!
     const metalBandRing = offset(fp, 0.75);
-    b.prism(metalBandRing, yL3 - 0.25, yL3 + 1.15, PAL.com3Metal, {
+    const metalBandInner = offset(fp, -1.2);
+    b.prism(metalBandRing, yL3 + 0.05, yL3 + 1.2, PAL.com3Metal, {
+      holes: [metalBandInner],
       bottom: PAL.com3Fascia,
       top: PAL.com3Fascia,
       collide: false,
@@ -211,12 +231,12 @@ export default defineBuilding({
     b.roof(fp, yRoof + 0.85, 0.55, PAL.roofDeck, PAL.com3Fascia);
     b.roofPlant(fp, yRoof + 0.85, PAL.metalMid);
 
-    // --- 5. `sea Building` Signage on Upper NE Roof Fascia facing Research Link (com4-01.jpg center-left) ---
-    // Edge [0]->[1]: (-166.3, 156.1) -> (-147.6, 198.1), outward normal (0.91, -0.41) facing ENE toward Research Link!
-    wallText(b, fp[0], fp[1], 'sea Building', {
-      fromLeft: 4.5,
-      y: yRoof - 0.15,
-      height: 0.95,
+    // --- 5. `sea Building` Signage on Upper SE/E Roof Fascia facing Research Link (com4-01.jpg center-left) ---
+    // Edge [2]->[3]: (-147.4, 198.8) -> (-171.5, 208.1), outward normal (0.36, 0.93) facing SSE directly toward Research Link carpark!
+    wallText(b, fp[2], fp[3], 'sea Building', {
+      fromLeft: 12.2,
+      y: yRoof - 0.16,
+      height: 0.7,
       out: 2.68,
       surface: PAL.signWhite,
       font: 'helvetiker_bold',
@@ -305,17 +325,32 @@ function buildTheTerraceCanteen(b: Builder, site: { ground(x: number, z: number)
     occlude: false,
     reach: 'mid',
   });
-  // Circular timber/white light-well coffer rims
+  // Circular timber light-well coffer rims + bright warm-lit coffer tops inside each well (NUS News 2022)
   for (const [wx, wz] of [
     [-231.0, 263.5],
     [-218.5, 273.5],
   ] as const) {
-    b.prism(circleRing(wx, wz, 3.1, 16), ceil - 0.35, ceil + 0.1, PAL.com3SoffitWood, {
+    b.prism(circleRing(wx, wz, 3.1, 16), ceil - 0.35, ceil + 0.15, PAL.com3SoffitWood, {
       holes: [circleRing(wx, wz, 2.75, 16)],
       collide: false,
       occlude: false,
       reach: 'near',
     });
+    // Bright illuminated skylight/air-well coffer cap recessed 0.55 m above ceiling line
+    b.prism(circleRing(wx, wz, 2.85, 16), ceil + 0.55, ceil + 0.7, PAL.signWhite, {
+      bottom: PAL.signWhite,
+      collide: false,
+      occlude: false,
+      reach: 'near',
+    });
+  }
+  // Ceiling linear LED troffer strips brightening The Terrace dining hall
+  for (let gx = -238; gx <= -210; gx += 7.0) {
+    for (let gz = 254; gz <= 282; gz += 6.0) {
+      if (!inside(southPart, gx, gz)) continue;
+      if (dist2([gx, gz], [-231.0, 263.5]) < 3.6 || dist2([gx, gz], [-218.5, 273.5]) < 3.6) continue;
+      b.box([gx, ceil - 0.06, gz], [2.4, 0.06, 0.45], PAL.signWhite, { reach: 'near' });
+    }
   }
 
   // Structural columns supporting COM3's upper floors through the open-air Terrace dining hall
@@ -338,17 +373,7 @@ function buildTheTerraceCanteen(b: Builder, site: { ground(x: number, z: number)
   if (yFloor - gEastFoot > 0.25) {
     b.stairs([-199.8, 259.5], [-204.6, 259.5], 4.8, gEastFoot, yFloor, PAL.concrete);
     for (const dz of [-2.45, 2.45]) {
-      b.railing(
-        [
-          [-199.8, 259.5 + dz],
-          [-204.6, 259.5 + dz],
-        ],
-        (gEastFoot + yFloor) * 0.5,
-        1.0,
-        PAL.metalLight,
-        null,
-        false,
-      );
+      slopedRailing(b, [-199.8, 259.5 + dz], [-204.6, 259.5 + dz], gEastFoot, yFloor, 1.0, PAL.metalLight);
     }
   }
   // West/COM2 entrance ramp/steps at (-244.5, 258.5) — level or 1-2 steps from COM2 courtyard

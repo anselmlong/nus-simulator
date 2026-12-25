@@ -106,13 +106,27 @@ function buildI3(b: Builder, site: Site) {
     if (coreRecessed.length >= 3) {
       b.storeys(coreRecessed, { y0: yBase, floors: 3, floorH: (yPilotiTop - yBase) / 3 }, darkCurtain);
     }
-    // Upper 3 storeys (L3-L5): crisp windowless white rendered/panelled slab wrapping cleanly over the pilotis
+    // Upper 3 storeys (L3-L5): crisp windowless white rendered/panelled slab wrapping over the pilotis,
+    // with flush curtain glazing recessed into its right-hand SE side face (i3-01.jpg far right)
     b.prism(whiteCore, yPilotiTop, yTop + parapet, PAL.i3White, {
       top: PAL.roofDeck,
       bottom: PAL.i3White,
       reach: 'always',
       collide: true,
     });
+    const seA = fp[31];
+    const seB = fp[32];
+    if (dist2(seA, seB) > 4.0) {
+      b.glazing([seA, seB], {
+        y0: yPilotiTop + 0.3,
+        y1: yTop - 0.8,
+        bay: 1.5,
+        glass: PAL.i3Glass,
+        mullion: { width: 0.05, depth: 0.07, surface: PAL.metalDark },
+        transoms: [yPilotiTop + floorH, yPilotiTop + 2 * floorH],
+        collide: false,
+      });
+    }
     // Two tall slender white square corner pilotis (0.85 x 0.85 m) carrying the white core down to the ground (i3-01.jpg!)
     const pilotiPts: P2[] = [
       [pSouthE[0] + ux * 0.7 - uz * 0.7, pSouthE[1] + uz * 0.7 + ux * 0.7],
@@ -190,22 +204,17 @@ function buildI4(b: Builder, site: Site) {
   b.roof(fp, yTop, parapet, PAL.roofDeck, PAL.i4White);
   b.roofPlant(fp, yTop, PAL.metalLight);
 
-  // Tall square white corner pilotis under the overhanging west entrance bay (com4-01.jpg far right)
-  for (const [px, pz] of [
-    [-112.2, 219.0],
-    [-114.6, 227.5],
-    [-106.5, 236.0],
-  ] as const) {
-    const gp = site.ground(px, pz);
-    b.box([px, gp - 0.8, pz], [0.75, 6.2, 0.75], PAL.i4White, { collide: true, reach: 'mid' });
-  }
-
   // --- w1317064106: Crisp 2-storey white utility/substation annex right on i4.0's NW corner (com4-01.jpg right-center!) ---
   const annex = site.def(I4_ANNEX_ID);
   const afp = clean(annex.poly);
   const ga = groundRange(site, afp);
   const yAnnexTop = ga.min + 7.2; // 2 storeys (~7.2 m tall, correcting OSM's default 16 m!)
   b.prism(afp, ga.min - 1.5, yAnnexTop, PAL.i4White, { top: PAL.roofDeck, reach: 'always', collide: true });
+  b.prism(offset(afp, 0.12), yAnnexTop - 0.22, yAnnexTop + 0.06, PAL.metalLight, {
+    top: PAL.roofDeck,
+    collide: false,
+    reach: 'mid',
+  });
   // 3 large pale-grey utility double doors facing Research Link (edge [2]->[3]: (-120.0, 200.7) -> (-122.7, 194.7))
   const dA = afp[2];
   const dB = afp[3];

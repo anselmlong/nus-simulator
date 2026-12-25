@@ -7,7 +7,7 @@ import {
   type FacadeRecipe,
   type P2,
 } from '../../bake/builder.ts';
-import { barrelRoof, circleRing, groundRange, PAL, sunshadeBand, wallBox, wallText } from './kit.ts';
+import { barrelRoof, groundRange, PAL, sunshadeBand, wallBox, wallText } from './kit.ts';
 
 /**
  * COM2 (w54619699, 15 Computing Drive) — 155 m linear School of Computing block.
@@ -138,11 +138,12 @@ export default defineBuilding({
           sunshadeBand(b, a, c, 1.0, L - 1.0, yLouvre0, yLouvre1, { out: 0.45, depth: 0.16, slats: 4, surface: louvreSurf, reach: 'mid' });
         }
       }
-      // Level 4 open-corridor white steel railings on left bays of entrance face (com2-01.jpg)
+      // Level 4 open-corridor cream wall & white steel railings on left bays of entrance face (com2-01.jpg)
       if (i === 12) {
+        wallBox(b, a, c, 15.0, L - 0.8, yEntry + 3 * floorH + 0.1, yEntry + 4 * floorH - 0.2, -0.45, -0.22, PAL.com2Beige, 'mid');
         const t: P2 = [(c[0] - a[0]) / L, (c[1] - a[1]) / L];
         const n = edgeNormal(a, c);
-        const rA: P2 = [a[0] + t[0] * 14 + n[0] * 0.25, a[1] + t[1] * 14 + n[1] * 0.25];
+        const rA: P2 = [a[0] + t[0] * 15 + n[0] * 0.25, a[1] + t[1] * 15 + n[1] * 0.25];
         const rB: P2 = [a[0] + t[0] * (L - 1) + n[0] * 0.25, a[1] + t[1] * (L - 1) + n[1] * 0.25];
         b.railing([rA, rB], yEntry + 3 * floorH + 0.1, 1.05, PAL.com2WhitePanel, null, false);
       }
@@ -155,7 +156,6 @@ export default defineBuilding({
     const eL = dist2(eA, eB);
     const eT: P2 = [(eB[0] - eA[0]) / eL, (eB[1] - eA[1]) / eL];
     const eN = edgeNormal(eA, eB); // points WNW toward Computing Drive (-0.92, -0.38)
-    const ptE = (u: number, out: number): P2 => [eA[0] + eT[0] * u + eN[0] * out, eA[1] + eT[1] * u + eN[1] * out];
 
     const uMid = 18.2; // Portal center along edge [12]->[13]
     const pHalf = 5.6; // Total portal width ~11.2 m
@@ -174,29 +174,28 @@ export default defineBuilding({
     }
 
     // Pale blue-grey sign backing fascia spanning between the white piers at the top of the portal (com2-01.jpg)
-    wallBox(b, eA, eB, uMid - pHalf + pierW, uMid + pHalf - pierW, ySignBot, yPortalTop - 0.35, 0.0, 2.12, PAL.com2SignFascia, 'always');
+    wallBox(b, eA, eB, uMid - pHalf + pierW, uMid + pHalf - pierW, ySignBot, yPortalTop - 0.35, 0.0, 2.15, PAL.com2SignFascia, 'always');
     // Top white parapet cap across entire portal
     wallBox(b, eA, eB, uMid - pHalf - 0.08, uMid + pHalf + 0.08, yPortalTop - 0.35, yPortalTop + 0.12, -0.05, 2.3, PAL.com2WhitePanel, 'always');
 
     // Dark shaded breezeway void backdrop under the portal
     wallBox(b, eA, eB, uMid - pHalf + pierW, uMid + pHalf - pierW, yEntry, ySignBot - 0.2, -0.05, 0.12, PAL.glassDark, 'mid');
 
-    // White raised uppercase lettering `COMPUTING` / `COM2` on the pale blue-grey sign fascia (com2-01.jpg)
-    // Remember wallText measures fromLeft starting at eB (right end of edge as viewed from outside? No: standing outside facing eA->eB, eB is LEFT!)
+    // White raised uppercase lettering `COMPUTING` / `COM2` centered cleanly on the pale blue-grey sign fascia (com2-01.jpg)
     const uLeftEdge = eL - (uMid + pHalf - pierW); // distance from eB to left edge of sign fascia
     wallText(b, eA, eB, 'COMPUTING', {
-      fromLeft: uLeftEdge + 1.5,
+      fromLeft: uLeftEdge + 1.05,
       y: ySignBot + 1.25,
-      height: 0.52,
+      height: 0.44,
       out: 2.22,
       surface: PAL.signWhite,
       font: 'helvetiker_bold',
       reach: 'far',
     });
     wallText(b, eA, eB, 'COM2', {
-      fromLeft: uLeftEdge + 2.7,
-      y: ySignBot + 0.45,
-      height: 0.52,
+      fromLeft: uLeftEdge + 2.45,
+      y: ySignBot + 0.5,
+      height: 0.44,
       out: 2.22,
       surface: PAL.signWhite,
       font: 'helvetiker_bold',
@@ -217,16 +216,6 @@ export default defineBuilding({
       const ru = lerp(uMid - cHalf + 0.4, uMid + cHalf - 0.4, k / 5);
       wallBox(b, eA, eB, ru - 0.06, ru + 0.06, yCanopy - 0.06, yCanopy + 0.1, 1.5, 5.2, PAL.com2WhitePanel, 'near');
     }
-
-    // Red-brick drop-off apron with circular grey granite inlay medallion in front of portal (com2-03.jpg)
-    const [medX, medZ] = ptE(uMid, 7.6);
-    const gMed = site.ground(medX, medZ);
-    b.prism(circleRing(medX, medZ, 2.8, 20), gMed - 0.15, gMed + 0.04, PAL.concrete, {
-      top: PAL.paverGrey,
-      collide: false,
-      occlude: false,
-      reach: 'near',
-    });
 
     // --- 4. Shallow Curved Light-Grey Metal Roof along the main COM2 bars (com2-01.jpg, com2-05.jpg) ---
     // North entrance bar aligned with edge [12]->[13]

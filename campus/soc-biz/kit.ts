@@ -34,7 +34,8 @@ export const PAL = {
   com3Fascia: surf('metal', '#4e484c'), // COM3 dark charcoal overhanging roof eaves & slabs
   com3SoffitWood: surf('timber', '#8a6248'), // COM3 warm bronze/wood-grain soffits
   com3Glass: surf('glass', '#384654'), // COM3 blue-tinted ribbon curtain glazing
-  com3Ivy: surf('hedge', '#557634'), // COM3 cascading green terrace ivy
+  com3Ivy: surf('hedge', '#4f702e'), // COM3 cascading green terrace ivy
+  com3IvyLight: surf('hedge', '#618238'), // COM3 sunlit cascading ivy tips
   com4Glass: surf('glass', '#4975a0'), // COM4 reflective blue-grey curtain glass
   com4Spandrel: surf('metal', '#3c4c58'), // COM4 dark charcoal spandrel & roof fascia
   com4Pier: surf('render', '#c8c1b4'), // COM4 warm sand-beige vertical piers
@@ -361,5 +362,30 @@ export function sunshadeBand(
   for (let i = 0; i <= nPosts; i++) {
     const u = u0 + (L * i) / nPosts;
     wallBox(b, a, bPt, u - 0.04, u + 0.04, y0 - 0.06, y1 + 0.25, out - 0.06, out + 0.06, bSurf, 'near');
+  }
+}
+
+/** Sloped stair handrail + mid-rail + vertical stanchions rising cleanly from (a, y0) to (bPt, y1). */
+export function slopedRailing(
+  b: Builder,
+  a: P2,
+  bPt: P2,
+  y0: number,
+  y1: number,
+  h: number,
+  s: Surface,
+  reach: Reach = 'near',
+) {
+  const L = dist2(a, bPt);
+  if (L < 0.2) return;
+  strut(b, [a[0], y0 + h, a[1]], [bPt[0], y1 + h, bPt[1]], 0.06, 0.06, s, reach);
+  strut(b, [a[0], y0 + h * 0.52, a[1]], [bPt[0], y1 + h * 0.52, bPt[1]], 0.035, 0.035, s, reach);
+  const nPosts = Math.max(2, Math.round(L / 1.8));
+  for (let i = 0; i <= nPosts; i++) {
+    const t = i / nPosts;
+    const px = lerp(a[0], bPt[0], t);
+    const pz = lerp(a[1], bPt[1], t);
+    const py = lerp(y0, y1, t);
+    b.box([px, py - 0.05, pz], [0.06, h + 0.08, 0.06], s, { reach });
   }
 }

@@ -97,13 +97,13 @@ export default defineBuilding({
     const uSpine: P2 = [(eMainB[0] - eMainA[0]) / Lmain, (eMainB[1] - eMainA[1]) / Lmain]; // NNW along spine
     const vSpine: P2 = [-uSpine[1], uSpine[0]]; // ENE across spine
 
-    // Projecting white sign-tower box rising 2.2 m above main parapet on the south-east side of the end face
+    // Projecting white sign-tower box rising 3.4 m above main parapet on the south-east side of the end face
     const towerCenter: P2 = [
       eMainA[0] + uSpine[0] * 3.8 + vSpine[0] * 10.5,
       eMainA[1] + uSpine[1] * 3.8 + vSpine[1] * 10.5,
     ];
     const towerRing = localRect(towerCenter, vSpine, -4.4, 4.4, -3.6, 3.6);
-    b.prism(towerRing, yMain - 2.0, yTop + 2.6, PAL.as6White, {
+    b.prism(towerRing, yMain - 2.0, yTop + 3.4, PAL.as6White, {
       top: PAL.roofDeck,
       reach: 'always',
       collide: true,
@@ -114,7 +114,7 @@ export default defineBuilding({
       eMainA[1] + uSpine[1] * 3.2 + vSpine[1] * 16.5,
     ];
     const finRing = localRect(finCenter, vSpine, -1.6, 1.6, -2.8, 2.8);
-    b.prism(finRing, yMain - 2.0, yTop + 4.8, PAL.as6White, {
+    b.prism(finRing, yMain - 2.0, yTop + 5.2, PAL.as6White, {
       top: PAL.as6White,
       reach: 'always',
       collide: true,
@@ -144,34 +144,32 @@ export default defineBuilding({
     }
 
     // Stacked dark raised uppercase `ARTS & / SOCIAL / SCIENCES / AS6` high on the south tower face (as6-01.jpg, com1-03.jpg)
-    const ySignTop = yTop + 1.6;
-    wallText(b, signA, signB, 'ARTS &', { fromLeft: 1.0, y: ySignTop, height: 0.55, out: 0.14, surface: PAL.signDark, reach: 'far' });
-    wallText(b, signA, signB, 'SOCIAL', { fromLeft: 1.0, y: ySignTop - 0.72, height: 0.55, out: 0.14, surface: PAL.signDark, reach: 'far' });
-    wallText(b, signA, signB, 'SCIENCES', { fromLeft: 1.0, y: ySignTop - 1.44, height: 0.55, out: 0.14, surface: PAL.signDark, reach: 'far' });
-    wallText(b, signA, signB, 'AS6', { fromLeft: 1.0, y: ySignTop - 2.16, height: 0.62, out: 0.14, surface: PAL.signDark, reach: 'far' });
+    // Note: b.text renders glyphs at ~1.38 * height, so 0.42 height -> 0.58 m cap height, clean 0.78 m line spacing.
+    const ySignTop = yTop + 2.5;
+    wallText(b, signA, signB, 'ARTS &', { fromLeft: 1.0, y: ySignTop, height: 0.42, out: 0.14, surface: PAL.signDark, reach: 'far' });
+    wallText(b, signA, signB, 'SOCIAL', { fromLeft: 1.0, y: ySignTop - 0.78, height: 0.42, out: 0.14, surface: PAL.signDark, reach: 'far' });
+    wallText(b, signA, signB, 'SCIENCES', { fromLeft: 1.0, y: ySignTop - 1.56, height: 0.42, out: 0.14, surface: PAL.signDark, reach: 'far' });
+    wallText(b, signA, signB, 'AS6', { fromLeft: 1.0, y: ySignTop - 2.34, height: 0.48, out: 0.14, surface: PAL.signDark, reach: 'far' });
 
-    // Open cantilevered balcony deck & dark slate-grey fascia bands left of the stair tower (as6-lt14-15-01.jpg)
-    const balcCenter: P2 = [
-      eMainA[0] + uSpine[0] * 3.4 + vSpine[0] * 2.2,
-      eMainA[1] + uSpine[1] * 3.4 + vSpine[1] * 2.2,
+    // Warm yellow ground-entry soffit accent tucked under the south parking-bay doorway (as6-lt14-15-01.jpg)
+    const entryCenter: P2 = [
+      eMainA[0] + uSpine[0] * 1.4 + vSpine[0] * 4.5,
+      eMainA[1] + uSpine[1] * 1.4 + vSpine[1] * 4.5,
     ];
-    const balcRing = localRect(balcCenter, vSpine, -3.5, 3.5, -2.5, 2.5);
-    for (let fl = 1; fl <= 4; fl++) {
-      const yFl = yMain + fl * floorH;
-      b.prism(balcRing, yFl - 0.45, yFl + 0.05, PAL.as6Slate, {
-        bottom: fl === 1 ? PAL.as6YellowSoffit : PAL.soffitLight,
-        top: PAL.concrete,
-        reach: 'mid',
-        collide: false,
-      });
-    }
+    const entryRing = localRect(entryCenter, vSpine, -3.0, 3.0, -1.2, 1.2);
+    b.prism(entryRing, yMain + floorH - 0.35, yMain + floorH + 0.05, PAL.as6Slate, {
+      bottom: PAL.as6YellowSoffit,
+      top: PAL.concrete,
+      reach: 'mid',
+      collide: false,
+    });
 
     // --- 4. Shallow curved pale blue-grey metal barrel-vault roof (as6-01.jpg) ---
     const spineMid: P2 = [
       lerp(eMainA[0], eMainB[0], 0.5) + vSpine[0] * 8.2,
       lerp(eMainA[1], eMainB[1], 0.5) + vSpine[1] * 8.2,
     ];
-    barrelRoof(b, spineMid, uSpine, -Lmain * 0.46, Lmain * 0.48, 8.6, yTop + parapet, 1.9, PAL.as6BarrelRoof, PAL.as6White, 8, 'always');
+    barrelRoof(b, spineMid, uSpine, -Lmain * 0.48, Lmain * 0.48, 8.8, yTop + parapet, 2.55, PAL.as6BarrelRoof, PAL.as6White, 10, 'always');
 
     // --- 5. Stepped red-brick retaining wall flanking the south parking bay (as6-lt14-15-01.jpg left) ---
     const rwStart: P2 = [eMainA[0] - vSpine[0] * 1.2 - uSpine[0] * 1.5, eMainA[1] - vSpine[1] * 1.2 - uSpine[1] * 1.5];

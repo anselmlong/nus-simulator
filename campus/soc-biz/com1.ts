@@ -143,31 +143,10 @@ export default defineBuilding({
       }
     }
 
-    // Upper storeys (Levels 2-4, yL2 .. yTop) across full footprint
-    // Leave a recessed glazing opening on the SW entrance face at Level 2 (double-height glazed foyer behind the glass box!)
-    b.storeys(
-      fp,
-      { y0: yL2, floors: 3, floorH, parapet },
-      (a, c) => {
-        // Keep the recessed foyer section of the SW face glazed instead of punched render
-        const n = edgeNormal(a, c);
-        const isSW = n[0] < -0.6 && n[1] > 0.45 && dist2(a, c) > 25;
-        if (isSW) {
-          return {
-            kind: 'curtain',
-            wall: PAL.com1Cream,
-            glass: PAL.com1GlassBox,
-            spandrel: PAL.com1Cream,
-            bay: 2.2,
-            sill: 0.55,
-            head: 3.25,
-            reveal: 0.15,
-            mullion: { width: 0.08, depth: 0.09, surface: PAL.com1MullionTeal },
-          };
-        }
-        return mainRecipe;
-      },
-    );
+    // Upper storeys (Levels 2-4, yL2 .. yTop) across full footprint — keep warm cream masonry
+    // + paired recessed windows on ALL sides (including COM1's right wing in com1-01.jpg!).
+    // The recessed glazed foyer & narrow glass bay right of the granite pier are overlaid below.
+    b.storeys(fp, { y0: yL2, floors: 3, floorH, parapet }, mainRecipe);
     b.roof(fp, yTop, parapet, PAL.roofDeck, PAL.com1Cream);
     b.roofPlant(fp, yTop, PAL.metalMid);
 
@@ -186,11 +165,11 @@ export default defineBuilding({
         const yHead = yFloor + fl * floorH + 2.8;
         for (let k = 0; k < nBays; k++) {
           const uMid = 0.6 + (k + 0.5) * ((L - 1.2) / nBays);
-          // On the main SW entrance face (c -> a goes NW->SE), skip awnings behind the cantilevered glass box
+          // On the main SW entrance face, skip awnings behind the cantilevered glass box & adjacent glass bay
           if (isMainEntryEdge) {
             const pMid: P2 = [a[0] + tVec[0] * uMid, a[1] + tVec[1] * uMid];
             const tPos = (pMid[0] - AX) * UX + (pMid[1] - AZ) * UZ;
-            if (tPos > 6.0 && tPos < 25.0) continue;
+            if (tPos > 5.0 && tPos < 27.2) continue;
           }
           addTealAwning(b, a, c, uMid - 1.45, uMid + 1.45, yHead);
         }
@@ -198,70 +177,93 @@ export default defineBuilding({
     }
 
     // --- 3. Iconic Cantilevered Green-Glass Entrance Box & Granite Portal Frame (com1-01/02/03.jpg) ---
-    // Spans t = 8.0 .. 22.8 along the SW Computing Drive face, right over the double-height entrance lobby.
-    const boxT0 = 8.0;
+    // Spans t = 7.5 .. 22.8 along the SW Computing Drive face, right over the double-height entrance lobby.
+    const boxT0 = 7.5;
     const boxT1 = 22.8;
     const granW = 1.55;
-    const yPortalTop = yFloor + 6.9; // Top of granite lintel beam (~2 storeys)
-    const yBoxBot = yFloor + 5.65; // Bottom edge of suspended glass box
-    const yBoxTop = yFloor + 12.1; // Top edge of suspended glass box (~6.45 m tall)
-    const proj = 3.4; // Cantilever projection forward of the facade
+    const yPortalTop = yFloor + 6.35; // Top of speckled pink-brown granite lintel beam (~2 storeys)
+    const yBoxBot = yFloor + 6.45; // Hanging glass screen starts cleanly above the granite lintel & struts (com1-02.jpg!)
+    const yBoxTop = yFloor + 12.65; // Top edge of suspended glass box (~6.2 m tall)
+    const proj = 3.5; // Cantilever projection forward of the facade
 
     // Right (SE) monumental pink-brown granite corner pier (full 3-storey vertical pier in com1-01.jpg!)
     const rightPier = clean([
-      W(boxT1 - granW * 0.5, -proj + 0.3),
-      W(boxT1 + granW * 0.6, -proj + 0.3),
-      W(boxT1 + granW * 0.6, 0.3),
-      W(boxT1 - granW * 0.5, 0.3),
+      W(boxT1 - granW * 0.45, -proj + 0.35),
+      W(boxT1 + granW * 0.65, -proj + 0.35),
+      W(boxT1 + granW * 0.65, 0.3),
+      W(boxT1 - granW * 0.45, 0.3),
     ]);
-    b.prism(rightPier, yFloor - 0.8, yBoxTop + 0.3, PAL.com1Granite, { reach: 'always', collide: true });
+    b.prism(rightPier, yFloor - 0.8, yBoxTop + 0.35, PAL.com1Granite, { reach: 'always', collide: true });
 
     // Left (NW) granite portal pier supporting the lintel
     const leftPier = clean([
-      W(boxT0 - 0.3, -1.6),
-      W(boxT0 + 1.0, -1.6),
-      W(boxT0 + 1.0, 0.3),
+      W(boxT0 - 0.3, -1.65),
+      W(boxT0 + 0.95, -1.65),
+      W(boxT0 + 0.95, 0.3),
       W(boxT0 - 0.3, 0.3),
     ]);
-    b.prism(leftPier, yFloor - 0.8, yPortalTop + 0.2, PAL.com1Granite, { reach: 'always', collide: true });
+    b.prism(leftPier, yFloor - 0.8, yPortalTop + 0.1, PAL.com1Granite, { reach: 'always', collide: true });
 
-    // Granite portal lintel beam spanning between left & right piers with stepped arched underside (com1-01.jpg, com1-03.jpg)
-    const archSegs = 6;
+    // Granite portal lintel beam spanning between left & right piers with arched underside (com1-01.jpg, com1-03.jpg)
+    const archSegs = 8;
     for (let i = 0; i < archSegs; i++) {
-      const ta = lerp(boxT0 + 0.9, boxT1 - granW * 0.45, i / archSegs);
-      const tb = lerp(boxT0 + 0.9, boxT1 - granW * 0.45, (i + 1) / archSegs);
+      const ta = lerp(boxT0 + 0.9, boxT1 - granW * 0.4, i / archSegs);
+      const tb = lerp(boxT0 + 0.9, boxT1 - granW * 0.4, (i + 1) / archSegs);
       const frac = (i + 0.5) / archSegs;
-      const archLift = Math.sin(frac * Math.PI) * 0.85;
-      const segRing = clean([W(ta, -1.55), W(tb, -1.55), W(tb, -0.35), W(ta, -0.35)]);
-      b.prism(segRing, yPortalTop - 1.55 + archLift, yPortalTop, PAL.com1Granite, {
+      const archLift = Math.sin(frac * Math.PI) * 0.95;
+      const segRing = clean([W(ta, -1.6), W(tb, -1.6), W(tb, -0.35), W(ta, -0.35)]);
+      b.prism(segRing, yPortalTop - 1.6 + archLift, yPortalTop, PAL.com1Granite, {
         bottom: PAL.com1GraniteDark,
         reach: 'always',
         collide: false,
       });
     }
 
-    // 6 dark-teal tubular steel outrigger struts projecting horizontally from the granite lintel (com1-02.jpg)
+    // Recessed Level 2 glazing right behind the arched granite lintel (double-height foyer, com1-02.jpg)
+    b.glazing([W(boxT1 - granW * 0.45, -0.05), W(boxT0 + 0.95, -0.05)], {
+      y0: yL2,
+      y1: yPortalTop + 0.6,
+      bay: 1.8,
+      glass: PAL.com1GlassBox,
+      mullion: { width: 0.08, depth: 0.08, surface: PAL.com1MullionTeal },
+      transoms: [yL2 + 1.5],
+      collide: false,
+    });
+    // Single recessed 3-storey vertical green-glass curtain bay immediately right of the granite corner pier (com1-01.jpg!)
+    const slotT0 = boxT1 + granW * 0.65;
+    const slotT1 = slotT0 + 3.6;
+    b.glazing([W(slotT1, -0.25), W(slotT0, -0.25)], {
+      y0: yFloor,
+      y1: yBoxTop + 0.2,
+      bay: 1.8,
+      glass: PAL.com1GlassBox,
+      mullion: { width: 0.06, depth: 0.06, surface: PAL.com1MullionTeal },
+      transoms: [yL2, yL2 + floorH, yL2 + 2 * floorH],
+      collide: false,
+    });
+
+    // 6 dark-teal tubular steel outrigger struts projecting cleanly forward from the granite lintel below the glass box (com1-02.jpg)
     for (let i = 0; i < 6; i++) {
-      const st = lerp(boxT0 + 1.4, boxT1 - 1.3, i / 5);
-      const pBack = W(st, -0.4);
+      const st = lerp(boxT0 + 1.1, boxT1 - 1.4, i / 5);
+      const pBack = W(st, -1.1);
       const pFront = W(st, -proj - 0.15);
-      strut(b, [pBack[0], yBoxBot + 0.2, pBack[1]], [pFront[0], yBoxBot + 0.2, pFront[1]], 0.18, 0.18, PAL.com1MullionTeal, 'mid');
-      // Vertical steel hanger mullions inside the glass box
-      const pMid = W(st, -proj + 0.35);
-      strut(b, [pMid[0], yBoxBot + 0.2, pMid[1]], [pMid[0], yBoxTop - 0.2, pMid[1]], 0.14, 0.14, PAL.com1MullionTeal, 'mid');
+      strut(b, [pBack[0], yPortalTop - 0.35, pBack[1]], [pFront[0], yPortalTop - 0.35, pFront[1]], 0.18, 0.18, PAL.com1MullionTeal, 'always');
+      // Vertical steel hanger struts rising inside the glass box
+      const pMid = W(st, -proj + 0.4);
+      strut(b, [pMid[0], yPortalTop - 0.35, pMid[1]], [pMid[0], yBoxTop - 0.2, pMid[1]], 0.14, 0.14, PAL.com1MullionTeal, 'mid');
     }
 
-    // Cantilevered green-tinted frameless glass box: front curtain wall, left/right returns, roof & glass soffit
-    const boxFront: P2[] = [W(boxT1 - 0.4, -proj), W(boxT0 - 0.8, -proj)];
-    const boxLeft: P2[] = [W(boxT0 - 0.8, -proj), W(boxT0 - 0.8, 0.1)];
-    const boxRight: P2[] = [W(boxT1 - 0.4, 0.1), W(boxT1 - 0.4, -proj)];
+    // Cantilevered green-tinted frameless glass box: front curtain wall, left/right returns & roof cap
+    const boxFront: P2[] = [W(boxT1 - 0.45, -proj), W(boxT0 - 1.2, -proj)];
+    const boxLeft: P2[] = [W(boxT0 - 1.2, -proj), W(boxT0 - 1.2, 0.1)];
+    const boxRight: P2[] = [W(boxT1 - 0.45, 0.1), W(boxT1 - 0.45, -proj)];
     b.glazing(boxFront, {
       y0: yBoxBot,
       y1: yBoxTop,
       bay: 1.65,
       glass: PAL.com1GlassBox,
       mullion: { width: 0.04, depth: 0.04, surface: PAL.com1MullionTeal },
-      transoms: [yBoxBot + 2.1, yBoxBot + 4.2],
+      transoms: [yBoxBot + 2.05, yBoxBot + 4.1],
       collide: false,
     });
     b.glazing(boxLeft, {
@@ -270,7 +272,7 @@ export default defineBuilding({
       bay: 1.7,
       glass: PAL.com1GlassBox,
       mullion: { width: 0.04, depth: 0.04, surface: PAL.com1MullionTeal },
-      transoms: [yBoxBot + 2.1, yBoxBot + 4.2],
+      transoms: [yBoxBot + 2.05, yBoxBot + 4.1],
       collide: false,
     });
     b.glazing(boxRight, {
@@ -281,18 +283,16 @@ export default defineBuilding({
       mullion: { width: 0.04, depth: 0.04, surface: PAL.com1MullionTeal },
       collide: false,
     });
-    // Top roof cap & translucent glass soffit closure of the cantilevered box
-    const boxCap = clean([W(boxT0 - 0.8, -proj), W(boxT1 - 0.4, -proj), W(boxT1 - 0.4, 0.1), W(boxT0 - 0.8, 0.1)]);
-    b.prism(boxCap, yBoxTop - 0.12, yBoxTop + 0.12, PAL.com1MullionTeal, { top: PAL.roofDeck, collide: false });
-    b.prism(boxCap, yBoxBot - 0.08, yBoxBot + 0.04, PAL.com1GlassBox, { bottom: PAL.com1GlassBox, collide: false, occlude: false });
+    // Top roof cap & slim bottom trim of the cantilevered box (leaving the granite lintel & 6 struts unobstructed below!)
+    const boxCap = clean([W(boxT0 - 1.2, -proj), W(boxT1 - 0.45, -proj), W(boxT1 - 0.45, 0.1), W(boxT0 - 1.2, 0.1)]);
+    b.prism(boxCap, yBoxTop - 0.1, yBoxTop + 0.12, PAL.com1MullionTeal, { top: PAL.roofDeck, collide: false });
 
-    // Signature white raised lettering `NUS School of Computing` across the lower face of the cantilevered glass box!
-    // Edge boxFront runs SE -> NW (so standing outside looking NE, bPt = NW is left, a = SE is right!)
+    // Signature white raised lettering `NUS School of Computing` cleanly inside the lower face of the cantilevered glass box!
     wallText(b, boxFront[0], boxFront[1], 'NUS School of Computing', {
-      fromLeft: 1.3,
-      y: yBoxBot + 0.85,
-      height: 0.62,
-      out: 0.14,
+      fromLeft: 1.5,
+      y: yBoxBot + 0.72,
+      height: 0.48,
+      out: 0.12,
       surface: PAL.signWhite,
       font: 'helvetiker_bold',
       reach: 'far',
@@ -455,12 +455,12 @@ function buildCom1LobbyInterior(b: Builder, lobbyRing: P2[], yFloor: number, yCe
 
   // NUS Computing Gallery (opened May 2024): dark banner with NUS orange rule + 3 freestanding display walls + 2 display cases + "Then & Now" student desks
   const [bx, bz] = W(12.2, backS - 0.08);
-  b.box([bx, yFloor + 2.75, bz], [6.2, 0.85, 0.1], PAL.signDark, { yaw: YAW_FACE, reach: 'near' });
-  b.box([bx, yFloor + 2.68, bz], [6.2, 0.1, 0.12], PAL.nusOrange, { yaw: YAW_FACE, reach: 'near' });
+  b.box([bx, yFloor + 2.75, bz], [6.6, 0.85, 0.1], PAL.signDark, { yaw: YAW_FACE, reach: 'near' });
+  b.box([bx, yFloor + 2.68, bz], [6.6, 0.1, 0.12], PAL.nusOrange, { yaw: YAW_FACE, reach: 'near' });
   b.text('COMPUTING GALLERY', {
-    at: [W(9.5, backS - 0.16)[0], yFloor + 3.05, W(9.5, backS - 0.16)[1]],
+    at: [W(9.55, backS - 0.16)[0], yFloor + 3.04, W(9.55, backS - 0.16)[1]],
     along: [UX, UZ],
-    height: 0.32,
+    height: 0.25,
     surface: PAL.signWhite,
     font: 'helvetiker_bold',
     reach: 'near',
