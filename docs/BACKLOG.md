@@ -172,7 +172,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       (a ramp or stair landing under a step in the roof) but check a photo of one before changing.
       (2026-12-26, blocked: web search for NUS footbridge / linkway landing photos finds only campus maps and LTA
       standards; no photo of these joints. Needs a photo.)
-- [ ] Hairpin joins (> 100 deg) between covered ways keep square overlapping ends: w163131783 -> w1203478209
+- [ ] Hairpin joins (> 100 deg) between covered ways keep square overlapping ends (in progress 2026-12-26, scheduled run): w163131783 -> w1203478209
       at (-250.4, 473.8) (Kent Ridge, ~117 deg) and the w1203478923 -> w157966993 hairpin at (-339.2, 824.7)
       over covered steps w157966995. Check the real layout (photo / OSM) before reshaping; fold into the
       "bends over 100 deg" mitre item below if they are real hairpins.
