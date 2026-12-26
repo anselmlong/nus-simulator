@@ -175,7 +175,9 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
 - [ ] Linkway columns at branch openings: the dropped in-opening columns leave the through roof's bay on one
       column at that eave; real T joints likely have corner columns either side of the opening (spacing not
       sourced, needs a photo of a campus T joint, e.g. UTown (757, 155) or Town Plaza (-254.7, -785.2)).
-- [ ] Covered steps roofs (stepped level bays, bake/streets/linkways.ts coveredFlights) keep square bay ends; mitre
+      (2026-12-26, blocked: web search for NUS / UTown covered linkway T-junction photos finds only campus map PDFs,
+      the OAM 360 tour and architecture write-ups; no photo of a joint's columns. Needs a photo.)
+- [ ] (in progress 2026-12-26, scheduled run) Covered steps roofs (stepped level bays, bake/streets/linkways.ts coveredFlights) keep square bay ends; mitre
       them too (stepped bays need the mitre at each bay's own height). Bends and two-way joins up to 135 deg are
       mitred since 2026-12-26.
 - [ ] Link / ramp merge-diverge nodes (74): where a *_link ribbon meets its main carriageway the two ribbons overlap
