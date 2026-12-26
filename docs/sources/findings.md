@@ -1047,3 +1047,13 @@ Finished backlog items and the work log of the old, runtime-built client (tag `p
       half-width (low confidence, no LTA ratio found) in the kerbs, the ground paint and the markings (expressway
       edge lines follow the taper, lane dashes and campus yellow lines stop at it); 67 ways. New capture spots
       taper-ramp-drop, taper-ramp-gain; taper source and leftovers moved to new items)
+- [x] Grass polygons drawn over carriageways at the outer public junctions: a green landuse / verge polygon covers
+      the road at Clementi Road x Pasir Panjang Road (around (-925, 470), whole carriageway south of the node), North
+      Buona Vista Road x Dover Road (~(1031, -318), arrow-shaped patch across the slip lane) and one-north Gateway
+      (~(1225, -760) and ~(1265, -765)). Find which polygon (OSM landuse / grass / ground patch) and clip it to the
+      road edges via landuse_overrides.json.
+      (done 2026-12-26: not reproducible on the baked renderer. The item was written on the old runtime client
+      (2026-12-22); none of the spots falls in any landuse polygon, the ground shader never draws grass landuse
+      (lawn is the default ground) and paints asphalt over every green / paving kind, and the raised kerb verges are
+      traced outside the carriageway outline. New tools/audit-verge.ts: 147 435 verge triangles, 0 over asphalt.
+      Aerial capture spots grass-ccpp, grass-nbv-dover, grass-onenorth show clean asphalt at all four places.)

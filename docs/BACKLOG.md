@@ -17,7 +17,7 @@ Each run takes the first unchecked item that is not marked `(in progress ...)`, 
 
 1. `npm run build` typechecks, bakes the campus and builds the site. `node bake/main.ts --around x,z,radius` bakes one spot while working.
 2. `tools/shoot.sh x,z,radius spots.json outdir` photographs fixed cameras. Compare the pictures with the reference photo and look at them yourself.
-3. `node tools/check-walk.ts` tests walking, stairs and floors. `tools/tour.py` walks and flies through every area in a browser.
+3. `node tools/check-walk.ts` tests walking, stairs and floors. `node tools/audit-verge.ts` checks no raised verge lies on asphalt. `tools/tour.py` walks and flies through every area in a browser.
 4. World coordinates are metres, x east and z south.
 
 ## Open items
@@ -177,11 +177,6 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       sourced, needs a photo of a campus T joint, e.g. UTown (757, 155) or Town Plaza (-254.7, -785.2)).
       (2026-12-26, blocked: web search for NUS / UTown covered linkway T-junction photos finds only campus map PDFs,
       the OAM 360 tour and architecture write-ups; no photo of a joint's columns. Needs a photo.)
-- [ ] (in progress 2026-12-26, scheduled run) Grass polygons drawn over carriageways at the outer public junctions: a green landuse / verge polygon covers
-      the road at Clementi Road x Pasir Panjang Road (around (-925, 470), whole carriageway south of the node), North
-      Buona Vista Road x Dover Road (~(1031, -318), arrow-shaped patch across the slip lane) and one-north Gateway
-      (~(1225, -760) and ~(1265, -765)). Find which polygon (OSM landuse / grass / ground patch) and clip it to the
-      road edges via landuse_overrides.json.
 - [ ] Public junction corners misaligned with OSM: North Buona Vista Road x one-north Gateway (square corner
       (1253.9, -775.3)) sits ~5 m inside the real kerb on Esri z19 (pedestrian crossing NE of it), and Commonwealth
       Avenue West x Dover Avenue (740.1, -1329.6) lands on a building footprint. Check the OSM geometry there and
@@ -437,3 +432,6 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       them), still show the wider way's round end; and approach splits (bake/streets/approaches.ts) can shorten the
       wide way in the street pass only, so ground paint and kerbs may disagree there. Audit the 203 *_link ends
       (sample each end cap against the other carriageways) after the change and handle any left.
+- [ ] Re-check the road-rendering items written on the old runtime client (before 2026-12-23: kerb returns, gratings,
+      lane markings, junction corners): the grass-over-carriageway item turned out not to apply to the baked renderer.
+      Shoot each item's coordinates first (tools/shoot.sh) and close the ones that no longer reproduce.
