@@ -177,7 +177,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       sourced, needs a photo of a campus T joint, e.g. UTown (757, 155) or Town Plaza (-254.7, -785.2)).
       (2026-12-26, blocked: web search for NUS / UTown covered linkway T-junction photos finds only campus map PDFs,
       the OAM 360 tour and architecture write-ups; no photo of a joint's columns. Needs a photo.)
-- [ ] Driveway / car-park mouths on service-kind roads (not campus-class) get no gratings at all (only campus ways carry
+- [ ] (in progress 2026-12-26, scheduled run) Driveway / car-park mouths on service-kind roads (not campus-class) get no gratings at all (only campus ways carry
       them); ~1,050 of the 1,201 OSM driveway / parking_aisle ways attach to service roads. Check whether NUS service
       roads have kerbed gutters (photos) before extending.
 - [ ] AS 5 photo gratings (isb_network.json footpath.drains.gratings) are still 1.0 x 0.3 m from the pinhole estimate
