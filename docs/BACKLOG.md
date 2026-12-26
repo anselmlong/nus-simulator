@@ -177,7 +177,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       sourced, needs a photo of a campus T joint, e.g. UTown (757, 155) or Town Plaza (-254.7, -785.2)).
       (2026-12-26, blocked: web search for NUS / UTown covered linkway T-junction photos finds only campus map PDFs,
       the OAM 360 tour and architecture write-ups; no photo of a joint's columns. Needs a photo.)
-- [ ] Kerb returns follow straight arms only: where an arm bends within the tangent length or is shorter than it,
+- [ ] (in progress 2026-12-26, scheduled run) Kerb returns follow straight arms only: where an arm bends within the tangent length or is shorter than it,
       the arc can overhang the verge; also trees / shrubs planted before the returns existed may stand on the
       ~2 m2 corner fills (check enrich_trees clearance against world.kerbReturns). Shrubs too: the public-road
       access returns show hedge blocks standing on the fill (Pasir Panjang Road (-308, 684), Dover Road (221, -1190)).
