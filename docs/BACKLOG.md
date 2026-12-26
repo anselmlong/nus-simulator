@@ -177,7 +177,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       sourced, needs a photo of a campus T joint, e.g. UTown (757, 155) or Town Plaza (-254.7, -785.2)).
       (2026-12-26, blocked: web search for NUS / UTown covered linkway T-junction photos finds only campus map PDFs,
       the OAM 360 tour and architecture write-ups; no photo of a joint's columns. Needs a photo.)
-- [ ] Public junction corners misaligned with OSM: North Buona Vista Road x one-north Gateway (square corner
+- [ ] (in progress 2026-12-26, scheduled run) Public junction corners misaligned with OSM: North Buona Vista Road x one-north Gateway (square corner
       (1253.9, -775.3)) sits ~5 m inside the real kerb on Esri z19 (pedestrian crossing NE of it), and Commonwealth
       Avenue West x Dover Avenue (740.1, -1329.6) lands on a building footprint. Check the OSM geometry there and
       move / drop those returns (kerb_returns.json overrides) once a photo or clearer imagery confirms.
