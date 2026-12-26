@@ -1157,6 +1157,9 @@ def apply_yellow_line_gaps(world: dict) -> None:
     n_nose = 0
     tapers: list[float] = []
     link_pts = [(p[0], p[1]) for r in roads if osm_tags.get(r["id"], {}).get("highway") in pub_links for p in r["pts"]]
+    # slip roads the world bounds clip away (kerb_returns.json offWorldSlips: OSM node positions, world metres) still
+    # make their corner a channelising island
+    link_pts += [(float(p[0]), float(p[1])) for s_ in kr.get("offWorldSlips", []) for p in s_["pts"]]
 
     def outer_kerb(arm, s):
         """True if arm's kerb face on side s (+1 right of the arm leaving the node) is an outer kerb, not the

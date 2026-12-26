@@ -1067,3 +1067,16 @@ Finished backlog items and the work log of the old, runtime-built client (tag `p
       leaves the near half (all 66 at half-width + R from the centreline). Returns 919 -> 916. Side effect: those median
       ends are now square (new item) and the Clementi Road median kerbs there take the road's sourced black / white
       paint. New capture spots access-oneway-krt, access-oneway-clementi.)
+- [x] Public junction corners misaligned with OSM: North Buona Vista Road x one-north Gateway (square corner
+      (1253.9, -775.3)) sits ~5 m inside the real kerb on Esri z19 (pedestrian crossing NE of it), and Commonwealth
+      Avenue West x Dover Avenue (740.1, -1329.6) lands on a building footprint. Check the OSM geometry there and
+      move / drop those returns (kerb_returns.json overrides) once a photo or clearer imagery confirms.
+      (done 2026-12-26: fresh OSM API pulls of both corners. NBV x one-north Gateway is a slip-lane island: OSM
+      primary_link w168242588 (with zebra n13335609489) runs just east of the world bounds (x >= 1269.9 vs maxX
+      1268.72), so no *_link was in the world and the corner got a plain R 4 m return; z19 shows the grassed island
+      and the zebra ~1.5 m from OSM. New kerb_returns.json offWorldSlips feeds clipped slip nodes into the slip search,
+      so the corner now takes the TMM2 island nose (public junction returns 7 -> 6, noses 9 -> 10, 916 in all). The
+      ~5 m gap is the carriageway edges, not the return (new item). Dover: no OSM building within ~35 m of the corner
+      (nearest footprint, 89 m HDB w173550978, is >= 30 m south); the "footprint" on z19 is that tower's roof thrown
+      north by relief displacement, and the corner's crossings n14022259427 / n14022259430 and footway w848038249 fit
+      the drawn return, so it stays. New capture spots corner-onenorth, corner-dover, nose-onenorth.)

@@ -177,10 +177,6 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       sourced, needs a photo of a campus T joint, e.g. UTown (757, 155) or Town Plaza (-254.7, -785.2)).
       (2026-12-26, blocked: web search for NUS / UTown covered linkway T-junction photos finds only campus map PDFs,
       the OAM 360 tour and architecture write-ups; no photo of a joint's columns. Needs a photo.)
-- [ ] (in progress 2026-12-26, scheduled run) Public junction corners misaligned with OSM: North Buona Vista Road x one-north Gateway (square corner
-      (1253.9, -775.3)) sits ~5 m inside the real kerb on Esri z19 (pedestrian crossing NE of it), and Commonwealth
-      Avenue West x Dover Avenue (740.1, -1329.6) lands on a building footprint. Check the OSM geometry there and
-      move / drop those returns (kerb_returns.json overrides) once a photo or clearer imagery confirms.
 - [ ] Kerb returns follow straight arms only: where an arm bends within the tangent length or is shorter than it,
       the arc can overhang the verge; also trees / shrubs planted before the returns existed may stand on the
       ~2 m2 corner fills (check enrich_trees clearance against world.kerbReturns). Shrubs too: the public-road
@@ -437,3 +433,16 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       Road) the median ends are square. They were rounded by accident until 2026-12-26 (R 3 m access returns drawn on the
       median face). Find the LTA median-opening nose shape (SDRE / RT-COP: semicircular bullnose or R per median width)
       and add it like island_nose in enrich_world.py.
+- [ ] North Buona Vista Road x one-north Gateway carriageway edges: the slip-island apex between NBV southbound
+      w479608892 and one-north Gateway w634702969 is drawn at (1255.5, -775.9) (square corner (1253.9, -775.3), from the
+      13.4 m NBV / 7.0 m Gateway widths centred on the OSM lines), but Esri z19 (2026-12-26, zebra n13335609489 within
+      ~1.5 m of OSM, so the imagery is aligned here) puts the island's tip at ~(1261, -777), next to the island footway
+      node (1261.4, -777.6): NBV's east kerb there is ~11.8 m off the OSM centreline, not 6.7 m. Measure both carriageways'
+      kerb lines at the stop lines (z19 rulers) and shift / widen them (road_overrides.json "centre" or a width), then
+      re-check the island nose.
+- [ ] Roads cut at the world bounds end in round caps (e.g. North Buona Vista Road w479608892 and one-north Gateway at
+      x 1268.7, where the slip lane w168242588 also lies just outside): end each clipped road square on the bound (or
+      extend the bounds to the next junction east) so the edge doesn't read as a cul-de-sac.
+- [ ] Other off-world slip lanes: kerb_returns.json offWorldSlips only lists w168242588. Pull *_link ways within 90 m
+      outside the world bounds (OSM API, bbox strips along each edge) and list any whose corner inside the world still
+      gets a plain R 4 m return.
