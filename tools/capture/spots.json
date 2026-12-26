@@ -59,5 +59,7 @@
 {"id":"campus-aerial","kind":"aerial","area":"all","pos":[0,260,500],"look":[0,20,-300]},
 {"id":"roof-l-joint-wch","kind":"ref","area":"all","pos":[-333,17,840],"look":[-332.4,6,828]},
 {"id":"roof-sharp-bend","kind":"ref","area":"all","pos":[-210,24,-444],"look":[-226,12,-460]},
-{"id":"roof-steps-bend","kind":"ref","area":"all","pos":[-646,38,152],"look":[-655,28,141]}
+{"id":"roof-steps-bend","kind":"ref","area":"all","pos":[-646,38,152],"look":[-655,28,141]},
+{"id":"taper-ramp-drop","kind":"ref","area":"all","pos":[-529.6,38.0,-651.5],"look":[-529.6,10.0,-673.5]},
+{"id":"taper-ramp-gain","kind":"ref","area":"all","pos":[953,48.3,93.7],"look":[953,20.3,71.7]}
 ]

@@ -1031,3 +1031,19 @@ Finished backlog items and the work log of the old, runtime-built client (tag `p
       level and the pair meet on the bisector in plan, clamped like the walk bays. Fixes e.g. the 89 deg bend of
       w142077396 at (-654.6, 140.6) by the FASS bus stop. Ends against walk roofs still square (new item).
       New capture spot roof-steps-bend)
+- [x] Link / ramp merge-diverge nodes (74): where a *_link ribbon meets its main carriageway the two ribbons overlap
+      with square ends, leaving dark asphalt slabs poking past the kerb (e.g. island apex (1243.0, -758.9) one-north
+      Gateway x North Buona Vista Road, (1027.8, -314.1) and (-924.5, 485.6)). Trim / taper the link ribbon ends
+      into the main carriageway edge (gore area) instead of overlapping. Source for the island corners at the link ends:
+      LTA SDRE14/9/TMM2 nosing (diverging R 600 / X 600 / Y 3600 mm, merging R 300 / X 300 / Y 1800 mm; same
+      island_nose helper in enrich_world.py).
+      (done 2026-12-26: on the rebuilt renderer the asphalt is a union of round-capped capsules (outline.ts
+      carriageway / ground.ts), so link ends no longer leave square slabs: a sweep of all 203 at-grade *_link ends
+      found none poking past the main carriageway at merge / diverge nodes (the gore islands already read right
+      in the one-north Gateway, NBV x Dover and Clementi x Pasir Panjang views). What did bulge was 16 lane drops /
+      gains where a ramp's OSM way changes width end to end (10.9 -> 7.7 m etc.): the wider way's round end
+      stood up to 2.6 m past the kerb. New outline.ts narrowings: where two at-grade carriageways meet end to end
+      within 30 deg of straight with widths > 0.3 m apart, the wider one narrows linearly over 10 m per metre of
+      half-width (low confidence, no LTA ratio found) in the kerbs, the ground paint and the markings (expressway
+      edge lines follow the taper, lane dashes and campus yellow lines stop at it); 67 ways. New capture spots
+      taper-ramp-drop, taper-ramp-gain; taper source and leftovers moved to new items)

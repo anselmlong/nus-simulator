@@ -177,12 +177,6 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       sourced, needs a photo of a campus T joint, e.g. UTown (757, 155) or Town Plaza (-254.7, -785.2)).
       (2026-12-26, blocked: web search for NUS / UTown covered linkway T-junction photos finds only campus map PDFs,
       the OAM 360 tour and architecture write-ups; no photo of a joint's columns. Needs a photo.)
-- [ ] (in progress 2026-12-26, scheduled run) Link / ramp merge-diverge nodes (74): where a *_link ribbon meets its main carriageway the two ribbons overlap
-      with square ends, leaving dark asphalt slabs poking past the kerb (e.g. island apex (1243.0, -758.9) one-north
-      Gateway x North Buona Vista Road, (1027.8, -314.1) and (-924.5, 485.6)). Trim / taper the link ribbon ends
-      into the main carriageway edge (gore area) instead of overlapping. Source for the island corners at the link ends:
-      LTA SDRE14/9/TMM2 nosing (diverging R 600 / X 600 / Y 3600 mm, merging R 300 / X 300 / Y 1800 mm; same
-      island_nose helper in enrich_world.py).
 - [ ] Grass polygons drawn over carriageways at the outer public junctions: a green landuse / verge polygon covers
       the road at Clementi Road x Pasir Panjang Road (around (-925, 470), whole carriageway south of the node), North
       Buona Vista Road x Dover Road (~(1031, -318), arrow-shaped patch across the slip lane) and one-north Gateway
@@ -434,3 +428,12 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       (bake/streets/joins.ts), so where a covered flight meets a covered walk the stepped end bay and the walk's
       roof overlap with square ends (e.g. w142077396 at (-651.8, 141.7) / (-648.3, 122.3)). Feed the flight's end
       bays into the join plan (mitre at the bay's own height, or a step in the roof where the levels differ).
+- [ ] Lane-drop / lane-gain taper length (bake/streets/outline.ts narrowings, TAPER_PER_M = 10, i.e. 1:10 per side) is a
+      guess: LTA SDRE14/8 RMS6 / RMS7 draw tapers at expressway acceleration / deceleration lanes but the PDF text
+      gives only the parallel-lane lengths (60 / 105 / 175 m, 80 / 150 m) and a 5 m raised-kerb taper. Find the LTA
+      ratio (Civil Design Criteria for Road and Rail Transit Systems, or read the RMS6/7 drawings) or measure a ramp
+      on z19 imagery (e.g. w746594850 at (-529.6, -673.5)) and set it per road class.
+- [ ] Width steps at nodes where more than two carriageways meet, or that bend more than 30 deg (narrowings skips
+      them), still show the wider way's round end; and approach splits (bake/streets/approaches.ts) can shorten the
+      wide way in the street pass only, so ground paint and kerbs may disagree there. Audit the 203 *_link ends
+      (sample each end cap against the other carriageways) after the change and handle any left.
