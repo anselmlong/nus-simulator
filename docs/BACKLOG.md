@@ -177,7 +177,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       sourced, needs a photo of a campus T joint, e.g. UTown (757, 155) or Town Plaza (-254.7, -785.2)).
       (2026-12-26, blocked: web search for NUS / UTown covered linkway T-junction photos finds only campus map PDFs,
       the OAM 360 tour and architecture write-ups; no photo of a joint's columns. Needs a photo.)
-- [ ] Grass polygons drawn over carriageways at the outer public junctions: a green landuse / verge polygon covers
+- [ ] (in progress 2026-12-26, scheduled run) Grass polygons drawn over carriageways at the outer public junctions: a green landuse / verge polygon covers
       the road at Clementi Road x Pasir Panjang Road (around (-925, 470), whole carriageway south of the node), North
       Buona Vista Road x Dover Road (~(1031, -318), arrow-shaped patch across the slip lane) and one-north Gateway
       (~(1225, -760) and ~(1265, -765)). Find which polygon (OSM landuse / grass / ground patch) and clip it to the
