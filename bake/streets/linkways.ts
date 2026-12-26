@@ -5,7 +5,7 @@ import type { Occluders } from '../occluders.ts';
 import type { Terrain } from '../terrain.ts';
 import type { RoadDef } from '../world.ts';
 import { deckAt, type DeckPlan } from './decks.ts';
-import { dropDoubles, planJoins, splitCovers, type Cover } from './joins.ts';
+import { dropDoubles, planJoins, SHARPEST, splitCovers, type Cover } from './joins.ts';
 import type { Outline } from './outline.ts';
 import type { Flight } from './stairs.ts';
 import type { Passages } from './passages.ts';
@@ -155,7 +155,7 @@ export function linkways(b: Builder, occ: Occluders, t: Terrain, c: Shelter) {
     for (let i = 1; i < n; i++) {
       const u = dir(i - 1),
         v = dir(i);
-      if (u[0] * v[0] + u[1] * v[1] < -0.17) continue;
+      if (u[0] * v[0] + u[1] * v[1] < SHARPEST) continue;
       const m: P2 = [-(u[1] + v[1]), u[0] + v[0]];
       into[i] = slant(m, u);
       from[i] = slant(m, v);
@@ -171,11 +171,13 @@ export function linkways(b: Builder, occ: Occluders, t: Terrain, c: Shelter) {
       const [p, q] = [pts[i], pts[i + 1]],
         L = dist2(p, q),
         style = styleAt(r, [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]),
-        k = Math.max(1, Math.round(L / style.bay)),
-        cap = (0.45 * L) / k / (w.width / 2);
+        h = w.width / 2,
+        cuts = bayCuts(L, style.bay, (Math.abs(from[i]) * h) / 0.45, (Math.abs(into[i + 1]) * h) / 0.45),
+        k = cuts.length - 1;
       for (let m = 0; m < k; m++) {
-        const a: P2 = [lerp(p[0], q[0], m / k), lerp(p[1], q[1], m / k)],
-          e: P2 = [lerp(p[0], q[0], (m + 1) / k), lerp(p[1], q[1], (m + 1) / k)],
+        const a: P2 = [lerp(p[0], q[0], cuts[m]), lerp(p[1], q[1], cuts[m])],
+          e: P2 = [lerp(p[0], q[0], cuts[m + 1]), lerp(p[1], q[1], cuts[m + 1])],
+          cap = (0.45 * L * (cuts[m + 1] - cuts[m])) / h,
           x = (a[0] + e[0]) / 2,
           z = (a[1] + e[1]) / 2;
         if (c.inBuilding(x, z) || [a, e, [x, z]].every(([X, Z]) => occ.above(X, Z, w.at(X, Z) + 2, w.at(X, Z) + 9))) continue;
@@ -281,6 +283,23 @@ function coveredFlights(c: Shelter): Bay[] {
     }
   }
   return out;
+}
+
+/** Bay ends along a run of length L, as shares of it: even bays, except that an end bay with a mitre stretches to `needA` / `needB` so the slant fits in it. */
+function bayCuts(L: number, bay: number, needA: number, needB: number): number[] {
+  const k = Math.max(1, Math.round(L / bay)),
+    base = L / k;
+  if (k === 1 || (needA <= base && needB <= base)) return Array.from({ length: k + 1 }, (_, m) => m / k);
+  let la = Math.max(base, needA),
+    lb = Math.max(base, needB);
+  if (la + lb >= L) return [0, 1];
+  const mid = L - la - lb,
+    km = Math.round(mid / bay);
+  if (!km) {
+    la += (mid * la) / (la + lb);
+    return [0, la / L, 1];
+  }
+  return [0, ...Array.from({ length: km + 1 }, (_, m) => (la + (mid * m) / km) / L), 1];
 }
 
 function trim(p: P2[], start: number, end: number): P2[] {

@@ -1013,3 +1013,14 @@ Finished backlog items and the work log of the old, runtime-built client (tag `p
       both ends are cut back (or carried on) to where the centrelines cross and share one mitre; ends already
       joined, or meeting another way, are left alone. One joint campus-wide matches: w1203478923 / w1203478929 at
       (-332, 828), whose 0.5 m stub no longer pokes out under the other roof. New capture spot roof-l-joint-wch)
+- [x] Hairpin joins (> 100 deg) between covered ways keep square overlapping ends: w163131783 -> w1203478209
+      at (-250.4, 473.8) (Kent Ridge, ~117 deg) and the w1203478923 -> w157966993 hairpin at (-339.2, 824.7)
+      over covered steps w157966995. Check the real layout (photo / OSM) before reshaping; fold into the
+      "bends over 100 deg" mitre item below if they are real hairpins.
+      (done 2026-12-26: neither shows today. The BIZ1 V (63 deg between the ways, at the head of steps
+      w546209519) lies inside BIZ1's footprint w140087160, so no roof is drawn there; at (-339.2, 824.7) the
+      switchback w1203478923 now draws one straight roof (roofPts) and the bridge w157966993 meets it as a ~90 deg
+      T. Folded into the mitre work: bends and two-way joins now mitre up to a 135 deg turn (was 100), and an
+      end bay stretches so the slant fits (bayCuts in linkways.ts) instead of being clamped short; fixes e.g. the
+      112 deg bend of w438517417 at (-225.8, -459.4) and the 120 deg bend of w1412209621 at (1200.7, 521.2).
+      Turns past 135 deg moved to a new item. New capture spot roof-sharp-bend)

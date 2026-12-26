@@ -57,5 +57,6 @@
 {"id":"ref-fass-eng-sci-halls","kind":"ref","area":"fass-eng-sci-halls","pos":[-420,66,255],"look":[-434,48,209],"photos":["references/fass-eng-sci-halls/ref_01.jpg","references/fass-eng-sci-halls/ref_02.jpg","references/fass-eng-sci-halls/ref_03.jpg","references/fass-eng-sci-halls/ref_04.jpg"]},
 {"id":"ref-kent-ridge-hall","kind":"ref","area":"kent-ridge-hall","pos":[-120,40,520],"look":[-158,30,553],"photos":["references/kent-ridge-hall/ref_01.jpg"]},
 {"id":"campus-aerial","kind":"aerial","area":"all","pos":[0,260,500],"look":[0,20,-300]},
-{"id":"roof-l-joint-wch","kind":"ref","area":"all","pos":[-333,17,840],"look":[-332.4,6,828]}
+{"id":"roof-l-joint-wch","kind":"ref","area":"all","pos":[-333,17,840],"look":[-332.4,6,828]},
+{"id":"roof-sharp-bend","kind":"ref","area":"all","pos":[-210,24,-444],"look":[-226,12,-460]}
 ]

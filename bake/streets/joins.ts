@@ -20,6 +20,8 @@ export type Joins = Map<Cover, { start?: Join; end?: Join }>;
 
 const LEVEL = 0.8,
   NODE = 0.3;
+/** Roofs turning by more than this (cosine of the turn, 135 deg) keep square ends: their mitre tip would run out past 2.6 half-widths. */
+export const SHARPEST = -0.71;
 const wayDist = (p: readonly P2[], x: number, z: number) => {
   let d = Infinity;
   for (let i = 1; i < p.length; i++) d = Math.min(d, segDist(x, z, p[i - 1], p[i]));
@@ -179,7 +181,7 @@ export function planJoins(ways: readonly Cover[], halves: ReadonlySet<string>): 
       mainTrim = atEnd ? l - sigma : sigma;
     if (mainTrim > l * 0.8 || -tau > lengthOf(e.w.pts) - 1) return false;
     const cos = -(e.o[0] * f.o[0] + e.o[1] * f.o[1]);
-    if (cos < -0.17) return false;
+    if (cos < SHARPEST) return false;
     const x = e.o[0] - f.o[0],
       z = e.o[1] - f.o[1],
       n = Math.hypot(x, z) || 1,
@@ -230,7 +232,7 @@ export function planJoins(ways: readonly Cover[], halves: ReadonlySet<string>): 
     );
   const mitre = (a: End, b: End) => {
     const cos = -(a.o[0] * b.o[0] + a.o[1] * b.o[1]);
-    if (cos < -0.17 || !level(a.w, b.w, a.p)) return;
+    if (cos < SHARPEST || !level(a.w, b.w, a.p)) return;
     const x = a.o[0] - b.o[0],
       z = a.o[1] - b.o[1],
       l = Math.hypot(x, z) || 1,

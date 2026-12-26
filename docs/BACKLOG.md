@@ -172,15 +172,12 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       (a ramp or stair landing under a step in the roof) but check a photo of one before changing.
       (2026-12-26, blocked: web search for NUS footbridge / linkway landing photos finds only campus maps and LTA
       standards; no photo of these joints. Needs a photo.)
-- [ ] Hairpin joins (> 100 deg) between covered ways keep square overlapping ends (in progress 2026-12-26, scheduled run): w163131783 -> w1203478209
-      at (-250.4, 473.8) (Kent Ridge, ~117 deg) and the w1203478923 -> w157966993 hairpin at (-339.2, 824.7)
-      over covered steps w157966995. Check the real layout (photo / OSM) before reshaping; fold into the
-      "bends over 100 deg" mitre item below if they are real hairpins.
 - [ ] Linkway columns at branch openings: the dropped in-opening columns leave the through roof's bay on one
       column at that eave; real T joints likely have corner columns either side of the opening (spacing not
       sourced, needs a photo of a campus T joint, e.g. UTown (757, 155) or Town Plaza (-254.7, -785.2)).
-- [ ] Covered steps roofs (stepped level bays, campus.ts buildCoveredWalkways) and bends over 100 deg keep square
-      bay ends; mitre them too (stepped bays need the mitre at each bay's own height).
+- [ ] Covered steps roofs (stepped level bays, bake/streets/linkways.ts coveredFlights) keep square bay ends; mitre
+      them too (stepped bays need the mitre at each bay's own height). Bends and two-way joins up to 135 deg are
+      mitred since 2026-12-26.
 - [ ] Link / ramp merge-diverge nodes (74): where a *_link ribbon meets its main carriageway the two ribbons overlap
       with square ends, leaving dark asphalt slabs poking past the kerb (e.g. island apex (1243.0, -758.9) one-north
       Gateway x North Buona Vista Road, (1027.8, -314.1) and (-924.5, 485.6)). Trim / taper the link ribbon ends
@@ -430,3 +427,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       (e.g. w1203478923 2.3 m clamp vs w1203478929 3.4 m at (-332, 828)) leaves the wider roof's outer corner
       past the narrower one's eave. Check a photo of a campus corner between linkways of different widths (how
       the real roofs meet: a hip, a step or a flat infill) before reshaping.
+- [ ] Covered roofs turning by more than 135 deg still keep square overlapping ends (joins.ts SHARPEST): bend
+      w876473740 at (-485.7, 33.9) (146 deg) and the end pairs w991613501 / w991613502 at (-762.3, -992.3) (24 deg
+      between the ways) and w1089532206 / w1198036794 at (449.8, -1013.0) (1 deg, the ways double back). Check each
+      on z19 / photos: a real hairpin roof (hip or flat infill) or an OSM doubling to drop via road_overrides.json.
