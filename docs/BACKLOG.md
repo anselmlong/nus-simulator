@@ -177,9 +177,6 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       sourced, needs a photo of a campus T joint, e.g. UTown (757, 155) or Town Plaza (-254.7, -785.2)).
       (2026-12-26, blocked: web search for NUS / UTown covered linkway T-junction photos finds only campus map PDFs,
       the OAM 360 tour and architecture write-ups; no photo of a joint's columns. Needs a photo.)
-- [ ] (in progress 2026-12-26, scheduled run) Covered steps roofs (stepped level bays, bake/streets/linkways.ts coveredFlights) keep square bay ends; mitre
-      them too (stepped bays need the mitre at each bay's own height). Bends and two-way joins up to 135 deg are
-      mitred since 2026-12-26.
 - [ ] Link / ramp merge-diverge nodes (74): where a *_link ribbon meets its main carriageway the two ribbons overlap
       with square ends, leaving dark asphalt slabs poking past the kerb (e.g. island apex (1243.0, -758.9) one-north
       Gateway x North Buona Vista Road, (1027.8, -314.1) and (-924.5, 485.6)). Trim / taper the link ribbon ends
@@ -433,3 +430,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       w876473740 at (-485.7, 33.9) (146 deg) and the end pairs w991613501 / w991613502 at (-762.3, -992.3) (24 deg
       between the ways) and w1089532206 / w1198036794 at (449.8, -1013.0) (1 deg, the ways double back). Check each
       on z19 / photos: a real hairpin roof (hip or flat infill) or an OSM doubling to drop via road_overrides.json.
+- [ ] Covered steps roofs don't join the linkway roofs at their ends: coveredFlights bays sit outside planJoins
+      (bake/streets/joins.ts), so where a covered flight meets a covered walk the stepped end bay and the walk's
+      roof overlap with square ends (e.g. w142077396 at (-651.8, 141.7) / (-648.3, 122.3)). Feed the flight's end
+      bays into the join plan (mitre at the bay's own height, or a step in the roof where the levels differ).

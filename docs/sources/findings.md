@@ -1024,3 +1024,10 @@ Finished backlog items and the work log of the old, runtime-built client (tag `p
       end bay stretches so the slant fits (bayCuts in linkways.ts) instead of being clamped short; fixes e.g. the
       112 deg bend of w438517417 at (-225.8, -459.4) and the 120 deg bend of w1412209621 at (1200.7, 521.2).
       Turns past 135 deg moved to a new item. New capture spot roof-sharp-bend)
+- [x] Covered steps roofs (stepped level bays, bake/streets/linkways.ts coveredFlights) keep square bay ends; mitre
+      them too (stepped bays need the mitre at each bay's own height).
+      (done 2026-12-26: consecutive bays of a covered flight (stepped bays and the level roofPts stair-core roof)
+      now mitre where the line bends up to 135 deg (mitreRun in linkways.ts): each end slants at its own bay's
+      level and the pair meet on the bisector in plan, clamped like the walk bays. Fixes e.g. the 89 deg bend of
+      w142077396 at (-654.6, 140.6) by the FASS bus stop. Ends against walk roofs still square (new item).
+      New capture spot roof-steps-bend)

@@ -145,11 +145,6 @@ export function linkways(b: Builder, occ: Occluders, t: Terrain, c: Shelter) {
       const l = dist2(pts[i], pts[i + 1]) || 1;
       return [(pts[i + 1][0] - pts[i][0]) / l, (pts[i + 1][1] - pts[i][1]) / l];
     };
-    // Shift along `u` per metre to the left so the end lies on a line with direction `m`.
-    const slant = (m: P2, u: P2) => {
-      const den = m[0] * u[1] - m[1] * u[0];
-      return Math.abs(den) < 0.2 ? 0 : (m[0] * u[0] + m[1] * u[1]) / den;
-    };
     const into = new Array<number>(n + 1).fill(0),
       from = new Array<number>(n + 1).fill(0);
     for (let i = 1; i < n; i++) {
@@ -242,23 +237,53 @@ export function linkways(b: Builder, occ: Occluders, t: Terrain, c: Shelter) {
   for (const { p, y0, y1, bay } of kept) if (!kept.some((o) => o.bay.cover !== bay.cover && bay.branch && dist2(o.p, p) < 0.9)) post(b, p, y0, y1, bay.style);
 }
 
+/** Shift along `u` per metre to the left so an end lies on a line with direction `m`. */
+function slant(m: P2, u: P2) {
+  const den = m[0] * u[1] - m[1] * u[0];
+  return Math.abs(den) < 0.2 ? 0 : (m[0] * u[0] + m[1] * u[1]) / den;
+}
+
+/**
+ * Mitre the meeting ends of consecutive bays of one roof where the line bends. A stepped bay keeps its own level,
+ * so each end is slanted at that bay's height and the two meet in plan along the bisector.
+ */
+function mitreRun(run: Bay[]) {
+  for (let j = 1; j < run.length; j++) {
+    const p = run[j - 1],
+      q = run[j];
+    if (dist2(p.b, q.a) > 0.3) continue;
+    const lp = dist2(p.a, p.b),
+      lq = dist2(q.a, q.b),
+      u: P2 = [(p.b[0] - p.a[0]) / lp, (p.b[1] - p.a[1]) / lp],
+      v: P2 = [(q.b[0] - q.a[0]) / lq, (q.b[1] - q.a[1]) / lq];
+    if (u[0] * v[0] + u[1] * v[1] < SHARPEST) continue;
+    const m: P2 = [-(u[1] + v[1]), u[0] + v[0]],
+      h = p.width / 2;
+    p.kb = clamp(slant(m, u), (-0.45 * lp) / h, (0.45 * lp) / h);
+    q.ka = clamp(slant(m, v), (-0.45 * lq) / h, (0.45 * lq) / h);
+  }
+}
+
 /** Covered steps: short level bays that climb with the treads. */
 function coveredFlights(c: Shelter): Bay[] {
   const out: Bay[] = [];
   for (const f of c.flights) {
     if (!f.road.covered) continue;
-    const width = clamp(f.road.roofWidth ?? f.half * 2, 2.3, 3.8);
+    const width = clamp(f.road.roofWidth ?? f.half * 2, 2.3, 3.8),
+      run: Bay[] = [];
     if (f.road.roofPts) {
       // One level roof over all the legs of a stair core, clear of its highest tread.
       const y = Math.max(...f.treads.map((q) => q.y)),
         line = f.road.roofPts;
       for (let k = 1; k < line.length; k++) {
         const [a, b] = [line[k - 1], line[k]];
-        out.push({
+        run.push({
           a, b, ya: y, yb: y, width, ka: 0, kb: 0, posts: true, branch: false, deck: false, style: styleAt(f.road, a),
           cover: { id: f.road.id, pts: [a, b], width, at: () => y },
         });
       }
+      mitreRun(run);
+      out.push(...run);
       continue;
     }
     let i = 0,
@@ -273,7 +298,7 @@ function coveredFlights(c: Shelter): Bay[] {
         z = (a[1] + b[1]) / 2;
       if (dist2(a, b) > 0.3 && !c.inBuilding(x, z)) {
         const style = styleAt(f.road, a);
-        out.push({
+        run.push({
           a, b, ya: y, yb: y, width, ka: 0, kb: 0, posts: lift, branch: false, deck: false, style,
           cover: { id: f.road.id, pts: [a, b], width, at: () => y },
         });
@@ -281,6 +306,8 @@ function coveredFlights(c: Shelter): Bay[] {
       }
       i = e + 1;
     }
+    mitreRun(run);
+    out.push(...run);
   }
   return out;
 }
