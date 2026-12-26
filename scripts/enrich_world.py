@@ -1840,11 +1840,18 @@ def apply_gutter_gratings(world: dict) -> None:
     d_clear = float(spec.get("drivewayClear", 2.0))
     osm_tags = json.loads(OSM_ROADS.read_text()).get("ways", {}) if OSM_ROADS.exists() else {}
     drive_ids = {r["id"] for r in roads if r["kind"] == "service" and osm_tags.get(r["id"], {}).get("service") in svc}
-    inlets: dict[str, list] = {}  # campus way id -> [side, d]
+    # plain service roads (no OSM service=* tag) carry only the mouth inlets, no regular stations: one photo
+    # (references/temasek-hall/ref_01.jpg) shows a kerbed gutter on a hall service loop but no grating in the ~4 m of
+    # gutter in frame, so the straight pitch there is unsourced (gutter_gratings.json drivewayMainServiceKinds).
+    mk = set(spec.get("drivewayMainServiceKinds", []))
+    mouth_only = {r["id"] for r in roads if r["kind"] in mk and r["kind"] not in kinds
+                  and osm_tags.get(r["id"], {}).get("service") is None}
+    inlets: dict[str, list] = {}  # main way id -> [side, d]
     n_mouth = 0
     for (x, z), hits in at.items():
         dws = [(r, i) for r, i in hits if r["id"] in drive_ids]
-        mains = [(r, i) for r, i in hits if r["kind"] in kinds and not r.get("bridge") and not r.get("landmark")]
+        mains = [(r, i) for r, i in hits if (r["kind"] in kinds or r["id"] in mouth_only)
+                 and not r.get("bridge") and not r.get("landmark")]
         if not dws or not mains:
             continue
         for rd, j in dws:
@@ -1885,7 +1892,52 @@ def apply_gutter_gratings(world: dict) -> None:
     out: list[float] = []
     n_inlet = 0
     n_dense = 0
+    n_svc = n_open = 0
+
+    def seg_dist(px, pz, a, b):
+        dx, dz = b[0] - a[0], b[1] - a[1]
+        L = dx * dx + dz * dz
+        t = 0.0 if L == 0 else max(0.0, min(1.0, ((px - a[0]) * dx + (pz - a[1]) * dz) / L))
+        return math.hypot(px - a[0] - t * dx, pz - a[1] - t * dz)
+
+    boxes = [(o, (min(p[0] for p in o["pts"]), min(p[1] for p in o["pts"]),
+                  max(p[0] for p in o["pts"]), max(p[1] for p in o["pts"]))) for o in roads]
+    # car parks: the parking shader paints asphalt over the whole OSM polygon, so a service road running through
+    # one has no kerb there
+    lots = [(lu["poly"], (min(p[0] for p in lu["poly"]), min(p[1] for p in lu["poly"]),
+                          max(p[0] for p in lu["poly"]), max(p[1] for p in lu["poly"])))
+            for lu in world["landuse"] if lu["kind"] == "parking"]
+
+    def in_poly(x, z, poly):
+        c = False
+        for i in range(len(poly)):
+            (x1, z1), (x2, z2) = poly[i], poly[i - 1]
+            if (z1 > z) != (z2 > z) and x < (x2 - x1) * (z - z1) / (z2 - z1) + x1:
+                c = not c
+        return c
+
     for r in world["roads"]:
+        if r["id"] in mouth_only and not r.get("bridge") and not r.get("landmark"):
+            pts, cum = r["pts"], cums[r["id"]]
+            off = r["width"] / 2 - gw / 2 - kerb_gap
+            for side, d, _ in inlets.get(r["id"], []):
+                sg = 1.0 if side == 0 else -1.0
+                cx, cz, dx, dz = at_d(pts, cum, d)
+                x, z = cx + dz * off * sg, cz - dx * off * sg
+                if any(math.hypot(x - px, z - pz) < 10.0 for px, pz in photo):
+                    continue
+                # no kerb here if another carriageway's asphalt carries on just past the kerb line
+                ko = off + gw / 2 + 0.8
+                kx, kz = cx + dz * ko * sg, cz - dx * ko * sg
+                if any(o is not r and seg_dist(kx, kz, a, b) < o["width"] / 2
+                       for o, (x0, z0, x1, z1) in boxes if x0 - 20 < kx < x1 + 20 and z0 - 20 < kz < z1 + 20
+                       for a, b in zip(o["pts"], o["pts"][1:])) or any(
+                        x0 < kx < x1 and z0 < kz < z1 and in_poly(kx, kz, poly) for poly, (x0, z0, x1, z1) in lots):
+                    n_open += 1
+                    continue
+                out += [round(x, 2), round(z, 2), round(math.atan2(dx, dz), 3)]
+                n_svc += 1
+            continue
         if r["kind"] not in kinds or r.get("tunnel") or r.get("bridge") or r.get("landmark") or len(r["pts"]) < 2:
             continue
         pts = r["pts"]
@@ -1937,7 +1989,7 @@ def apply_gutter_gratings(world: dict) -> None:
     world["gutterGratings"] = {"l": gl, "w": gw, "at": out}
     print(f"[roads] {len(out) // 3} gutter gratings on campus kerbs ({n_bend} bends, {n_t} falling T-junctions "
           f"at {dense:g} m: {n_dense} dense stations before gap / photo culls; {n_inlet} driveway tangent-point inlets "
-          f"at {n_mouth} driveway / car-park mouths)")
+          f"at {n_mouth} driveway / car-park mouths, {n_svc} of them on plain service roads, {n_open} dropped where asphalt (a carriageway or car park) runs on past the kerb)")
 
 
 def apply_landuse_overrides(world: dict) -> None:

@@ -177,9 +177,6 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       sourced, needs a photo of a campus T joint, e.g. UTown (757, 155) or Town Plaza (-254.7, -785.2)).
       (2026-12-26, blocked: web search for NUS / UTown covered linkway T-junction photos finds only campus map PDFs,
       the OAM 360 tour and architecture write-ups; no photo of a joint's columns. Needs a photo.)
-- [ ] (in progress 2026-12-26, scheduled run) Driveway / car-park mouths on service-kind roads (not campus-class) get no gratings at all (only campus ways carry
-      them); ~1,050 of the 1,201 OSM driveway / parking_aisle ways attach to service roads. Check whether NUS service
-      roads have kerbed gutters (photos) before extending.
 - [ ] AS 5 photo gratings (isb_network.json footpath.drains.gratings) are still 1.0 x 0.3 m from the pinhole estimate
       while the campus kerbs now use SDRE14/2/DRA5's ~0.86 x 0.25 m; re-measure them on references/isb-stops/ref_01.jpg
       against the SDRE size and align if the photo allows (keep the photo stations).
@@ -449,3 +446,14 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
 - [ ] Kerb-return knobs are guesses: REACH_TOL 0.3 m (how far an arm's centreline may stray from its heading ray and
       still count as straight) and REACH_MIN_R 1.0 m (smallest kept radius) are not sourced; check the smallest
       returns (R 1.0-1.5 m, e.g. (-181.5, -1147.2), (-110.8, -255.2), (-535.4, -510.5)) against z19.
+- [ ] Gutter gratings inside car parks: 17 campus-way gratings (e.g. the run (-73.4, 553.7) -> (-35.7, 561.1)) sit inside
+      OSM amenity=parking polygons, where the parking shader paints asphalt past the kerb line. Check those kerbs on z19
+      and apply the service-road mouth inlets' "asphalt runs on past the kerb" drop (apply_gutter_gratings) to campus
+      stations too if the lot really runs flush to the carriageway.
+- [ ] Straight-run gratings on plain service roads: they carry only the driveway-mouth inlets (2026-12-26); the one
+      photo (references/temasek-hall/ref_01.jpg) shows a kerbed concrete gutter but no grating in ~4 m of it. Find a
+      photo of a longer NUS service-road kerb for the pitch before adding regular stations (gutter_gratings.json kinds).
+- [ ] Temasek Hall service loop kerbs are black-and-white painted in references/temasek-hall/ref_01.jpg (OSM driveways
+      w142086307 / w146924051 / w546178383 / w142086311 round the entrance island, and the far kerb by the barrier), with a
+      double yellow line on the west driveway; bake/streets/kerbs.ts PAINTED only takes road names. Allow way ids there
+      and paint these kerbs (check which loop ways the photo actually covers).

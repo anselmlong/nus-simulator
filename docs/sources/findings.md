@@ -582,6 +582,7 @@ Finished backlog items and the work log of the old, runtime-built client (tag `p
       (OSM w1186359926, amenity only, so missing from the base) added via building_overrides.json "add" (done 2026-12-25)
 
 ## Work log
+- 2026-12-26: driveway-mouth gutter inlets extended to plain service roads (132 at ~100 mouths, LTA RT-COP Fig. 7.19 tangent points; kerbed gutter seen on the Temasek Hall service loop photo), dropped where a carriageway or car park runs on past the kerb (24); service-road straight pitch, campus gratings in car parks and painted Temasek kerbs are new items.
 - 2026-12-26: kerb returns limited to straight arms (67 shrunk, 45 square where an arm bends / ends within the tangent length; enrich_world.py straight_reach) and 2 trees / 72 shrubs cleared off return corner fills (clear_kerb_return_planting); curved-arm returns and the two new knobs are new items.
 - 2026-12-26: covered roof L corners: a branch running past the other roof's free end within a roof width is mitred with that end (joins.ts corner(); 1 joint, w1203478923 / w1203478929 at (-332, 828)); the wider roof's corner overhang at mixed-width L joints is a new item.
 - 2026-12-25: Frontier slab w874067395 drawn as an open canopy over the Science Drive 2 passage (was a 3.5 m block on the road) and Phase 1 glass hall w1186359926 added (new building_overrides.json "add", enrich_world.py apply_added_buildings; 4.6 m, low confidence); walked the passage headless unblocked; building=roof audit (OSM API, 36 tiles, 74 ways): every other roof is in open_roofs.json, removed as a bus shelter or replaced by the SRC landmark. Terrace / curved roof / hall look left as new items.
@@ -1093,3 +1094,16 @@ Finished backlog items and the work log of the old, runtime-built client (tag `p
       (trees within 0.5 m, shrub blocks overlapping): 2 trees, 72 shrubs, incl. the Dover Road hedge block at (218.3,
       -1189.9); the Pasir Panjang block (-307.7, 682.6) sits inside the arc, on the verge, so it stays. Filtered after
       placement, so no other tree / shrub moved. audit-verge 0 over asphalt, check-walk clean.)
+- [x] Driveway / car-park mouths on service-kind roads (not campus-class) get no gratings at all (only campus ways carry
+      them); ~1,050 of the 1,201 OSM driveway / parking_aisle ways attach to service roads. Check whether NUS service
+      roads have kerbed gutters (photos) before extending.
+      (done 2026-12-26: references/temasek-hall/ref_01.jpg (Commons, hall main entrance) shows the hall's service loop
+      (OSM service=driveway ways) with raised black-and-white kerbs and a flat concrete gutter band, so NUS service
+      carriageways are kerbed with gutters; no grating shows in the ~4 m of foreground gutter, so only the RT-COP
+      Fig. 7.19 mouth inlets were extended. apply_gutter_gratings now also puts the two tangent-point inlets on plain
+      service roads (kind service, no OSM service=* tag; gutter_gratings.json drivewayMainServiceKinds) where a
+      driveway / parking aisle leaves them, without regular stations; driveways meeting driveways / aisles aren't
+      mouths. An inlet is dropped when the point 0.8 m past its kerb line lies on another carriageway or inside an
+      OSM parking polygon (both paint asphalt there, so no kerb): 24 dropped, 132 drawn at ~100 mouths (6,556 gratings,
+      was 6,424; still one instanced mesh). Headless top-down shots of 12 random new inlets: all against a kerb.
+      Left: straight-run pitch on service roads, 17 campus gratings inside car parks, painted Temasek loop kerbs.)
