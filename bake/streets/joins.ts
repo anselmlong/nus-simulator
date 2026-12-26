@@ -167,9 +167,32 @@ export function planJoins(ways: readonly Cover[], halves: ReadonlySet<string>): 
       return { w, end, p, q, o: [(p[0] - q[0]) / l, (p[1] - q[1]) / l] as P2 };
     }),
   );
-  const branch = (e: End, segs: Seg[], main: Cover) => {
+  /** Ends already joined to an L corner, so their own node is skipped. */
+  const cornered = new Set<End>();
+  /** Mitre a branch with the free end of the roof it would run past, both cut back or carried on to where their centrelines cross. */
+  const corner = (e: End, s: Seg, main: Cover, atEnd: boolean, sigma: number, tau: number): boolean => {
+    const f = ends.find((g) => g.w === main && g.end === atEnd);
+    if (!f || f === e || out.get(main)?.[atEnd ? 'end' : 'start'] || out.get(e.w)?.[e.end ? 'end' : 'start']) return false;
+    // Another way meeting that end makes it a node, not a free end.
+    if (ends.some((g) => g !== f && g !== e && dist2(g.p, f.p) < NODE)) return false;
+    const l = dist2(s.a, s.b),
+      mainTrim = atEnd ? l - sigma : sigma;
+    if (mainTrim > l * 0.8 || -tau > lengthOf(e.w.pts) - 1) return false;
+    const cos = -(e.o[0] * f.o[0] + e.o[1] * f.o[1]);
+    if (cos < -0.17) return false;
+    const x = e.o[0] - f.o[0],
+      z = e.o[1] - f.o[1],
+      n = Math.hypot(x, z) || 1,
+      edge: P2 = [-z / n, x / n];
+    set(e, { trim: -tau, edge, branch: false });
+    set(f, { trim: mainTrim, edge, branch: false });
+    cornered.add(f);
+    return true;
+  };
+  const branch = (e: End, segs: Seg[], main: Cover, free = false) => {
     if (!level(e.w, main, e.p)) return;
-    let best: Join | null = null;
+    let best: Join | null = null,
+      past: { s: Seg; atEnd: boolean; sigma: number; tau: number } | null = null;
     for (const s of segs) {
       const l = dist2(s.a, s.b);
       if (l < 0.3) continue;
@@ -188,8 +211,18 @@ export function planJoins(ways: readonly Cover[], halves: ReadonlySet<string>): 
         lo = s.aEnd ? half - 0.3 : -s.w,
         hi = s.bEnd ? l - half + 0.3 : s.more !== undefined ? l + s.more - half + 0.3 : l + s.w;
       if (along >= lo && along <= hi && (!best || trim > best.trim)) best = { trim, edge: m, branch: true };
+      else if (free && ((s.aEnd && along < lo) || (s.bEnd && along > hi))) {
+        // Where the centrelines cross: tau along the branch past its end, sigma along this segment.
+        const tau = -sP / dn,
+          sigma = (e.p[0] + e.o[0] * tau - s.a[0]) * m[0] + (e.p[1] + e.o[1] * tau - s.a[1]) * m[1],
+          atEnd = !(s.aEnd && along < lo),
+          off = atEnd ? sigma - l : -sigma;
+        // Only an end within a roof width of the crossing is a corner.
+        if (off <= e.w.width && off >= -s.w) past = { s, atEnd, sigma, tau };
+      }
     }
     if (best && best.trim < lengthOf(e.w.pts) - 1) set(e, best);
+    else if (!best && past) corner(e, past.s, main, past.atEnd, past.sigma, past.tau);
   };
   const segsNear = (w: Cover, p: P2): Seg[] =>
     w.pts.slice(1).flatMap((b, i) =>
@@ -207,13 +240,13 @@ export function planJoins(ways: readonly Cover[], halves: ReadonlySet<string>): 
   };
   const done = new Set<End>();
   for (const e of ends) {
-    if (done.has(e)) continue;
-    const here = ends.filter((f) => !done.has(f) && dist2(f.p, e.p) < NODE);
+    if (done.has(e) || cornered.has(e)) continue;
+    const here = ends.filter((f) => !done.has(f) && !cornered.has(f) && dist2(f.p, e.p) < NODE);
     here.forEach((f) => done.add(f));
     const own = new Set(here.map((f) => f.w)),
       through = ways.filter((w) => !own.has(w) && wayDist(w.pts, ...(e.p as [number, number])) < NODE)[0];
     if (through) {
-      for (const f of here) branch(f, segsNear(through, e.p), through);
+      for (const f of here) branch(f, segsNear(through, e.p), through, here.length === 1);
     } else if (here.length === 2 && here[0].w !== here[1].w) mitre(here[0], here[1]);
     else if (here.length > 2) {
       let pair: [End, End] | null = null,
@@ -240,7 +273,7 @@ export function planJoins(ways: readonly Cover[], halves: ReadonlySet<string>): 
         .map((w) => ({ w, d: wayDist(w.pts, ...(e.p as [number, number])) }))
         .filter(({ w, d }) => d < w.width / 2 + 0.2 && dist2(e.p, w.pts[0]) > d + 0.5 && dist2(e.p, w.pts[w.pts.length - 1]) > d + 0.5)
         .sort((a, b) => a.d - b.d)[0];
-      if (by) branch(e, segsNear(by.w, e.p), by.w);
+      if (by) branch(e, segsNear(by.w, e.p), by.w, true);
     }
   }
   return out;

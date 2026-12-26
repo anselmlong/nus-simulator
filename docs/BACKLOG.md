@@ -172,10 +172,6 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       (a ramp or stair landing under a step in the roof) but check a photo of one before changing.
       (2026-12-26, blocked: web search for NUS footbridge / linkway landing photos finds only campus maps and LTA
       standards; no photo of these joints. Needs a photo.)
-- [ ] (in progress 2026-12-26, scheduled run) Covered branch cut edges that would run past the other roof's end (branch() skips them, so the roofs
-      overlap): e.g. w1203478923 starting 1.2 m from w1203478929's start at (-332, 828) (the 1.2 m piece of
-      w1203478929 before that node is not wholly under w1203478923, so it stays). Treat a branch ending
-      within a roof width of the other roof's end as an L joint (mitre the two ends) instead.
 - [ ] Hairpin joins (> 100 deg) between covered ways keep square overlapping ends: w163131783 -> w1203478209
       at (-250.4, 473.8) (Kent Ridge, ~117 deg) and the w1203478923 -> w157966993 hairpin at (-339.2, 824.7)
       over covered steps w157966995. Check the real layout (photo / OSM) before reshaping; fold into the
@@ -430,3 +426,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
 - [ ] Other OSM amenity / shop areas with a height tag but no building tag (like Frontier Phase 1, amenity=food_court
       with height 28.8) are missing from the base pull. List them with an OSM API pull (tile the campus bbox as the
       2026-12-25 building=roof audit did) and add the real enclosed ones via building_overrides.json "add".
+- [ ] Wider roof at an L corner (bake/streets/joins.ts corner()): the mitre between roofs of different widths
+      (e.g. w1203478923 2.3 m clamp vs w1203478929 3.4 m at (-332, 828)) leaves the wider roof's outer corner
+      past the narrower one's eave. Check a photo of a campus corner between linkways of different widths (how
+      the real roofs meet: a hip, a step or a flat infill) before reshaping.

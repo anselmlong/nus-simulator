@@ -582,6 +582,7 @@ Finished backlog items and the work log of the old, runtime-built client (tag `p
       (OSM w1186359926, amenity only, so missing from the base) added via building_overrides.json "add" (done 2026-12-25)
 
 ## Work log
+- 2026-12-26: covered roof L corners: a branch running past the other roof's free end within a roof width is mitred with that end (joins.ts corner(); 1 joint, w1203478923 / w1203478929 at (-332, 828)); the wider roof's corner overhang at mixed-width L joints is a new item.
 - 2026-12-25: Frontier slab w874067395 drawn as an open canopy over the Science Drive 2 passage (was a 3.5 m block on the road) and Phase 1 glass hall w1186359926 added (new building_overrides.json "add", enrich_world.py apply_added_buildings; 4.6 m, low confidence); walked the passage headless unblocked; building=roof audit (OSM API, 36 tiles, 74 ways): every other roof is in open_roofs.json, removed as a bus shelter or replaced by the SRC landmark. Terrace / curved roof / hall look left as new items.
 - 2026-12-25: steps audit re-run on the game's ground (tools/steps-ground.ts): 8 opposite / 23 flat / 1 count mismatch; PGP flight w1315971827 patched to its 11 counted steps (1.65 m, low confidence); 10 unsourced ways recorded in ground_patches.json. Left: the PGP terrace level (switchback item).
 - 2026-12-25: folded ways: indoor spur w1284887844 dropped, Varsity Park Path 3 w144373279 hook straightened (low confidence, canopy); audit_switchbacks.py path fixed.
@@ -1003,3 +1004,12 @@ Finished backlog items and the work log of the old, runtime-built client (tag `p
       API pull of the 11 unreviewed ways: only w1315971827 (PGP, step_count 11) has a sourced rise, so it gets a
       1.65 m ground patch (low confidence, anchor mid); the rest are recorded as noSource in ground_patches.json
       "_auditReview20261225")
+- [x] Covered branch cut edges that would run past the other roof's end (branch() skips them, so the roofs
+      overlap): e.g. w1203478923 starting 1.2 m from w1203478929's start at (-332, 828) (the 1.2 m piece of
+      w1203478929 before that node is not wholly under w1203478923, so it stays). Treat a branch ending
+      within a roof width of the other roof's end as an L joint (mitre the two ends) instead.
+      (done 2026-12-26: planJoins' branch() now turns a branch whose cut edge would run past a free end of the
+      other roof, with the centreline crossing within a roof width of that end, into an L corner (new corner()):
+      both ends are cut back (or carried on) to where the centrelines cross and share one mitre; ends already
+      joined, or meeting another way, are left alone. One joint campus-wide matches: w1203478923 / w1203478929 at
+      (-332, 828), whose 0.5 m stub no longer pokes out under the other roof. New capture spot roof-l-joint-wch)
