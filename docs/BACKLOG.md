@@ -181,7 +181,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       (1253.9, -775.3)) sits ~5 m inside the real kerb on Esri z19 (pedestrian crossing NE of it), and Commonwealth
       Avenue West x Dover Avenue (740.1, -1329.6) lands on a building footprint. Check the OSM geometry there and
       move / drop those returns (kerb_returns.json overrides) once a photo or clearer imagery confirms.
-- [ ] Accesses onto a one-way public carriageway half with service arms on both sides (e.g. Kent Ridge Terminal x
+- [ ] (in progress 2026-12-26, scheduled run) Accesses onto a one-way public carriageway half with service arms on both sides (e.g. Kent Ridge Terminal x
       Clementi Road (-796, 299), (-738, -336)) get no return at all (skipped so no return faces the median);
       handle per side.
 - [ ] Kerb returns follow straight arms only: where an arm bends within the tangent length or is shorter than it,
