@@ -177,10 +177,6 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       sourced, needs a photo of a campus T joint, e.g. UTown (757, 155) or Town Plaza (-254.7, -785.2)).
       (2026-12-26, blocked: web search for NUS / UTown covered linkway T-junction photos finds only campus map PDFs,
       the OAM 360 tour and architecture write-ups; no photo of a joint's columns. Needs a photo.)
-- [ ] (in progress 2026-12-26, scheduled run) Kerb returns follow straight arms only: where an arm bends within the tangent length or is shorter than it,
-      the arc can overhang the verge; also trees / shrubs planted before the returns existed may stand on the
-      ~2 m2 corner fills (check enrich_trees clearance against world.kerbReturns). Shrubs too: the public-road
-      access returns show hedge blocks standing on the fill (Pasir Panjang Road (-308, 684), Dover Road (221, -1190)).
 - [ ] Driveway / car-park mouths on service-kind roads (not campus-class) get no gratings at all (only campus ways carry
       them); ~1,050 of the 1,201 OSM driveway / parking_aisle ways attach to service roads. Check whether NUS service
       roads have kerbed gutters (photos) before extending.
@@ -446,3 +442,10 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
 - [ ] Other off-world slip lanes: kerb_returns.json offWorldSlips only lists w168242588. Pull *_link ways within 90 m
       outside the world bounds (OSM API, bbox strips along each edge) and list any whose corner inside the world still
       gets a plain R 4 m return.
+- [ ] Kerb returns on curving arms: where an arm curves away within the tangent length (e.g. the loop service road
+      w163131781 at Kent Ridge Drive (-250, 481), Clementi Road access w465236722 (-692, -518)), the corner is now left
+      square or shrunk (enrich_world.py straight_reach, 45 square / 67 shrunk). A return tangent to the curved kerb
+      (arc fitted to the offset polyline) would match the real rounded mouths better; check z19 at a few of them first.
+- [ ] Kerb-return knobs are guesses: REACH_TOL 0.3 m (how far an arm's centreline may stray from its heading ray and
+      still count as straight) and REACH_MIN_R 1.0 m (smallest kept radius) are not sourced; check the smallest
+      returns (R 1.0-1.5 m, e.g. (-181.5, -1147.2), (-110.8, -255.2), (-535.4, -510.5)) against z19.

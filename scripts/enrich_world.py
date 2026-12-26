@@ -1003,6 +1003,8 @@ def apply_link_fillets(world: dict) -> None:
 
 YELLOW_INSET = 0.575  # m from the kerb face to the middle of the LTA type I pair (lines at 0.45 / 0.70 m)
 YELLOW_GAP_MAX = 30.0  # m: cap for very shallow merges
+REACH_TOL = 0.3  # m: a kerb-return arm counts as straight while its centreline stays this close to its heading ray
+REACH_MIN_R = 1.0  # m: smallest return kept where a bending / short arm limits the radius (else the corner stays square)
 
 
 
@@ -1058,7 +1060,7 @@ def apply_yellow_line_gaps(world: dict) -> None:
     cls_code = {"service": 0, "campus": 1, "secondary": 2, "primary": 2, "expressway": 3}
     returns: list[float] = []
     seen: set = set()
-    n_ret = 0
+    n_ret = n_short = n_square = 0
     cum: dict[str, list[float]] = {}
     at: dict[tuple, list] = {}
     for r in roads:
@@ -1080,10 +1082,58 @@ def apply_yellow_line_gaps(world: dict) -> None:
         n = math.hypot(dx, dz) or 1.0
         return dx / n, dz / n
 
+    def straight_reach(arm, limit):
+        """How far (m, from the node, along the arm's heading) the arm's centreline stays straight: within
+        REACH_TOL m of the ray node + t * (dx, dz). Past the way's end node it follows whichever drivable way there
+        continues closest to the ray (OSM splits ways at junctions and tag changes); it stops at a dead end or where
+        the line bends off the ray. Corners whose tangent point would fall beyond this get a smaller radius (a kerb
+        return is tangent to straight kerbs only; past a bend or the asphalt's end the arc would overhang the verge)."""
+        x0, z0 = arm["r"]["pts"][arm["i"]]
+        dx, dz = arm["dx"], arm["dz"]
+        r, i, step = arm["r"], arm["i"], arm["step"]
+        px_, pz_ = x0, z0
+        visited = {id(r)}
+        reach = 0.0
+
+        def offset(q):
+            return abs((q[0] - x0) * -dz + (q[1] - z0) * dx)
+
+        while reach < limit:
+            j = i + step
+            if not (0 <= j < len(r["pts"])):
+                best = None
+                for rr, ii in at.get((px_, pz_), ()):
+                    if id(rr) in visited:
+                        continue
+                    for st in (1, -1):
+                        if 0 <= ii + st < len(rr["pts"]):
+                            q = rr["pts"][ii + st]
+                            if (q[0] - x0) * dx + (q[1] - z0) * dz > reach + 0.01 and (best is None or offset(q) < best[0]):
+                                best = (offset(q), rr, ii, st)
+                if best is None:
+                    return reach  # dead end
+                _, r, i, step = best
+                visited.add(id(r))
+                continue
+            q = r["pts"][j]
+            along = (q[0] - x0) * dx + (q[1] - z0) * dz
+            off = offset(q)
+            if off > REACH_TOL or along <= reach - 0.01:
+                # bends off the ray between the last vertex and this one: interpolate where the offset hits REACH_TOL
+                pa = (px_ - x0) * dx + (pz_ - z0) * dz
+                po = offset((px_, pz_))
+                if off > po and along > pa:
+                    return pa + (along - pa) * (REACH_TOL - po) / (off - po)
+                return reach
+            reach, px_, pz_, i = along, q[0], q[1], j
+        return reach
+
     def add_return(x, z, a, b, side, delta, det, nax, naz, nbx, nbz, rad):
         """Circular return of radius rad tangent to the kerb faces of arms a and b (corner on a's `side`).
-        Returns the distance along a from the node to the tangent point, or None if the corner stays square."""
-        nonlocal n_ret
+        Returns the distance along a from the node to the tangent point, or None if the corner stays square.
+        Where an arm bends or ends before the tangent point (straight_reach), the radius shrinks so the tangent point
+        stays on its straight kerb, down to REACH_MIN_R m; below that the corner stays square."""
+        nonlocal n_ret, n_short, n_square
         ra, rb = a["r"], b["r"]
         ka, kb = a["h"], b["h"]
         rkx, rkz = nbx * kb - nax * ka, nbz * kb - naz * ka
@@ -1094,6 +1144,19 @@ def apply_yellow_line_gaps(world: dict) -> None:
         if not (delta >= k_min and tl <= k_tmax and not ra.get("bridge") and not rb.get("bridge")
                 and not ra.get("landmark") and not rb.get("landmark")):
             return None
+        tcb = (cx - x) * b["dx"] + (cz - z) * b["dz"]  # along b to the square corner
+        room = min(straight_reach(a, tc + tl + 1) - tc, straight_reach(b, tcb + tl + 1) - tcb)
+        if room < tl:
+            key0 = (x, z, frozenset([(ra["id"], a["i"], a["step"]), (rb["id"], b["i"], b["step"])]))
+            fresh = key0 not in seen
+            rad = room * math.tan(delta / 2) if room > 0 else 0.0
+            if rad < REACH_MIN_R:
+                n_square += fresh
+                seen.add(key0)
+                return None
+            rad = round(rad, 2)
+            tl = rad / math.tan(delta / 2)
+            n_short += fresh
         key = (x, z, frozenset([(ra["id"], a["i"], a["step"]), (rb["id"], b["i"], b["step"])]))
         if key not in seen:
             seen.add(key)
@@ -1342,7 +1405,7 @@ def apply_yellow_line_gaps(world: dict) -> None:
     world["kerbReturnTapers"] = tapers
     print(f"[roads] {n_gaps} double-yellow kerb-line breaks at {n_nodes} junction mouths on {len(gaps)} campus ways; "
           f"{n_ret} turning kerb returns (R {k_rad:g} m, driveways {k_drive:g} m; {n_pub} at accesses onto public "
-          f"roads, R {k_pub:g} m; {n_pj} at public x public junction corners, R {k_pj:g} m; {n_nose} slip-lane island noses, TMM2 R {k_nR:g} / X {k_nX:g} / Y {k_nY:g} m); {len(k_over.used)}/{k_over.n} measured-corner radius overrides applied")
+          f"roads, R {k_pub:g} m; {n_pj} at public x public junction corners, R {k_pj:g} m; {n_short} shrunk and {n_square} left square where an arm bends / ends before the tangent point; {n_nose} slip-lane island noses, TMM2 R {k_nR:g} / X {k_nX:g} / Y {k_nY:g} m); {len(k_over.used)}/{k_over.n} measured-corner radius overrides applied")
 
 
 # LTA SDRE14/11/BUS1 rev C (Apr 2019) "Bus stop without bus bay": a 3000 mm wide yellow-outlined box along the kerb,
@@ -2039,6 +2102,50 @@ def clear_bus_stop_planting(world: dict) -> None:
     world["trees"], world["shrubs"] = trees, kept
 
 
+def clear_kerb_return_planting(world: dict) -> None:
+    """Drop trees / shrubs standing on the asphalt corner fills of the turning kerb returns (world.kerbReturns: the
+    area between the circular return and the square kerb corner, drawn as road by bake/streets/outline.ts kerbFills).
+    Planting runs before the returns exist and only clears the straight ribbons, so ~2 m2 of each filled corner could
+    keep a hedge block or a tree trunk. A tree is dropped if its trunk is within 0.5 m of the fill, a shrub if any of
+    its block (half its size) is. Filtered after placement so every other tree and shrub keeps its position."""
+    k = world.get("kerbReturns", [])
+    fills = []
+    for i in range(0, len(k) - 8, 9):
+        ox, oz, rad, ax, az, bx, bz = k[i:i + 7]
+        det = ax * bz - az * bx
+        if abs(det) < 0.05:
+            continue
+        c = 1 + ax * bx + az * bz
+        px_, pz_ = ox + (ax + bx) * rad / c, oz + (az + bz) * rad / c
+        reach = math.hypot(px_ - ox, pz_ - oz) + 1.0
+        fills.append((ox, oz, rad, ax, az, bx, bz, det, reach))
+    cell: dict[tuple[int, int], list] = {}
+    for f in fills:
+        for gx in range(int((f[0] - f[8]) // 10), int((f[0] + f[8]) // 10) + 1):
+            for gz in range(int((f[1] - f[8]) // 10), int((f[1] + f[8]) // 10) + 1):
+                cell.setdefault((gx, gz), []).append(f)
+
+    def on_fill(x: float, z: float, m: float) -> bool:
+        for ox, oz, rad, ax, az, bx, bz, det, _ in cell.get((int(x // 10), int(z // 10)), ()):
+            dx, dz = x - ox, z - oz
+            # inside the corner's sector (between the two tangent rays, widened by m), outside the arc, inside both kerb lines
+            if (dx * bz - dz * bx) / det < -m or (ax * dz - az * dx) / det < -m:
+                continue
+            if math.hypot(dx, dz) > rad - m and dx * ax + dz * az < rad + m and dx * bx + dz * bz < rad + m:
+                return True
+        return False
+
+    trees = [t for t in world["trees"] if not on_fill(t[0], t[1], 0.5)]
+    sh = world["shrubs"]
+    kept = []
+    for i in range(0, len(sh), 4):
+        if not on_fill(sh[i], sh[i + 1], sh[i + 2] * 0.5):
+            kept.extend(sh[i:i + 4])
+    print(f"[roads] cleared {len(world['trees']) - len(trees)} trees, {(len(sh) - len(kept)) // 4} shrubs on "
+          f"{len(fills)} kerb-return corner fills")
+    world["trees"], world["shrubs"] = trees, kept
+
+
 def apply_isb_network(world: dict) -> None:
     """Replace the hand-made ISB stops/routes with the sourced network in isb_network.json.
 
@@ -2289,6 +2396,7 @@ def main():
     apply_kerbside_footpaths(world)  # after planting: no hedge runs along it, rng stream unchanged
     apply_landuse_overrides(world)  # after planting too: rng stream unchanged
     clear_bus_stop_planting(world)
+    clear_kerb_return_planting(world)
     enrich_signs(world)
     world["v"] = 2
     js = json.dumps(world, separators=(",", ":"))

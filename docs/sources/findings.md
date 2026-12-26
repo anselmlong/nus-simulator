@@ -582,6 +582,7 @@ Finished backlog items and the work log of the old, runtime-built client (tag `p
       (OSM w1186359926, amenity only, so missing from the base) added via building_overrides.json "add" (done 2026-12-25)
 
 ## Work log
+- 2026-12-26: kerb returns limited to straight arms (67 shrunk, 45 square where an arm bends / ends within the tangent length; enrich_world.py straight_reach) and 2 trees / 72 shrubs cleared off return corner fills (clear_kerb_return_planting); curved-arm returns and the two new knobs are new items.
 - 2026-12-26: covered roof L corners: a branch running past the other roof's free end within a roof width is mitred with that end (joins.ts corner(); 1 joint, w1203478923 / w1203478929 at (-332, 828)); the wider roof's corner overhang at mixed-width L joints is a new item.
 - 2026-12-25: Frontier slab w874067395 drawn as an open canopy over the Science Drive 2 passage (was a 3.5 m block on the road) and Phase 1 glass hall w1186359926 added (new building_overrides.json "add", enrich_world.py apply_added_buildings; 4.6 m, low confidence); walked the passage headless unblocked; building=roof audit (OSM API, 36 tiles, 74 ways): every other roof is in open_roofs.json, removed as a bus shelter or replaced by the SRC landmark. Terrace / curved roof / hall look left as new items.
 - 2026-12-25: steps audit re-run on the game's ground (tools/steps-ground.ts): 8 opposite / 23 flat / 1 count mismatch; PGP flight w1315971827 patched to its 11 counted steps (1.65 m, low confidence); 10 unsourced ways recorded in ground_patches.json. Left: the PGP terrace level (switchback item).
@@ -1080,3 +1081,15 @@ Finished backlog items and the work log of the old, runtime-built client (tag `p
       (nearest footprint, 89 m HDB w173550978, is >= 30 m south); the "footprint" on z19 is that tower's roof thrown
       north by relief displacement, and the corner's crossings n14022259427 / n14022259430 and footway w848038249 fit
       the drawn return, so it stays. New capture spots corner-onenorth, corner-dover, nose-onenorth.)
+- [x] Kerb returns follow straight arms only: where an arm bends within the tangent length or is shorter than it,
+      the arc can overhang the verge; also trees / shrubs planted before the returns existed may stand on the
+      ~2 m2 corner fills (check enrich_trees clearance against world.kerbReturns). Shrubs too: the public-road
+      access returns show hedge blocks standing on the fill (Pasir Panjang Road (-308, 684), Dover Road (221, -1190)).
+      (done 2026-12-26: add_return now measures how far each arm stays straight (straight_reach: centreline within
+      0.3 m of its heading ray, following the straightest continuing way past OSM splits, stopping at dead ends and
+      bends) and shrinks the radius so the tangent point stays on the straight kerb; below 1.0 m the corner stays
+      square. 67 returns shrunk (to 1.0-2.95 m), 45 left square (curving service loops, ways bending within a few
+      metres); 871 returns in all (was 916). New clear_kerb_return_planting drops planting on the corner fills
+      (trees within 0.5 m, shrub blocks overlapping): 2 trees, 72 shrubs, incl. the Dover Road hedge block at (218.3,
+      -1189.9); the Pasir Panjang block (-307.7, 682.6) sits inside the arc, on the verge, so it stays. Filtered after
+      placement, so no other tree / shrub moved. audit-verge 0 over asphalt, check-walk clean.)
