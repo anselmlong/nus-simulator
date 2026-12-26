@@ -1057,3 +1057,13 @@ Finished backlog items and the work log of the old, runtime-built client (tag `p
       (lawn is the default ground) and paints asphalt over every green / paving kind, and the raised kerb verges are
       traced outside the carriageway outline. New tools/audit-verge.ts: 147 435 verge triangles, 0 over asphalt.
       Aerial capture spots grass-ccpp, grass-nbv-dover, grass-onenorth show clean asphalt at all four places.)
+- [x] Accesses onto a one-way public carriageway half with service arms on both sides (e.g. Kent Ridge Terminal x
+      Clementi Road (-796, 299), (-738, -336)) get no return at all (skipped so no return faces the median);
+      handle per side.
+      (done 2026-12-26: public_returns now drops the single-access rule and, on a one-way half, draws a corner only
+      where the public arm's face is its outer kerb (outer_kerb, left of travel). 33 return pairs move: the old rule had
+      put them on the median face where an access arrived from the median side (centres 0-8 m from the far half's
+      centreline, i.e. in the median or on the other carriageway); they now sit on the outer kerbs where the access
+      leaves the near half (all 66 at half-width + R from the centreline). Returns 919 -> 916. Side effect: those median
+      ends are now square (new item) and the Clementi Road median kerbs there take the road's sourced black / white
+      paint. New capture spots access-oneway-krt, access-oneway-clementi.)

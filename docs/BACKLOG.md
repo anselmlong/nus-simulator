@@ -181,9 +181,6 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       (1253.9, -775.3)) sits ~5 m inside the real kerb on Esri z19 (pedestrian crossing NE of it), and Commonwealth
       Avenue West x Dover Avenue (740.1, -1329.6) lands on a building footprint. Check the OSM geometry there and
       move / drop those returns (kerb_returns.json overrides) once a photo or clearer imagery confirms.
-- [ ] (in progress 2026-12-26, scheduled run) Accesses onto a one-way public carriageway half with service arms on both sides (e.g. Kent Ridge Terminal x
-      Clementi Road (-796, 299), (-738, -336)) get no return at all (skipped so no return faces the median);
-      handle per side.
 - [ ] Kerb returns follow straight arms only: where an arm bends within the tangent length or is shorter than it,
       the arc can overhang the verge; also trees / shrubs planted before the returns existed may stand on the
       ~2 m2 corner fills (check enrich_trees clearance against world.kerbReturns). Shrubs too: the public-road
@@ -435,3 +432,8 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
 - [ ] Re-check the road-rendering items written on the old runtime client (before 2026-12-23: kerb returns, gratings,
       lane markings, junction corners): the grass-over-carriageway item turned out not to apply to the baked renderer.
       Shoot each item's coordinates first (tools/shoot.sh) and close the ones that no longer reproduce.
+- [ ] Median-opening noses on dual carriageways: where an access road crosses the median (e.g. Kent Ridge Terminal x
+      Clementi Road (-803, 292), Clementi Road (-731, -336) / (-732, -300), Dover Road, Science Park Drive, Pasir Panjang
+      Road) the median ends are square. They were rounded by accident until 2026-12-26 (R 3 m access returns drawn on the
+      median face). Find the LTA median-opening nose shape (SDRE / RT-COP: semicircular bullnose or R per median width)
+      and add it like island_nose in enrich_world.py.

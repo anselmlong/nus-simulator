@@ -1118,8 +1118,9 @@ def apply_yellow_line_gaps(world: dict) -> None:
         """Accesses onto public roads (kerb_returns.json publicAccessRadius, LTA RT-COP Table 4.1): a service way
         (driveway, car-park access, bus terminal road) meeting a single named public through road gets a return on
         both kerb corners. Junctions of two public roads, slip roads / links and expressway ramps stay square (their
-        radii, islands and tapers are unmeasured); on a one-way carriageway half only a single access arm is taken,
-        so no return is drawn towards the central median."""
+        radii, islands and tapers are unmeasured); on a one-way carriageway half a corner gets a return only on the
+        half's outer kerb (outer_kerb: left of travel), never on its median face, so an access road that runs on
+        across the half towards a median opening keeps its outer corners only."""
         nonlocal n_pub
         pub = [a for a in arms if a["r"]["kind"] in pub_kinds]
         acc = [a for a in arms if a["r"]["kind"] == "service"]
@@ -1132,12 +1133,10 @@ def apply_yellow_line_gaps(world: dict) -> None:
             return
         if any(a["r"].get("name") in names for a in acc):
             return
-        if any(osm_tags.get(a["r"]["id"], {}).get("oneway") == "yes" for a in pub) and len(acc) != 1:
-            return
         for a in pub:
             for side in (1, -1):
                 b = arms[(arms.index(a) + side) % len(arms)]
-                if b["r"]["kind"] != "service" or b["r"].get("tunnel"):
+                if b["r"]["kind"] != "service" or b["r"].get("tunnel") or not outer_kerb(a, side):
                     continue
                 delta = (b["ang"] - a["ang"]) * side % (2 * math.pi)
                 if delta >= math.radians(150):
