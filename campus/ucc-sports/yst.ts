@@ -7,6 +7,7 @@ import {
   offset,
   type Builder,
   type P2,
+  type Ring,
 } from '../../bake/builder.ts';
 import { PAL, groundRange, polyFace, roundStrut, slopedSlab, strut, wallBox, wallText } from './kit.ts';
 
@@ -21,7 +22,26 @@ import { PAL, groundRange, polyFace, roundStrut, slopedSlab, strut, wallBox, wal
 const PLAZA = 9.55;
 const FOYER_GLASS_TOP = PLAZA + 15.5; // 25.05 m
 const WING_TOP = PLAZA + 14.8; // 24.35 m (east/west white wings)
-const CONCERT_TOP = PLAZA + 17.5; // 27.05 m (stepped curved concert hall behind foyer, utown-skyline-02)
+const CONCERT_TOP = PLAZA + 17.5; // 27.05 m (top block of the stepped north side, utown-skyline-02)
+/** West to east the north side climbs in blocks (utown-skyline-02), split here at the survey's own corners. */
+const BLOCKS = [
+  { x0: -500, x1: -470.4, top: 21 },
+  { x0: -470.4, x1: -450.4, top: 23.3 },
+  { x0: -450.4, x1: -434.1, top: 25.4 },
+  { x0: -434.1, x1: -362, top: CONCERT_TOP },
+];
+/** The part of a ring on one side of a line, either `axis` below `at` (sign 1) or above it (sign -1). */
+function cut(ring: Ring, axis: 0 | 1, at: number, sign: 1 | -1): Ring {
+  const d = (p: P2) => (at - p[axis]) * sign;
+  return ring.flatMap((p, i) => {
+    const q = ring[(i + 1) % ring.length],
+      a = d(p),
+      b = d(q),
+      f = a / (a - b);
+    const cross: P2[] = a * b < 0 ? [[lerp(p[0], q[0], f), lerp(p[1], q[1], f)]] : [];
+    return a >= 0 ? [p, ...cross] : cross;
+  });
+}
 
 export default defineBuilding({
   id: 'ucc-sports-yst',
@@ -29,11 +49,12 @@ export default defineBuilding({
   sources: [
     'dossiers/ucc-sports/yst-01.jpg, yst-02.jpg, yst-03.jpg, yst-04.jpg: south glazed foyer, 12 inclined cream cylindrical struts piercing glass at 1/3 height, tapered beige roof beams, dark ribbed soffit, overhanging sweeping roof, east top-floor loggia, exterior raking stair, purple-grey stepped deck plaza, 2022 YSTCM dark grey sign, west wing small square windows & stone base',
     'dossiers/ucc-sports/yst-05.jpg: east covered walkway on slim white T-posts along Conservatory Drive',
-    'dossiers/utown-res/utown-skyline-02.jpg: north-west white stepped curved wall with YONG SIEW TOH CONSERVATORY OF MUSIC lettering',
+    'dossiers/utown-res/utown-skyline-02.jpg: north side as four white blocks climbing eastwards, dark flat roofs, tan slatted band along the curve at about a quarter of the height, one square and one slot window, two-line lettering on the lowest block',
     'OSM w111973157 footprint',
   ],
   guesses: [
-    'exact height of the stepped rear concert hall volume (27.05 m) and roof plan behind the foyer',
+    'height of the top north block (27.05 m); the lower three follow from their proportions in utown-skyline-02',
+    'where the blocks split along the curve, and how far south they run',
     'exact overhang depth (4.8 m) and upward sweep angle of the foyer roof',
     'east ground-floor undercroft depth behind the T-post walkway',
   ],
@@ -72,39 +93,25 @@ export default defineBuilding({
     const g = groundRange(site, ring);
     const low = g.min - 2.0;
 
-    // 1. Main white solid wing body across the full footprint
-    b.prism(offset(ring, -0.3), low, WING_TOP, PAL.ystWhite, {
-      top: PAL.roofDeck,
-      collide: false,
-      occlude: true,
-    });
+    // 1. Wing body and the blocks of the north side, each no wider than the footprint
+    const inner = offset(ring, -0.3),
+      west = BLOCKS[2].x1,
+      // The stair at the re-entrant corner belongs to the third block; leaving it in would fold the cut back on itself
+      east = inner.filter((p) => p[0] > -431 || p[1] < -642.5);
+    b.prism(cut(east, 0, west, -1), low, WING_TOP, PAL.ystWhite, { top: PAL.roofDeck, collide: false, occlude: true });
+    for (const k of BLOCKS) {
+      const hall = k.top === CONCERT_TOP,
+        slab = cut(cut(hall ? east : inner, 0, k.x1, 1), 0, k.x0, -1);
+      b.prism(hall ? cut(slab, 1, -606, 1) : slab, hall ? WING_TOP - 0.5 : low, k.top, PAL.ystWhite, {
+        top: PAL.ystBlockRoof,
+        collide: hall,
+        occlude: true,
+      });
+    }
     b.barrier(ring, low, WING_TOP, true);
     b.floor(ring, WING_TOP);
 
-    // 2. Stepped curved rear concert hall mass rising behind the foyer (utown-skyline-02)
-    const hallCore = clean([
-      [-468, -654],
-      [-446, -662],
-      [-416, -665],
-      [-386, -662],
-      [-362, -652],
-      [-370, -616],
-      [-410, -606],
-      [-455, -618],
-    ]);
-    b.prism(hallCore, WING_TOP - 0.5, CONCERT_TOP, PAL.ystWhite, {
-      top: PAL.roofDeck,
-      reach: 'always',
-      collide: true,
-    });
-    // Crisp parapet step on rear hall
-    b.prism(offset(hallCore, -0.25), CONCERT_TOP, CONCERT_TOP + 0.45, PAL.ystCream, {
-      top: PAL.roofDeck,
-      reach: 'far',
-      collide: false,
-    });
-
-    // 3. Walk perimeter edges to dress South Foyer, East Wing (loggia + raking stair), West Wing, and North Curved Wall
+    // 2. Walk perimeter edges to dress South Foyer, East Wing (loggia + raking stair), West Wing, and North Curved Wall
     const n = ring.length;
     for (let i = 0; i < n; i++) {
       const a = ring[i];
@@ -114,6 +121,7 @@ export default defineBuilding({
       const mx = (a[0] + c[0]) / 2;
       const mz = (a[1] + c[1]) / 2;
       const en = edgeNormal(a, c);
+      const blockTop = BLOCKS.find((k) => mx > k.x0 && mx < k.x1)?.top ?? WING_TOP;
 
       // South foyer front (v8 -> v9, facing due south, len ~34.1 m)
       if (en[1] > 0.9 && mz > -580 && len > 25) {
@@ -133,41 +141,14 @@ export default defineBuilding({
         continue;
       }
 
-      // North curved stepped wall facing AYE/UTown (v0..v6, en[1] < -0.7)
+      // North curve facing the AYE and UTown
       if (en[1] < -0.7 && mz < -650) {
-        wallBox(b, a, c, 0, len, low, WING_TOP + 0.6, -0.35, 0.2, PAL.ystWhite, 'always', true);
-        // Horizontal architectural joint lines & sparse small square windows (utown-skyline-02)
-        for (let y = PLAZA + 3.5; y < WING_TOP - 1; y += 4.2) {
-          wallBox(b, a, c, 0, len, y, y + 0.08, 0.18, 0.24, PAL.ystCream, 'near');
-        }
-        // Raised "YONG SIEW TOH CONSERVATORY OF MUSIC" on the north-west curved edge (v2..v3)
-        if (mx > -440 && mx < -412 && len > 14) {
-          wallText(b, a, c, 'YONG SIEW TOH', {
-            fromLeft: 2.5,
-            y: WING_TOP - 3.2,
-            height: 0.72,
-            out: 0.24,
-            depth: 0.1,
-            surface: PAL.signDark,
-            font: 'helvetiker_bold',
-            reach: 'far',
-          });
-          wallText(b, a, c, 'CONSERVATORY OF MUSIC', {
-            fromLeft: 1.5,
-            y: WING_TOP - 4.2,
-            height: 0.56,
-            out: 0.24,
-            depth: 0.1,
-            surface: PAL.signDark,
-            font: 'helvetiker_bold',
-            reach: 'far',
-          });
-        }
+        buildNorthWall(b, a, c, low, blockTop);
         continue;
       }
 
       // All other secondary white wing walls
-      wallBox(b, a, c, 0, len, low, WING_TOP, -0.35, 0.15, PAL.ystWhite, 'always', true);
+      wallBox(b, a, c, 0, len, low, Math.min(WING_TOP, blockTop + 0.5), -0.35, 0.15, PAL.ystWhite, 'always', true);
       if (len > 12) {
         // Row of small square windows like west wing (yst-01)
         const nW = Math.min(8, Math.floor(len / 4.2));
@@ -178,10 +159,27 @@ export default defineBuilding({
       }
     }
 
-    // 4. Forecourt plaza: 3-tier purple-grey timber deck steps, stone planters, white east retaining wall, 2022 YSTCM sign
+    // 3. Forecourt plaza: 3-tier purple-grey timber deck steps, stone planters, white east retaining wall, 2022 YSTCM sign
     buildPlazaAndSign(b, site);
   },
 });
+
+/** One edge of the north curve, `a` at its west end (utown-skyline-02). */
+function buildNorthWall(b: Builder, a: P2, c: P2, low: number, top: number) {
+  const len = dist2(a, c),
+    lowest = top === BLOCKS[0].top;
+  wallBox(b, a, c, 0, len, low, top + 0.5, -0.35, 0.2, PAL.ystWhite, 'always', true);
+  // The slatted band stops part way along the lowest block
+  const from = lowest ? len * 0.4 : 0;
+  wallBox(b, a, c, from, len, PLAZA, PLAZA + 2.3, 0.1, 0.24, PAL.ystBand, 'far');
+  for (let u = from + 0.8; u < len; u += 1.6) wallBox(b, a, c, u, u + 0.12, PLAZA, PLAZA + 2.3, 0.22, 0.36, PAL.ystCream, 'near');
+  if (!lowest) return;
+  wallBox(b, a, c, len * 0.62, len * 0.62 + 0.7, PLAZA + 3.0, PLAZA + 4.8, 0.1, 0.24, PAL.ystGlass, 'mid');
+  wallBox(b, a, c, len * 0.4, len * 0.4 + 1.6, PLAZA + 4.6, PLAZA + 6.3, 0.1, 0.24, PAL.ystGlass, 'mid');
+  const sign = { fromLeft: len * 0.18, out: 0.24, depth: 0.1, height: 0.62, surface: PAL.signDark, font: 'helvetiker_bold', reach: 'far' } as const;
+  wallText(b, a, c, 'YONG SIEW TOH', { ...sign, y: top - 1.8 });
+  wallText(b, a, c, 'CONSERVATORY OF MUSIC', { ...sign, y: top - 3.2 });
+}
 
 function buildSouthFoyer(b: Builder, a: P2, c: P2, low: number) {
   // a = (-370.2, -574.8) SE corner, c = (-404.3, -573.9) SW corner

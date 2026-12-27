@@ -47,6 +47,8 @@ export const PAL = {
   ystStone: surf('paver', '#C4C1BB'),
   ystSignBg: surf('concrete', '#505356'),
   ystSignFg: surf('sign', '#ECEEEB'),
+  ystBand: surf('render', '#B9A999'),
+  ystBlockRoof: surf('concrete', '#827F7A'),
   ystWestStone: surf('concrete', '#B59E92'),
 
   // LKCNHM
