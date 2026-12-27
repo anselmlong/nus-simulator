@@ -204,7 +204,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       w634151305 show no lane or centre paint; Medical Drive w109044020 and Architecture Drive w639723373 sit under
       canopy / building lean, and the marked deck near Engineering Drive 1 (-544, -435) is a different way. So OSM
       lanes=2 on a service way does not mean painted lanes; a per-way opt-in (road_overrides.json) is the fix once a
-      way is seen marked.)
+      way is seen marked.) (in progress 2026-12-27, scheduled run)
 - [ ] 2-lane oneway carriageways (175 tertiary ways, e.g. Kent Ridge Crescent / Lower Kent Ridge Road halves)
       shrank 10.5 -> 7.0 m (LTA one-way 2-lane carriageway) and the medians between paired carriageways now show as grass; check the median
       landscaping (shrubs / trees avoid the road mask, but some medians may be paved or kerbed islands).
