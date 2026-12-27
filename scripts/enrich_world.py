@@ -783,14 +783,18 @@ def apply_road_merges(world: dict) -> None:
 
 
 # Lane widths: LTA circular LTA/DBC/D45.002.001 (2 Jul 2018, CORENET "Revised road cross-section details of
-# safeguarded roads"): kerb-side lane 3.5 m, inner lanes 3.2 m (was 3.7 / 3.5 m). The AYE predates that, so its
-# real lanes may be the older 3.7 / 3.5 m. Expressway shoulders are not in any LTA text found: the mainline hard
-# shoulder (2.5 m), the 0.5 m edge strips on each side of links / trunks and the 5.5 m floor for single-lane
-# motorway links are guesses (low confidence).
+# safeguarded roads"): kerb-side lane 3.5 m, inner lanes 3.2 m (was 3.7 / 3.5 m). The 0.5 m edge strips on each
+# side of trunks (West Coast Highway) are a guess (low confidence).
 KERB_LANE = 3.5
 INNER_LANE = 3.2
-SHOULDER = {"motorway": 2.5}
 EDGE_STRIPS = 1.0
+# Expressways (OSM motorway / motorway_link: the AYE and its ramps) predate the 2018 circular and follow LTA Civil
+# Design Criteria for Road and Rail Transit Systems E/GD/09/106/A1 (Feb 2010, ch. 10): table 10.15 gives 3.7 m for
+# every expressway lane (kerb and other), cl. 10.5.2 at least 3.7 m per lane on a ramp or loop, and table 10.17 the
+# paved shoulders: expressway (at grade or on structure) 2.75 m next to the slow lane (left) and 0.9 m next to the
+# fast lane (right); ramp & loop 2.0 m / 0.6 m. Medium confidence: design criteria, not a survey of the AYE.
+EXPRESSWAY_LANE = 3.7
+SHOULDER = {"motorway": (2.75, 0.9), "motorway_link": (2.0, 0.6)}
 EXPRESSWAY_HW = ("motorway", "motorway_link", "trunk", "trunk_link")
 # Urban (non-expressway) carriageways, same circular, Annex A ch. 8 tables 8.4 / 8.5: the carriageway runs kerb to
 # kerb (no edge strip / shoulder column; drains sit in the sidetable, SDRE14/3 KER1-13 show no channel), and the
@@ -854,10 +858,12 @@ def osm_road_width(tags: dict, name: str | None = None) -> float | None:
         if two_way and lanes == 2:
             return URBAN_TWO_LANE_TWO_WAY
         return round(2 * KERB_LANE + INNER_LANE * (lanes - 2), 1)
+    if hw in SHOULDER:
+        return round(EXPRESSWAY_LANE * lanes + sum(SHOULDER[hw]), 2)
     w = KERB_LANE + INNER_LANE * (lanes - 1)
     if two_way and lanes >= 2:
         w = 2 * KERB_LANE + INNER_LANE * (lanes - 2)  # two-way: a kerb lane on each side
-    w += SHOULDER.get(hw, EDGE_STRIPS)
+    w += EDGE_STRIPS
     if lanes == 1 and (hw.endswith("_link") or two_way):
         w = max(w, 5.5)  # single-lane loops / two-way lanes leave room to pass (low confidence)
     return round(w, 1)
@@ -898,7 +904,9 @@ def apply_osm_roads(world: dict) -> None:
             if tags.get("oneway") in ("yes", "-1"):
                 r["lanes"] = lanes
                 if tags.get("highway") in SHOULDER:
-                    r["hardShoulder"] = True
+                    # lane width and the left (slow-lane) shoulder for the shader; the right one is what is left
+                    r["laneWidth"] = EXPRESSWAY_LANE
+                    r["shoulderLeft"] = SHOULDER[tags["highway"]][0]
             else:
                 # two-way: OSM lanes:forward / lanes:backward say which side has the extra lane(s). Forward
                 # lanes run on the left of the way's node order (Singapore drives on the left), i.e. the

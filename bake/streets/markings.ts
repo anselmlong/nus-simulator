@@ -76,15 +76,25 @@ function phases(roads: readonly RoadDef[]): Map<RoadDef, number> {
   return out;
 }
 
+/** Expressway lanes' total width and where they start from the u = 0 (left) edge: past the left shoulder when the way
+ *  has one, else centred. Other roads' lanes fill the width. */
+function laneSpan(r: RoadDef): { span: number; mL: number } {
+  const n = r.lanes ?? 0;
+  if (r.kind !== 'expressway' || !n) return { span: r.width, mL: 0 };
+  const span = r.laneWidth ? r.laneWidth * n : 3.5 + 3.2 * (n - 1),
+    margin = Math.max(0, r.width - span);
+  return { span: Math.min(span, r.width), mL: r.shoulderLeft !== undefined ? Math.min(r.shoulderLeft, margin) : margin / 2 };
+}
+
 /** Lane, edge and centre lines of one way over the given spans, handed to `put` as paths with a width. `lead` is how far back the row of dashes started. */
 export function laneLines(r: RoadDef, tr: Track, spans: readonly Span[], put: (path: P2[], width: number) => void, lead = 0) {
   const fast = r.kind === 'expressway',
     n = r.lanes ?? 0,
-    // LTA 2018: 3.2 m inner lanes, 3.5 m kerb lanes on expressways; urban kerb lanes share what is left.
-    span = fast && n ? 3.5 + 3.2 * (n - 1) : r.width,
-    margin = Math.max(0, r.width - span),
-    mL = r.hardShoulder ? margin : margin / 2,
-    kerb = fast ? 3.5 : n > 1 ? (span - 3.2 * (n - 2)) / 2 : span,
+    // Expressways: the way's own lane width (LTA CDC 3.7 m) or LTA 2018's 3.5 m kerb / 3.2 m inner lanes (trunks);
+    // urban kerb lanes share what is left.
+    inner = fast && r.laneWidth ? r.laneWidth : 3.2,
+    { span, mL } = laneSpan(r),
+    kerb = fast ? (r.laneWidth ?? 3.5) : n > 1 ? (span - 3.2 * (n - 2)) / 2 : span,
     /** Metres from the left kerb to metres left of the centre line. */
     left = (s: number) => r.width / 2 - s,
     dashes = (s: number, at: readonly Span[], mark: number, gap: number, width: number) => {
@@ -100,10 +110,10 @@ export function laneLines(r: RoadDef, tr: Track, spans: readonly Span[], put: (p
     nL = two ? (r.lanesLeft ?? Math.max(1, Math.floor(n / 2))) : n,
     nR = two ? Math.max(1, n - nL) : 0,
     [mark, gap] = fast ? [2, 10] : [2, 4];
-  for (let k = 0; k < nL - 1; k++) dashes(mL + kerb + 3.2 * k, spans, mark, gap, LANE);
-  for (let k = 0; k < nR - 1; k++) dashes(mL + span - kerb - 3.2 * k, spans, mark, gap, LANE);
+  for (let k = 0; k < nL - 1; k++) dashes(mL + kerb + inner * k, spans, mark, gap, LANE);
+  for (let k = 0; k < nR - 1; k++) dashes(mL + span - kerb - inner * k, spans, mark, gap, LANE);
   if (!two || r.width <= 5 || n === 1) return;
-  const c = n > 1 ? mL + kerb + 3.2 * (nL - 1) : r.width / 2,
+  const c = n > 1 ? mL + kerb + inner * (nL - 1) : r.width / 2,
     solid = (r.centreLineRuns ?? []) as Span[];
   for (const [x, y] of spans) for (const [p, q] of solid) put(tr.run(Math.max(x, p), Math.min(y, q), left(c)), CENTRE);
   dashes(c, spans.flatMap(([x, y]) => without(x, y, solid)), 2.75, 2.75, CENTRE);
@@ -203,10 +213,7 @@ export function markings(b: Builder, world: WorldData, t: Terrain, near: (x: num
 
 /** Expressway edge lines along a narrowing (outline.ts narrowings): each keeps its inset from the tapering kerb. */
 function taperEdges(r: RoadDef, tr: Track, [a, e, ha, he]: [number, number, number, number], spans: readonly Span[], put: (path: P2[], width: number) => void) {
-  const n = r.lanes ?? 0,
-    span = n ? 3.5 + 3.2 * (n - 1) : r.width,
-    margin = Math.max(0, r.width - span),
-    mL = r.hardShoulder ? margin : margin / 2,
+  const { span, mL } = laneSpan(r),
     insets = [mL, r.width - mL - span],
     half = (s: number) => ha + ((he - ha) * (s - a)) / (e - a || 1);
   for (const [x, y] of spans)

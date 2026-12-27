@@ -1159,4 +1159,14 @@ Finished backlog items and the work log of the old, runtime-built client (tag `p
       10 (Visitor), 2B and 4 unnamed: 48.4k -> 34.6k m2 of painted asphalt. New spots parking-cp15-air / -cp12b-air /
       -cp10-air / -cp16-air / -cp15-west; verge audit clean, no draw-call change. Left: lots with no aisles, misfits,
       non-surface parking, planting the cut strips (new items).)
-
+- [x] Expressway shoulder / edge-strip widths and the AYE's real lane widths (2026-12-27): LTA Civil Design Criteria
+      for Road and Rail Transit Systems E/GD/09/106/A1 (Feb 2010, lta.gov.sg DC_EGD09106A1_Overall.pdf, pp. DC/10/15
+      and DC/10/17): table 10.15 "Expressway: lane abuts kerb 3.7 m, other lane 3.7 m"; cl. 10.5.2 ramp / loop at
+      least 3.7 m per lane, plus the paved shoulder; table 10.17 paved shoulders "Expressway (at-grade) 2.75 m" next
+      to the slow lane / left, "0.9 m" next to the fast lane / right (same on structure), "Ramp & Loop 2.0 m / 0.6 m".
+      enrich_world.py now sizes OSM motorway / motorway_link ways as 3.7 m x lanes + both shoulders (e.g. 4-lane AYE
+      15.6 -> 18.45 m, 3-lane 12.4 -> 14.75 m, 1-lane ramps 5.5 -> 6.3 m; 119 ways) and writes laneWidth /
+      shoulderLeft, which markings.ts uses for the edge and lane lines (hardShoulder dropped). A z19 ruler crop at
+      (-990, -1122) reads ~3.9 m between lane lines on a 4-lane carriageway, which backs 3.7 m over 3.5 / 3.2 m.
+      Medium confidence. New spot aye-lanes; verge audit clean, check-streets failures unchanged. Left: trunk widths
+      and whether the AYE really has the full shoulders (new items).
