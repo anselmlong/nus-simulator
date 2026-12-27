@@ -329,12 +329,12 @@ export default defineBuilding({
     const COURSE = 0.27;
     for (let row = 0; row * COURSE < 5.0; row++) {
       const y = foyerFloorY + 0.95 + row * COURSE;
-      let u = hash(row, 0) * 0.3;
-      for (let k = 1; u < 14.8; k++) {
-        const w = 0.4 + hash(row, k) * 0.5;
-        const pick = hash(k, row + 40);
-        if (pick > 0.4)
-          wallBox(b, [521.0, 632.8], [536.5, 632.8], u, u + w - 0.02, y, y + COURSE - 0.02, 0, 0.03 + hash(row + 9, k) * 0.05, pick > 0.85 ? PAL.pgprStoneBrown : pick > 0.64 ? PAL.pgprStoneGold : PAL.pgprStoneBuff, 'near');
+      let u = 0;
+      for (let k = 1; u < 15.2; k++) {
+        const w = 0.35 + hash(row * 2.3, k * 4.1) * 0.55;
+        const pick = hash(k * 7.3, row * 3.1, 40);
+        const tone = pick > 0.86 ? PAL.pgprStoneBrown : pick > 0.6 ? PAL.pgprStoneGold : PAL.pgprStoneBuff;
+        wallBox(b, [521.0, 632.8], [536.5, 632.8], u, Math.min(15.5, u + w) - 0.02, y, y + COURSE - 0.02, -0.06, 0.02 + hash(row * 5.7, k * 2.9) * 0.06, tone, 'near');
         u += w;
       }
     }
