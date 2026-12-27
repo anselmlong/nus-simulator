@@ -110,7 +110,7 @@ export function sign(
   b.text(str, {
     at: [wall[1][0] + f.t[0] * u + n[0] * out, o.y, wall[1][1] + f.t[1] * u + n[1] * out],
     along: f.t,
-    height: o.height / 1.38,
+    height: o.height,
     surface: o.surface,
     font: o.font ?? 'helvetiker_bold',
     spacing: o.spacing ?? 1,
@@ -413,7 +413,7 @@ export function stall(
   b.text(v.name, {
     at: [p[0] - (along[0] * width) / 2, y + 2.68, p[1] - (along[1] * width) / 2],
     along,
-    height: h / 1.38,
+    height: h,
     surface: surf('sign', v.fg),
     font: 'helvetiker_bold',
     depth: 0.03,

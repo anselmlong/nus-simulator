@@ -217,10 +217,10 @@ export default defineBuilding({
     b.prism(F.rect(1.2, W - 1.2, 1.2, D - 1.2), TOP, TOP + 0.02, surf('solar', '#24344f'), { sides: false, collide: false, occlude: false });
 
     // west wall sign, top right in sde4-03
-    west.text(b, 'Design and Environment', 3, SOFFIT - 1.7, 1.1, surf('sign', '#4d463e'), { out: 0.95, reach: 'far' });
-    west.text(b, 'SDE4', 3, SOFFIT - 3.8, 1.1, surf('sign', '#4d463e'), { out: 0.95, reach: 'far' });
+    west.text(b, 'Design and Environment', 3, SOFFIT - 1.7, 1.54, surf('sign', '#4d463e'), { out: 0.95, reach: 'far' });
+    west.text(b, 'SDE4', 3, SOFFIT - 3.8, 1.54, surf('sign', '#4d463e'), { out: 0.95, reach: 'far' });
     const num = new Face(F.at(57.2, D - 1), F.at(57.2, 24));
-    num.text(b, '1', 4, L1 - 3.4, 2.2, surf('paint', '#d9742a'), { out: 0.08 });
+    num.text(b, '1', 4, L1 - 3.4, 3.08, surf('paint', '#d9742a'), { out: 0.08 });
 
     // stairs: plaza to the bank, and one flight per level inside the void so every terrace can be reached
     for (let k = 0; k < 4; k++) {

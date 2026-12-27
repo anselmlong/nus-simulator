@@ -79,8 +79,8 @@ export default defineBuilding({
 
     // north end: sign high on the wall, meter cupboards and a short flight below
     const s = { out: 0.05, reach: 'far' as const };
-    north.text(b, 'T-Lab', 1.6, Y + H + 2.75, 0.75, C.sign, s);
-    north.text(b, '5A Engineering Drive 1', 1.6, Y + H + 2.2, 0.38, C.sign, { out: 0.05 });
+    north.text(b, 'T-Lab', 1.6, Y + H + 2.75, 1.05, C.sign, s);
+    north.text(b, '5A Engineering Drive 1', 1.6, Y + H + 2.2, 0.53, C.sign, { out: 0.05 });
     for (const [l, w] of [
       [6, 1.6],
       [9, 1.1],

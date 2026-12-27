@@ -54,7 +54,7 @@ export function forum(b: Builder, d: Draft) {
     });
   }
   for (const u of GRID_U) d.box(u - 0.65, GLASS_V - 0.7, u + 0.65, GLASS_V + 0.45, L1, SOFFIT, WHITE, { reach: 'far', collide: true });
-  d.text('CENTRAL LIBRARY', GRID_U[4] + 2.65, GLASS_V + 0.16, L1 + 2.9, [1, 0], 0.2, LAMP, { depth: 0.03, spacing: 1.12 });
+  d.text('CENTRAL LIBRARY', GRID_U[4] + 2.65, GLASS_V + 0.16, L1 + 2.9, [1, 0], 0.28, LAMP, { depth: 0.03, spacing: 1.12 });
 
   // Red-tiled seating tiers, top terrace, and open red-paved garden-side aisle steps with sloped stainless rails (cl-forum-01).
   const slant = (v: number) => u0 + 0.6 + Math.max(0, (v - 158) * 0.02);

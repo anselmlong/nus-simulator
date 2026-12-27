@@ -297,7 +297,7 @@ function atrium(b: Builder, d: Draft) {
   b.floor(Y.rect(u0 - 6, v0 + 0.4, u0 + 0.4, s1 + 2.2), F1);
   d.box(u0 - 0.1, s1 + 2.2, u0 + 0.2, v1, F1 - EDGE, F1 + 1.1, INNER, { reach: 'near', collide: true });
   d.box(u0 + 0.3, v0, u0 + 0.6, v1, F1 + 2.75, top, INNER, { reach: 'mid' });
-  d.text('PitStop', u0 + 0.1, s1 - 0.8, F1 + 0.15, [0, -1], 0.95, surf('render', '#efe6d2'), { font: 'optimer_bold', depth: 0.12, reach: 'near' });
+  d.text('PitStop', u0 + 0.1, s1 - 0.8, F1 + 0.15, [0, -1], 1.23, surf('render', '#efe6d2'), { font: 'optimer_bold', depth: 0.12, reach: 'near' });
   // Glazed roof on beige beams.
   const roof = Y.rect(u0 - 0.5, v0 - 0.5, u1 + 0.8, v1 + 0.5);
   b.prism(roof, top + 0.4, top + 0.5, surf('glass', '#8fa3ab'), { bottom: surf('sign', '#c3d2d8'), collide: false, occlude: false });
@@ -319,7 +319,7 @@ function kiosk(b: Builder, d: Draft, u: number, v: number, i: number) {
   d.bit(u - 1.55, v - 0.65, u + 1.5, v - 0.05, G + 1.02, G + 1.08, s('#dcd8cf'));
   d.bit(u - 1.55, v - 0.45, u + 1.5, v - 0.3, G + 2.5, G + 3.45, s(k.board));
   const h = Math.min(0.42, 3.4 / k.name.length);
-  d.text(k.name, u + 1.35, v - 0.47, G + 2.98 - h / 2, [-1, 0], h, surf('sign', k.ink), { depth: 0.03, reach: 'near' });
+  d.text(k.name, u + 1.35, v - 0.47, G + 2.98 - h / 2, [-1, 0], h * 1.4, surf('sign', k.ink), { depth: 0.03, reach: 'near' });
   for (const x of [-0.9, 0.1]) d.bit(u + x, v - 0.32, u + x + 0.85, v - 0.27, G + 1.9, G + 2.42, surf('sign', ['#c9a24e', '#d9b25a', '#9fd0cd', '#7cc47f'][i]!));
 }
 
@@ -367,7 +367,7 @@ function signs(b: Builder, d: Draft) {
   b.prism(clean([q(0.4, -0.5), q(9.4, -0.5), q(9.4, -4.6), q(0.4, -4.6)]), F4, F4 + 5.3, CREAM, { reach: 'always' });
   ['HOUSE', 'ISHAK', 'YUSOF'].forEach((w, i) => {
     const p = q(2.4, -0.46);
-    b.text(w, { at: [p[0], y + 0.75 + i * 1.5, p[1]], along: t, height: 0.92, surface: LETTER, font: 'helvetiker_bold', depth: 0.1, reach: 'far', spacing: 1.05 });
+    b.text(w, { at: [p[0], y + 0.75 + i * 1.5, p[1]], along: t, height: 1.29, surface: LETTER, font: 'helvetiker_bold', depth: 0.1, reach: 'far', spacing: 1.05 });
   });
   d.box(-35, -271, -30, -265.5, F4, F4 + 3.4, WHITE, { reach: 'far' });
 
@@ -384,7 +384,7 @@ function signs(b: Builder, d: Draft) {
   b.planting(clean([r(-1.5, -0.8), r(5, -0.8), r(5, -4), r(-1.5, -4)]), { size: 0.9, density: 1.1 });
   const put = (w: string, l: number, h: number, size: number, ink: string) => {
     const p = r(l, 0.01);
-    b.text(w, { at: [p[0], h, p[1]], along: T, height: size, surface: surf('metal', ink), font: 'helvetiker_bold', depth: 0.05, reach: 'near', spacing: 1.04 });
+    b.text(w, { at: [p[0], h, p[1]], along: T, height: size * 1.4, surface: surf('metal', ink), font: 'helvetiker_bold', depth: 0.05, reach: 'near', spacing: 1.04 });
   };
   put('NUS', 0.7, 24.56, 0.17, '#3d4a63');
   put('YUSOF ISHAK HOUSE', 1.5, 24.6, 0.138, '#7a5230');

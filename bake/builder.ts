@@ -88,6 +88,14 @@ function font(name: string): Font {
   return f;
 }
 
+/** Height of a capital H at size 1: 1.01 in helvetiker, 0.93 in optimer. */
+const caps = new Map<Font, number>();
+function capHeight(f: Font): number {
+  let c = caps.get(f);
+  if (!c) caps.set(f, (c = Math.max(...f.generateShapes('H', 1).flatMap((s) => s.getPoints()).map((p) => p.y))));
+  return c;
+}
+
 function simplify(r: Ring, tol: number): P2[] {
   if (!tol || r.length < 6) return r.slice();
   const keep = new Uint8Array(r.length),
@@ -548,7 +556,7 @@ export class Builder {
       this.floor(quadAt(u0, Math.min(L, u1 + (i < n - 1 ? 0.02 : 0))), y);
     }
   }
-  /** Raised letters, real geometry. `at` is the left end of the baseline as read, `along` the reading direction. */
+  /** Raised letters, real geometry. `height` is that of the capitals, as measured on a photo. `at` is the left end of the baseline as read, `along` the reading direction. */
   text(
     str: string,
     o: {
@@ -568,7 +576,7 @@ export class Builder {
     const f = font(o.font ?? 'optimer_bold'),
       t: P2 = [o.along[0] / L, o.along[1] / L],
       n: P2 = [-t[1], t[0]];
-    const size = o.height * 1.38,
+    const size = o.height / capHeight(f),
       c = packSurface(o.surface);
     let u = 0;
     for (const ch of str) {

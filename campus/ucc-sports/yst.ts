@@ -176,7 +176,7 @@ function buildNorthWall(b: Builder, a: P2, c: P2, low: number, top: number) {
   if (!lowest) return;
   wallBox(b, a, c, len * 0.62, len * 0.62 + 0.7, PLAZA + 3.0, PLAZA + 4.8, 0.1, 0.24, PAL.ystGlass, 'mid');
   wallBox(b, a, c, len * 0.4, len * 0.4 + 1.6, PLAZA + 4.6, PLAZA + 6.3, 0.1, 0.24, PAL.ystGlass, 'mid');
-  const sign = { fromLeft: len * 0.18, out: 0.24, depth: 0.1, height: 0.62, surface: PAL.signDark, font: 'helvetiker_bold', reach: 'far' } as const;
+  const sign = { fromLeft: len * 0.18, out: 0.24, depth: 0.1, height: 0.87, surface: PAL.signDark, font: 'helvetiker_bold', reach: 'far' } as const;
   wallText(b, a, c, 'YONG SIEW TOH', { ...sign, y: top - 1.8 });
   wallText(b, a, c, 'CONSERVATORY OF MUSIC', { ...sign, y: top - 3.2 });
 }

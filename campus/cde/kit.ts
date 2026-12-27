@@ -334,7 +334,7 @@ export function bladeSign(b: Builder, site: Site, p: P2, towards: P2, name: stri
   slab(y + 1.6, y + 1.85, surf('sign', '#d9742a'));
   const put = (str: string, h: number, up: number, w: number) => {
     const a = q(-w / 2, 0.13);
-    b.text(str, { at: [a[0], y + up, a[1]], along: t, height: h, surface: C.sign, font: 'helvetiker_bold', depth: 0.02, reach: 'near' });
+    b.text(str, { at: [a[0], y + up, a[1]], along: t, height: h * 1.4, surface: C.sign, font: 'helvetiker_bold', depth: 0.02, reach: 'near' });
   };
   put(name, 0.26, 1.15, 0.26 * 0.72 * name.length);
   if (sub) put(sub, 0.048, 0.95, 0.048 * 0.72 * sub.length);
@@ -442,7 +442,7 @@ export function stall(b: Builder, f: Face, u0: number, u1: number, y: number, h:
   f.bar(b, u0 + 0.4, u1 - 0.4, y, y + 1.6, -2.9, -2.4, surf('metal', '#9da2a4'), 'near');
   f.panel(b, u0, u1, y, y + h, -2.95, surf('render', '#d9d7d0'), 'near');
   const size = Math.min(0.3, (w * 0.8) / (name.length * 0.24));
-  new Face(f.at(u0), f.at(u1)).text(b, name, Math.max(0.15, (w - name.length * size * 0.8) / 2), y + 2.55, size, surf('sign', '#f4f1ea'), {
+  new Face(f.at(u0), f.at(u1)).text(b, name, Math.max(0.15, (w - name.length * size * 0.8) / 2), y + 2.55, size * 1.4, surf('sign', '#f4f1ea'), {
     out: 0.07,
     depth: 0.02,
     reach: 'near',

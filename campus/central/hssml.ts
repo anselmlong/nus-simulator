@@ -86,7 +86,7 @@ export default defineBuilding({
     wall(b, H.at(-339, 294), H.at(-393.3, 294.6), 12, 3, 4.2, 25.5, { kind: 'ribbon', wall: GRANITE, glass: TINT, bay: 1.6, sill: 1, head: 2.9, reveal: 0.4, endPier: 5 });
 
     const say = (t: string, v: number, y: number) =>
-      d.text(t, -398.28, v, y, [0, 1], 0.46, INK, { depth: 0.16, reach: 'far', spacing: 1.08 });
+      d.text(t, -398.28, v, y, [0, 1], 0.64, INK, { depth: 0.16, reach: 'far', spacing: 1.08 });
     say('HON SUI SEN', 252.8, CUBE - 1.5);
     say('MEMORIAL LIBRARY', 251.4, CUBE - 2.4);
     grounds(b, d);
@@ -102,7 +102,7 @@ function entrance(b: Builder, d: Draft) {
   for (let i = 0; i < 3; i++) d.box(u - 2.2 + i * 0.4, v0 - 0.4, -375, v1 + 0.2, PLAZA - 0.5, PLAZA + (i + 1) * 0.15, TILE, { reach: 'near', collide: true });
   clearFront(b, H.at(u, v0), H.at(u, v1), { y0: y, y1: SOFFIT, bay: 1.5, frame: STEEL, size: 0.05, transoms: [y + 2.55, y + 2.9], gaps: [[3, 6]], head: 2.5 });
   d.bit(u - 0.12, v0, u - 0.02, v1, y + 2.55, y + 2.92, surf('render', '#d8d2c4'));
-  d.text('HON SUI SEN MEMORIAL LIBRARY', u - 0.14, v0 + 2, y + 2.64, [0, 1], 0.19, surf('render', '#5a3d2c'), { font: 'optimer_bold', depth: 0.03, reach: 'near', spacing: 1.05 });
+  d.text('HON SUI SEN MEMORIAL LIBRARY', u - 0.14, v0 + 2, y + 2.64, [0, 1], 0.25, surf('render', '#5a3d2c'), { font: 'optimer_bold', depth: 0.03, reach: 'near', spacing: 1.05 });
   d.bit(-375.2, v0, -375.05, v1, y, SOFFIT, surf('render', '#d9d0b4'));
   d.box(-378.6, v0 + 2, -377.9, v0 + 6.4, y, y + 1.05, surf('timber', '#a56a35'), { collide: true });
   for (const v of [235.6, 238.8, 242]) d.bit(-381, v - 0.6, -376, v + 0.6, SOFFIT - 0.12, SOFFIT - 0.02, surf('sign', '#f4f3ea'));

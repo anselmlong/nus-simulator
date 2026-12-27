@@ -67,7 +67,7 @@ export default defineBuilding({
       mullion: { width: 0.08, depth: 0.08, surface: C.steel },
       collide: false,
     });
-    bistro.text(b, 'BISTRO BOX', 4.4, G + 2.7, 0.3, surf('sign', '#e8e6df'), { out: 0.12, reach: 'near' });
+    bistro.text(b, 'BISTRO BOX', 4.4, G + 2.7, 0.42, surf('sign', '#e8e6df'), { out: 0.12, reach: 'near' });
     westFace.panel(b, 11.5, 15.5, G + 0.1, L2 - 0.9, 0.03, surf('render', '#3a3b3a'));
     westFace.panel(b, 16.5, 19.6, G + 0.1, L2 - 0.9, 0.03, C.greyLouvre);
     for (const u of [21, 23]) westFace.panel(b, u, u + 1, G + 0.1, G + 2.3, 0.03, C.dark);
@@ -116,7 +116,7 @@ export default defineBuilding({
     const shop = new Face(road.at(11.2, -0.2), road.at(11.2, -7));
     const shopIn = new Face(shop.b, shop.a);
     b.glazing([shopIn.a, shopIn.b], { y0: L2, y1: CEIL - 1.2, bay: 1.4, glass: surf('glass', '#38494e'), mullion: { width: 0.07, depth: 0.07, surface: C.dark } });
-    shopIn.text(b, 'LIHO TEA', 1.2, L2 + 3.1, 0.55, surf('sign', '#dfe9e6'), { out: 0.15 });
+    shopIn.text(b, 'LIHO TEA', 1.2, L2 + 3.1, 0.77, surf('sign', '#dfe9e6'), { out: 0.15 });
     for (const f of wingFaces.filter((q) => q !== road && q !== front && q.len > 5 && q.n[0] < 0.6 && q.n[1] < 0))
       b.prism(f.rect(0, f.len, -0.25, 0), L2, CEIL, WHITE);
 

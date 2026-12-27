@@ -72,7 +72,7 @@ export default defineBuilding({
       if (kind === 'lab') {
         west.panel(b, u0 + 0.9, u1, g - 0.4, g + 5.4, 0.04, surf('interior', '#2b2c2e'), 'always');
         west.bar(b, u1 - 0.9, u1, g - 0.4, g + 5.4, 0.05, 0.12, C.greyLouvre, 'mid');
-        west.text(b, 'STRUCTURAL ENGINEERING LABORATORY', west.len - u1 + 2.2, g + 5.75, 0.16, C.sign, { out: 0.13, reach: 'near' });
+        west.text(b, 'STRUCTURAL ENGINEERING LABORATORY', west.len - u1 + 2.2, g + 5.75, 0.22, C.sign, { out: 0.13, reach: 'near' });
       }
     }
     for (let i = 0; i <= 12; i++) {
@@ -81,7 +81,7 @@ export default defineBuilding({
       pipes(b, west, [u + 0.5], 28, EAVE + 0.4, 0.1, 0.12, C.steel);
     }
     truss(west, 4.8);
-    west.text(b, 'EW1', 1.2, EAVE - 1.9, 0.75, C.sign, { out: 0.14, reach: 'far', depth: 0.12 });
+    west.text(b, 'EW1', 1.2, EAVE - 1.9, 1.05, C.sign, { out: 0.14, reach: 'far', depth: 0.12 });
     const north = fs.find((f) => facing(f.n, 335, 5) && f.len > 20)!;
     north.bar(b, 0.4, north.len - 0.4, 36.5, EAVE, 0, 0.1, SHEET, 'far');
     for (let u = 1; u < north.len - 6; u += 7) {

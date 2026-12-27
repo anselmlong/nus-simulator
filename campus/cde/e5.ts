@@ -78,7 +78,7 @@ export default defineBuilding({
     for (const u of [0.4, e.len - 0.4]) e.bar(b, u - 0.35, u + 0.35, 40, Y0 + FH, -0.6, 0.1, C.white, 'far');
     globeLamp(b, site, ...e.at(-1.5, 3));
 
-    east.text(b, 'ENGINEERING E5', 4, Y0 + 2 * FH + 1.5, 0.75, surf('sign', '#3d4043'), { out: 0.12, reach: 'far' });
+    east.text(b, 'ENGINEERING E5', 4, Y0 + 2 * FH + 1.5, 1.05, surf('sign', '#3d4043'), { out: 0.12, reach: 'far' });
     east.bar(b, 1, east.len - 1, Y0 + 0.9, Y0 + FH - 0.2, -0.6, 0.1, surf('concrete', '#8a897f'), 'far');
     for (const u of [3, 9.5]) {
       const p = east.rect(u, u + 4.4, -3.5, 0.6);

@@ -71,5 +71,5 @@ function greenWall(b: Builder) {
     }
   const a = p(L - 0.15, TOP + 0.45, 1.52),
     along: P2 = [-t[0], -t[1]];
-  b.text('Ventus', { at: a, along, height: 0.5, surface: DARK, font: 'helvetiker_regular', depth: 0.06, reach: 'far' });
+  b.text('Ventus', { at: a, along, height: 0.7, surface: DARK, font: 'helvetiker_regular', depth: 0.06, reach: 'far' });
 }

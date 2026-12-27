@@ -232,8 +232,8 @@ function forumWing(b: Builder, d: Draft) {
   d.box(-352, 119.5, -346, 122.5, L6, L6 + 1.7, surf('louvre', '#c9cbca'), { reach: 'far' });
 
   const BRONZE_LETTERS = surf('render', '#3a332c');
-  d.text('CENTRAL LIBRARY', -373.05, 140.9, 38.95, [0, 1], 0.31, BRONZE_LETTERS, { depth: 0.1, spacing: 1.12, reach: 'far' });
-  d.text('CENTRAL LIBRARY', -371.2, WING.v0 - 3.02, L6 - 0.5, [-1, 0], 0.4, BRONZE_LETTERS, { depth: 0.08, spacing: 1.1 });
+  d.text('CENTRAL LIBRARY', -373.05, 140.9, 38.95, [0, 1], 0.43, BRONZE_LETTERS, { depth: 0.1, spacing: 1.12, reach: 'far' });
+  d.text('CENTRAL LIBRARY', -371.2, WING.v0 - 3.02, L6 - 0.5, [-1, 0], 0.56, BRONZE_LETTERS, { depth: 0.08, spacing: 1.1 });
 
   // Glazed lift tower on the garden front with ochre flanks.
   const [tu, tv] = [-321.9, 152.2];

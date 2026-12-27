@@ -65,7 +65,7 @@ export function levelOne(b: Builder, d: Draft) {
   wall(-364, 98.9, -349.6, 99.2);
 
   const sign = (t: string, u: number, v: number, y: number, along: P2, h: number, s: Surface = INK) =>
-    d.text(t, u, v, y, along, h, s, { reach: 'near', depth: 0.02 });
+    d.text(t, u, v, y, along, h * 1.4, s, { reach: 'near', depth: 0.02 });
   const hang = (t: string, u: number, v: number, w: number) => {
     d.bit(u - w / 2, v - 0.03, u + w / 2, v + 0.03, CEIL - 0.7, CEIL - 0.35, INK);
     sign(t, u - w / 2 + 0.18, v + 0.04, CEIL - 0.61, [1, 0], 0.16, LAMP);
@@ -87,7 +87,7 @@ export function levelOne(b: Builder, d: Draft) {
     d.bit(-374.3 + i * 4.2, 118.36, -372.1 + i * 4.2, 118.38, L1 + 1.1, L1 + 2.4, surf('render', c));
   });
   d.box(-377.4, 124, -376.8, 125, L1, L1 + 1.3, surf('render', '#55606b'), { collide: true });
-  d.text('BOOK DROP', -377.42, 124.05, L1 + 0.8, [0, 1], 0.09, LAMP, { reach: 'near', depth: 0.02 });
+  d.text('BOOK DROP', -377.42, 124.05, L1 + 0.8, [0, 1], 0.13, LAMP, { reach: 'near', depth: 0.02 });
   d.box(-358.2, 123.4, -356.7, 124, L1, L1 + 1.24, BLACK, { collide: true });
   d.bit(-358.15, 123.1, -356.75, 123.4, L1 + 0.7, L1 + 0.76, WHITE);
   d.bit(-357.9, 122.2, -357, 122.55, L1, L1 + 0.5, BLACK);
@@ -190,7 +190,7 @@ export function levelOne(b: Builder, d: Draft) {
   const [pu, pv] = LIB.inv([-356.9, 5.69]);
   d.box(pu - 0.5, pv - 2.4, pu + 0.5, pv - 0.8, L1, L1 + 2, surf('render', '#2f3e63'), { collide: true });
   clearFront(b, LIB.at(-325.2, 117.5), LIB.at(-325.2, 125), { y0: L1, y1: SOFFIT, bay: 1.5, frame: FRAME, size: 0.1, transoms: [L1 + 2.7], gaps: [[1.5, 4.5]], head: 2.7 });
-  d.text('CENTRAL LIBRARY', -325, 122.4, L1 + 2.95, [0, -1], 0.24, LAMP, { reach: 'mid', depth: 0.03 });
+  d.text('CENTRAL LIBRARY', -325, 122.4, L1 + 2.95, [0, -1], 0.34, LAMP, { reach: 'mid', depth: 0.03 });
 }
 const near = (v: number) => {
   const m = (((v - 117.5) % 7.6) + 7.6) % 7.6;
@@ -224,7 +224,7 @@ function cafe(b: Builder, d: Draft, wall: WallFn, hang: (t: string, u: number, v
   clearFront(b, LIB.at(-317.4, 120.3), LIB.at(-317.4, 117.5), front);
   clearFront(b, LIB.at(-317.4, 117.5), LIB.at(-325.2, 117.5), front);
   clearFront(b, LIB.at(-307.9, 106), LIB.at(-307.8, 120.3), front);
-  d.text("ANNA'S x UNION", -316.6, 120.4, L1 + 3.05, [1, 0], 0.32, surf('sign', '#f3efe4'), { reach: 'mid', depth: 0.05 });
+  d.text("ANNA'S x UNION", -316.6, 120.4, L1 + 3.05, [1, 0], 0.45, surf('sign', '#f3efe4'), { reach: 'mid', depth: 0.05 });
   d.box(-323.4, 120.4, -307.2, 125.4, L1 + 3.55, L1 + 3.7, surf('metal', '#4a4f55'), { reach: 'far' });
   for (const u of [-322.6, -315.4, -308.2]) {
     const p = LIB.at(u, 125);

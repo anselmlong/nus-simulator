@@ -336,7 +336,7 @@ export default defineBuilding({
     b.text('STARBUCKS', {
       at: [-396.6, T + 2.55, -990.55],
       along: [1, 0.187],
-      height: 0.24,
+      height: 0.34,
       surface: surf('sign', '#f4f4f0'),
       reach: 'near',
       spacing: 1.15,
@@ -365,7 +365,7 @@ export default defineBuilding({
     b.text('EDUCATION RESOURCE CENTRE', {
       at: [-409, T + 4.55, -993.05],
       along: [23.3, 4.4],
-      height: 0.45,
+      height: 0.58,
       spacing: 1.08,
       surface: surf('sign', '#33353a'),
       font: 'optimer_regular',

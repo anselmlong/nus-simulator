@@ -214,8 +214,8 @@ export default defineBuilding({
       }
       if (!i) {
         n.bar(b, 1.2, n.len - 1, TOP - 8.4, TOP - 0.3, 0.02, 0.08, surf('sign', '#1d2f86'), 'far');
-        n.text(b, 'WELCOME TO', 1.7, TOP - 3, 0.42, surf('sign', '#f1f2f4'), { out: 0.1 });
-        n.text(b, 'NUS', 1.7, TOP - 5.2, 1.3, surf('sign', '#e0813a'), { out: 0.1 });
+        n.text(b, 'WELCOME TO', 1.7, TOP - 3, 0.59, surf('sign', '#f1f2f4'), { out: 0.1 });
+        n.text(b, 'NUS', 1.7, TOP - 5.2, 1.82, surf('sign', '#e0813a'), { out: 0.1 });
       }
     }
 
@@ -234,9 +234,9 @@ export default defineBuilding({
       b.roofPlant(ring, POD, C.greyLouvre);
     }
     const front = pod.map((ring) => faces(ring).reduce((m, f) => (f.n[1] < m.n[1] ? f : m)));
-    front[0].text(b, 'EA', 1.2, POD - 1.7, 1.05, COLUMN, { out: 0.1, reach: 'far' });
-    front[0].text(b, 'AUDITORIUM', 4.2, POD - 1.7, 0.7, COLUMN, { out: 0.1, reach: 'far' });
-    front[1].text(b, 'LT7A', front[1].len - 3.6, POD - 1.9, 0.85, surf('sign', '#6c7074'), { out: 0.1, reach: 'far' });
+    front[0].text(b, 'EA', 1.2, POD - 1.7, 1.47, COLUMN, { out: 0.1, reach: 'far' });
+    front[0].text(b, 'AUDITORIUM', 4.2, POD - 1.7, 0.98, COLUMN, { out: 0.1, reach: 'far' });
+    front[1].text(b, 'LT7A', front[1].len - 3.6, POD - 1.9, 1.19, surf('sign', '#6c7074'), { out: 0.1, reach: 'far' });
     for (const [f, u] of [
       [front[0], front[0].len - 3.4],
       [front[1], 2],
@@ -260,7 +260,7 @@ export default defineBuilding({
       const fin = new Face(E.at(16.2, s * 5.8 + 0.8), E.at(16.2, s * 5.8 - 0.8)),
         out = fin.n[0] * E.t[0] + fin.n[1] * E.t[1] < 0 ? fin : new Face(fin.b, fin.a);
       out.bar(b, 0, 1.6, Y0, Y0 + 3.3, -0.15, 0.1, surf('metal', '#566166'), 'mid');
-      out.text(b, s > 0 ? 'VISION' : 'MISSION', 0.15, Y0 + 2.6, 0.3, surf('sign', '#dfe2e2'), { out: 0.12, reach: 'near' });
+      out.text(b, s > 0 ? 'VISION' : 'MISSION', 0.15, Y0 + 2.6, 0.42, surf('sign', '#dfe2e2'), { out: 0.12, reach: 'near' });
     }
     for (const v of [-3.4, 0, 3.4]) {
       const h = (u: number, y: number): P3 => [E.at(u, v)[0], y, E.at(u, v)[1]];
@@ -285,14 +285,14 @@ export default defineBuilding({
     b.glazing([g.at(9.6), g.at(g.len)], { y0: Y0, y1: Y0 + 2.7, ...pane });
     b.glazing([g.at(0), g.at(g.len)], { y0: Y0 + 3.5, y1: Y0 + FH + 3, ...pane });
     g.bar(b, 0, g.len, Y0 + 2.7, Y0 + 3.5, -0.3, 0.35, surf('render', '#b9bdbf'), 'far');
-    g.text(b, 'NUS ENGINEERING', 4, Y0 + 2.86, 0.52, surf('metal', '#d6d9dc'), { out: 0.4, spacing: 0.95 });
+    g.text(b, 'NUS ENGINEERING', 4, Y0 + 2.86, 0.73, surf('metal', '#d6d9dc'), { out: 0.4, spacing: 0.95 });
     canopy(b);
 
     // wedge lettering
     const right = new Face(RIGHT, CORNER),
       left = new Face(CORNER, LEFT);
-    right.text(b, 'Design and Engineering', 1.6, TOP - 0.55, 1.05, surf('sign', '#474b4f'), { out: 0.12, reach: 'far', font: 'optimer_bold' });
-    left.text(b, 'EA', 1, TOP - 0.45, 1.05, surf('sign', '#6b6f73'), { out: 0.12, reach: 'far', font: 'optimer_bold' });
+    right.text(b, 'Design and Engineering', 1.6, TOP - 0.55, 1.35, surf('sign', '#474b4f'), { out: 0.12, reach: 'far', font: 'optimer_bold' });
+    left.text(b, 'EA', 1, TOP - 0.45, 1.35, surf('sign', '#6b6f73'), { out: 0.12, reach: 'far', font: 'optimer_bold' });
     for (const [x, z] of [[-629.6, -431.5], [-630.4, -430.6], [-628.8, -430.4], [-631, -431.7]]) b.box([x, TOP, z], [0.25, 3.1, 0.25], C.steel, { reach: 'far' });
 
     // atrium between the wings: paved floor, pitched glass roof on pale frames, open grey portal to the south
