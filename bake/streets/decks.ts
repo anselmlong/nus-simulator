@@ -1,4 +1,4 @@
-import { bbox, clamp, dist2, inside, ringDist, segDist, type P2 } from '../geom.ts';
+import { bbox, clamp, dist2, edgeNormal, inside, ringDist, segDist, type P2 } from '../geom.ts';
 import type { RoadDef, WorldData } from '../world.ts';
 import { atGrade, DRIVE, Grid } from './outline.ts';
 
@@ -17,6 +17,10 @@ export interface Deck {
   s: number[];
   y: number[];
   g: number[];
+  /** Lowest ground across its width. */
+  low: number[];
+  /** Height at which it lies on the ground. */
+  rest: number[];
   thick: number;
   /** Stands clear of the ground somewhere. */
   lifted: boolean;
@@ -73,12 +77,18 @@ export function planDecks(world: WorldData, ground: (x: number, z: number) => nu
         s.push(s0 + (L * k) / n);
       }
     }
+    // The ground is not levelled under a deck, so one at grade lies on the highest ground across its width.
     const g = pts.map((p) => ground(p[0], p[1])),
+      across = pts.map((p, i) => {
+        // The ends meet what they join.
+        if (!i || i === pts.length - 1) return [ground(p[0], p[1])];
+        const n = edgeNormal(pts[Math.max(0, i - 1)], pts[Math.max(1, i)]);
+        return [-0.5, -0.25, 0, 0.25, 0.5].map((q) => ground(p[0] + n[0] * r.width * q, p[1] + n[1] * r.width * q));
+      }),
       keep = vehicle && !graded.has(r.id);
-    decks.push({ road: r, vehicle, pts, s, g, y: g.map((h, i) => (keep ? Math.max(h, raw(...pts[i])) : h) + SKIN), thick: vehicle ? 1.1 : 0.45, lifted: false });
+    decks.push({ road: r, vehicle, pts, s, g, low: across.map((q) => Math.min(...q)), rest: across.map((q) => Math.max(...q) + SKIN), y: across.map((q, i) => Math.max(...q, keep ? raw(...pts[i]) : -Infinity) + SKIN), thick: vehicle ? 1.1 : 0.45, lifted: false });
   }
-  const floor = new Map(decks.map((d) => [d, d.y.slice()])),
-    grade = new Map(decks.map((d) => [d, d.g.map((h) => h + SKIN)]));
+  const floor = new Map(decks.map((d) => [d, d.y.slice()]));
 
   const below = world.roads.filter((r) => DRIVE.has(r.kind) && atGrade(r)),
     grid = new Grid<{ r: RoadDef; a: P2; b: P2 }>(20);
@@ -200,7 +210,7 @@ export function planDecks(world: WorldData, ground: (x: number, z: number) => nu
     if (ok || worst >= USEFUL) continue;
     for (const d of list) {
       if (d.vehicle) for (const k of [0, d.pts.length - 1]) if (!joined(d, k).length) short.push({ p: d.pts[k], y: want.get(d)![k] });
-      d.y = grade.get(d)!.slice();
+      d.y = d.rest.slice();
     }
   }
   // Beside a road deck, ride it; past its ends ramp down. Where a footway overlaps a vehicle deck's width
@@ -229,12 +239,12 @@ export function planDecks(world: WorldData, ground: (x: number, z: number) => nu
   const land = new Map([...side].map((d) => [d, d.y.map(() => Infinity)]));
   for (const [d, cap] of land)
     for (const k of [0, d.pts.length - 1]) {
-      const h = grade.get(d)![k];
+      const h = d.rest[k];
       if (d.y[k] - h < 3 && !atSteps(d.pts[k]) && !atBuilding(d.pts[k], 1) && !decks.some((o) => o !== d && [0, o.pts.length - 1].some((j) => near(o.pts[j], d.pts[k])))) cap[k] = h;
     }
   // The steepest a road deck falls, so a footway keeps up with the road beside it.
   spread(land, false, 0.1);
-  for (const [d, cap] of land) d.y = d.y.map((y, k) => Math.max(grade.get(d)![k], Math.min(y, cap[k])));
+  for (const [d, cap] of land) d.y = d.y.map((y, k) => Math.max(d.rest[k], Math.min(y, cap[k])));
   for (const d of decks) d.lifted = d.y.some((y, k) => y - d.thick - d.g[k] > 0.3);
 
   const steps: DeckPlan['steps'] = new Map();

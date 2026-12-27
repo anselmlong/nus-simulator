@@ -131,15 +131,18 @@ export function bridges(b: Builder, plan: DeckPlan, t: Terrain, o: Outline, road
         n = edgeNormal(d.pts[i], d.pts[i + 1]),
         // A deck on the ground needs a buried edge, not a girder.
         lip = d.vehicle ? 0.35 : carried[i] && carried[i + 1] ? 0.18 : 0.3,
+        // One whose high side carries it reaches down to the low one.
+        skirt = [i, i + 1].map((k) => Math.max(lip, Math.min(1.5, d.y[k] - d.low[k] + 0.15))),
         hasGirder = Math.max(clear[i], clear[i + 1]) > d.thick && !(carried[i] && carried[i + 1]),
-        deep = hasGirder ? d.thick : lip;
+        deep = hasGirder ? d.thick : lip,
+        [side0, side1] = hasGirder ? [lip, lip] : skirt;
       for (const m of b.lods) m.quad(P(L[i], i, 0), P(L[i + 1], i + 1, 0), P(R[i + 1], i + 1, 0), P(R[i], i, 0), [0, 1, 0], top);
       for (const m of b.lods.slice(0, 3)) {
         for (const [E, s] of [
           [L, 1],
           [R, -1],
         ] as const)
-          m.quad(P(E[i], i, lip), P(E[i + 1], i + 1, lip), P(E[i + 1], i + 1, 0), P(E[i], i, 0), [n[0] * s, 0, n[1] * s], e);
+          m.quad(P(E[i], i, side0), P(E[i + 1], i + 1, side1), P(E[i + 1], i + 1, 0), P(E[i], i, 0), [n[0] * s, 0, n[1] * s], e);
         // Mitred box girder: its underside slopes in cleanly without wedges on curves.
         const il0 = hasGirder ? IL[i] : L[i],
           il1 = hasGirder ? IL[i + 1] : L[i + 1],
@@ -236,7 +239,7 @@ function edges(
   const lods = b.lods.slice(0, 3);
   for (const s of [1, -1]) {
     const inner = beside(hw.map((v) => (v - 0.14) * s));
-    const ground = (i: number) => d.y[i] - d.g[i],
+    const ground = (i: number) => Math.min(d.y[i] - d.g[i], d.y[i] - d.rest[i] + 0.05),
       path = inner.map((e, i): P3 => [e[0], d.y[i], e[1]]);
     // Railings start where a fall starts; a deck lying on a road or lawn has none. A parapet stops where a footway runs over it.
     const open = (p: P3) => {

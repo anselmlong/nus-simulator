@@ -4,6 +4,8 @@ import { packSurface } from '../mesh.ts';
 import type { Terrain } from '../terrain.ts';
 import type { RoadDef, WorldData } from '../world.ts';
 import { groundAt, simplify3 } from './drape.ts';
+import { KERB } from './kerbs.ts';
+import type { Outline } from './outline.ts';
 import { RAIL } from './parts.ts';
 import { closed, type Passages } from './passages.ts';
 import { Track } from './path.ts';
@@ -58,21 +60,34 @@ function climb(tr: Track, half: number): (s: number) => number {
   return total > tr.length * 0.4 ? (s) => rising(s) / total : (s) => s / tr.length;
 }
 
+/** The survey joins steps to the middle of the road they leave. The flight itself starts behind the kerb. */
+function offRoad(tr: Track, half: number, o: Outline, goal: readonly [number | null, number | null]): Track {
+  const clear = (s: number) => [-half, 0, half].every((d) => o.dist(...tr.at(s, d)) < -KERB.TOP);
+  let from = 0,
+    to = tr.length;
+  if (goal[0] === null) while (from < to && !clear(from)) from += 0.1;
+  if (goal[1] === null) while (to > from && !clear(to)) to -= 0.1;
+  // Steps that never leave the asphalt stand in a car park.
+  return to - from < 0.6 ? tr : new Track(tr.run(from, to));
+}
+
 export function planFlights(
   world: WorldData,
   t: Terrain,
   targets: ReadonlyMap<string, readonly [number | null, number | null]>,
   inBuilding: (x: number, z: number) => boolean,
   skip: ReadonlySet<string>,
+  o: Outline,
 ): Flight[] {
   const out: Flight[] = [],
     bridgeRoads = world.roads.filter((q) => q.bridge && !q.tunnel && q.pts.length >= 2);
   for (const r of world.roads) {
     if (r.kind !== 'steps' || r.tunnel || r.landmark || r.conveying || r.indoor || r.underground || skip.has(r.id)) continue;
-    const tr = new Track(r.pts);
+    const goal = targets.get(r.id),
+      half = (r.switchback ? r.width : Math.max(r.width, 2.2)) / 2,
+      tr = offRoad(new Track(r.pts), half, o, [goal?.[0] ?? null, goal?.[1] ?? null]);
     if (tr.length < 0.6 || [0.25, 0.5, 0.75].filter((f) => inBuilding(...tr.at(f * tr.length))).length >= 2) continue;
     const n = Math.ceil(tr.length / SAMPLE),
-      half = (r.switchback ? r.width : Math.max(r.width, 2.2)) / 2,
       at = (i: number) => (tr.length * i) / n,
       climbed = r.switchback ? climb(tr, half) : (s: number) => s / tr.length;
     // On a cross slope the high side leads, except at the ends, which must meet the path.
@@ -83,7 +98,6 @@ export function planFlights(
         high = Math.max(c, t.at(...tr.at(s, half - 0.1)), t.at(...tr.at(s, 0.1 - half)));
       h.push(lerp(c, high, smooth(Math.min(s, tr.length - s) / 1.5)));
     }
-    const goal = targets.get(r.id);
     if (goal) {
       // Where a flight meets a bridge deck at a T-junction, finish climbing at the deck's edge so treads do not dive under the slab.
       const deckOverlap = (fromEnd: boolean): number => {

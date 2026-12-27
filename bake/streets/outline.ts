@@ -9,13 +9,16 @@ export interface RoadShape {
   dist(x: number, z: number): number;
   /** Null for car parks. */
   road: RoadDef | null;
+  /** The roads a corner fill joins: its kerb is theirs. */
+  joins?: readonly RoadDef[];
 }
+type Fill = RoadShape & { ring: P2[] };
 export const DRIVE = new Set(['expressway', 'primary', 'secondary', 'campus', 'service']);
 export const PATHS = new Set(['footway', 'covered', 'cycleway', 'steps']);
 export const atGrade = (r: RoadDef) => !r.bridge && !r.tunnel && !r.underground && !r.indoor;
 
 /** Concave circular fillet filling the corner between two kerb lines tangent at O + a*R and O + b*R. */
-function filletShape(ox: number, oz: number, R: number, ax: number, az: number, bx: number, bz: number, kind: RoadDef['kind'], id: string): (RoadShape & { ring: P2[] }) | null {
+function filletShape(ox: number, oz: number, R: number, ax: number, az: number, bx: number, bz: number, kind: RoadDef['kind'], id: string): Fill | null {
   const det = ax * bz - az * bx;
   if (Math.abs(det) < 0.05) return null;
   // The square corner sits where both kerb lines, R from the centre, meet.
@@ -46,16 +49,18 @@ function filletShape(ox: number, oz: number, R: number, ax: number, az: number, 
 
 /**
  * The asphalt between two square road ends and the round kerb joining them: world.kerbReturns, island noses,
- * dual-carriageway cross-junction boxes, and median-opening bullnoses.
+ * dual-carriageway cross-junction boxes, and every corner the survey leaves sharp.
  */
-const fillsCache = new WeakMap<WorldData, (RoadShape & { ring: P2[] })[]>();
-export function kerbFills(world: WorldData): (RoadShape & { ring: P2[] })[] {
+const fillsCache = new WeakMap<WorldData, Fill[]>(),
+  /** Tracing the whole campus takes seconds. approaches.ts raises a few roads of a copy, whose corners are the same. */
+  cornersCache = new WeakMap<object, Fill[]>();
+export function kerbFills(world: WorldData): Fill[] {
   const hit = fillsCache.get(world);
   if (hit) return hit;
   const k = world.kerbReturns ?? [],
     tapers = world.kerbReturnTapers ?? [],
     owner: Record<number, RoadDef['kind']> = { 0: 'service', 1: 'campus', 2: 'primary', 3: 'expressway' },
-    out: (RoadShape & { ring: P2[] })[] = [],
+    out: Fill[] = [],
     returnCentres: [number, number, number][] = [];
   for (let i = 0; i + 8 < k.length; i += 9) {
     const [ox, oz, R, ax, az, bx, bz, ca, cb] = k.slice(i, i + 9),
@@ -90,8 +95,7 @@ export function kerbFills(world: WorldData): (RoadShape & { ring: P2[] })[] {
   const drive = world.roads.filter((r) => DRIVE.has(r.kind) && atGrade(r) && r.pts.length >= 2),
     nkey = (p: P2) => `${p[0].toFixed(2)},${p[1].toFixed(2)}`,
     adj = new Map<string, { to: string; r: RoadDef }[]>(),
-    pos = new Map<string, P2>(),
-    jboxPolys: P2[][] = [];
+    pos = new Map<string, P2>();
   for (const r of drive) {
     if (r.kind === 'service') continue;
     let len = 0;
@@ -139,7 +143,6 @@ export function kerbFills(world: WorldData): (RoadShape & { ring: P2[] })[] {
             }
           }
           if (!convex) continue;
-          jboxPolys.push(ring);
           out.push({
             ring,
             box: bbox(ring),
@@ -150,107 +153,100 @@ export function kerbFills(world: WorldData): (RoadShape & { ring: P2[] })[] {
       }
     }
 
-  // Median-opening bullnoses (LTA SDRE14/9/TMM2): round the square median corners where a short crossing link
-  // cuts between two parallel one-way carriageways of a dual carriageway.
-  const atNode = new Map<string, { r: RoadDef; start: boolean }[]>();
-  for (const r of drive)
-    for (const start of [true, false]) {
-      const k0 = nkey(start ? r.pts[0] : r.pts[r.pts.length - 1]);
-      atNode.set(k0, [...(atNode.get(k0) ?? []), { r, start }]);
-    }
-  const heading = (r: RoadDef, start: boolean): P2 => {
-    const pts = start ? r.pts : [...r.pts].reverse(),
-      o = pts[0];
-    let q = pts[1];
-    for (const p of pts.slice(1)) {
-      q = p;
-      if (dist2(p, o) > 4) break;
-    }
-    const L = dist2(q, o) || 1;
-    return [(q[0] - o[0]) / L, (q[1] - o[1]) / L];
-  };
-  const segLen = (r: RoadDef) => {
-    let L = 0;
-    for (let i = 1; i < r.pts.length; i++) L += dist2(r.pts[i - 1], r.pts[i]);
-    return L;
-  };
-  let medId = 0;
-  for (const link of drive) {
-    const Llink = segLen(link);
-    if (Llink < 6 || Llink > 32) continue;
-    const p0 = link.pts[0],
-      p1 = link.pts[link.pts.length - 1],
-      k0 = nkey(p0),
-      k1 = nkey(p1),
-      v0 = heading(link, true),
-      v1 = heading(link, false),
-      perp0 = (atNode.get(k0) ?? []).filter((e) => e.r !== link && !e.r.twoWay && e.r.kind !== 'service' && e.r.kind !== 'expressway' && Math.abs(heading(e.r, e.start)[0] * v0[0] + heading(e.r, e.start)[1] * v0[1]) < 0.6),
-      perp1 = (atNode.get(k1) ?? []).filter((e) => e.r !== link && !e.r.twoWay && e.r.kind !== 'service' && e.r.kind !== 'expressway' && Math.abs(heading(e.r, e.start)[0] * v1[0] + heading(e.r, e.start)[1] * v1[1]) < 0.6);
-    if (!perp0.length || !perp1.length) continue;
-    // Reference axis u along the first carriageway; side points across the median from p0 toward p1.
-    const u0 = heading(perp0[0].r, perp0[0].start),
-      d1Ref = heading(perp1[0].r, perp1[0].start);
-    if (Math.abs(u0[0] * d1Ref[0] + u0[1] * d1Ref[1]) < 0.85) continue;
-    const sx = p1[0] - p0[0],
-      sz = p1[1] - p0[1],
-      proj = sx * u0[0] + sz * u0[1],
-      mx = sx - proj * u0[0],
-      mz = sz - proj * u0[1],
-      sep = Math.hypot(mx, mz);
-    if (sep < 3) continue;
-    const side0: P2 = [mx / sep, mz / sep];
-    for (const sgn of [1, -1] as const) {
-      const u: P2 = [u0[0] * sgn, u0[1] * sgn],
-        arm0 = perp0.find((e) => {
-          const d = heading(e.r, e.start);
-          return d[0] * u[0] + d[1] * u[1] > 0.85;
+  let corners = cornersCache.get(world.landuse);
+  if (!corners) cornersCache.set(world.landuse, (corners = roundCorners([...roadShapes(world), ...out], world, returnCentres)));
+  out.push(...corners.map((f) => ({ ...f })));
+  // Which roads each corner belongs to: the ones whose kerb line it leaves.
+  const edges = new Grid<{ r: RoadDef; a: P2; b: P2 }>(16);
+  for (const r of drive) for (let i = 1; i < r.pts.length; i++) edges.add(bbox([r.pts[i - 1], r.pts[i]]), { r, a: r.pts[i - 1], b: r.pts[i] }, r.width / 2 + 1);
+  for (const f of out) {
+    const ends = f.road!.pts.length === 4 ? f.road!.pts.slice(2) : f.road!.id.startsWith('nose-') ? f.ring : [];
+    f.joins = [
+      ...new Set(
+        ends.flatMap(([x, z]) => {
+          const [best] = edges
+            .at(x, z)
+            .map((e) => ({ r: e.r, d: Math.abs(segDist(x, z, e.a, e.b) - e.r.width / 2) }))
+            .sort((p, q) => p.d - q.d);
+          return best && best.d < 0.5 ? [best.r] : [];
         }),
-        arm1 = perp1.find((e) => {
-          const d = heading(e.r, e.start);
-          return d[0] * u[0] + d[1] * u[1] > 0.85;
-        });
-      if (!arm0 || !arm1) continue;
-      const clearM = sep - (arm0.r.width + arm1.r.width) / 2;
-      if (clearM < 1.2 || clearM > 14) continue;
-      // Probe into the median on this side of the crossing link; skip if inside a cross-junction box.
-      const probe: P2 = [(p0[0] + p1[0]) / 2 + u[0] * (link.width / 2 + 2), (p0[1] + p1[1]) / 2 + u[1] * (link.width / 2 + 2)];
-      if (jboxPolys.some((j) => inside(j, probe[0], probe[1]))) continue;
-      const Rbase = Math.min(clearM * 0.45, 2.4);
-      const corners: { p: P2; arm: { r: RoadDef; start: boolean }; vLink: P2; nMed: P2 }[] = [
-        { p: p0, arm: arm0, vLink: v0, nMed: side0 },
-        { p: p1, arm: arm1, vLink: v1, nMed: [-side0[0], -side0[1]] },
-      ];
-      for (const { p, arm, vLink, nMed } of corners) {
-        const t1 = heading(arm.r, arm.start),
-          // Outward-from-asphalt normal of the main carriageway into the median.
-          n1dot = -t1[1] * nMed[0] + t1[0] * nMed[1],
-          n1: P2 = n1dot >= 0 ? [-t1[1], t1[0]] : [t1[1], -t1[0]],
-          // Outward-from-asphalt normal of the crossing link toward this median side (along u).
-          n2dot = -vLink[1] * u[0] + vLink[0] * u[1],
-          n2: P2 = n2dot >= 0 ? [-vLink[1], vLink[0]] : [vLink[1], -vLink[0]],
-          det = n1[0] * n2[1] - n1[1] * n2[0],
-          dot = n1[0] * n2[0] + n1[1] * n2[1];
-        if (Math.abs(det) < 0.35 || 1 + dot < 0.2) continue;
-        // Intersection P of the two kerb lines: (x - p)·n1 = hw1 and (x - p)·n2 = hw2.
-        const hw1 = arm.r.width / 2,
-          hw2 = link.width / 2,
-          px = p[0] + (hw1 * n2[1] - hw2 * n1[1]) / det,
-          pz = p[1] + (n1[0] * hw2 - n2[0] * hw1) / det,
-          tanFactor = Math.sqrt((1 - dot) / (1 + dot)),
-          maxR = Math.min(Rbase, (0.45 * Math.min(Llink, segLen(arm.r))) / Math.max(tanFactor, 0.25));
-        if (maxR < 0.5) continue;
-        const ox = px + ((n1[0] + n2[0]) * maxR) / (1 + dot),
-          oz = pz + ((n1[1] + n2[1]) * maxR) / (1 + dot);
-        if (returnCentres.some(([rx, rz, rR]) => Math.hypot(rx - ox, rz - oz) < rR + maxR + 0.5)) continue;
-        const shape = filletShape(ox, oz, maxR, -n1[0], -n1[1], -n2[0], -n2[1], arm.r.kind, `med-${medId++}`);
-        if (shape) {
-          returnCentres.push([ox, oz, maxR]);
-          out.push(shape);
-        }
-      }
-    }
+      ),
+    ];
   }
   fillsCache.set(world, out);
+  return out;
+}
+
+/**
+ * Where two kerbs still meet in a point (a slip road leaving at a fine angle, two service lanes), no kerb return is
+ * mapped. Real kerbs turn there. The radius is a guess: what fits in NOSE metres of each kerb, up to CORNER.
+ */
+const NOSE = 2.5,
+  CORNER = 2;
+function roundCorners(shapes: RoadShape[], world: WorldData, returns: readonly [number, number, number][]): Fill[] {
+  const { rings, along } = traceOutline(shapes, () => true),
+    inBuilding = footprints(world),
+    out: Fill[] = [];
+  for (const ring of rings) {
+    const tr = new Track([...ring, ring[0]]),
+      L = tr.length;
+    if (L < 8) continue;
+    const at = (s: number) => tr.at(((s % L) + L) % L),
+      turn = (s: number) => {
+        const [a, p, b] = [at(s - 1), at(s), at(s + 1)];
+        return (p[0] - a[0]) * (b[1] - p[1]) - (p[1] - a[1]) * (b[0] - p[0]);
+      };
+    for (let i = 0; i < ring.length; i++) {
+      // The mitre of a corner is the sharpest point near it: skip vertices that a neighbour beats.
+      const s0 = tr.s[i],
+        k0 = turn(s0);
+      if (Math.abs(k0) < 0.6) continue;
+      let beaten = false;
+      for (let q = -1; q <= 1 && !beaten; q += 0.25) beaten = q !== 0 && Math.abs(turn(s0 + q)) > Math.abs(k0) + 1e-6;
+      if (beaten) continue;
+      // The kerb lines either side, past the chamfer the tracing leaves, and how far each runs straight.
+      const side = (dir: 1 | -1): { p: P2; q: P2; run: number } => {
+          const p = at(s0 + dir * 0.7),
+            e = at(s0 + dir * 1.3),
+            l = dist2(p, e) || 1;
+          let run = 1.3;
+          while (run < 2 * NOSE && run < L / 3) {
+            const c = at(s0 + dir * (run + 0.2));
+            if (Math.abs((c[0] - p[0]) * (e[1] - p[1]) - (c[1] - p[1]) * (e[0] - p[0])) / l > 0.04 * run + 0.04) break;
+            run += 0.2;
+          }
+          return { p, q: at(s0 + dir * Math.min(run, 3)), run };
+        },
+        before = side(-1),
+        after = side(1),
+        unit = (p: P2, q: P2): P2 => {
+          const l = dist2(p, q) || 1;
+          return [(q[0] - p[0]) / l, (q[1] - p[1]) / l];
+        },
+        u = unit(before.q, before.p),
+        v = unit(after.p, after.q),
+        det = u[0] * v[1] - u[1] * v[0];
+      if (Math.abs(det) < 0.2) continue;
+      // Asphalt lies left of travel, so the verge is on the outside of a corner that turns away from it.
+      const nu: P2 = [u[1], -u[0]],
+        nv: P2 = [v[1], -v[0]];
+      if (nu[0] * v[0] + nu[1] * v[1] < 0.2) continue;
+      const k = ((after.p[0] - before.p[0]) * v[1] - (after.p[1] - before.p[1]) * v[0]) / det,
+        P: P2 = [before.p[0] + u[0] * k, before.p[1] + u[1] * k],
+        dot = nu[0] * nv[0] + nu[1] * nv[1],
+        // The two corners of a square median end share its width.
+        R = Math.min(CORNER, Math.min(before.run / 2, after.run / 2) * Math.sqrt((1 + dot) / (1 - dot)));
+      if (R < 0.25 || dist2(P, at(s0)) > 3) continue;
+      const ox = P[0] + ((nu[0] + nv[0]) * R) / (1 + dot),
+        oz = P[1] + ((nu[1] + nv[1]) * R) / (1 + dot);
+      if (inBuilding(ox, oz) || returns.some(([x, z, r]) => dist2([x, z], P) < r + 2)) continue;
+      const own = along(before.p[0] - nu[0] * 0.2, before.p[1] - nu[1] * 0.2)[0] ?? along(after.p[0] - nv[0] * 0.2, after.p[1] - nv[1] * 0.2)[0];
+      // Car parks run flush into lanes, and their outlines are drawn square.
+      if (!own) continue;
+      const f = filletShape(ox, oz, R, -nu[0], -nu[1], -nv[0], -nv[1], own.kind, `corner-${out.length}`);
+      if (f) out.push(f);
+    }
+  }
   return out;
 }
 
@@ -449,7 +445,9 @@ export function narrowings(world: WorldData): Map<RoadDef, Narrowing> {
   return out;
 }
 
-export function carriageway(world: WorldData): RoadShape[] {
+export const carriageway = (world: WorldData): RoadShape[] => [...roadShapes(world), ...kerbFills(world)];
+
+function roadShapes(world: WorldData): RoadShape[] {
   const out: RoadShape[] = [],
     narrow = narrowings(world);
   for (const r of world.roads) {
@@ -477,7 +475,7 @@ export function carriageway(world: WorldData): RoadShape[] {
       const ring = clean(l.poly);
       if (ring.length >= 3) out.push({ box: bbox(ring), road: null, dist: (x, z) => signedDist(ring, x, z) });
     }
-  return [...out, ...kerbFills(world)];
+  return out;
 }
 
 /** Buckets boxes on a square grid, so point queries see only what is close. */
@@ -502,7 +500,7 @@ export class Grid<T> {
   }
 }
 
-const BLOCK = 8,
+const BLOCK = 4,
   STEP = 0.5,
   /** Distances stay exact this far outside a shape. */
   REACH = 3;
@@ -510,9 +508,13 @@ const BLOCK = 8,
 export interface Outline {
   /** Closed rings with asphalt on the left of travel (the normal (dz, -dx) of an edge points away from it). */
   rings: P2[][];
+  /** Rings cut by the edge of a partial bake: nothing runs from their last point back to the first. */
+  cut: ReadonlySet<P2[]>;
   dist(x: number, z: number): number;
   /** The road whose asphalt reaches furthest over a point. */
   owner(x: number, z: number): RoadDef | null;
+  /** The mapped roads a kerb at this point belongs to: one along a road, both at the corner between two. */
+  along(x: number, z: number): readonly RoadDef[];
 }
 
 /** Where asphalt ends: the zero line of every road, junction, return and car park together, by marching squares. */
@@ -549,8 +551,10 @@ export function traceOutline(shapes: RoadShape[], near: (x: number, z: number, p
       bi = b - bj * 65536,
       gi = bi * n,
       gj = bj * n;
-    if (Math.abs(dist((bi + 0.5) * BLOCK, (bj + 0.5) * BLOCK)) > BLOCK * 0.75) continue;
-    const close = grid.at((bi + 0.5) * BLOCK, (bj + 0.5) * BLOCK);
+    // No edge within a block's half diagonal: nothing to trace. A corner fill has no distance outside its own wedge.
+    const close = grid.at((bi + 0.5) * BLOCK, (bj + 0.5) * BLOCK),
+      mid = dist((bi + 0.5) * BLOCK, (bj + 0.5) * BLOCK);
+    if (mid > BLOCK * 0.75 || (mid < -BLOCK * 0.71 && !close.some((s) => s.road?.width === 0))) continue;
     for (let j = 0; j <= n; j++)
       for (let i = 0; i <= n; i++) {
         let d = -REACH;
@@ -596,8 +600,11 @@ export function traceOutline(shapes: RoadShape[], near: (x: number, z: number, p
       }
   }
   const rings: P2[][] = [],
-    left = new Set(next.keys());
-  for (const start of next.keys()) {
+    cut = new Set<P2[]>(),
+    left = new Set(next.keys()),
+    ends = new Set(next.values());
+  // Cut chains first, from their open end, so each comes out in one piece.
+  for (const start of [...[...next.keys()].filter((k) => !ends.has(k)), ...next.keys()]) {
     if (!left.has(start)) continue;
     const r: P2[] = [];
     let k: number | undefined = start;
@@ -609,9 +616,19 @@ export function traceOutline(shapes: RoadShape[], near: (x: number, z: number, p
       const t = tidy(r);
       // Drop degenerate marching-squares slivers (< 3 vertices or tiny < 1.2 m2 micro-specks inside junctions).
       if (t.length >= 3 && Math.abs(area(t)) >= 1.2) rings.push(t);
+      if (!ends.has(start)) cut.add(t);
     }
   }
-  return { rings, dist, owner: (x, z) => best(x, z)[1]?.road ?? null };
+  return {
+    rings,
+    cut,
+    dist,
+    owner: (x, z) => best(x, z)[1]?.road ?? null,
+    along: (x, z) => {
+      const s = best(x, z)[1];
+      return s?.joins ?? (s?.road ? [s.road] : []);
+    },
+  };
 }
 
 /** Straight kerbs come out of the grid as thousands of collinear points. */

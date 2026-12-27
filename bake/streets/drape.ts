@@ -6,10 +6,11 @@ import { packSurface } from '../mesh.ts';
 import type { Terrain } from '../terrain.ts';
 
 /**
- * Paint lies on the ground as it is drawn, so its edges break exactly where the ground's triangles do. The lift only
- * has to beat quantisation and mesh simplification: the solid shader pulls `paint` towards the eye for the rest.
+ * Paint lies on the ground as it is drawn, so its edges break exactly where the ground's triangles do. The lift has
+ * to beat both simplifications, 2 cm of the ground (tiles.ts) and 1.2 cm of the path here, or stretches of a line sink
+ * out of sight. The solid shader pulls `paint` towards the eye for the rest.
  */
-const LIFT = 0.02;
+const LIFT = 0.035;
 
 /** Ground height as a level of detail draws it. Level 0 equals `terrain.at`. */
 export function groundAt(t: Terrain, level: number, x: number, z: number): number {

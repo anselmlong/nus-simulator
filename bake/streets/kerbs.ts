@@ -25,10 +25,13 @@ const plain = packSurface(surf('concrete', '#a9a69e')),
   white = packSurface(surf('concrete', '#c0bfc5')),
   black = packSurface(surf('concrete', '#1f232d'));
 
-interface Node {
+/** A point of a kerb that was laid. */
+export interface Stone {
   p: P2;
   /** Away from the asphalt, mitred. */
   n: P2;
+}
+interface Node extends Stone {
   h: number;
   verge: number;
 }
@@ -55,7 +58,7 @@ function dropped(roads: readonly RoadDef[], o: Outline): Grid<[number, number, n
 
 /**
  * Kerb stones, plus the strip of verge that carries the ground up to their top. The verge goes into `verge`, which the
- * ground tiles draw with their own shader, so grass and paving run right up to the stone.
+ * ground tiles draw with their own shader, so grass and paving run right up to the stone. Returns the runs of stone.
  */
 export function kerbs(
   b: Builder,
@@ -65,8 +68,9 @@ export function kerbs(
   roads: readonly RoadDef[],
   inBuilding: (x: number, z: number) => boolean,
   near: (x: number, z: number, pad?: number) => boolean,
-) {
-  const gaps = dropped(roads, o),
+): Stone[][] {
+  const laid: Stone[][] = [],
+    gaps = dropped(roads, o),
     open = new Grid<{ a: P2; b: P2; half: number }>(8);
   // Asphalt runs on under a deck, into a tunnel, or off the world border: no kerb across the mouth.
   for (const r of roads)
@@ -92,8 +96,9 @@ export function kerbs(
   };
   for (const ring of o.rings) {
     if (!ring.some((p) => near(p[0], p[1], 40))) continue;
-    const pts: P2[] = [];
-    ring.forEach((a, i) => pts.push(...resample([a, ring[(i + 1) % ring.length]], 2).slice(0, -1)));
+    const pts: P2[] = [],
+      cut = o.cut.has(ring);
+    ring.forEach((a, i) => pts.push(...(cut && i === ring.length - 1 ? [a] : resample([a, ring[(i + 1) % ring.length]], 2).slice(0, -1))));
     const k = pts.length,
       nodes = pts.map((p, i) => {
         const u = edgeNormal(pts[(i + k - 1) % k], p),
@@ -101,7 +106,7 @@ export function kerbs(
           x = u[0] + v[0],
           z = u[1] + v[1],
           m = Math.min(1.6, 2 / Math.max(0.2, x * x + z * z));
-        return node(p, [x * m, z * m]);
+        return cut && (!i || i === k - 1) ? null : node(p, [x * m, z * m]);
       });
     // Start after a gap, if there is one, so no run wraps past the end of the list.
     const first = Math.max(0, nodes.indexOf(null));
@@ -110,18 +115,20 @@ export function kerbs(
       const q = nodes[(first + i) % k];
       if (q) run.push(q);
       if (!q || i === k) {
-        if (run.length > 1) emit(b.lods[0], verge, t, o, run);
+        if (run.length > 1) {
+          emit(b.lods[0], verge, t, o, run);
+          laid.push(run);
+        }
         run = [];
       }
     }
   }
+  return laid;
 }
 
 function emit(m: Mesh, verge: Mesh, t: Terrain, o: Outline, run: Node[]) {
-  const isPainted = (p: P2, n: P2) => {
-    const own = o.owner(p[0] - n[0] * 0.25, p[1] - n[1] * 0.25);
-    return !!own && (PAINTED.has(own.name ?? '') || PAINTED_IDS.has(own.id));
-  };
+  // Guess: the paint carries on round the corner into a side road, as the kerb itself does.
+  const isPainted = (p: P2, n: P2) => o.along(p[0] - n[0] * 0.25, p[1] - n[1] * 0.25).some((r) => PAINTED.has(r.name ?? '') || PAINTED_IDS.has(r.id));
   // Heights follow the creases of the ground only as closely as the eye can tell.
   const dense: (Node & { y: number })[] = [];
   run.forEach((a, i) => {

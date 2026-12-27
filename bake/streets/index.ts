@@ -42,7 +42,7 @@ export function streets(b: Builder, occ: Occluders, mapped: WorldData, t: Terrai
     byId = new Map(world.roads.map((r) => [r.id, r])),
     outline = traceOutline(carriageway(world), near),
     plan = decks(world),
-    flights = planFlights(world, t, plan.steps, inBuilding, own),
+    flights = planFlights(world, t, plan.steps, inBuilding, own, outline),
     ways = new Passages(world, t, plan, flights);
 
   // What street furniture has to keep clear of.
@@ -60,9 +60,9 @@ export function streets(b: Builder, occ: Occluders, mapped: WorldData, t: Terrai
     roofed = (x: number, z: number) => hits(x, z, 0, true) || canopies.some((r) => inside(r, x, z)),
     place: Place = { terrain: t, outline, roads, byId, free, near };
 
-  kerbs(b, verge, t, outline, world.roads, inBuilding, near);
-  const cross = zebras(byId);
-  markings(b, world, t, near, zebraCuts(cross));
+  const stones = kerbs(b, verge, t, outline, world.roads, inBuilding, near),
+    cross = zebras(byId);
+  markings(b, world, t, near, zebraCuts(cross), outline, stones);
   crossings(b, place, cross);
   bridges(b, plan, t, outline, world.roads, ways, near);
   for (const f of flights) if (f.road.pts.some((p) => near(p[0], p[1]))) flight(b, t, f, ways);
