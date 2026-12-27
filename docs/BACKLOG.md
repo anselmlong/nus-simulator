@@ -188,7 +188,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
 - [ ] Double yellow lines at driveway / car-park entrances (OSM service=driveway 720 ways, parking_aisle 481; now in
       osm_roads.json): apply_yellow_line_gaps breaks them there like a road junction (low confidence). Check photos /
       Mapillary of a few NUS entrances (e.g. Dover Rise at (850, -689), Lower Kent Ridge Road at (682, -36)) for
-      whether the lines turn in or run across the dropped kerb, and exempt driveways if they run across.
+      whether the lines turn in or run across the dropped kerb, and exempt driveways if they run across. (in progress 2026-12-27, scheduled run)
 - [ ] Campus-class lanes with no kerb (narrow service-like residential lanes, car-park loops) still get double
       yellow lines; find which campus ways are un-kerbed (OSM kerb tags, imagery) and drop the lines there.
 - [ ] Service-kind ways with OSM lanes (700 two-way 1+1, 10 three-lane, e.g. Medical Drive w744674776, Science
