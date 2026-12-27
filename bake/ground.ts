@@ -278,7 +278,7 @@ export class GroundShapes {
         line(1, () => brick, pts, KERBSIDE.half);
       }
     }
-    for (const f of kerbFills(world)) poly(0, f.joins?.some((r) => isRed(r, f.ring[0])) ? red : asphalt, f.ring);
+    for (const f of kerbFills(world)) poly(0, f.joins?.length && f.joins.every((r) => isRed(r, f.ring[0])) ? red : asphalt, f.ring);
     for (const l of world.landuse) {
       if (l.kind === 'parking') poly(0, carpark, l.poly);
       else if (l.kind === 'plaza') poly(1, stone, l.poly);
