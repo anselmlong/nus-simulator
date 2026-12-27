@@ -131,19 +131,14 @@ export async function assemble(around?: [number, number, number]): Promise<Campu
       generic++;
     }
   const roads = streets(builder, occ, world, terrain, new Set(modules.flatMap((m) => m.replacesRoads ?? [])), near);
-  const planting = plant(
-    world,
-    builder,
-    terrain,
-    modules.flatMap((m) => m.clearTrees ?? []),
-    near,
-  );
+  const cleared = modules.flatMap((m) => m.clearTrees ?? []);
+  const planting = plant(world, builder, terrain, cleared, near);
   for (const t of builder.trees) occ.crown(t.x, t.z, t.radius);
   log(
     `${modules.length} modules, ${generic} generic buildings, ${builder.trees.length} trees, ${builder.lods.map((l) => l.triCount).join(' / ')} triangles per level`,
   );
   const paving = modules.flatMap((m) => m.paving ?? []);
-  const shapes = GroundShapes.build(world, { paving, beds: builder.beds, strips: planting.strips, owned: owner });
+  const shapes = GroundShapes.build(world, { paving, beds: builder.beds, strips: planting.strips, cleared, owned: owner });
   return { builder, terrain, occ, near, planting, streets: roads, shapes };
 }
 

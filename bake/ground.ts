@@ -104,10 +104,26 @@ function shapeDist(meta: Int32Array, data: Float32Array, si: number, x: number, 
   return (inside ? 1 : -1) * Math.sqrt(minD2) + grow;
 }
 
+/** Whether at least two fifths of a ring lie inside any of the others, by a 1 m sample. */
+function mostlyIn(ring: Ring, others: Ring[]): boolean {
+  const [x0, z0, x1, z1] = bbox(ring);
+  let all = 0,
+    hit = 0;
+  for (let x = x0; x < x1; x++)
+    for (let z = z0; z < z1; z++)
+      if (inside(ring, x, z)) {
+        all++;
+        if (others.some((r) => inside(r, x, z))) hit++;
+      }
+  return hit > all * 0.4;
+}
+
 export interface GroundInput {
   paving: Ring[];
   beds: Ring[];
   strips: [P2, P2, number][];
+  /** Where modules take the trees away: a wood that is mostly cleared is lawn, not forest floor. */
+  cleared: Ring[];
   /** Building ids a module replaces: their aprons do not grow past the footprint. */
   owned: ReadonlyMap<string, unknown>;
 }
@@ -266,7 +282,7 @@ export class GroundShapes {
     for (const l of world.landuse) {
       if (l.kind === 'parking') poly(0, carpark, l.poly);
       else if (l.kind === 'plaza') poly(1, stone, l.poly);
-      else if (l.kind === 'forest') poly(2, forest, l.poly, 0, l.holes);
+      else if (l.kind === 'forest' && !mostlyIn(l.poly, o.cleared)) poly(2, forest, l.poly, 0, l.holes);
       else if (l.kind === 'pitch') poly(2, turf, l.poly, 0, l.holes);
     }
     for (const b of world.buildings)
