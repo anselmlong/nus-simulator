@@ -177,8 +177,6 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       sourced, needs a photo of a campus T joint, e.g. UTown (757, 155) or Town Plaza (-254.7, -785.2)).
       (2026-12-26, blocked: web search for NUS / UTown covered linkway T-junction photos finds only campus map PDFs,
       the OAM 360 tour and architecture write-ups; no photo of a joint's columns. Needs a photo.)
-- [ ] (in progress 2026-12-27, scheduled run) AS 5 brick strip inspection-chamber cover (~1.2 x 0.8 m steel plate, foreground of references/isb-stops/ref_01.jpg)
-      is undrawn; place it from the photo (pinhole estimate as for the gratings) in isb_network.json footpath.drains.
 - [ ] Audit OSM amenity=parking polygons that run past their aisles / bays to a road edge (Carpark 14 did, over
       the AS 5 bank): the parking shader paints asphalt and procedural bays over the whole polygon. Compare each
       polygon with its OSM parking_aisle / parking_space ways and clip via landuse_overrides.json where it overreaches.
@@ -462,3 +460,11 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       divided road near NUS and drop the median-side stations (gutter_gratings.json) if the median kerb has none.
 - [ ] Public-road grating pitch is PUB COP cl. 9.8.1's 6 m maximum, not a reading; check a street photo of Clementi
       Road / Dover Road / Pasir Panjang Road gutters (Commons when not 429, Mapillary) for the real spacing.
+- [ ] AS 5 kerbside footpath width: isb_network.json footpath.width is 2.4 m, but the pinhole scale used for the cover
+      (references/isb-stops/ref_01.jpg, lateral scale off the boy) puts the foreground strip at only ~1.5 m from the
+      carriageway edge to the U-drain's front wall (kerb top + brick + back edging, y ~930 px: x ~535 -> ~900 px at
+      ~241 px/m). Re-read the width along the strip (several rows, both vanishing rows) and set it, then re-check the
+      U-drain offset (it sits behind the strip) and the cover's place across it.
+- [ ] Inspection-chamber covers elsewhere: only AS 5's photographed cover is drawn (busStops cover). Covers sit in
+      most NUS footpaths (PUB / SP / telecom chambers) but no source places them; add any that a photo shows (per
+      stop in isb_network.json footpath.drains.cover, or a new list if they turn up off the bus stops).

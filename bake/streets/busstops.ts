@@ -2,7 +2,7 @@ import { surf, type Builder } from '../builder.ts';
 import { dist2, segDist, type P2, type P3 } from '../geom.ts';
 import type { Terrain } from '../terrain.ts';
 import type { BusStopDef, RoadDef, WorldData } from '../world.ts';
-import { grating } from './gutters.ts';
+import { cover, grating } from './gutters.ts';
 import { letters } from './letters.ts';
 import { DRIVE, type Outline } from './outline.ts';
 import { cuboid, frame, pole, type Frame } from './solids.ts';
@@ -95,6 +95,7 @@ export function busStops(b: Builder, c: StopContext) {
     const at = f.at(4.6, 0, 1.25);
     sign(b, frame(at[0], c.terrain.at(at[0], at[2]), at[2], yaw), s);
     for (const [gx, gz, gy] of s.gratings?.at ?? []) grating(b, c.terrain, gx, gz, gy, s.gratings!.l, s.gratings!.w, s.gratings!.bars === 'along');
+    if (s.cover) cover(b, c.terrain, s.cover);
   }
 }
 

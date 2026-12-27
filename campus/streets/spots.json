@@ -6,6 +6,8 @@
 {"id": "streets-lkr", "pos": [499, 13.3, -93], "look": [479.08, 13.3, -91.26], "photo": "road-03"},
 {"id": "streets-as5", "pos": [-495, 22.8, 350], "look": [-513.79, 22.8, 343.16], "photo": "busstop-01"},
 {"id": "streets-as5-gratings", "pos": [-506.6, 21.9, 346.6], "look": [-508.0, 20.4, 345.2]},
+{"id": "streets-as5-cover", "pos": [-497.2, 21.9, 345.1], "look": [-509.4, 20.4, 343.9], "photo": "busstop-01"},
+{"id": "streets-as5-cover-top", "pos": [-501.0, 22.6, 346.4], "look": [-501.3, 20.4, 345.2]},
 {"id": "streets-courts", "pos": [120, 42, -190], "look": [114.2, 31.4, -205.94]},
 {"id": "streets-track", "pos": [150, 75, -40], "look": [164.47, 65.61, -50.13]},
 {"id": "streets-link", "pos": [-227, 14.5, -430], "look": [-227.0, 15.9, -449.95], "photo": "collegelink-01"},

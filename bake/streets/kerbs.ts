@@ -13,6 +13,8 @@ const FACE = 0.15,
   FLUSH = 0.015;
 /** Guess: the verge meets the kerb's top and falls back to the surveyed ground over this much. */
 const VERGE = 1.2;
+/** For decals laid on the kerb top / verge (gutters.ts cover). */
+export const KERB = { FACE, TOP, VERGE } as const;
 
 /** Roads whose kerbs a photo shows painted: road-01, -03, -05, busstop-09, -10 / linkway-03, busstop-04 / sign-01 / busstop-01. */
 const PAINTED = new Set(['Lower Kent Ridge Road', 'Kent Ridge Crescent', 'Clementi Road', 'Kent Ridge Drive']);

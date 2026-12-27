@@ -1671,6 +1671,21 @@ def apply_kerbside_footpaths(world: dict) -> None:
                 st["gratings"] = {"at": out_g, "l": gl, "w": gw}
                 if gr.get("bars"):
                     st["gratings"]["bars"] = gr["bars"]
+            cv = dr.get("cover")
+            if cv:  # inspection-chamber cover set in the footpath strip behind the kerb
+                cl, cw = float(cv["length"]), float(cv["width"])
+                c = s_end + down * float(cv["at"])
+                seg = offset_line(pts, cum, max(c - cl / 2, 0.0), min(c + cl / 2, cum[-1]),
+                                  (half_w + float(cv["off"])) * sgn)
+                (ax, az), (bx, bz) = seg[0], seg[-1]
+                ks = offset_line(pts, cum, max(c - cl / 2, 0.0), min(c + cl / 2, cum[-1]), half_w * sgn)
+                (kax, kaz), (kbx, kbz) = ks[0], ks[-1]
+                # seam: m from the downstream edge; the drawn frame runs with the chain, so flip it for side 1
+                seam = float(cv.get("seam", cl / 2))
+                st["cover"] = {"x": round((ax + bx) / 2, 2), "z": round((az + bz) / 2, 2),
+                               "yaw": round(math.atan2(bx - ax, bz - az), 4), "l": cl, "w": cw,
+                               "seam": round(cl / 2 - seam if down > 0 else seam - cl / 2, 3),
+                               "kerb": [round((kax + kbx) / 2, 2), round((kaz + kbz) / 2, 2)]}
         added += 1
     print(f"[isb] {added} kerbside stop footpaths")
 

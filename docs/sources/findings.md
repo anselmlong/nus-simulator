@@ -582,6 +582,7 @@ Finished backlog items and the work log of the old, runtime-built client (tag `p
       (OSM w1186359926, amenity only, so missing from the base) added via building_overrides.json "add" (done 2026-12-25)
 
 ## Work log
+- 2026-12-27: AS 5 inspection-chamber cover drawn from references/isb-stops/ref_01.jpg: 1.05 x 0.85 m (pinhole estimate, not the ~1.2 x 0.8 first guessed) at +4.4 m, centre 0.62 m behind the carriageway edge, speckled grey plate in a dark rim with one joint, narrow concrete surround, flat on the verge plane (isb_network.json footpath.drains.cover -> busStops cover -> gutters.ts cover; no draw-call change). Left: the footpath's 2.4 m width reads ~1.5 m on the photo; covers elsewhere (new items).
 - 2026-12-27: gutter gratings extended to public primary / secondary roads: 5,796 at PUB COP's 6 m maximum on both kerbs, 3 m on bends / falling T-junctions, RT-COP tangent-point inlets at service accesses, mouths culled by asphalt / kerb-return geometry (no photo found, low confidence); median-side kerbs and the real pitch are new items.
 - 2026-12-27: AS 5 photo gratings re-measured on references/isb-stops/ref_01.jpg: 0.86 x 0.19 m (length from SDRE14/2/DRA5, photo 0.7-1.0 m; width from the photo, ~0.17-0.20 m) with flats along the kerb as photographed; stations kept. Left: whether the network's DRA5 gratings (0.25 m, flats across) should follow the photo (new item).
 - 2026-12-26: driveway-mouth gutter inlets extended to plain service roads (132 at ~100 mouths, LTA RT-COP Fig. 7.19 tangent points; kerbed gutter seen on the Temasek Hall service loop photo), dropped where a carriageway or car park runs on past the kerb (24); service-road straight pitch, campus gratings in car parks and painted Temasek kerbs are new items.
@@ -1130,3 +1131,15 @@ Finished backlog items and the work log of the old, runtime-built client (tag `p
       or that lies on a turning return between its tangent point and the corner (1,435 culled). 5,796 new gratings
       (12,352 in all, campus count unchanged at 6,556), merged into the tile meshes: no draw-call change. New spots
       streets-clementi-gratings / streets-clementi-junction. Left: median-side kerbs, real public pitch (new items).)
+- [x] AS 5 brick strip inspection-chamber cover (~1.2 x 0.8 m steel plate, foreground of references/isb-stops/ref_01.jpg)
+      is undrawn; place it from the photo (pinhole estimate as for the gratings) in isb_network.json footpath.drains.
+      (done 2026-12-27: pinhole estimate as for the gratings (boy 1.75 m for scale, vanishing row 534-561 px, f ~914
+      px): far edge y ~846 px / 166 px wide, near edge y ~930 px / 199 px wide, so ~0.85 m across and ~1.0-1.1 m
+      along (1.05 x 0.85 m used); kerb-side edge ~0.2 m behind the carriageway edge; centre ~0.5 m upstream of the
+      foreground grating, station +4.4 m; one joint ~0.33 m from the downstream edge. Look: thin dark steel rim, a
+      speckled grey plate ~0.8 x the concrete edging's brightness, narrow concrete surround (low confidence, dusk
+      photo). isb_network.json footpath.drains.cover -> enrich_world.py (centre, heading, kerb foot) -> world.json
+      busStops cover -> bake/streets/gutters.ts cover(), drawn as one flat plate on the plane of the kerb-top /
+      verge paving (kerbs.ts KERB exported). Merged into the tile mesh: no draw-call change. New spots
+      streets-as5-cover (photo view) / streets-as5-cover-top. Left: footpath width vs the photo, other covers (new
+      items).)

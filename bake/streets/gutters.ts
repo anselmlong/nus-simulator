@@ -6,6 +6,7 @@ import type { RoadDef, WorldData } from '../world.ts';
 import { simplify3 } from './drape.ts';
 import { atGrade, type Outline } from './outline.ts';
 import { Track } from './path.ts';
+import { KERB } from './kerbs.ts';
 import { flat, sides } from './solids.ts';
 
 const slot = packSurface(surf('paint', '#26282a')),
@@ -41,6 +42,50 @@ export function grating(b: Builder, t: Terrain, x: number, z: number, yaw: numbe
     const a = lerp(-l / 2, l / 2, (i + 0.5) / n);
     quad(a - 0.022, a + 0.022, -w / 2, w / 2, 0.018, bar);
   }
+}
+
+const surround = packSurface(surf('concrete', '#9c998f')),
+  rim = packSurface(surf('metal', '#4f4b47')),
+  plate = packSurface(surf('concrete', '#7d7473'));
+
+/** Inspection-chamber cover set flush in the kerbside footpath (references/isb-stops/ref_01.jpg, low confidence): a narrow
+ *  concrete surround, a thin dark steel rim and a speckled grey plate with one joint across it. */
+export function cover(b: Builder, t: Terrain, c: { x: number; z: number; yaw: number; l: number; w: number; seam: number; kerb: [number, number] }) {
+  // It lies on the paving, which climbs onto the kerb top and falls back to the ground over the verge (kerbs.ts).
+  const kx = c.kerb[0],
+    kz = c.kerb[1],
+    kl = Math.hypot(c.x - kx, c.z - kz) || 1,
+    kn: P2 = [(c.x - kx) / kl, (c.z - kz) / kl],
+    top = t.at(kx, kz) + KERB.FACE,
+    back = (X: number, Z: number) => t.at(X, Z) - 0.03,
+    pave = (X: number, Z: number) => {
+      const d = (X - kx) * kn[0] + (Z - kz) * kn[1],
+        g = t.at(X, Z);
+      if (d <= KERB.TOP) return Math.max(g, top);
+      if (d >= KERB.VERGE) return g;
+      const e = [kx + kn[0] * KERB.VERGE, kz + kn[1] * KERB.VERGE];
+      return Math.max(g, lerp(top - 0.005, back(e[0], e[1]), (d - KERB.TOP) / (KERB.VERGE - KERB.TOP)));
+    };
+  const u: P2 = [Math.sin(c.yaw), Math.cos(c.yaw)],
+    v: P2 = [u[1], -u[0]],
+    m = b.lods[0],
+    // a cover is one flat plate: the plane through the paving at its centre, tilted with the verge across the kerb
+    y0 = pave(c.x, c.z),
+    dy = (pave(c.x + kn[0] * 0.2, c.z + kn[1] * 0.2) - pave(c.x - kn[0] * 0.2, c.z - kn[1] * 0.2)) / 0.4,
+    ga = (t.at(c.x + u[0] * 0.3, c.z + u[1] * 0.3) - t.at(c.x - u[0] * 0.3, c.z - u[1] * 0.3)) / 0.6,
+    P = (a: number, k: number, up: number): P3 => {
+      const X = c.x + u[0] * a + v[0] * k,
+        Z = c.z + u[1] * a + v[1] * k;
+      return [X, y0 + dy * ((X - c.x) * kn[0] + (Z - c.z) * kn[1]) + ga * a + up, Z];
+    },
+    quad = (a0: number, a1: number, k0: number, k1: number, up: number, col: number) =>
+      m.quad(P(a0, k0, up), P(a1, k0, up), P(a1, k1, up), P(a0, k1, up), [0, 1, 0], col);
+  const L = c.l / 2,
+    W = c.w / 2;
+  quad(-L - 0.05, L + 0.05, -W - 0.05, W + 0.05, 0.006, surround);
+  quad(-L, L, -W, W, 0.009, rim);
+  quad(-L + 0.025, L - 0.025, -W + 0.025, W - 0.025, 0.012, plate);
+  quad(c.seam - 0.008, c.seam + 0.008, -W + 0.025, W - 0.025, 0.015, rim);
 }
 
 /** A concrete channel standing just proud of the lawn: lip, wall, wet bed, wall, lip. */
