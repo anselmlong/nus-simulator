@@ -7,6 +7,7 @@ The campus is the interface. Controls stay at the edges and there are as few as 
 - The 3D view fills the window.
 - Top left: a button naming the current area. It opens the list of areas, and picking one takes you there.
 - Bottom right: a Walk and Fly switch, with a button beside it that switches between third and first person while walking.
+- Top right: a frame-rate readout, only when the address has `?fps`.
 - Bottom left: one short hint about the controls, shown on the first visit and removed on the first input.
 - Phones: the left half of the screen moves, the right half looks, and a Jump button appears above the mode switch in Walk mode. The thumbstick is drawn only while a thumb is on it.
 - Loading and failure messages sit in the middle of the screen. A failure the visitor can fix by trying again has a Retry button.

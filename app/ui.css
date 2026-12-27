@@ -304,6 +304,20 @@ canvas {
   opacity: 0;
 }
 
+/* Frame-rate readout, only with ?fps in the address */
+#fps {
+  position: fixed;
+  right: max(12px, env(safe-area-inset-right));
+  top: max(12px, env(safe-area-inset-top));
+  z-index: 15;
+  padding: 10px 14px;
+  border-radius: 3px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 13px;
+  pointer-events: none;
+}
+
 /* Mobile floating thumbstick (visible only while left thumb touches) */
 #stick {
   position: fixed;

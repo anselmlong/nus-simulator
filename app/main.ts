@@ -12,6 +12,9 @@ import { UI } from './ui.ts';
 import { readUrl, writeUrl } from './url.ts';
 import { Walk, type CoarseGround } from './walk.ts';
 
+/** Open the site with ?fps to read frames per second while moving. */
+const meter = new URLSearchParams(location.search).has('fps') ? fpsMeter() : null;
+
 interface Stats {
   calls: number;
   triangles: number;
@@ -484,6 +487,7 @@ async function boot() {
     prevRendered = false;
     const moving = ctl.update(dt),
       showChar = ctl.showCharacter;
+    if (moving && wasRaf && rawDt < 2) meter?.(rawDt);
     character.setVisible(showChar);
     if (showChar) {
       character.update(dt, {
@@ -595,7 +599,9 @@ async function boot() {
         }
       }
 
-      if (tiles.rootsReady) {
+      // Up close a walker sees the inside of the coarse shapes, so the first view waits for the ground underfoot.
+      const underfoot = ctl.mode === 'fly' || walk.loaded(ctl.pos.x, ctl.pos.z) || !tiles.inflight;
+      if (tiles.rootsReady && (underfoot || document.body.classList.contains('ready'))) {
         if (!document.body.classList.contains('ready')) {
           document.body.classList.add('ready');
           ui.setStatus(null);
@@ -670,3 +676,18 @@ async function boot() {
 }
 
 void boot();
+
+function fpsMeter() {
+  const el = document.body.appendChild(document.createElement('div'));
+  el.id = 'fps';
+  el.textContent = 'Move for fps';
+  let frames = 0,
+    seconds = 0;
+  return (dt: number) => {
+    frames++;
+    seconds += dt;
+    if (seconds < 1) return;
+    el.textContent = `${Math.round(frames / seconds)} fps`;
+    frames = seconds = 0;
+  };
+}
