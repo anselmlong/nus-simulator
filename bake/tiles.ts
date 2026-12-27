@@ -323,8 +323,8 @@ export function groundMesh(terrain: Terrain, level: number, ix: number, iz: numb
   }
   const extent = Math.max(x1 - x0, y1 - y0, z1 - z0, 1e-6);
   // meshopt's error is an average, not a limit: at 0.02 the drawn road stood up to 25 cm off `terrain.at` and one
-  // paint sample in seven was under it. At 0.008 one in a hundred is.
-  const [s] = MeshoptSimplifier.simplify(new Uint32Array(idx), xyz, 3, 0, (0.008 * stride) / extent, ['LockBorder']);
+  // paint sample in seven was under it. At 0.008 one in a hundred is. Coarser levels are never seen close enough to need it.
+  const [s] = MeshoptSimplifier.simplify(new Uint32Array(idx), xyz, 3, 0, ((level ? 0.012 : 0.008) * stride) / extent, ['LockBorder']);
   const drop = 0.8 * stride,
     ring: number[] = [];
   for (let i = 0; i < n; i++) ring.push(i);
