@@ -92,7 +92,7 @@ export default defineBuilding({
 
     // Recessed dark-glazed ground floor shopfront (inset ~1.8 m under the overhanging upper volume)
     const shopRing = offset(lt27Poly, -1.85);
-    b.prism(shopRing, y27Base, y27Over, PAL.concrete, { top: false, reach: 'mid' });
+    b.prism(offset(shopRing, -0.1), y27Base, y27Over, PAL.concrete, { top: false, reach: 'mid' });
     b.glazing(shopRing, {
       y0: y27G + 0.15,
       y1: y27Over - 0.15,

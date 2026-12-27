@@ -189,13 +189,14 @@ export default defineBuilding({
     });
 
     // --- East / NE 5-6 storey podium & multi-storey carpark (w1560211589, w1560211586, w1560211587, w1560211588)
+    // They share outlines, so the grey parts stand a little inside the white ones
     for (const [id, lv, fh, col] of [
       ['w1560211589', 5, 3.8, PAL.lightGrey],
       ['w1560211586', 6, 3.8, CORE_WHITE],
       ['w1560211587', 1, 4.2, CORE_WHITE],
       ['w1560211588', 1, 4.5, PAL.lightGrey],
     ] as const) {
-      const r = clean(site.def(id).poly);
+      const r = offset(clean(site.def(id).poly), col === PAL.lightGrey ? -0.1 : 0);
       const g = groundRange(site, r);
       const baseY = g.min + 0.15;
       const topY = baseY + lv * fh;

@@ -101,8 +101,9 @@ export default defineBuilding({
     // 1. 3-STOREY CLINICAL PODIUM BASE (r21426200_0) WITH PLANTED ROOF SECTIONS
     // =========================================================================
     const podDef = site.def('r21426200_0');
-    const pod = clean(podDef.poly);
-    const podHoles = (podDef.holes ?? []).map((h) => clean(h));
+    // Ward blocks stand on the podium's own outline, so its walls keep just inside theirs
+    const pod = offset(clean(podDef.poly), -0.12);
+    const podHoles = (podDef.holes ?? []).map((h) => offset(clean(h), 0.12));
     const gPod = groundRange(site, pod);
     const podY0 = 20.0;
     const podTop = podY0 + 12.6;
