@@ -288,9 +288,9 @@ export default defineBuilding({
   replaces: [...BLOCK_IDS],
   replacesRoads: ['w142219256', 'w142219257'],
   sources: [
-    '/home/ubuntu/nus-simulator-app/.audit/dossiers/halls/eusoff-01.jpg: Kent Ridge Drive uphill view, steeply pitched terracotta-red clay-tile roofs with deep crimson-red fascia boards, white soffits, uphill entry ramp with teal-green railings, white globe lamp, trimmed hedges',
-    '/home/ubuntu/nus-simulator-app/.audit/dossiers/halls/eusoff-02.jpg: stepped 4-storey red-brown face-brick residential wings, terracotta-red pitched roofs, open staircases with teal-green railings',
-    '/home/ubuntu/nus-simulator-app/.audit/dossiers/halls/eusoff-03.jpg: 4-storey red face-brick walls banded by thick crisp white concrete floor slabs, ground-floor teal-green louvred privacy screens, open end stair lobbies with 3-bar teal-green railings, sweeping curved red-quarry-tile elevated walkway/ramp',
+    '.audit/dossiers/halls/eusoff-01.jpg: Kent Ridge Drive uphill view, steeply pitched terracotta-red clay-tile roofs with deep crimson-red fascia boards, white soffits, uphill entry ramp with teal-green railings, white globe lamp, trimmed hedges',
+    '.audit/dossiers/halls/eusoff-02.jpg: stepped 4-storey red-brown face-brick residential wings, terracotta-red pitched roofs, open staircases with teal-green railings',
+    '.audit/dossiers/halls/eusoff-03.jpg: 4-storey red face-brick walls banded by thick crisp white concrete floor slabs, ground-floor teal-green louvred privacy screens, open end stair lobbies with 3-bar teal-green railings, sweeping curved red-quarry-tile elevated walkway/ramp',
     'OSM footprints w142219217 (Block A), w142219214 (Block B and C), w142219212 (Block D), w142219213 (Block E)',
   ],
   guesses: [

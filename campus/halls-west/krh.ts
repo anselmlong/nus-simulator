@@ -390,7 +390,7 @@ export default defineBuilding({
   id: 'halls-west-krh',
   replaces: ['w627395978', ...RES_BLOCKS.map((x) => x.id)],
   sources: [
-    '/home/ubuntu/nus-simulator-app/.audit/dossiers/halls/krh-01.jpg: 4-storey mustard-ochre entrance cube (#B38A4B), vertical green glass slot, twin L4 grey mechanical louvres, navy 3D KENT RIDGE HALL sign + crest, perimeter angled silver steel rooftop pergola trellis, curved-edge metallic-grey & glass porte-cochère canopy on round columns & angled struts, TO SEEK STRIVE AND EXCEL lobby fascia, red-brick drop-off bay, orange drop-arm barriers, 3 flagpoles, adjacent pale cream-grey Block A (KR-A) linked by open corridor slabs',
+    '.audit/dossiers/halls/krh-01.jpg: 4-storey mustard-ochre entrance cube (#B38A4B), vertical green glass slot, twin L4 grey mechanical louvres, navy 3D KENT RIDGE HALL sign + crest, perimeter angled silver steel rooftop pergola trellis, curved-edge metallic-grey & glass porte-cochère canopy on round columns & angled struts, TO SEEK STRIVE AND EXCEL lobby fascia, red-brick drop-off bay, orange drop-arm barriers, 3 flagpoles, adjacent pale cream-grey Block A (KR-A) linked by open corridor slabs',
     'OSM footprints w627395978, w455250293 (Blk A, lv 6), w455250298 (Blk B, lv 5), w455250297 (Blk C, lv 7), w455250296 (Blk D, lv 6), w455250295 (Blk E, lv 7)',
   ],
   guesses: [

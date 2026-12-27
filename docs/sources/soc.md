@@ -1,6 +1,6 @@
 # School of Computing Dossier (`soc`)
 
-Coordinates use `world.json` convention: `x` = east, `z` = south (metres from origin `lat 1.2966, lon 103.7764`). All local photos live in `/home/ubuntu/nus-simulator-app/.audit/dossiers/soc/` (open licences).
+Coordinates use `world.json` convention: `x` = east, `z` = south (metres from origin `lat 1.2966, lon 103.7764`). All local photos live in `.audit/dossiers/soc/` (open licences).
 
 > **Historical handover note (crucial for old photos):** Before 2007–2010, **COM1** (`w54619721`, 13 Computing Drive) housed the Faculty of Law and **COM2** (`w54619699`, 15 Computing Drive) housed the NUS Business School (then signed `BIZ 1 / NUS Business School`). Consequently, 2006 Commons photos titled `NUS, Business School, Nov 06` (`com2-03..05.jpg`) actually depict **COM2** and **COM1**, NOT modern BIZ1/BIZ2 — verified directly by the identical teal awnings, portal entrance, and AS6 visible across the road in `com1-03.jpg` and `com2-01.jpg`.
 

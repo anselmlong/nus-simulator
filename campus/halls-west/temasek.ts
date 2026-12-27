@@ -404,7 +404,7 @@ export default defineBuilding({
   id: 'halls-west-temasek',
   replaces: ['w142221851', ...RES_BLOCKS],
   sources: [
-    '/home/ubuntu/nus-simulator-app/.audit/dossiers/halls/temasek-01.jpg: asymmetric A-frame cream stucco entrance pavilion, ground-reaching right slope, cantilevered TEMASEK HALL canopy, vertical forest-green wall lettering, trapezoidal L3 window, recessed peak balcony, green banners, red fire inlets, roundabout island, Rhythm in Space stainless ribbon sculpture, 3 flagpoles, orange barrier, adjacent brown-tiled wing, cream-framed residential block behind',
+    '.audit/dossiers/halls/temasek-01.jpg: asymmetric A-frame cream stucco entrance pavilion, ground-reaching right slope, cantilevered TEMASEK HALL canopy, vertical forest-green wall lettering, trapezoidal L3 window, recessed peak balcony, green banners, red fire inlets, roundabout island, Rhythm in Space stainless ribbon sculpture, 3 flagpoles, orange barrier, adjacent brown-tiled wing, cream-framed residential block behind',
     'OSM footprints w142221851, w142221852, w142221865, w142221858, w142221853, w142221863',
   ],
   guesses: [

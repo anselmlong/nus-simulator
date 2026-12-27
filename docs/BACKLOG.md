@@ -18,7 +18,8 @@ Each run takes the first unchecked item that is not marked `(in progress ...)`, 
 1. `npm run build` typechecks, bakes the campus and builds the site. `node bake/main.ts --around x,z,radius` bakes one spot while working.
 2. `tools/shoot.sh x,z,radius spots.json outdir` photographs fixed cameras. Compare the pictures with the reference photo and look at them yourself.
 3. `node tools/check-walk.ts` tests walking, stairs and floors. `node tools/audit-verge.ts` checks no raised verge lies on asphalt. `tools/tour.py` walks and flies through every area in a browser.
-4. World coordinates are metres, x east and z south.
+4. `node tools/guesses.ts` rewrites `docs/GUESSES.md` after a module's `guesses` change.
+5. World coordinates are metres, x east and z south.
 
 ## Open items
 
@@ -501,3 +502,12 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
 - [ ] IT and Kent Vale stops: IT sits on a red-paved lane with white lines (Esri z19 2026-12-27, no yellow box visible)
       and Kent Vale is in building shadow; the KR Bus Terminal and PGP Foyer bays show no box or other paint. Recheck
       with clearer imagery or photos.
+- [ ] LT1 and LT2 (campus/cde/area.ts) are blank walls beside the Engineering walkway (spot walk-engineering): no exterior photo
+      was found. Needs a photo.
+- [ ] Coplanar faces still flicker in small patches at LT9, the SRC, S17, the Frontier hedge, NUCOHS's upper wing, MD4A and the
+      CAPT / RC4 roofs (seen 2026-12-27). Move one face at least 2 cm proud.
+- [ ] Kerbs bump where a building module's `grades` meet a road, e.g. (-358, -185). The road bed is levelled before the module's
+      ground is applied.
+- [ ] University Hall's drop-off should be cobble and the Central Library forecourt brick (photos in the dossiers); both are
+      plain paving.
+- [ ] Cameras rvrc, science-s17, frontier-bridge and nucohs do not frame their photos, so those buildings are only loosely checked.

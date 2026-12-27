@@ -1,6 +1,6 @@
 # Central Campus Dossier (`central`)
 
-Coordinates use `world.json` convention: `x` = east, `z` = south (metres from origin `lat 1.2966, lon 103.7764`); DTM ground elevation in metres above sea level. All local photos live in `/home/ubuntu/nus-simulator-app/.audit/dossiers/central/` and carry open licences.
+Coordinates use `world.json` convention: `x` = east, `z` = south (metres from origin `lat 1.2966, lon 103.7764`); DTM ground elevation in metres above sea level. All local photos live in `.audit/dossiers/central/` and carry open licences.
 
 ---
 

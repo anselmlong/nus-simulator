@@ -1,6 +1,6 @@
 # Faculty of Arts & Social Sciences Dossier (`fass`)
 
-Coordinates use `world.json` convention: `x` = east, `z` = south (metres from origin `lat 1.2966, lon 103.7764`). All local photos live in `/home/ubuntu/nus-simulator-app/.audit/dossiers/fass/` (open licences).
+Coordinates use `world.json` convention: `x` = east, `z` = south (metres from origin `lat 1.2966, lon 103.7764`). All local photos live in `.audit/dossiers/fass/` (open licences).
 
 > **Important campus-wide repaint note:** 2006 Commons photos (`fass-01..03.jpg`, `as5-01.jpg`) show the 1970s–80s AS1–AS6 blocks in crisp white render with dark-brown louvre sunshades. 2019–2023 KartaView photos (`as1-as2-kv-02.jpg`, `as8-kv-02.jpg`, `as6-lt14-15-01.jpg`, `the-deck-as4-01.jpg`) show that **AS1 and AS2 were repainted in dark charcoal-grey with white structural accents**, while **AS4, AS5, AS6** keep white render paired with **dark slate-grey horizontal slab/balcony fascia accents**. Model the current 2019–2023 appearance unless building a historic view.
 

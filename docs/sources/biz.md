@@ -1,6 +1,6 @@
 # NUS Business School Dossier (`biz`)
 
-Coordinates use `world.json` convention: `x` = east, `z` = south (metres from origin `lat 1.2966, lon 103.7764`). All local photos live in `/home/ubuntu/nus-simulator-app/.audit/dossiers/biz/` (open licences).
+Coordinates use `world.json` convention: `x` = east, `z` = south (metres from origin `lat 1.2966, lon 103.7764`). All local photos live in `.audit/dossiers/biz/` (open licences).
 
 > **Critical correction to earlier repo metadata:** Previous notes in `scripts/data/building_overrides.json` applied 2006 Commons photos (`NUS, Business School 1–3, Nov 06`) to **BIZ2** (`w54619697`), describing it as beige render with teal awnings. Cross-checking 2006–2010 Commons photos against 2023 360° KartaView panoramas proves that those 2006 photos show the former Business School buildings handed over to School of Computing as **COM1** and **COM2**. The real **BIZ2** (`1 Business Link`, `w54619697`) is a completely different **6-storey curved/bent off-white and dark brown-grey slab bridging directly over Business Link** (signed `BIZ2` in `biz2-03.jpg` and shown head-on in `biz2-kv-01.jpg`).
 

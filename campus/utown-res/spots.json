@@ -3,48 +3,48 @@
     "id": "utown-res-tembusu-acacia",
     "pos": [-408, 10.6, -932],
     "look": [-392, 24, -976.2],
-    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/utown-core/erc-04.jpg"
+    "photo": ".audit/dossiers/utown-core/erc-04.jpg"
   },
   {
     "id": "utown-res-utr",
     "pos": [-390, 15.8, -955],
     "look": [-266, 52, -915],
-    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/utown-res/utown-towers-02.jpg"
+    "photo": ".audit/dossiers/utown-res/utown-towers-02.jpg"
   },
   {
     "id": "utown-res-utr-skyline",
     "pos": [-235, 36, -685],
     "look": [-285, 56, -915],
-    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/utown-res/utown-skyline-01.jpg"
+    "photo": ".audit/dossiers/utown-res/utown-skyline-01.jpg"
   },
   {
     "id": "utown-res-yalenus-saga",
     "pos": [-428, 16.0, -1052],
     "look": [-460, 46, -1006],
-    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/utown-res/yalenus-saga-01.jpg"
+    "photo": ".audit/dossiers/utown-res/yalenus-saga-01.jpg"
   },
   {
     "id": "utown-res-yalenus-elm",
     "pos": [-390, 15.2, -1208],
     "look": [-446, 36, -1108],
-    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/utown-res/yalenus-facade-01.jpg"
+    "photo": ".audit/dossiers/utown-res/yalenus-facade-01.jpg"
   },
   {
     "id": "utown-res-yalenus-courtyard",
     "pos": [-449, 36, -1118],
     "look": [-478, 14, -1215],
-    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/utown-res/yalenus-courtyard-01.jpg"
+    "photo": ".audit/dossiers/utown-res/yalenus-courtyard-01.jpg"
   },
   {
     "id": "utown-res-yalenus-westcore",
     "pos": [-448, 9.0, -1168],
     "look": [-484, 15, -1196],
-    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/utown-res/yalenus-westcore-01.jpg"
+    "photo": ".audit/dossiers/utown-res/yalenus-westcore-01.jpg"
   },
   {
     "id": "utown-res-capt-rc4",
     "pos": [-405, 14.8, -1265],
     "look": [-352, 34, -1245],
-    "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/utown-res/yalenus-cendana-01.jpg"
+    "photo": ".audit/dossiers/utown-res/yalenus-cendana-01.jpg"
   }
 ]
