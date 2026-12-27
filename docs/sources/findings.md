@@ -580,8 +580,12 @@ Finished backlog items and the work log of the old, runtime-built client (tag `p
       8315593/1178 (2022-07-15) shows the road running under it (4.5 m height-limit sign) between Frontier's white
       west block and the Phase 1 (air-con) glass hall. Now an open canopy in open_roofs.json, with the hall
       (OSM w1186359926, amenity only, so missing from the base) added via building_overrides.json "add" (done 2026-12-25)
+- [x] Bus stops in bays / loops: checked on Esri z19. PGP Terminal has a second yellow kerb box upstream of the one it
+      already got (now painted via isb_network.json extraBusBoxes); UTown (white bay line + chevron island), S12
+      (yellow cross box) and IT recorded as new items; KR Bus Terminal and PGP Foyer show no paint (done 2026-12-27)
 
 ## Work log
+- 2026-12-27: bus stops in bays / loops checked on Esri z19 (10 m grid + OSM overlay): PGP Terminal gets a second, imagery-read yellow kerb box on w640173907 (z ~495-511, ~22 m, low confidence; new isb_network.json stops[].extraBusBoxes with sideTowards, enrich_world.py) beside the existing one; new spot halls-east-pgpr-bus-boxes. Left: UTown bay line / chevron island, S12 cross box, PGPR stop position, IT / Kent Vale recheck (new items); kerbside footpaths item blocked again (Commons 429).
 - 2026-12-27: parking polygons clipped to their mapped aisles + bay rows (new scripts/clip_parking.py -> landuse_overrides.json "polys"): 13 lots incl. Carpark 15, 12B, 10 (Season), 16, 10A lose ~14k m2 of asphalt painted over wooded banks and verges (Esri z19 checked; bay side guessed, low confidence). Left: unmapped-aisle lots, misfits, underground / multi-storey lots drawn as surface, planting the cut strips (new items).
 - 2026-12-27: AS 5 inspection-chamber cover drawn from references/isb-stops/ref_01.jpg: 1.05 x 0.85 m (pinhole estimate, not the ~1.2 x 0.8 first guessed) at +4.4 m, centre 0.62 m behind the carriageway edge, speckled grey plate in a dark rim with one joint, narrow concrete surround, flat on the verge plane (isb_network.json footpath.drains.cover -> busStops cover -> gutters.ts cover; no draw-call change). Left: the footpath's 2.4 m width reads ~1.5 m on the photo; covers elsewhere (new items).
 - 2026-12-27: gutter gratings extended to public primary / secondary roads: 5,796 at PUB COP's 6 m maximum on both kerbs, 3 m on bends / falling T-junctions, RT-COP tangent-point inlets at service accesses, mouths culled by asphalt / kerb-return geometry (no photo found, low confidence); median-side kerbs and the real pitch are new items.

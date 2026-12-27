@@ -1516,9 +1516,60 @@ def apply_bus_stop_boxes(world: dict) -> None:
         lo, hi = (d - up, d + down) if fwd else (d - down, d + up)
         place_box(r, side, lo, hi, 2)
         n += 1
+    # Extra boxes read off imagery (isb_network.json stops[].extraBusBoxes [{from, to, sideTowards?, source}]: world
+    # x, z of the box's two ends incl. end bars), e.g. a second bay upstream at a terminal. Painted on the nearest
+    # in-scope way to the box's midpoint, on the side of it the point sideTowards lies (default: the midpoint; set it
+    # where the imagery sits a few metres off the OSM centreline); ends are projected onto that way's line (past its ends too, so
+    # place_box carries the overhang onto the next way through a plain node and clips it at a junction).
+    net = json.loads(ISB_NETWORK.read_text())
+    n_extra = 0
+
+    def along(r: dict, x: float, z: float) -> float:
+        pts, best_d, best_m, acc = r["pts"], None, 0.0, 0.0
+        last = len(pts) - 2
+        for i, ((ax, az), (bx, bz)) in enumerate(zip(pts, pts[1:])):
+            dx, dz = bx - ax, bz - az
+            ln = math.hypot(dx, dz)
+            if ln < 1e-6:
+                continue
+            t = ((x - ax) * dx + (z - az) * dz) / (ln * ln)
+            tc = max(0.0 if i > 0 else -1e9, min(1.0 if i < last else 1e9, t))
+            dd = math.hypot(x - (ax + tc * dx), z - (az + tc * dz))
+            if best_d is None or dd < best_d:
+                best_d, best_m = dd, acc + tc * ln
+            acc += ln
+        return best_m
+
+    for s in net["stops"]:
+        for eb in s.get("extraBusBoxes", []):
+            (fx, fz), (tx, tz) = eb["from"], eb["to"]
+            mx, mz = (fx + tx) / 2, (fz + tz) / 2
+            best = None
+            for r in roads:
+                hw = max(r["width"], 3.6) / 2
+                for (ax, az), (bx, bz) in zip(r["pts"], r["pts"][1:]):
+                    dx, dz = bx - ax, bz - az
+                    ln = math.hypot(dx, dz)
+                    if ln < 1e-6:
+                        continue
+                    t = max(0.0, min(1.0, ((mx - ax) * dx + (mz - az) * dz) / (ln * ln)))
+                    cx, cz = ax + t * dx, az + t * dz
+                    gap = math.hypot(mx - cx, mz - cz) - hw
+                    if best is None or gap < best[0]:
+                        sx, sz = eb.get("sideTowards", (mx, mz))
+                        right = (sx - cx) * (-dz / ln) + (sz - cz) * (dx / ln) > 0
+                        best = (gap, r, 1 if right else 0)
+            if best is None or best[0] > BUS_BOX_MAX_GAP:
+                print(f"[isb] WARN extra bus box for {s['id']} is {best and round(best[0], 1)} m off any road, skipped")
+                continue
+            _, r, side = best
+            a, b = sorted((along(r, fx, fz), along(r, tx, tz)))
+            place_box(r, side, a, b, 2)
+            n_extra += 1
+    n += n_extra
     multi = [r["id"] for r in roads if len([b for b in r.get("busBoxes", []) if b[0] == 0]) > 1
              or len([b for b in r.get("busBoxes", []) if b[0] == 1]) > 1]
-    print(f"[isb] {n} LTA bus-stop boxes on {sum(1 for r in roads if r.get('busBoxes'))} ways"
+    print(f"[isb] {n} LTA bus-stop boxes ({n_extra} from imagery) on {sum(1 for r in roads if r.get('busBoxes'))} ways"
           + (f" (WARN >1 box on one side: {multi})" if multi else ""))
 
 
