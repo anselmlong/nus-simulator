@@ -23,7 +23,7 @@ function filletShape(ox: number, oz: number, R: number, ax: number, az: number, 
   if (Math.abs(det) < 0.05) return null;
   // The square corner sits where both kerb lines, R from the centre, meet.
   const c = 1 + ax * bx + az * bz;
-  if (c < 0.05) return null;
+  if (c < 0.01) return null;
   const P: [number, number] = [ox + ((ax + bx) * R) / c, oz + ((az + bz) * R) / c],
     pts: [number, number][] = [[ox, oz], P, [ox + ax * R, oz + az * R], [ox + bx * R, oz + bz * R]];
   const [x0, z0, x1, z1] = bbox(pts),
@@ -60,12 +60,10 @@ export function kerbFills(world: WorldData): Fill[] {
   const k = world.kerbReturns ?? [],
     tapers = world.kerbReturnTapers ?? [],
     owner: Record<number, RoadDef['kind']> = { 0: 'service', 1: 'campus', 2: 'primary', 3: 'expressway' },
-    out: Fill[] = [],
-    returnCentres: [number, number, number][] = [];
+    out: Fill[] = [];
   for (let i = 0; i + 8 < k.length; i += 9) {
     const [ox, oz, R, ax, az, bx, bz, ca, cb] = k.slice(i, i + 9),
       kind = owner[Math.max(ca, cb)];
-    returnCentres.push([ox, oz, R]);
     const shape = filletShape(ox, oz, R, ax, az, bx, bz, kind, `return-${i / 9}`);
     if (shape) out.push(shape);
   }
@@ -154,7 +152,7 @@ export function kerbFills(world: WorldData): Fill[] {
     }
 
   let corners = cornersCache.get(world.landuse);
-  if (!corners) cornersCache.set(world.landuse, (corners = roundCorners([...roadShapes(world), ...out], world, returnCentres)));
+  if (!corners) cornersCache.set(world.landuse, (corners = roundCorners([...roadShapes(world), ...out], world)));
   out.push(...corners.map((f) => ({ ...f })));
   // Which roads each corner belongs to: the ones whose kerb line it leaves.
   const edges = new Grid<{ r: RoadDef; a: P2; b: P2 }>(16);
@@ -182,8 +180,9 @@ export function kerbFills(world: WorldData): Fill[] {
  * mapped. Real kerbs turn there. The radius is a guess: what fits in NOSE metres of each kerb, up to CORNER.
  */
 const NOSE = 2.5,
-  CORNER = 2;
-function roundCorners(shapes: RoadShape[], world: WorldData, returns: readonly [number, number, number][]): Fill[] {
+  CORNER = 2,
+  BLUNT = 0.3;
+function roundCorners(shapes: RoadShape[], world: WorldData): Fill[] {
   const { rings, along } = traceOutline(shapes, () => true),
     inBuilding = footprints(world),
     out: Fill[] = [];
@@ -194,13 +193,15 @@ function roundCorners(shapes: RoadShape[], world: WorldData, returns: readonly [
     const at = (s: number) => tr.at(((s % L) + L) % L),
       turn = (s: number) => {
         const [a, p, b] = [at(s - 1), at(s), at(s + 1)];
-        return (p[0] - a[0]) * (b[1] - p[1]) - (p[1] - a[1]) * (b[0] - p[0]);
+        // An angle, not the cross product: at a sliver's tip the kerb doubles back and the cross product is near nothing.
+        const [ux, uz, vx, vz] = [p[0] - a[0], p[1] - a[1], b[0] - p[0], b[1] - p[1]];
+        return Math.atan2(ux * vz - uz * vx, ux * vx + uz * vz);
       };
     for (let i = 0; i < ring.length; i++) {
       // The mitre of a corner is the sharpest point near it: skip vertices that a neighbour beats.
       const s0 = tr.s[i],
         k0 = turn(s0);
-      if (Math.abs(k0) < 0.6) continue;
+      if (Math.abs(k0) < 0.65) continue;
       let beaten = false;
       for (let q = -1; q <= 1 && !beaten; q += 0.25) beaten = q !== 0 && Math.abs(turn(s0 + q)) > Math.abs(k0) + 1e-6;
       if (beaten) continue;
@@ -226,20 +227,23 @@ function roundCorners(shapes: RoadShape[], world: WorldData, returns: readonly [
         u = unit(before.q, before.p),
         v = unit(after.p, after.q),
         det = u[0] * v[1] - u[1] * v[0];
-      if (Math.abs(det) < 0.2) continue;
+      if (Math.abs(det) < 0.12) continue;
       // Asphalt lies left of travel, so the verge is on the outside of a corner that turns away from it.
       const nu: P2 = [u[1], -u[0]],
         nv: P2 = [v[1], -v[0]];
-      if (nu[0] * v[0] + nu[1] * v[1] < 0.2) continue;
+      if (nu[0] * v[0] + nu[1] * v[1] < 0) continue;
       const k = ((after.p[0] - before.p[0]) * v[1] - (after.p[1] - before.p[1]) * v[0]) / det,
         P: P2 = [before.p[0] + u[0] * k, before.p[1] + u[1] * k],
         dot = nu[0] * nv[0] + nu[1] * nv[1],
-        // The two corners of a square median end share its width.
-        R = Math.min(CORNER, Math.min(before.run / 2, after.run / 2) * Math.sqrt((1 + dot) / (1 - dot)));
-      if (R < 0.25 || dist2(P, at(s0)) > 3) continue;
+        run = Math.min(before.run, after.run),
+        slim = Math.sqrt((1 + dot) / (1 - dot)),
+        // The two corners of a square median end share its width. A sliver is blunted to BLUNT at least: no kerb fits
+        // round its last metres, and bare grass would run out over the asphalt.
+        R = Math.min(CORNER, Math.max((run / 2) * slim, Math.min(BLUNT, run * 0.9 * slim)));
+      if (R < 0.15 || dist2(P, at(s0)) > 5) continue;
       const ox = P[0] + ((nu[0] + nv[0]) * R) / (1 + dot),
         oz = P[1] + ((nu[1] + nv[1]) * R) / (1 + dot);
-      if (inBuilding(ox, oz) || returns.some(([x, z, r]) => dist2([x, z], P) < r + 2)) continue;
+      if (inBuilding(ox, oz)) continue;
       const own = along(before.p[0] - nu[0] * 0.2, before.p[1] - nu[1] * 0.2)[0] ?? along(after.p[0] - nv[0] * 0.2, after.p[1] - nv[1] * 0.2)[0];
       // Car parks run flush into lanes, and their outlines are drawn square.
       if (!own) continue;

@@ -163,13 +163,13 @@ function drawRedZone(b: Builder, t: Terrain, r: RoadDef, tr: Track, from: number
   for (let i = 0; i < n; i++) {
     const off = ((i + 0.5) / n - 0.5) * innerW,
       run = tr.run(a, e, off);
-    for (let l = 0; l < 2; l++) strip(b.lods[l], drape(t, run, l), innerW / (2 * n) + 0.015, 0.032 * (1 + l), redCol);
+    for (let l = 0; l < 2; l++) strip(b.lods[l], drape(t, run, l), innerW / (2 * n) + 0.015, 0.042 * (1 + l), redCol);
   }
   // White V-chevrons pointing in the direction of travel, drawn as continuous mitred V polylines above the red band.
   const chevW = Math.min(innerW * 0.4, 1.4);
   for (let s = a + 2; s + 2.2 <= e; s += 3.5) {
     const v: P2[] = [tr.at(s, chevW), tr.at(s + 1.3, 0), tr.at(s, -chevW)];
-    for (let l = 0; l < 2; l++) strip(b.lods[l], drape(t, v, l), 0.16, 0.046 * (1 + l), whiteCol);
+    for (let l = 0; l < 2; l++) strip(b.lods[l], drape(t, v, l), 0.16, 0.056 * (1 + l), whiteCol);
   }
 }
 
