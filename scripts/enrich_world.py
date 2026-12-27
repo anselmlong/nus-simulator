@@ -1700,7 +1700,7 @@ def dtm_sampler(world: dict):
 
 def apply_gutter_gratings(world: dict) -> None:
     """Steel gully gratings (LTA SDRE14/2/DRA5 drop-inlet chambers) in the carriageway gutter along both kerbs of
-    campus-class ways (scripts/data/gutter_gratings.json: size, pitches and sources). Stations run at the straight
+    campus-class and public primary / secondary ways (publicKinds, at publicPitch; mouths culled by public_mouth) (scripts/data/gutter_gratings.json: size, pitches and sources). Stations run at the straight
     pitch along each way from endMargin, tighten to densePitch (PUB COP cl. 9.8.1: "for curves and bends ... every
     3m") where the way turns more than bendDeg over bendWindow m, and on the "blind" kerb opposite a T-junction whose
     side road slopes down to the junction (PUB COP cl. 9.8.2 + Drawing No. 3 note 4: every 3.0 m over at least 3 x the
