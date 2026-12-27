@@ -177,9 +177,6 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       sourced, needs a photo of a campus T joint, e.g. UTown (757, 155) or Town Plaza (-254.7, -785.2)).
       (2026-12-26, blocked: web search for NUS / UTown covered linkway T-junction photos finds only campus map PDFs,
       the OAM 360 tour and architecture write-ups; no photo of a joint's columns. Needs a photo.)
-- [ ] Audit OSM amenity=parking polygons that run past their aisles / bays to a road edge (Carpark 14 did, over
-      the AS 5 bank): the parking shader paints asphalt and procedural bays over the whole polygon. Compare each
-      polygon with its OSM parking_aisle / parking_space ways and clip via landuse_overrides.json where it overreaches.
 - [ ] Kerbside footpaths at other ISB stops: only AS 5 has one (one photo). Check photos of other kerbside stops
       (e.g. BIZ 2, LT 27, Opp UHC, Ventus) for brick / concrete paving at the kerb and add
       isb_network.json kerbside.footpath entries where a photo shows one.
@@ -468,3 +465,19 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
 - [ ] Inspection-chamber covers elsewhere: only AS 5's photographed cover is drawn (busStops cover). Covers sit in
       most NUS footpaths (PUB / SP / telecom chambers) but no source places them; add any that a photo shows (per
       stop in isb_network.json footpath.drains.cover, or a new list if they turn up off the bus stops).
+- [ ] Car parks with no mapped aisles still paint their whole OSM polygon: Carpark 1 (-699, -130), 2 (-420, -337),
+      4 (-305, -428; long roadside strip over a wooded verge on Esri z19), 4A, 5, 17, Car Park 1 (-564, 780),
+      w121293449 (-975, -561), the Dover / Pasir Panjang G- / A- / B- / C- lots and w1103357250 / w1152422150 (scratch
+      audit 2026-12-27: 40-100 % of each lies > 8.5 m from any aisle / bay, but with nothing mapped inside OSM gives no
+      edge to clip to). Trace their paved edge on Esri World Imagery z19 (note the ~2-4 m imagery offset against OSM)
+      and add landuse_overrides.json "polys" entries; leave the ones where canopy hides the edge.
+- [ ] Car parks the aisle clip misfits (scripts/clip_parking.py envelope, so left unclipped): Carpark 3A w161640798
+      (spans College Link and the strip under the flyover), w167411554 (rooftop deck, one-north), w1167289476 (row
+      beside an aisle mapped just outside it), w167411561, w1218020204 (shelter rows). Clip by hand from imagery.
+- [ ] Non-surface parking drawn as surface lots: the parking shader paints asphalt and bays over OSM parking=underground
+      w1102592115 (layer -1, (117, -734)), the two parking=surface layer=-1 lots, the 7 parking=multi-storey ways and
+      building:part=parking w1560211597 (9 levels, wooded triangle at (644, 420) on Esri z19). Carry the parking / layer /
+      building:part tags into the base world and skip those polygons in ground.ts / markings.ts / outline.ts.
+- [ ] Strips cut off car parks by the 2026-12-27 aisle clip are bare grass (planting skips parking polygons and the
+      clip runs after it): Esri z19 shows woodland on the Carpark 15 banks, around Carpark 16, south of Carpark 10A and
+      inside the Carpark 12B hairpin. Plant them in a post-planting pass with its own rng (whole stream unchanged).

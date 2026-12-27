@@ -15,5 +15,10 @@
 {"id": "streets-flyover", "pos": [1010, 45, 290], "look": [1023.11, 37.51, 276.89]},
 {"id": "streets-rail", "pos": [-692, 28, -345], "look": [-688.53, 28.0, -364.7], "photo": "road-04"},
 {"id": "streets-clementi-gratings", "pos": [-742.5, 27.2, -314], "look": [-744, 24, -320]},
-{"id": "streets-clementi-junction", "pos": [-672, 28, -512], "look": [-660, 15.5, -550]}
+{"id": "streets-clementi-junction", "pos": [-672, 28, -512], "look": [-660, 15.5, -550]},
+{"id": "parking-cp15-air", "pos": [-560, 150, 450], "look": [-580, 15, 320]},
+{"id": "parking-cp12b-air", "pos": [-100, 120, 580], "look": [-100, 20, 490]},
+{"id": "parking-cp10-air", "pos": [560, 130, 0], "look": [560, 10, -110]},
+{"id": "parking-cp16-air", "pos": [-570, 70, 140], "look": [-600, 25, 85]},
+{"id": "parking-cp15-west", "pos": [-600, 40, 330], "look": [-650, 22, 240]}
 ]
