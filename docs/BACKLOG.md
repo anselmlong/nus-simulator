@@ -177,7 +177,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       sourced, needs a photo of a campus T joint, e.g. UTown (757, 155) or Town Plaza (-254.7, -785.2)).
       (2026-12-26, blocked: web search for NUS / UTown covered linkway T-junction photos finds only campus map PDFs,
       the OAM 360 tour and architecture write-ups; no photo of a joint's columns. Needs a photo.)
-- [ ] Audit OSM amenity=parking polygons that run past their aisles / bays to a road edge (Carpark 14 did, over
+- [ ] (in progress 2026-12-27, scheduled run) Audit OSM amenity=parking polygons that run past their aisles / bays to a road edge (Carpark 14 did, over
       the AS 5 bank): the parking shader paints asphalt and procedural bays over the whole polygon. Compare each
       polygon with its OSM parking_aisle / parking_space ways and clip via landuse_overrides.json where it overreaches.
 - [ ] Kerbside footpaths at other ISB stops: only AS 5 has one (one photo). Check photos of other kerbside stops
