@@ -177,7 +177,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       sourced, needs a photo of a campus T joint, e.g. UTown (757, 155) or Town Plaza (-254.7, -785.2)).
       (2026-12-26, blocked: web search for NUS / UTown covered linkway T-junction photos finds only campus map PDFs,
       the OAM 360 tour and architecture write-ups; no photo of a joint's columns. Needs a photo.)
-- [ ] Kerbside footpaths at other ISB stops: only AS 5 has one (one photo). Check photos of other kerbside stops
+- [ ] Kerbside footpaths at other ISB stops (in progress 2026-12-27, scheduled run): only AS 5 has one (one photo). Check photos of other kerbside stops
       (e.g. BIZ 2, LT 27, Opp UHC, Ventus) for brick / concrete paving at the kerb and add
       isb_network.json kerbside.footpath entries where a photo shows one.
 - [ ] Bus stops in bays / loops get no box (IT, S12, Kent Ridge Bus Terminal, PGP Terminal, COM 3, University Town,
