@@ -88,7 +88,7 @@ export default defineBuilding({
 
     // --- 1. Solid full-height north anchor wing (s = 0..14.0, d = 0..31.5) ---
     const northWing = rect(0, 14.0, 0, 31.5);
-    b.prism(northWing, yBase, yParapet, PAL.as7Panel, { top: PAL.roofDeck, reach: 'always' });
+    b.prism(northWing, yBase, yRoof, PAL.as7Panel, { top: PAL.roofDeck, reach: 'always' });
 
     // North flank (e10: s = 0, d = 0..31.5) asymmetric blue windows & L6 louvered plant vent (lt13-01.jpg)
     const nEdgeA = pt(0, 0);
@@ -108,7 +108,7 @@ export default defineBuilding({
 
     // --- 2. Elevated 2-storey bridging main block L5–L6 (s = 14.0..44.9, d = 0..29.5) ---
     const bridgeBox = rect(14.0, Lfront, 0, 29.5);
-    b.prism(bridgeBox, yVoidCeil, yParapet, PAL.as7Panel, {
+    b.prism(bridgeBox, yVoidCeil, yRoof, PAL.as7Panel, {
       top: PAL.roofDeck,
       bottom: PAL.concrete,
       reach: 'always',
@@ -320,7 +320,8 @@ export default defineBuilding({
     b.roof(southWing, yDrive + 5 * 4.1, 1.1, PAL.roofDeck, PAL.as7Panel);
 
     // --- 8. Flush white parapet roof & slender vertical lightning/telecom masts (as7-01.jpg, lt13-01.jpg) ---
-    const mainRoofRing = rect(0, Lfront, 0, 29.5);
+    // The north wing runs 2 m deeper than the bridge, so the parapet steps with it.
+    const mainRoofRing = clean([pt(0, 0), pt(0, 31.5), pt(14.0, 31.5), pt(14.0, 29.5), pt(Lfront, 29.5), pt(Lfront, 0)]);
     b.roof(mainRoofRing, yRoof, yParapet - yRoof, PAL.roofDeck, PAL.as7Panel);
     for (const [s, d, h] of [
       [1.2, 1.0, 3.2],

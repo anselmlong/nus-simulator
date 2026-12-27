@@ -2,6 +2,7 @@ import {
   clean,
   defineBuilding,
   dist2,
+  hash,
   obb,
   offset,
   resample,
@@ -324,6 +325,19 @@ export default defineBuilding({
       reach: 'always',
       collide: true,
     });
+    // Split-face blocks standing proud of the courses in buff, gold and brown (pgpr-04)
+    const COURSE = 0.27;
+    for (let row = 0; row * COURSE < 5.0; row++) {
+      const y = foyerFloorY + 0.95 + row * COURSE;
+      let u = hash(row, 0) * 0.3;
+      for (let k = 1; u < 14.8; k++) {
+        const w = 0.4 + hash(row, k) * 0.5;
+        const pick = hash(k, row + 40);
+        if (pick > 0.4)
+          wallBox(b, [521.0, 632.8], [536.5, 632.8], u, u + w - 0.02, y, y + COURSE - 0.02, 0, 0.03 + hash(row + 9, k) * 0.05, pick > 0.85 ? PAL.pgprStoneBrown : pick > 0.64 ? PAL.pgprStoneGold : PAL.pgprStoneBuff, 'near');
+        u += w;
+      }
+    }
     // Low cream planter trough along the north base of the stone sign wall (pgpr-04)
     b.prism(
       clean([
