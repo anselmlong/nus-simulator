@@ -1716,6 +1716,13 @@ def apply_gutter_gratings(world: dict) -> None:
     bend_deg, bend_win = float(spec["bendDeg"]), float(spec["bendWindow"])
     t_rise, t_kinds = float(spec["tJunctionRise"]), set(spec["tJunctionSideKinds"])
     kinds = set(spec["kinds"])
+    # public roads (primary / secondary): PUB COP cl. 9.8.1 applies "along all road carriageways"; no NUS photo shows
+    # their straight pitch, so they get the code's 6 m maximum (publicPitch) and their mouths are culled by geometry
+    # (no yellowGaps there: only campus ways carry yellow lines)
+    pub_kinds = set(spec.get("publicKinds", []))
+    pub_pitch = float(spec.get("publicPitch", pitch))
+    k_pub_rad = float(json.loads(KERB_RETURNS.read_text())["publicAccessRadius"])
+    all_kinds = kinds | pub_kinds
     photo = [(g[0], g[1]) for st in world["busStops"] if st.get("gratings") for g in st["gratings"]["at"]]
     dtm = dtm_sampler(world)
 
@@ -1758,7 +1765,7 @@ def apply_gutter_gratings(world: dict) -> None:
     # bends: heading change over a window centred on each metre
     n_bend = 0
     for r in roads:
-        if r["kind"] not in kinds:
+        if r["kind"] not in all_kinds or r.get("bridge") or r.get("landmark"):
             continue
         pts, cum = r["pts"], cums[r["id"]]
         total = cum[-1]
@@ -1803,7 +1810,7 @@ def apply_gutter_gratings(world: dict) -> None:
             side_arm = arms[si]
             m1, m2 = [arms[j] for j in range(3) if j != si]
             ra, rb, rc = m1[0], m2[0], side_arm[0]
-            if ra["kind"] not in kinds and rb["kind"] not in kinds:
+            if ra["kind"] not in all_kinds and rb["kind"] not in all_kinds:
                 continue
             if m1[3] * m2[3] + m1[4] * m2[4] > math.cos(math.radians(150)):
                 continue
@@ -1819,7 +1826,7 @@ def apply_gutter_gratings(world: dict) -> None:
                 continue  # the side road does not slope down to the junction
             cx, cz = side_arm[3], side_arm[4]
             for r, i, step, dx, dz in (m1, m2):
-                if r["kind"] not in kinds:
+                if r["kind"] not in all_kinds:
                     continue
                 # node-order direction of r at the node, and its side-0 normal (dz, -dx)
                 ox, oz = (dx, dz) if step > 0 else (-dx, -dz)
@@ -1851,9 +1858,11 @@ def apply_gutter_gratings(world: dict) -> None:
     inlets: dict[str, list] = {}  # main way id -> [side, d]
     n_mouth = 0
     for (x, z), hits in at.items():
-        dws = [(r, i) for r, i in hits if r["id"] in drive_ids]
-        mains = [(r, i) for r, i in hits if (r["kind"] in kinds or r["id"] in mouth_only)
+        mains = [(r, i) for r, i in hits if (r["kind"] in all_kinds or r["id"] in mouth_only)
                  and not r.get("bridge") and not r.get("landmark")]
+        pub_here = any(r["kind"] in pub_kinds for r, _ in mains)
+        dws = [(r, i) for r, i in hits if r["id"] in drive_ids
+               or (pub_here and r["kind"] == "service" and not r.get("bridge") and not r.get("tunnel"))]
         if not dws or not mains:
             continue
         for rd, j in dws:
@@ -1866,6 +1875,8 @@ def apply_gutter_gratings(world: dict) -> None:
                 hb = max(rd["width"], 3.0) * 0.5
                 hit = False
                 for r, i in mains:
+                    if rd["id"] not in drive_ids and r["kind"] not in pub_kinds:
+                        continue  # plain service accesses count only on public roads
                     ha = r["width"] * 0.5
                     d0, tot = cums[r["id"]][i], cums[r["id"]][-1]
                     for step in (1, -1):
@@ -1884,7 +1895,8 @@ def apply_gutter_gratings(world: dict) -> None:
                         t = (hb + ha * cos_t) / sin_t  # main kerb meets the driveway's kerb face
                         # square kerb corner (main kerb face x driveway kerb face) for a measured-radius override
                         px_, pz_ = (bx - cos_t * ax) / sin_t, (bz - cos_t * az) / sin_t
-                        rad = k_over(x + ax * t + px_ * ha, z + az * t + pz_ * ha, k_rad)
+                        rad = k_over(x + ax * t + px_ * ha, z + az * t + pz_ * ha,
+                                     k_pub_rad if r["kind"] in pub_kinds else k_rad)
                         tl = rad / math.tan(math.acos(max(-1.0, min(1.0, cos_t))) / 2)  # tangent length
                         d = d0 + step * (max(t, 0.0) + tl)
                         if m_end <= d <= tot - m_end:
@@ -1918,6 +1930,46 @@ def apply_gutter_gratings(world: dict) -> None:
                 c = not c
         return c
 
+    # turning kerb returns (world.kerbReturns: centre, R, unit vectors to both tangent points): a public-road station
+    # on the radius between a tangent point and the square corner is in the mouth
+    kr_flat = world.get("kerbReturns", [])
+    rets = []
+    for k in range(0, len(kr_flat), 9):
+        ox, oz, rad, ax, az, bx, bz = kr_flat[k:k + 7]
+        vx, vz = ax + bx, az + bz
+        vl = math.hypot(vx, vz) or 1.0
+        vx, vz = vx / vl, vz / vl  # from the centre toward the square corner
+        delta = math.pi - math.acos(max(-1.0, min(1.0, ax * bx + az * bz)))
+        tl = rad / math.tan(delta / 2) if delta > 1e-3 else 0.0
+        for nx, nz in ((ax, az), (bx, bz)):
+            wx, wz = vx - (vx * nx + vz * nz) * nx, vz - (vx * nx + vz * nz) * nz
+            wl = math.hypot(wx, wz) or 1.0
+            rets.append((ox + nx * rad, oz + nz * rad, nx, nz, wx / wl, wz / wl, tl))
+    n_pub = n_pub_cut = 0
+
+    def public_mouth(r, pts, cum, d, sg):
+        """True if the grating at d (side sg) would sit in a junction / access mouth: the ground 0.8 m past the kerb
+        line at either end of the grating (+ gapMargin) or at its middle is another drivable way's asphalt or a car
+        park, or it lies on a turning kerb return's radius (between its tangent point and the square corner)."""
+        half = r["width"] / 2
+        tot = cum[-1]
+        for dd in (d - gl / 2 - m_gap, d, d + gl / 2 + m_gap):
+            cx, cz, dx, dz = at_d(pts, cum, min(max(dd, 0.0), tot))
+            kx, kz = cx + dz * (half + 0.8) * sg, cz - dx * (half + 0.8) * sg
+            if any(o is not r and seg_dist(kx, kz, a, b) < o["width"] / 2
+                   for o, (x0, z0, x1, z1) in boxes if x0 - 20 < kx < x1 + 20 and z0 - 20 < kz < z1 + 20
+                   for a, b in zip(o["pts"], o["pts"][1:])) or any(
+                    x0 < kx < x1 and z0 < kz < z1 and in_poly(kx, kz, poly) for poly, (x0, z0, x1, z1) in lots):
+                return True
+            px, pz = cx + dz * half * sg, cz - dx * half * sg  # on the kerb line
+            for tx, tz, nx, nz, wx, wz, tl in rets:
+                ex, ez = px - tx, pz - tz
+                if abs(ex) > tl + 3 or abs(ez) > tl + 3:
+                    continue
+                if abs(ex * nx + ez * nz) < 1.0 and -m_gap < ex * wx + ez * wz < tl + 1.0:
+                    return True
+        return False
+
     for r in world["roads"]:
         if r["id"] in mouth_only and not r.get("bridge") and not r.get("landmark"):
             pts, cum = r["pts"], cums[r["id"]]
@@ -1940,8 +1992,10 @@ def apply_gutter_gratings(world: dict) -> None:
                 out += [round(x, 2), round(z, 2), round(math.atan2(dx, dz), 3)]
                 n_svc += 1
             continue
-        if r["kind"] not in kinds or r.get("tunnel") or r.get("bridge") or r.get("landmark") or len(r["pts"]) < 2:
+        if r["kind"] not in all_kinds or r.get("tunnel") or r.get("bridge") or r.get("landmark") or len(r["pts"]) < 2:
             continue
+        public = r["kind"] in pub_kinds
+        pitch = pub_pitch if public else float(spec["pitch"])
         pts = r["pts"]
         cum = cums.get(r["id"]) or chain(pts)
         total = cum[-1]
@@ -1982,14 +2036,19 @@ def apply_gutter_gratings(world: dict) -> None:
             for d in stations:
                 if d not in tp and any(g[0] == side and g[1] - m_gap <= d <= g[2] + m_gap for g in gaps):
                     continue
+                if public and d not in tp and public_mouth(r, pts, cum, d, sg):
+                    n_pub_cut += 1
+                    continue
                 cx, cz, dx, dz = at_d(pts, cum, d)
                 x, z = cx + dz * off * sg, cz - dx * off * sg
                 if any(math.hypot(x - px, z - pz) < 10.0 for px, pz in photo):
                     continue
                 out += [round(x, 2), round(z, 2), round(math.atan2(dx, dz), 3)]
                 n_inlet += d in tp
+                n_pub += public
     world["gutterGratings"] = {"l": gl, "w": gw, "at": out}
-    print(f"[roads] {len(out) // 3} gutter gratings on campus kerbs ({n_bend} bends, {n_t} falling T-junctions "
+    print(f"[roads] {len(out) // 3} gutter gratings on campus + public kerbs ({n_pub} on public roads at {pub_pitch:g} m, "
+          f"{n_pub_cut} public stations culled in mouths; {n_bend} bends, {n_t} falling T-junctions "
           f"at {dense:g} m: {n_dense} dense stations before gap / photo culls; {n_inlet} driveway tangent-point inlets "
           f"at {n_mouth} driveway / car-park mouths, {n_svc} of them on plain service roads, {n_open} dropped where asphalt (a carriageway or car park) runs on past the kerb)")
 

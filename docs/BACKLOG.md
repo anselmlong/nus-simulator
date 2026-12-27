@@ -177,8 +177,6 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       sourced, needs a photo of a campus T joint, e.g. UTown (757, 155) or Town Plaza (-254.7, -785.2)).
       (2026-12-26, blocked: web search for NUS / UTown covered linkway T-junction photos finds only campus map PDFs,
       the OAM 360 tour and architecture write-ups; no photo of a joint's columns. Needs a photo.)
-- [ ] (in progress 2026-12-27, scheduled run) Gutter gratings on public roads (secondary / primary: Clementi Road, South Buona Vista Road, Kent Ridge Road...)
-      are not drawn: only campus-class ways get them. Check a street photo / z19 for their pitch and extend `kinds`.
 - [ ] AS 5 brick strip inspection-chamber cover (~1.2 x 0.8 m steel plate, foreground of references/isb-stops/ref_01.jpg)
       is undrawn; place it from the photo (pinhole estimate as for the gratings) in isb_network.json footpath.drains.
 - [ ] Audit OSM amenity=parking polygons that run past their aisles / bays to a road edge (Carpark 14 did, over
@@ -458,3 +456,9 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       ~0.19 m wide with flats running along the kerb, while the 6,500 network gratings follow SDRE14/2/DRA5 (250 mm
       band, flats across at 20 mm c/c). Re-read DRA5 (is 250 mm the frame / chamber band, the opening narrower? which
       way do the 32 x 4.5 flats run?) and find a second NUS kerb photo before changing gutter_gratings.json.
+- [ ] Public-road gratings at the median kerb: primary / secondary one-way halves (Clementi Road, Dover Road ...) get
+      gutter gratings on both kerbs at 6 m like any carriageway, but a single-crossfall half drains only to its outer
+      kerb (inlets on the median side only on superelevated bends). Find a photo / LTA typical cross-section of a
+      divided road near NUS and drop the median-side stations (gutter_gratings.json) if the median kerb has none.
+- [ ] Public-road grating pitch is PUB COP cl. 9.8.1's 6 m maximum, not a reading; check a street photo of Clementi
+      Road / Dover Road / Pasir Panjang Road gutters (Commons when not 429, Mapillary) for the real spacing.

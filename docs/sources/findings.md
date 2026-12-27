@@ -582,6 +582,7 @@ Finished backlog items and the work log of the old, runtime-built client (tag `p
       (OSM w1186359926, amenity only, so missing from the base) added via building_overrides.json "add" (done 2026-12-25)
 
 ## Work log
+- 2026-12-27: gutter gratings extended to public primary / secondary roads: 5,796 at PUB COP's 6 m maximum on both kerbs, 3 m on bends / falling T-junctions, RT-COP tangent-point inlets at service accesses, mouths culled by asphalt / kerb-return geometry (no photo found, low confidence); median-side kerbs and the real pitch are new items.
 - 2026-12-27: AS 5 photo gratings re-measured on references/isb-stops/ref_01.jpg: 0.86 x 0.19 m (length from SDRE14/2/DRA5, photo 0.7-1.0 m; width from the photo, ~0.17-0.20 m) with flats along the kerb as photographed; stations kept. Left: whether the network's DRA5 gratings (0.25 m, flats across) should follow the photo (new item).
 - 2026-12-26: driveway-mouth gutter inlets extended to plain service roads (132 at ~100 mouths, LTA RT-COP Fig. 7.19 tangent points; kerbed gutter seen on the Temasek Hall service loop photo), dropped where a carriageway or car park runs on past the kerb (24); service-road straight pitch, campus gratings in car parks and painted Temasek kerbs are new items.
 - 2026-12-26: kerb returns limited to straight arms (67 shrunk, 45 square where an arm bends / ends within the tangent length; enrich_world.py straight_reach) and 2 trees / 72 shrubs cleared off return corner fills (clear_kerb_return_planting); curved-arm returns and the two new knobs are new items.
@@ -1118,4 +1119,14 @@ Finished backlog items and the work log of the old, runtime-built client (tag `p
       kerb (~15-25 mm c/c), so AS 5 gratings get bars "along" (isb_network.json -> busStops gratings.bars ->
       gutters.ts grating(along)); stations unchanged. New spot streets-as5-gratings. Left: network grating width /
       bar direction vs this photo (new item).)
-
+- [x] Gutter gratings on public roads (secondary / primary: Clementi Road, South Buona Vista Road, Kent Ridge Road...)
+      are not drawn: only campus-class ways get them. Check a street photo / z19 for their pitch and extend `kinds`.
+      (done 2026-12-27: no photo of a grating on these roads was found (web search; Esri z19 can't resolve a 0.25 m
+      grating, checked on Clementi Road at (-700, -350)), so primary / secondary ways (gutter_gratings.json publicKinds)
+      get SDRE14/2/DRA5 gratings on both kerbs at PUB COP cl. 9.8.1's 6 m maximum "along all road carriageways"
+      (publicPitch, low confidence), the same 3 m bend / falling T-junction tightening, and RT-COP Fig. 7.19
+      tangent-point inlets at every service access (publicAccessRadius). Their mouths have no yellowGaps, so
+      apply_gutter_gratings culls a station whose ground 0.8 m past the kerb is another way's asphalt or a car park,
+      or that lies on a turning return between its tangent point and the corner (1,435 culled). 5,796 new gratings
+      (12,352 in all, campus count unchanged at 6,556), merged into the tile meshes: no draw-call change. New spots
+      streets-clementi-gratings / streets-clementi-junction. Left: median-side kerbs, real public pitch (new items).)
