@@ -66,7 +66,7 @@ export default defineBuilding({
     b.roof(fp, yTop, parapet, PAL.roofDeck, PAL.com4Spandrel);
     b.roofPlant(fp, yTop, PAL.metalMid);
 
-    // Signature warm sand-beige vertical pier cladding strips every ~4.6 m (2-3 glass bays) + corner piers (com4-02.jpg)
+    // Slim sand-beige piers set in from glazed corners, dark ledges wrapping past them at each floor (com4-02.jpg)
     for (let i = 0; i < fp.length; i++) {
       const a = fp[i];
       const c = fp[(i + 1) % fp.length];
@@ -75,14 +75,15 @@ export default defineBuilding({
       // Crisp dark charcoal horizontal slab/spandrel bands projecting slightly proud of the glass
       for (let fl = 1; fl <= floors; fl++) {
         const yBand = yL1 + fl * floorH;
-        wallBox(b, a, c, 0, L, yBand - 0.55, yBand + 0.3, 0.02, 0.16, PAL.com4Spandrel, 'mid');
+        wallBox(b, a, c, 0, L, yBand - 0.35, yBand + 0.2, 0.02, 0.6, PAL.com4Spandrel, 'mid');
       }
-      // Slim warm sand-beige vertical pier panels dividing every 3 bays (com4-02.jpg)
-      const baySpan = 6.2;
+      // Slim warm sand-beige vertical pier panels (com4-02.jpg)
+      const baySpan = 8.4;
+      const inset = L > 12 ? 1.6 : 0.5;
       const nPiers = Math.max(1, Math.round(L / baySpan));
       for (let k = 0; k <= nPiers; k++) {
-        const u = (L * k) / nPiers;
-        const pw = k === 0 || k === nPiers ? 1.0 : 0.8;
+        const u = inset + ((L - 2 * inset) * k) / nPiers;
+        const pw = 0.7;
         const u0 = Math.max(0, u - pw / 2);
         const u1 = Math.min(L, u + pw / 2);
         const gLocal = Math.min(site.ground(a[0], a[1]), site.ground(c[0], c[1]));

@@ -36,7 +36,7 @@ export const PAL = {
   com3Glass: surf('glass', '#384654'), // COM3 blue-tinted ribbon curtain glazing
   com3Ivy: surf('hedge', '#4f702e'), // COM3 cascading green terrace ivy
   com3IvyLight: surf('hedge', '#618238'), // COM3 sunlit cascading ivy tips
-  com4Glass: surf('glass', '#4975a0'), // COM4 reflective blue-grey curtain glass
+  com4Glass: surf('glass', '#52737f'), // COM4 reflective blue-grey curtain glass
   com4Spandrel: surf('metal', '#3c4c58'), // COM4 dark charcoal spandrel & roof fascia
   com4Pier: surf('render', '#c8c1b4'), // COM4 warm sand-beige vertical piers
 
@@ -48,6 +48,7 @@ export const PAL = {
   biz1LobbyDark: surf('glass', '#233138'),
   biz2White: surf('render', '#dfe2e6'), // BIZ2 off-white structural piers & roof fascia
   biz2BandDark: surf('concrete', '#49464b'), // BIZ2 horizontal ribbed dark brown-grey parapet bands
+  biz2Pier: surf('render', '#c6cbd1'),
   biz2PortalWall: surf('render', '#c8c9cb'), // BIZ2 tunnel interior side walls
   biz2KioskRoof: surf('metal', '#64686e'),
   ltOffWhite: surf('render', '#dfe2e4'), // LT 16-19 windowless off-white auditorium render

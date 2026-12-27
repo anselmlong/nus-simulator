@@ -88,7 +88,6 @@ export default defineBuilding({
       sill: 1.0,
       head: 3.8,
       reveal: 0.4,
-      fins: { every: 1, depth: 0.45, width: 0.72, surface: PAL.biz2White },
     };
 
     for (const piece of [groundEast, groundWest]) {
@@ -140,51 +139,51 @@ export default defineBuilding({
       reach: 'always',
     });
 
-    // Recessed dark-glazed / open-corridor body with bold off-white structural piers every ~7.6 m
+    // Each storey reads white slab edge, railing, dark opening, then a brown screen hung from the slab above (biz2-kv-01.jpg)
+    const SLAB = 0.62;
+    const SCREEN = 1.3;
     const upperRecipe: FacadeRecipe = {
       kind: 'ribbon',
       wall: PAL.biz2White,
       glass: PAL.glassDark,
-      spandrel: PAL.biz2BandDark,
-      bay: 1.9,
-      sill: 1.45,
-      head: 3.75,
+      bay: 2,
+      sill: SLAB,
+      head: floorH - SCREEN + 0.1,
       reveal: 0.65,
-      fins: { every: 4, depth: 0.72, width: 0.74, surface: PAL.biz2White },
-      ledge: { depth: 0.35, thick: 0.22, at: 0.0, surface: PAL.biz2White },
       mullion: { width: 0.06, depth: 0.07, surface: PAL.metalDark },
     };
     b.storeys(fp, { y0: yPortalTop, floors: upperFloors, floorH, parapet: atticH }, upperRecipe);
 
-    // Bold dark brown-grey ribbed horizontal balcony parapet bands (#49464B) + continuous smooth off-white roof attic fascia (biz2-kv-01.jpg, biz2-03.jpg)
+    // The road runs through two pier bays, one pier on its centre line
+    const BAY = 8;
+    const uMid = (uTunnelEast + uTunnelWest) / 2;
     for (let i = 0; i < fp.length; i++) {
       const a = fp[i];
       const c = fp[(i + 1) % fp.length];
       const L = dist2(a, c);
       if (L < 8) continue;
-      // Continuous thick smooth off-white top attic/parapet band wrapping the entire curve (flush with piers below!)
-      wallBox(b, a, c, 0, L, yTop - 0.15, yTop + atticH, 0.0, 0.78, PAL.biz2White, 'always');
-      // Continuous off-white bridge soffit beam right above the road portal
-      wallBox(b, a, c, 0, L, yPortalTop - 0.1, yPortalTop + 0.75, 0.0, 0.78, PAL.biz2White, 'always');
-
-      // On every long facade (L > 35 m), add crisp dark brown-grey horizontal parapet bands & vertical off-white piers
-      if (L > 35) {
-        for (let fl = 0; fl < upperFloors; fl++) {
-          const yBand0 = yPortalTop + fl * floorH + 0.25;
-          wallBox(b, a, c, 0.4, L - 0.4, yBand0, yBand0 + 1.35, 0.04, 0.38, PAL.biz2BandDark, 'mid');
-          // Thin horizontal dark railing bar above each parapet band
-          wallBox(b, a, c, 0.4, L - 0.4, yBand0 + 1.85, yBand0 + 1.94, 0.1, 0.2, PAL.metalDark, 'near');
-        }
-        // Projecting off-white structural piers terminating cleanly into the smooth top attic fascia (biz2-kv-01.jpg!)
-        const nPiers = Math.max(2, Math.round(L / 7.8));
-        for (let k = 0; k <= nPiers; k++) {
-          const u = (L * k) / nPiers;
-          const u0 = Math.max(0, u - 0.38);
-          const u1 = Math.min(L, u + 0.38);
-          wallBox(b, a, c, u0, u1, yPortalTop - 0.1, yTop - 0.1, 0.02, 0.76, PAL.biz2White, 'always');
-        }
+      wallBox(b, a, c, 0, L, yTop - 0.05, yTop + atticH, 0.0, 0.6, PAL.biz2White, 'always');
+      if (L < 35) continue;
+      for (let fl = 0; fl < upperFloors; fl++) {
+        const fy = yPortalTop + fl * floorH;
+        wallBox(b, a, c, 0, L, fy - 0.1, fy + SLAB, 0.0, 0.55, PAL.biz2White, 'far');
+        wallBox(b, a, c, 0, L, fy + floorH - SCREEN, fy + floorH - 0.1, 0.36, 0.52, PAL.biz2BandDark, 'far');
+        for (const h of [0.35, 0.7, 1.05]) wallBox(b, a, c, 0, L, fy + SLAB + h, fy + SLAB + h + 0.05, 0.46, 0.51, PAL.metalMid, h > 1 ? 'mid' : 'near');
+      }
+      const road = a === p3;
+      const n = Math.round(L / BAY);
+      const piers = road
+        ? Array.from({ length: Math.floor(L / BAY) + 1 }, (_, k) => (uMid % BAY) + k * BAY).filter((u) => u < L - 0.5)
+        : Array.from({ length: n + 1 }, (_, k) => Math.min(L - 0.46, Math.max(0.46, (L * k) / n)));
+      for (const u of piers) {
+        const foot = road && Math.abs(u - uMid) < 0.1 ? yRoad - 0.6 : yBase;
+        wallBox(b, a, c, u - 0.46, u + 0.46, foot, yTop - 0.05, 0.02, 0.82, PAL.biz2Pier, 'always', true);
+        // Slim hanger rods between the piers
+        if (u + BAY / 2 < L) wallBox(b, a, c, u + BAY / 2 - 0.04, u + BAY / 2 + 0.04, yPortalTop + SLAB, yTop, 0.55, 0.62, PAL.metalDark, 'near');
       }
     }
+    // The centre pier's twin at the far mouth of the tunnel
+    wallBox(b, wingPt(uMid - 0.46, portalDepth), wingPt(uMid + 0.46, portalDepth), 0, 0.92, yRoad - 0.6, yPortalTop, -0.4, 0.4, PAL.biz2Pier, 'mid', true);
 
     b.roof(fp, yTop + atticH - 0.4, 0.4, PAL.roofDeck, PAL.biz2White);
     b.roofPlant(fp, yTop + atticH - 0.4, PAL.metalMid);

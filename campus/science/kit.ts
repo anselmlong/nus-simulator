@@ -181,7 +181,7 @@ export function wallBox(
   });
 }
 
-/** Signature Science S-block horizontal louvre band on slender vertical rods. */
+/** The S-blocks' slatted sunscreen: one dark band hung on rods under the slab above, windows clear below it (s15-01, s12-02). */
 export function louvreBand(
   b: Builder,
   a: P2,
@@ -190,34 +190,16 @@ export function louvreBand(
   u1: number,
   y0: number,
   y1: number,
-  o: {
-    slats?: number;
-    out?: number;
-    depth?: number;
-    surface?: Surface;
-    postStep?: number;
-    postSurf?: Surface;
-    reach?: Reach;
-  } = {},
+  o: { out?: number; depth?: number; surface?: Surface; postStep?: number; postSurf?: Surface; reach?: Reach } = {},
 ) {
-  const slats = o.slats ?? 4;
+  if (y1 - y0 < 0.2 || u1 - u0 < 0.3) return;
   const out = o.out ?? 0.28;
   const depth = o.depth ?? 0.14;
-  const s = o.surface ?? PAL.louvreBrown;
-  const reach = o.reach ?? 'mid';
-  const span = y1 - y0;
-  if (span < 0.2 || u1 - u0 < 0.3) return;
-  const thick = Math.max(0.06, Math.min(0.11, (span / slats) * 0.45));
-  for (let i = 0; i < slats; i++) {
-    const y = y0 + ((i + 0.5) / slats) * span - thick / 2;
-    wallBox(b, a, bPt, u0, u1, y, y + thick, out, out + depth, s, i === 0 || i === slats - 1 ? reach : 'near');
-  }
-  const postStep = o.postStep ?? 3.6;
-  const nPosts = Math.max(2, Math.round((u1 - u0) / postStep) + 1);
-  const ps = o.postSurf ?? PAL.steel;
-  for (let i = 0; i < nPosts; i++) {
-    const u = lerp(u0 + 0.15, u1 - 0.15, i / Math.max(1, nPosts - 1));
-    wallBox(b, a, bPt, u - 0.04, u + 0.04, y0 - 0.15, y1 + 0.15, 0.02, out + depth + 0.03, ps, 'near');
+  wallBox(b, a, bPt, u0, u1, y0, y1, out, out + depth, o.surface ?? PAL.louvreBrown, o.reach ?? 'mid');
+  const n = Math.max(1, Math.round((u1 - u0) / (o.postStep ?? 3.6)));
+  for (let i = 0; i <= n; i++) {
+    const u = lerp(u0 + 0.15, u1 - 0.15, i / n);
+    wallBox(b, a, bPt, u - 0.035, u + 0.035, y0 - 1.4, y1, out + depth, out + depth + 0.06, o.postSurf ?? PAL.steel, 'near');
   }
 }
 

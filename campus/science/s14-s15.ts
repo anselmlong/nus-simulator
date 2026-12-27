@@ -113,8 +113,7 @@ function buildScienceLouvreBlock(
       wallBox(b, a, c, 0, L, fy, fy + 0.22, 0.01, 0.32, PAL.whiteWall, 'mid');
       // Horizontal slatted brown-grey louvre band on thin vertical rods (s14-01, s15-01, s15-02)
       if (uEnd - uStart > 4.0 && f >= 0) {
-        louvreBand(b, a, c, uStart, uEnd, fy + 1.55, fy + 3.05, {
-          slats: 4,
+        louvreBand(b, a, c, uStart, uEnd, fy + 2.5, fy + floorH - 0.02, {
           out: 0.34,
           depth: 0.14,
           surface: PAL.louvreBrown,

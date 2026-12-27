@@ -85,8 +85,7 @@ function buildS7S8Block(b: Builder, site: Site, poly: P2[], floors: number, targ
     for (let f = 0; f < floors; f++) {
       const fy = y0 + f * floorH;
       wallBox(b, a, c, 0, L, fy, fy + 0.24, 0.01, 0.3, PAL.whiteWall, 'mid');
-      louvreBand(b, a, c, 0.6, L - 0.6, fy + 1.5, fy + floorH - 0.85, {
-        slats: 5,
+      louvreBand(b, a, c, 0.6, L - 0.6, fy + 2.5, fy + floorH - 0.02, {
         out: 0.34,
         depth: 0.14,
         surface: PAL.louvreDark,

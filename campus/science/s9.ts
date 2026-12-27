@@ -226,7 +226,6 @@ export default defineBuilding({
       const a = kerbRing[i];
       const c = kerbRing[(i + 1) % kerbRing.length];
       louvreBand(b, a, c, 0.1, dist2(a, c) - 0.1, gPl + 0.45, gPl + 3.6, {
-        slats: 8,
         out: 0.05,
         depth: 0.12,
         surface: PAL.louvreDark,

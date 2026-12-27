@@ -220,8 +220,7 @@ export default defineBuilding({
       if (L < 22) continue;
       for (let f = 2; f < f5; f++) {
         const fy = y5_0 + f * fh5;
-        louvreBand(b, a, c, 1.0, L - 1.0, fy + 1.4, fy + 3.05, {
-          slats: 4,
+        louvreBand(b, a, c, 1.0, L - 1.0, fy + 2.6, fy + fh5 - 0.02, {
           out: 0.32,
           depth: 0.14,
           surface: PAL.louvreBrown,

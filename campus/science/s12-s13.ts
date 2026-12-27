@@ -106,8 +106,7 @@ export default defineBuilding({
       for (let f = 0; f < f12; f++) {
         const fy = y12_0 + f * fh12;
         wallBox(b, a, c, 0, L, fy, fy + 0.24, 0.01, 0.3, PAL.whiteWall, 'mid');
-        louvreBand(b, a, c, 0.6, L - 0.6, fy + 1.45, fy + 3.05, {
-          slats: 5,
+        louvreBand(b, a, c, 0.6, L - 0.6, fy + 2.55, fy + fh12 - 0.02, {
           out: 0.32,
           depth: 0.14,
           surface: PAL.louvreS12,
@@ -222,8 +221,7 @@ export default defineBuilding({
       for (let f = 0; f < f13; f++) {
         const fy = y13_0 + f * fh13;
         wallBox(b, a, c, 0, L, fy, fy + 0.25, 0.01, 0.3, PAL.whiteWall, 'mid');
-        louvreBand(b, a, c, 0.6, L - 0.6, fy + 1.55, fy + 3.35, {
-          slats: 5,
+        louvreBand(b, a, c, 0.6, L - 0.6, fy + 2.85, fy + fh13 - 0.02, {
           out: 0.32,
           depth: 0.14,
           surface: PAL.louvreBrown,
@@ -253,8 +251,7 @@ export default defineBuilding({
       if (L < 12) continue;
       for (let f = 0; f < fAnn; f++) {
         const fy = yAnn0 + f * fhAnn;
-        louvreBand(b, a, c, 0.5, L - 0.5, fy + 1.4, fy + 3.1, {
-          slats: 4,
+        louvreBand(b, a, c, 0.5, L - 0.5, fy + 2.65, fy + fhAnn - 0.02, {
           out: 0.3,
           depth: 0.13,
           surface: PAL.louvreBrown,
