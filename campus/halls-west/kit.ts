@@ -606,5 +606,6 @@ export function globeLamp(b: Builder, x: number, z: number, y0: number, height =
 /** Grounded concrete/brick foundation skirt below a sloped building footprint so nothing floats. */
 export function seatPlinth(b: Builder, ring: Ring, yLow: number, yTop: number, s: Surface = PAL.plinthConcrete) {
   if (yTop <= yLow + 0.08) return;
-  b.prism(ring, yLow, yTop, s, { top: false, collide: false, occlude: false, reach: 'always' });
+  // Proud of the wall above, which reaches down behind it on the same line
+  b.prism(offset(ring, 0.06), yLow, yTop, s, { collide: false, occlude: false });
 }

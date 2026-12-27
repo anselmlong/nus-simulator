@@ -601,7 +601,7 @@ export function canopy(b: Builder, ring: Ring, y: number, terrain: Terrain, roof
     if (trimRing.length >= 3)
       b.prism(trimRing, y - 0.04, y + 0.26, fasciaSurf, {
         top: false,
-        bottom: fasciaSurf,
+        bottom: soffitSurf,
         reach: 'mid',
         collide: false,
         occlude: false,
