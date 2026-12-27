@@ -26,6 +26,11 @@ if a.only:
 out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
 W, H = map(int, a.size.split("x"))
 NO_WS = "window.WebSocket=class{constructor(){this.readyState=3}send(){}close(){}addEventListener(){}removeEventListener(){}};"
+# Software rendering is slow, so draws to the screen are skipped while tiles are still arriving. Shadow maps still draw.
+SKIP_DRAWS = """{const P=WebGL2RenderingContext.prototype,bind=P.bindFramebuffer;let screen=true;
+ P.bindFramebuffer=function(t,f){if(t!==this.READ_FRAMEBUFFER)screen=f===null;return bind.call(this,t,f)};
+ for(const k of['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced']){const f=P[k];
+  P[k]=function(...a){if(!(window.__skipDraws&&screen))f.apply(this,a)}}}"""
 OLD_STATS = """()=>{const r=__nusSim.renderer.info;return{calls:r.render.calls,triangles:r.render.triangles,
  geometries:r.memory.geometries,textures:r.memory.textures,programs:r.programs.length}}"""
 
@@ -33,7 +38,7 @@ lock = open("/tmp/nus-capture.lock", "w"); fcntl.flock(lock, fcntl.LOCK_EX)
 errors, result = [], {}
 with sync_playwright() as p:
     b = p.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--enable-precise-memory-info"])
-    c = b.new_context(viewport={"width": W, "height": H}, device_scale_factor=a.dpr); c.add_init_script(NO_WS)
+    c = b.new_context(viewport={"width": W, "height": H}, device_scale_factor=a.dpr); c.add_init_script(NO_WS); c.add_init_script(SKIP_DRAWS)
     g = c.new_page(); cdp = c.new_cdp_session(g); cdp.send("Network.enable")
     net = {"bytes": 0}; cdp.on("Network.loadingFinished", lambda e: net.__setitem__("bytes", net["bytes"] + e["encodedDataLength"]))
     g.on("pageerror", lambda e: errors.append(f"pageerror {e}"))
@@ -51,9 +56,10 @@ with sync_playwright() as p:
                 g.wait_for_function("f=>__nusSim.renderer.info.render.frame>f+1", arg=f, timeout=120000)
                 st = g.evaluate(OLD_STATS)
             else:
-                g.evaluate("([p,l])=>__nus.setCamera(p,l)", [s["pos"], s["look"]])
-                g.wait_for_timeout(100)
-                g.wait_for_function("__nus.settled()", timeout=120000)
+                for skip in (True, False):
+                    g.evaluate("([p,l,k])=>{window.__skipDraws=k;__nus.setCamera(p,l)}", [s["pos"], s["look"], skip])
+                    g.wait_for_timeout(100)
+                    g.wait_for_function("__nus.settled()", timeout=120000)
                 st = g.evaluate("__nus.stats()")
             st["heapMB"] = round(g.evaluate("performance.memory.usedJSHeapSize/1e6"), 1)
             st["netKB"] = round(net["bytes"] / 1000)
