@@ -177,7 +177,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       sourced, needs a photo of a campus T joint, e.g. UTown (757, 155) or Town Plaza (-254.7, -785.2)).
       (2026-12-26, blocked: web search for NUS / UTown covered linkway T-junction photos finds only campus map PDFs,
       the OAM 360 tour and architecture write-ups; no photo of a joint's columns. Needs a photo.)
-- [ ] AS 5 brick strip inspection-chamber cover (~1.2 x 0.8 m steel plate, foreground of references/isb-stops/ref_01.jpg)
+- [ ] (in progress 2026-12-27, scheduled run) AS 5 brick strip inspection-chamber cover (~1.2 x 0.8 m steel plate, foreground of references/isb-stops/ref_01.jpg)
       is undrawn; place it from the photo (pinhole estimate as for the gratings) in isb_network.json footpath.drains.
 - [ ] Audit OSM amenity=parking polygons that run past their aisles / bays to a road edge (Carpark 14 did, over
       the AS 5 bank): the parking shader paints asphalt and procedural bays over the whole polygon. Compare each
