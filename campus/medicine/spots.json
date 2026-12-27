@@ -19,8 +19,8 @@
   },
   {
     "id": "medicine-nuh-krw",
-    "pos": [752.0, 37.5, 422.0],
-    "look": [800.0, 41.0, 392.0],
+    "pos": [746.0, 39.5, 462.0],
+    "look": [799.0, 45.0, 398.0],
     "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/medicine/nuh-krw-01.jpg"
   },
   {
@@ -31,8 +31,8 @@
   },
   {
     "id": "medicine-nucohs",
-    "pos": [712.0, 16.8, 152.0],
-    "look": [762.0, 42.0, 114.0],
+    "pos": [729.0, 16.8, 158.0],
+    "look": [757.0, 46.0, 112.0],
     "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/medicine/nucohs-02.jpg"
   },
   {

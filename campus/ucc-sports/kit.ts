@@ -31,6 +31,7 @@ export const PAL = {
   granite: surf('concrete', '#8E9193'),
   brickPath: surf('paver', '#9B5B4E'),
   museumStone: surf('concrete', '#745A42'),
+  museumStoneLight: surf('concrete', '#87694c'),
   museumStoneDark: surf('concrete', '#634C37'),
   museumRender: surf('render', '#E0DFDA'),
   museumSign: surf('sign', '#363437'),
@@ -52,10 +53,10 @@ export const PAL = {
   ystWestStone: surf('concrete', '#B59E92'),
 
   // LKCNHM
-  rockDark: surf('concrete', '#555354'),
-  rockMid: surf('concrete', '#605D5C'),
-  rockFacet: surf('concrete', '#706D6B'),
-  rockSouth: surf('concrete', '#5C5856'),
+  rockDark: surf('concrete', '#50535a'),
+  rockMid: surf('concrete', '#5b5f67'),
+  rockFacet: surf('concrete', '#6b6f77'),
+  rockSouth: surf('concrete', '#565a61'),
   terracotta: surf('render', '#9A5B47'),
   terracottaDark: surf('render', '#7D4738'),
   podiumWhite: surf('render', '#E6E5E0'),

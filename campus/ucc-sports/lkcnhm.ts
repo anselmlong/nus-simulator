@@ -2,6 +2,7 @@ import {
   clean,
   defineBuilding,
   dist2,
+  hash,
   lerp,
   type Builder,
   type P2,
@@ -47,7 +48,7 @@ export default defineBuilding({
   replaces: ['w54619794', 'w1169280349'],
   sources: [
     'dossiers/ucc-sports/lkcnhm-01..06.jpg: faceted dark rock silhouette, 33 m apex near east end, large smooth triangular upper corner facets (NE & NW), lower NE facet, horizontal north window row, 5 east window clusters, white podium slab over open car park, undulating brown board-marked planter wall, grey flat-roofed north annexe',
-    'dossiers/ucc-sports/lkcnhm-08.jpg, lkcnhm-12.jpg, lkcnhm-16.jpg, yst-05.jpg: U-shaped planted terracotta canyon scoop on south face only, 5-6 staggered faceted terracotta planter ledges, folded white SW entrance canopy on two slim columns over broad grey stair, dark ribbed walls, dark slate NUS LKCNHM roadside sign with volcanic rocks',
+    'dossiers/ucc-sports/lkcnhm-08.jpg, lkcnhm-12.jpg, lkcnhm-16.jpg, yst-05.jpg: U-shaped planted terracotta canyon scoop on south face only, staggered faceted terracotta planter ledges, folded white SW entrance canopy on two slim columns over broad grey stair, dark ribbed walls, dark slate NUS LKCNHM roadside sign with volcanic rocks',
     'dossiers/ucc-sports/lkcnhm-09.jpg, lkcnhm-11.jpg, lkcnhm-17.jpg: stepped dark concrete plank courses, tall smooth SE base triangle (point up), diagonal south-east window clusters, black vertical-bar plaza railing, hexagonal grey Phylogenetic Garden planters',
     'OSM w54619794 and w1169280349 footprints',
   ],
@@ -360,61 +361,50 @@ function buildSouthPlantedScoop(b: Builder) {
     dir3(1, 0, 0),
   );
 
-  // FIVE staggered tiers of faceted rust-red terracotta planters overflowing with lush greenery (lkcnhm-08, -12, -16)
-  const tiers: { h: number; uMin: number; uMax: number; pods: number }[] = [
-    { h: 5.5, uMin: 11.2, uMax: 37.5, pods: 5 },
-    { h: 10.6, uMin: 10.8, uMax: 41.8, pods: 6 },
-    { h: 15.8, uMin: 10.4, uMax: 45.0, pods: 6 },
-    { h: 21.0, uMin: 10.8, uMax: 47.2, pods: 6 },
-    { h: 26.2, uMin: 11.5, uMax: 49.0, pods: 5 },
-  ];
-
-  for (let ti = 0; ti < tiers.length; ti++) {
-    const { h, uMin, uMax, pods } = tiers[ti];
-    // Continuous recessed terracotta ledge backing
-    b.prism(rect(uMin, uMax, vBack, LV - 4.2), PLAZA + h, PLAZA + h + 1.85, PAL.terracottaDark, {
-      top: PAL.foliageDark,
-      reach: 'always',
-      collide: false,
-      occlude: false,
-    });
-
-    // Chunky staggered faceted rock-like terracotta planter pods protruding out to the scoop face (lkcnhm-16)
-    const span = uMax - uMin;
-    const podW = span / pods;
-    for (let k = 0; k < pods; k++) {
-      const pu0 = uMin + k * podW + 0.35;
-      const pu1 = uMin + (k + 1) * podW - 0.35;
-      const protrude = (k + ti) % 2 === 0 ? LV - 1.15 : LV - 2.35;
-      const podH = 2.05 + ((k * 3 + ti) % 3) * 0.35;
-      const surfTone: Surface = (k + ti) % 2 === 0 ? PAL.terracotta : PAL.terracottaDark;
-      b.prism(rect(pu0, pu1, LV - 5.2, protrude), PLAZA + h - 0.15, PLAZA + h + podH, surfTone, {
-        top: PAL.foliage,
-        bottom: PAL.terracottaDark,
-        reach: 'always',
-        collide: false,
-        occlude: false,
-      });
-
-      // Lush cascading green foliage cushion crowning & spilling over each terracotta planter (lkcnhm-08, -12, -16)
-      const folTop = PLAZA + h + podH + 1.65 + ((k + ti) % 2) * 0.55;
-      b.prism(rect(pu0 - 0.25, pu1 + 0.25, LV - 5.4, protrude + 0.55), PLAZA + h + podH - 0.35, folTop, PAL.foliage, {
-        top: PAL.foliage,
-        bottom: PAL.foliageDark,
-        reach: 'always',
-        collide: false,
-        occlude: false,
-      });
-      // Cascading vine drapery hanging slightly over front of terracotta box
-      if ((k + ti) % 2 === 0) {
-        b.prism(rect(pu0 + 0.5, pu1 - 0.4, protrude - 0.2, protrude + 0.65), PLAZA + h + 0.3, PLAZA + h + podH + 0.4, PAL.foliageDark, {
-          reach: 'mid',
-          collide: false,
-          occlude: false,
-        });
-      }
-      // Extra shrub scatter on each ledge for close-up botanical richness
-      b.planting(rect(pu0, pu1, LV - 4.8, protrude), { y: PLAZA + h + podH, size: 1.5, density: 0.35 });
+  // Faceted terracotta boulders of uneven width and reach, wider at the lip than the foot, each heaped with
+  // greenery that spills over the front (lkcnhm-08, -12, -16)
+  const rim = (h: number) => {
+    const i = Math.max(1, rimPts.findIndex(([, y]) => y >= h));
+    const [[u0, h0], [u1, h1]] = [rimPts[i - 1], rimPts[i]];
+    return lerp(u0, u1, Math.min(1, Math.max(0, (h - h0) / (h1 - h0))));
+  };
+  const lump = (ring: [number, number][], h0: number, h1: number, foot: number, s: Surface, top: Surface) => {
+    const mu = ring.reduce((t, p) => t + p[0], 0) / ring.length;
+    const low = ring.map(([u, v]): P3 => pt3(mu + (u - mu) * foot, vBack + (v - vBack) * foot, h0));
+    const lip = ring.map(([u, v], i): P3 => pt3(u, v, h1 + 0.3 * hash(u, v, i)));
+    for (let i = 0; i < ring.length; i++) {
+      const j = (i + 1) % ring.length;
+      const [du, dv] = [ring[j][1] - ring[i][1], ring[i][0] - ring[j][0]];
+      polyFace(b, [low[i], low[j], lip[j], lip[i]], s, dir3(-du, -dv, 0));
+    }
+    polyFace(b, lip, top, [0, 1, 0]);
+    polyFace(b, low, s, [0, -1, 0]);
+  };
+  const ROWS = 7;
+  for (let row = 0; row < ROWS; row++) {
+    const base = 5 + (row * 24.6) / ROWS;
+    let u = 11.4 - 1.5 * hash(row, 3);
+    for (let k = 0; ; k++) {
+      const r = (n: number) => hash(row * 7.3, k * 3.1, n);
+      const w = 3.6 + 3.4 * r(1);
+      const h = base + 1.3 * r(2);
+      const end = Math.min(u + w, rim(h) - 0.3);
+      const u0 = Math.max(u, 11.2);
+      u += w - 0.3;
+      if (end - u0 < 1.6) break;
+      const out = LV - 1 - 2.6 * r(3);
+      const ring: [number, number][] = [
+        [u0, vBack],
+        [u0 + 0.2, lerp(vBack, out, 0.75 + 0.2 * r(4))],
+        [lerp(u0, end, 0.25 + 0.4 * r(5)), out],
+        [end - 0.1, lerp(vBack, out, 0.6 + 0.35 * r(6))],
+        [end, vBack],
+      ];
+      const tall = 1.5 + 0.9 * r(7);
+      lump(ring, h, h + tall, 0.8, r(8) > 0.45 ? PAL.terracotta : PAL.terracottaDark, PAL.foliageDark);
+      const bush = ring.map(([a, v]): [number, number] => [a, v > vBack ? v + 0.35 : v]);
+      lump(bush, h + tall * (0.55 + 0.25 * r(9)), h + tall + 0.7 + 0.8 * r(10), 1.04, r(11) > 0.5 ? PAL.foliage : PAL.foliageDark, PAL.foliage);
+      b.planting(ring.map(([a, v]) => pt2(a, v)), { y: PLAZA + h + tall + 0.5, size: 1.7, density: 0.7 });
     }
   }
 }

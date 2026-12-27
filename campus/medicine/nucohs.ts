@@ -35,12 +35,12 @@ import {
  *   with NUHS cross + title at top, and angled NE face with bronze-framed atrium bays & Dentistry sign
  *   (nucohs-01.jpg).
  */
-const WHITE_FRAME = surf('render', '#e6e9ea');
+const WHITE_FRAME = surf('render', '#d3d1ca');
 const FLUTED_WHITE = surf('render', '#dfe3e5');
 const GLASS_DEEP = surf('glass', '#1d3652');
 const GLASS_MID = surf('glass', '#395266');
 const BRONZE = surf('metal', '#7e5f4d');
-const FIN_SILVER = surf('metal', '#cfd5d8');
+const FIN_SILVER = surf('metal', '#a9aba8');
 
 const NUCOHS_GLASS: FacadeRecipe = {
   kind: 'curtain',
@@ -197,9 +197,9 @@ export default defineBuilding({
         const c = swCorner[(i + 1) % swCorner.length];
         if (!facing(a, c, -0.7, 0.7, 0.1)) continue;
         vertFins(b, a, c, 0.05, Math.max(0.1, dist2(a, c) - 0.05), zy0 + 0.7, zy1 - 0.7, {
-          spacing: 1.05,
-          width: 0.16,
-          depth: 0.65,
+          spacing: 1.2,
+          width: 0.12,
+          depth: 0.4,
           out: 0.05,
           surface: FIN_SILVER,
           reach: 'mid',

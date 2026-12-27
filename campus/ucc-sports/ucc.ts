@@ -3,6 +3,7 @@ import {
   defineBuilding,
   dist2,
   edgeNormal,
+  hash,
   lerp,
   offset,
   resample,
@@ -384,12 +385,16 @@ function buildMuseumEdge(
   for (let y = low + 1.2; y < MUSEUM_STONE_TOP - 0.3; y += 1.05) {
     wallBox(b, a, c, 0, len, y, y + 0.06, 0.2, 0.27, PAL.museumStoneDark, 'near');
   }
-  // Subtle mixed-tone brown stone blocks along the south wall
+  // Slabs of uneven tone, course by course (museum-01)
   if (isSouthWall && len > 12) {
-    for (let u = 2; u < len - 3; u += 6.4) {
-      wallBox(b, a, c, u, u + 2.8, MUSEUM_STONE_TOP - 2.1, MUSEUM_STONE_TOP - 1.05, 0.19, 0.26, PAL.museumStoneDark, 'near');
-      wallBox(b, a, c, u + 3.2, u + 5.6, MUSEUM_STONE_TOP - 4.2, MUSEUM_STONE_TOP - 3.15, 0.19, 0.26, PAL.museumStoneDark, 'near');
-    }
+    const SLAB = 1.9;
+    for (let row = 0; row < 6; row++)
+      for (let k = 0; k < Math.floor(len / SLAB); k++) {
+        const r = hash(row, k, a[0]);
+        if (r < 0.42) continue;
+        const y1 = MUSEUM_STONE_TOP - row * 1.05;
+        wallBox(b, a, c, k * SLAB + 0.02, (k + 1) * SLAB - 0.02, y1 - 1.03, y1 - 0.02, 0.2, 0.235, r > 0.72 ? PAL.museumStoneDark : PAL.museumStoneLight, 'near');
+      }
   }
 
   // Upper crisp off-white rendered museum wall

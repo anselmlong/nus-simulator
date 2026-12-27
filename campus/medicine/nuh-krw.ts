@@ -25,7 +25,7 @@ import { groundRange, localRect, nuhCross, outwardEdge, PAL, wallBox, wallText }
  *   ENTRANCE fascia, and curved polycarbonate-roofed covered pedestrian ramp on the left grass bank.
  */
 const KRW_WHITE = surf('render', '#e2e9ec');
-const KRW_GLASS = surf('glass', '#638db7');
+const KRW_GLASS = surf('glass', '#4d76a4');
 const KRW_SPANDREL = surf('glass', '#2f4b68');
 
 const KRW_CURTAIN: FacadeRecipe = {

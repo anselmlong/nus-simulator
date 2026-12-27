@@ -229,6 +229,12 @@ function coreFacade(
       b.box([p[0], y0 + 0.18, p[1]], [0.34, fh - 0.5, 0.34], PAL.ynPilaster, { reach: 'far', collide: true });
     }
     wallBox(b, a, c, 0, L, y1 - 1.0, y1 - 0.35, depth - 0.24, depth - 0.08, PAL.ynScreen, 'mid');
+    // White parapet to the terrace, and slender columns rising from it to the eaves (yalenus-westcore-01, yalenus-courtyard-01)
+    wallBox(b, a, c, 0, L, y1 + 0.2, y1 + 1.1, depth - 0.2, depth, PAL.ynPilaster, 'far');
+    for (let i = 0; i <= n; i++) {
+      const p = f.at(Math.min(L - 0.15, Math.max(0.15, i * bw)), 2.35);
+      b.box([p[0], y1 + 0.2, p[1]], [0.24, y3 - y1 - 0.2, 0.24], PAL.ynPilaster, { reach: 'far' });
+    }
   }
 
   // Optional green-tinted glass path canopy (East Core courtyard side, yalenus-courtyard-01 bottom-right!)

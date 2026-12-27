@@ -286,8 +286,8 @@ function buildSouthFoyer(b: Builder, a: P2, c: P2, low: number) {
     const u = lerp(0.5, len - 0.5, f);
     const roofY = lerp(yFrontE, yFrontW, f) - 0.72;
     const pTop2 = pt(u, overS - 0.45);
-    const pBot2 = pt(u, -0.55); // cleanly pierces inside the leaning glass curtain wall at ~1/3 height (yst-02, yst-03)
-    const yBot = PLAZA + 4.35;
+    const yBot = PLAZA + 4.9;
+    const pBot2 = pt(u, (lerp(1.1, 0.45, f) * 4.9) / (FOYER_GLASS_TOP - PLAZA) - 0.1); // on the leaning glass (yst-02, yst-03)
 
     // Inclined cream cylindrical strut (r = 0.26 m)
     roundStrut(b, [pBot2[0], yBot, pBot2[1]], [pTop2[0], roofY, pTop2[1]], 0.26, PAL.ystStrut, 10, 'always');

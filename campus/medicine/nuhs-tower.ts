@@ -18,7 +18,7 @@ import { groundRange, outwardEdge, PAL, strut, wallBox } from './kit.ts';
  *   over a landscaped embankment
  * - 9 uniform upper storeys of blue-grey reflective curtain-wall glass banded by narrow silver
  *   horizontal aluminium spandrel ledges and slender vertical mullions
- * - Cantilevered 4-storey darker-blue glass sky-box projecting ~3.2 m out from the upper-east flank
+ * - Cantilevered 5-storey darker-blue glass sky-box projecting ~3.2 m out from the upper-east flank
  *   (Floors 6-9) with a crisp dark soffit underside
  * - Distinctive row of 8 L-shaped silver-grey steel roof pergola ribs framing a horizontal louvre
  *   canopy along the south parapet, plus rooftop trees on the NE corner terrace
@@ -26,7 +26,7 @@ import { groundRange, outwardEdge, PAL, strut, wallBox } from './kit.ts';
  */
 const POD_STONE = surf('concrete', '#d2d4d6');
 const TOWER_GLASS = surf('glass', '#455d77');
-const BOX_GLASS = surf('glass', '#3b5778');
+const BOX_GLASS = surf('glass', '#22384f');
 const SPANDREL_SILVER = surf('metal', '#b9c2cc');
 const RIB_STEEL = surf('metal', '#cdd5e0');
 
@@ -40,7 +40,7 @@ const NUHS_CURTAIN: FacadeRecipe = {
   head: 3.45,
   reveal: 0.08,
   mullion: { width: 0.07, depth: 0.1, surface: SPANDREL_SILVER },
-  ledge: { depth: 0.24, thick: 0.14, at: 3.5, surface: SPANDREL_SILVER },
+  ledge: { depth: 0.3, thick: 0.34, at: 3.48, surface: SPANDREL_SILVER },
   endPier: 0.45,
 };
 
@@ -48,7 +48,7 @@ export default defineBuilding({
   id: 'medicine-nuhs-tower',
   replaces: ['w546374638', 'w1560211601', 'w1560211602', 'w1560211600'],
   sources: [
-    'dossiers/medicine/nuhs-tower-01.jpg: SE/E elevation — 3-storey pale-grey stone podium, 9 uniform blue-grey curtain-wall storeys with silver spandrel bands, cantilevered 4-storey darker-blue glass sky-box on upper-east flank, 8 L-shaped silver steel roof pergola ribs, rooftop trees on NE terrace, freestanding embankment lettering "National University Health System"',
+    'dossiers/medicine/nuhs-tower-01.jpg: SE/E elevation — 3-storey pale-grey stone podium, 9 uniform blue-grey curtain-wall storeys with silver spandrel bands, cantilevered 5-storey darker-blue glass sky-box on upper-east flank, 8 L-shaped silver steel roof pergola ribs, rooftop trees on NE terrace, freestanding embankment lettering "National University Health System"',
     'OSM w546374638 / w1560211601 / w1560211602 / w1560211600 footprints (12 levels / 48 m)',
   ],
   guesses: [
@@ -113,21 +113,21 @@ export default defineBuilding({
     b.roof(slab, top, 0.9, PAL.roofDeck, SPANDREL_SILVER);
     b.roofPlant(slab, top, PAL.louvreGrey);
 
-    // --- Cantilevered 4-storey darker-blue glass sky-box on the upper-east flank (Floors 6-9, nuhs-tower-01.jpg right)
+    // --- Dark glass box, taller than wide, hung on the upper chamfer (nuhs-tower-01.jpg right)
     // Projects ~3.6 m outward from the SE chamfered edge [832.0, 478.6] -> [812.6, 495.0] (outward normal = SE)
     const [cA, cB] = outwardEdge([812.6, 495.0], [832.0, 478.6], 0.7, 0.7);
     const cN = edgeNormal(cA, cB);
-    const boxY0 = podTop + 4 * upperFH; // Level 7 base
-    const boxY1 = podTop + 8 * upperFH; // Level 11 top
+    const boxY0 = podTop + 3 * upperFH;
+    const boxY1 = podTop + 8 * upperFH; // one storey of the tower shows above it
     const boxPoly = clean([
-      [lerp(cA[0], cB[0], 0.25), lerp(cA[1], cB[1], 0.25)],
-      [lerp(cA[0], cB[0], 0.78), lerp(cA[1], cB[1], 0.78)],
-      [lerp(cA[0], cB[0], 0.78) + cN[0] * 3.8, lerp(cA[1], cB[1], 0.78) + cN[1] * 3.8],
-      [lerp(cA[0], cB[0], 0.25) + cN[0] * 3.8, lerp(cA[1], cB[1], 0.25) + cN[1] * 3.8],
+      [lerp(cA[0], cB[0], 0.22), lerp(cA[1], cB[1], 0.22)],
+      [lerp(cA[0], cB[0], 0.56), lerp(cA[1], cB[1], 0.56)],
+      [lerp(cA[0], cB[0], 0.56) + cN[0] * 3.8, lerp(cA[1], cB[1], 0.56) + cN[1] * 3.8],
+      [lerp(cA[0], cB[0], 0.22) + cN[0] * 3.8, lerp(cA[1], cB[1], 0.22) + cN[1] * 3.8],
     ]);
     b.storeys(
       boxPoly,
-      { y0: boxY0, floors: 4, floorH: upperFH, parapet: 0.5 },
+      { y0: boxY0, floors: 5, floorH: upperFH, parapet: 0.5 },
       { ...NUHS_CURTAIN, glass: BOX_GLASS, spandrel: PAL.glassDeep, ledge: undefined },
     );
     b.prism(boxPoly, boxY0 - 0.35, boxY0, PAL.soffitDark, { bottom: PAL.soffitDark, reach: 'always', collide: false });
