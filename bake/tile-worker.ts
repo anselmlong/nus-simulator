@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { deflateRawSync } from 'node:zlib';
 import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
-import { GROUND_CELL, LEAF, posStep, tileOrigin, tileSize, type NodeEntry, type TileHeader } from '../shared/format.ts';
+import { GROUND_CELL, LEAF, posStep, RAISE_CELL, tileOrigin, tileSize, type NodeEntry, type TileHeader } from '../shared/format.ts';
 import { PLANT_FLOATS } from '../shared/flora.ts';
 import { GroundShapes, type SharedGroundShapes } from './ground.ts';
 import { Occluders } from './occluders.ts';
@@ -44,12 +44,39 @@ export interface WorkerInit {
   shapes: SharedGroundShapes;
 }
 
+/** Kerb tops and verges above the walked heights, sampled at cell centres. */
+function raise(terrain: Terrain, verge: Verge | undefined, ix: number, iz: number) {
+  const n = LEAF / RAISE_CELL,
+    out = new Uint8Array(n * n);
+  if (!verge) return out;
+  const [ox, oz] = tileOrigin(0, ix, iz),
+    { pos, idx } = verge;
+  for (let t = 0; t < idx.length; t += 3) {
+    const [a, b, c] = [idx[t] * 3, idx[t + 1] * 3, idx[t + 2] * 3],
+      xs = [a, b, c].map((v) => (pos[v] - ox) / RAISE_CELL - 0.5),
+      zs = [a, b, c].map((v) => (pos[v + 2] - oz) / RAISE_CELL - 0.5),
+      area = (xs[1] - xs[0]) * (zs[2] - zs[0]) - (xs[2] - xs[0]) * (zs[1] - zs[0]);
+    if (Math.abs(area) < 1e-9) continue;
+    for (let j = Math.max(0, Math.ceil(Math.min(...zs))); j <= Math.min(n - 1, Math.floor(Math.max(...zs))); j++)
+      for (let i = Math.max(0, Math.ceil(Math.min(...xs))); i <= Math.min(n - 1, Math.floor(Math.max(...xs))); i++) {
+        const v = ((i - xs[0]) * (zs[2] - zs[0]) - (xs[2] - xs[0]) * (j - zs[0])) / area,
+          w = ((xs[1] - xs[0]) * (j - zs[0]) - (i - xs[0]) * (zs[1] - zs[0])) / area;
+        if (v < 0 || w < 0 || v + w > 1) continue;
+        const y = pos[a + 1] * (1 - v - w) + pos[b + 1] * v + pos[c + 1] * w,
+          up = Math.round((y - terrain.at(ox + (i + 0.5) * RAISE_CELL, oz + (j + 0.5) * RAISE_CELL)) * 100);
+        out[j * n + i] = Math.max(out[j * n + i], Math.min(255, up));
+      }
+  }
+  return out;
+}
+
 function collision(
   terrain: Terrain,
   blob: Blob,
   ix: number,
   iz: number,
   pick: { walls: Float32Array; floors: Float32Array; shrubs: Float32Array },
+  verge: Verge | undefined,
 ) {
   const n = LEAF / GROUND_CELL + 1,
     h = new Float32Array(n * n),
@@ -58,6 +85,7 @@ function collision(
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) h[j * n + i] = terrain.index(i0 + i, j0 + j);
   return {
     heightOff: blob.add(h).off,
+    raiseOff: blob.add(raise(terrain, verge, ix, iz)).off,
     wallOff: blob.add(pick.walls).off,
     wallCount: pick.walls.length / 6,
     floorOff: blob.add(pick.floors).off,
@@ -84,7 +112,7 @@ export function encodeTile(
     tex: blob.add(shapes.texture(level, ix, iz, terrain, occ)),
     kinds: blob.add(shapes.kinds(level, ix, iz)),
   };
-  if (level === 0 && pick) header.collision = collision(terrain, blob, ix, iz, pick);
+  if (level === 0 && pick) header.collision = collision(terrain, blob, ix, iz, pick, job.verge);
   // Deflate level 6 is ~4x faster than level 9 with ~1.2% larger payload and remains byte-identical across runs.
   const file = Uint8Array.from(deflateRawSync(blob.finish(header), { level: 6 }));
   const v = createHash('sha1').update(file).digest('hex').slice(0, 10);

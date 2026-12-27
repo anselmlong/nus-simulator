@@ -17,7 +17,7 @@ Each run takes the first unchecked item that is not marked `(in progress ...)`, 
 
 1. `npm run build` typechecks, bakes the campus and builds the site. `node bake/main.ts --around x,z,radius` bakes one spot while working.
 2. `tools/shoot.sh x,z,radius spots.json outdir` photographs fixed cameras. Compare the pictures with the reference photo and look at them yourself.
-3. `node tools/check-walk.ts` tests walking, stairs and floors. `node tools/audit-verge.ts` checks no raised verge lies on asphalt. `tools/tour.py` walks and flies through every area in a browser.
+3. `node tools/check-walk.ts` tests walking, stairs and floors. `node tools/check-paths.ts` walks every mapped footpath on the baked campus. `node tools/audit-verge.ts` checks no raised verge lies on asphalt. `tools/tour.py` walks and flies through every area in a browser.
 4. `node tools/guesses.ts` rewrites `docs/GUESSES.md` after a module's `guesses` change.
 5. World coordinates are metres, x east and z south.
 
@@ -511,3 +511,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
 - [ ] University Hall's drop-off should be cobble and the Central Library forecourt brick (photos in the dossiers); both are
       plain paving.
 - [ ] Cameras rvrc, science-s17, frontier-bridge and nucohs do not frame their photos, so those buildings are only loosely checked.
+- [ ] 16 of 1,588 footpaths are blocked in the open (`node tools/check-paths.ts`, 2026-12-27): w147353523, w174774034, w1154436535,
+      w469292025, w876477000, w1186360123, w1453511312, w438519962, w440207144, w1187324333, w1322638621, w1084062769,
+      w141906083, w146929718, w1238323691, w847403066. Another 214 stop at a building with no doorway or passage. Find the wall in
+      the way, and open it where a source shows the path running through.

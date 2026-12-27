@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { inflateRawSync } from 'node:zlib';
 import type { LoadedLeaf } from '../app/tiles.ts';
 import { Walk, type CoarseGround } from '../app/walk.ts';
-import { GROUND_CELL, LEAF, type TileHeader } from '../shared/format.ts';
+import { GROUND_CELL, LEAF, RAISE_CELL, type TileHeader } from '../shared/format.ts';
 
 const leaves = new Map<string, LoadedLeaf>();
 for (const [ix, iz] of [
@@ -25,6 +25,7 @@ for (const [ix, iz] of [
     shrubs: new Float32Array(),
     collision: {
       heights: f(c.heightOff, (LEAF / GROUND_CELL + 1) ** 2),
+      raise: b.slice(4 + n + c.raiseOff, 4 + n + c.raiseOff + (LEAF / RAISE_CELL) ** 2),
       walls: f(c.wallOff, c.wallCount * 6),
       floors: f(c.floorOff, c.floorLen),
     },

@@ -1,7 +1,7 @@
 /** Fetch, inflate and decode tiles off the main thread. Buffers come back ready for the GPU. */
 import { MeshoptDecoder } from 'meshoptimizer';
 import { PLANT_FLOATS } from '../shared/flora.ts';
-import { GROUND_CELL, GROUND_TEX, LEAF, VERTEX_STRIDE, type MeshHeader, type TileHeader } from '../shared/format.ts';
+import { GROUND_CELL, GROUND_TEX, LEAF, RAISE_CELL, VERTEX_STRIDE, type MeshHeader, type TileHeader } from '../shared/format.ts';
 
 export interface MeshData {
   pos: Int16Array<ArrayBuffer>;
@@ -11,6 +11,8 @@ export interface MeshData {
 }
 export interface CollisionData {
   heights: Float32Array;
+  /** Kerbs and verges above the heights, centimetres. */
+  raise?: Uint8Array;
   walls: Float32Array;
   floors: Float32Array;
 }
@@ -116,8 +118,11 @@ self.onmessage = async (e: MessageEvent<Job>) => {
           extra.push(a.buffer);
           return a;
         };
+      const raise = new Uint8Array(buf.slice(base + c.raiseOff, base + c.raiseOff + (LEAF / RAISE_CELL) ** 2));
+      extra.push(raise.buffer);
       tile.collision = {
         heights: f(c.heightOff, (LEAF / GROUND_CELL + 1) ** 2),
+        raise,
         walls: f(c.wallOff, c.wallCount * 6),
         floors: f(c.floorOff, c.floorLen),
       };

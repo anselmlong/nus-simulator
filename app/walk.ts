@@ -1,4 +1,4 @@
-import { GROUND_CELL, LEAF, tileOrigin, WORLD } from '../shared/format.ts';
+import { GROUND_CELL, LEAF, RAISE_CELL, tileOrigin, WORLD } from '../shared/format.ts';
 import type { LoadedLeaf } from './tiles.ts';
 
 interface Leaves {
@@ -196,9 +196,13 @@ export class Walk {
       t = Math.max(0, Math.min(1, v - j)),
       h = l.collision.heights,
       k = j * n + i;
-    return s + t <= 1
+    const y = s + t <= 1
       ? h[k] + (h[k + 1] - h[k]) * s + (h[k + n] - h[k]) * t
       : h[k + n + 1] + (h[k + n] - h[k + n + 1]) * (1 - s) + (h[k + 1] - h[k + n + 1]) * (1 - t);
+    if (!l.collision.raise) return y;
+    const m = LEAF / RAISE_CELL,
+      at = (d: number) => Math.max(0, Math.min(m - 1, Math.floor(d / RAISE_CELL)));
+    return y + l.collision.raise[at(z - oz) * m + at(x - ox)] / 100;
   }
   /** Exact leaf ground when loaded, otherwise coarse manifest height. */
   approxGround(x: number, z: number): number | null {

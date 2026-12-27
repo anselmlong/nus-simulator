@@ -15,6 +15,8 @@ export const PAVE_KIND = { concrete: 0, brick: 1, stone: 2, apron: 3 } as const;
 export const GREEN_KIND = { bed: 0, forest: 1, turf: 2 } as const;
 /** Ground heights are kept on one global lattice; collision and drawing read the same numbers. */
 export const GROUND_CELL = 2.5;
+/** Metres per cell of the kerb-top raise that walkers stand on. */
+export const RAISE_CELL = 0.5;
 
 export const tileSize = (level: number) => LEAF << level;
 export const tilesAcross = (level: number) => WORLD.size / tileSize(level);
@@ -51,6 +53,8 @@ export interface TileHeader {
 export interface CollisionHeader {
   /** (LEAF / GROUND_CELL + 1)^2 float32 heights. */
   heightOff: number;
+  /** (LEAF / RAISE_CELL)^2 uint8 centimetres: how far kerbs and verges stand above the heights. */
+  raiseOff: number;
   /** Walls: float32 x0 z0 x1 z1 yBottom yTop. */
   wallOff: number;
   wallCount: number;
