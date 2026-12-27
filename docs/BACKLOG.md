@@ -177,10 +177,14 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       sourced, needs a photo of a campus T joint, e.g. UTown (757, 155) or Town Plaza (-254.7, -785.2)).
       (2026-12-26, blocked: web search for NUS / UTown covered linkway T-junction photos finds only campus map PDFs,
       the OAM 360 tour and architecture write-ups; no photo of a joint's columns. Needs a photo.)
-- [ ] Kerbside footpaths at other ISB stops (in progress 2026-12-27, scheduled run): only AS 5 has one (one photo). Check photos of other kerbside stops
+- [ ] Kerbside footpaths at other ISB stops: only AS 5 has one (one photo). Check photos of other kerbside stops
       (e.g. BIZ 2, LT 27, Opp UHC, Ventus) for brick / concrete paving at the kerb and add
       isb_network.json kerbside.footpath entries where a photo shows one.
-- [ ] Bus stops in bays / loops get no box (IT, S12, Kent Ridge Bus Terminal, PGP Terminal, COM 3, University Town,
+      (2026-12-27, blocked: the Commons API and Special:FilePath answer 429 from the sandbox again; the web
+      fetcher could not open the one stop photo a search found ("NUS Shuttle Bus PD564D at COM 2", en.wikipedia
+      File page) and wikiwand's ISB article has no stop photo; references/isb-stops/ref_02.jpg (LT 27, 2007) shows
+      only the pole plates, no paving. Needs a run with Commons access or someone to look at stop photos.)
+- [ ] Bus stops in bays / loops get no box (in progress 2026-12-27, scheduled run) (IT, S12, Kent Ridge Bus Terminal, PGP Terminal, COM 3, University Town,
       Kent Vale, PGP Foyer: service roads or > 8 m off a road). BUS1's bus-bay sheet marks only the 200 mm kerb band;
       check whether these bays carry other markings.
 - [ ] Double yellow lines at driveway / car-park entrances (OSM service=driveway 720 ways, parking_aisle 481; now in
