@@ -139,7 +139,7 @@ void main() {
   vec3 c = alb * (ambient(n, ao) + bounced(ao) + SUN * nl * sh) + alb * glow;
   if (refl > 0.0) {
     vec3 r = reflect(-V, n); float fr = refl + (1.0 - refl) * pow(1.0 - max(dot(n, V), 0.0), 5.0);
-    vec3 e = gloss > 0.5 ? envColor(r, vW) : skyBase(vec3(r.x, abs(r.y), r.z)) * 0.8;
+    vec3 e = gloss > 0.5 ? envColor(r, vW) : n.y < -0.5 ? vec3(0.15, 0.17, 0.11) : skyBase(vec3(r.x, abs(r.y), r.z)) * 0.8;
     c = mix(c, e * mix(0.55, 1.0, ao), fr); c += SUN * sh * gloss * pow(max(dot(r, uSun), 0.0), 700.0) * 4.0;
   }
   o = vec4(finish(c, vW), 1.0);
