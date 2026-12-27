@@ -197,7 +197,8 @@ export function markings(b: Builder, world: WorldData, t: Terrain, near: (x: num
     for (const p of [r.pts[0], r.pts[r.pts.length - 1]]) ends.set(`${p}`, (ends.get(`${p}`) ?? 0) + 1);
   }
   for (const r of roads) {
-    if (r.kind === 'service' || !r.pts.some((p) => near(p[0], p[1]))) continue;
+    // Service ways are painted only where a photo shows a centre line (road_overrides.json serviceLanes sets their lanes).
+    if ((r.kind === 'service' && !r.lanes) || !r.pts.some((p) => near(p[0], p[1]))) continue;
     const tr = new Track(r.pts);
     if (tr.length < 1) continue;
     const tapers = narrow.get(r)?.taper ?? [],

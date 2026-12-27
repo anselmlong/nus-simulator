@@ -48,7 +48,8 @@ export interface RoadDef {
   tunnel?: boolean;
   /** Drawn by a hand-built landmark (scripts/data/road_overrides.json): no generic linkway. */
   landmark?: boolean;
-  /** OSM lanes on driveable ways (scripts/data/osm_roads.json); width is sized from it */
+  /** OSM lanes on driveable ways (scripts/data/osm_roads.json); width is sized from it. Service ways carry it only where a
+   *  photo shows a painted centre line (road_overrides.json serviceLanes), and keep their width. */
   lanes?: number;
   /** with lanes: a two-way way (kerb lane each side; even lane count, a single shared lane, or a split from lanesLeft) */
   twoWay?: boolean;

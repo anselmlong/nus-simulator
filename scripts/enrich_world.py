@@ -940,6 +940,29 @@ def apply_osm_roads(world: dict) -> None:
     print(f"[roads] {n_cl} ways with continuous (type F) centre-line runs from road_overrides.json")
 
 
+def apply_service_lanes(world: dict) -> None:
+    """road_overrides.json "serviceLanes": OSM service ways (lanes=2) that street photos show with a painted centre
+    line. apply_osm_roads leaves service ways un-laned (most campus service lanes=2 ways are unpainted car-park and
+    yard lanes); each listed way gets lanes 2 / twoWay so markings.ts paints its centre line, continuous ("F", one
+    run over the whole way) or broken ("E"). Widths are left alone (no kerb-to-kerb reading yet)."""
+    rules = json.loads(ROAD_OVERRIDES.read_text()).get("serviceLanes", {}).get("marked", []) if ROAD_OVERRIDES.exists() else []
+    centre = {w: rule["centre"] for rule in rules for w in rule["ways"]}
+    n = 0
+    for r in world["roads"]:
+        kind = centre.get(r["id"])
+        if not kind or r["kind"] != "service":
+            continue
+        r["lanes"], r["twoWay"] = 2, True
+        if kind == "F":
+            length = sum(math.dist(a, b) for a, b in zip(r["pts"], r["pts"][1:]))
+            r["centreLineRuns"] = [[0.0, round(length + 1, 1)]]
+        n += 1
+    missing = set(centre) - {r["id"] for r in world["roads"] if r["kind"] == "service"}
+    if missing:
+        raise SystemExit(f"road_overrides serviceLanes: not service ways in the world: {sorted(missing)}")
+    print(f"[roads] {n} service ways with a photographed centre line (road_overrides.json serviceLanes)")
+
+
 def apply_link_fillets(world: dict) -> None:
     """Slip lanes' curved kerbs (kerb_returns.json linkFillet): OSM *_link ways are coarse polylines (5-8 nodes,
     6-15 m apart, 10-23 deg turns per node at the slip-lane corners), so their ribbons show faceted kerbs. Each
@@ -2597,6 +2620,7 @@ def main():
     apply_road_nodes(world)
     apply_road_overrides(world)
     apply_osm_roads(world)
+    apply_service_lanes(world)
     apply_link_fillets(world)
     apply_yellow_line_survey(world)
     apply_yellow_line_gaps(world)

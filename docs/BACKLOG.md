@@ -197,14 +197,6 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       (2026-12-27, blocked: LTA SDRE14/8 RMS1-14 (May 2019) drawings and notes say nothing about yellow lines at
       accesses (RMS1 note 1 exempts only slip roads, island edges, flyovers / underpasses and their ramps); Esri z19
       at both named entrances does not resolve the 100 mm lines; Commons still answers 429. Needs a street photo.)
-- [ ] Service-kind ways with OSM lanes (700 two-way 1+1, 10 three-lane, e.g. Medical Drive w744674776, Science
-      Park Drive w652283342) get no lane paint or lane-based width (apply_osm_roads skips kind "service"); check
-      on imagery whether those are real marked carriageways and add them to LANED_KINDS if so.
-      (2026-12-27: Esri z19 spot checks with the ways overlaid: Science Drive 4 w140087597 and Stockport Road
-      w634151305 show no lane or centre paint; Medical Drive w109044020 and Architecture Drive w639723373 sit under
-      canopy / building lean, and the marked deck near Engineering Drive 1 (-544, -435) is a different way. So OSM
-      lanes=2 on a service way does not mean painted lanes; a per-way opt-in (road_overrides.json) is the fix once a
-      way is seen marked.) (in progress 2026-12-27, scheduled run)
 - [ ] 2-lane oneway carriageways (175 tertiary ways, e.g. Kent Ridge Crescent / Lower Kent Ridge Road halves)
       shrank 10.5 -> 7.0 m (LTA one-way 2-lane carriageway) and the medians between paired carriageways now show as grass; check the median
       landscaping (shrubs / trees avoid the road mask, but some medians may be paved or kerbed islands).
@@ -545,3 +537,16 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       (1872615657), Rochester Park's main road (1856597593, 1856598601), Maidstone Road and Folkestone Road (open
       U-drains or grass straight off the asphalt, double yellow lines still painted). The bake lays a 0.15 m kerb on
       every edge; add a per-way / per-side "kerb": false (road_overrides.json) and leave a flush edge with the drain.
+- [ ] Marked service-way widths: the 24 service ways with a photographed centre line (road_overrides.json serviceLanes)
+      keep the 5.2 m service default, so each painted lane is 2.6 m; the KartaView panoramas (Computing Drive, Engineering
+      Drive 1, Medical Drive) look closer to two ~3 m+ lanes. Read kerb-to-kerb widths (Esri z19 ruler crops, as for the
+      campus one-lane roads) and set per-way widths; the unmarked ways of the same roads (e.g. Computing Drive w527954345)
+      need the same reading so the kerb does not step between ways. Planting runs before the width is known: keep the rng
+      stream (apply after planting, like apply_road_merges) or accept a reshuffle.
+- [ ] More service-way centre lines: named service roads with lanes=2 that no KartaView panorama matched by way id
+      (Science Drive 2, Sports Drive, Dover Drive, Prince Edward Drive / Closes, Moberly Close, Polytechnic Link,
+      Innovillage Lane, Staff Centre Link; Medical Drive and Research Link beyond the two read ways, and the < 40 m ways
+      of all of them) are still unpainted. Try wider radii / the 2019 flat photos (scripts/kartaview.py near) and add
+      the marked ways to serviceLanes. Engineering Drive 2 w140075865 has a double continuous white centre line on its
+      bend (1872673689) and none by the parked cars: needs a per-run double line in markings.ts laneLines. Engineering
+      Drive 1 and Medical Drive also show white edge lines (see the white edge line item).

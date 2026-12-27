@@ -804,5 +804,75 @@
         "confidence": "low"
       }
     ]
+  },
+  "serviceLanes": {
+    "_note": "Which OSM highway=service ways with lanes=2 carry a painted centre line (opt-in; a service way's lanes tag alone does not mean paint: Esri z19 shows none on Science Drive 4 w140087597). Each listed way gets lanes 2 / twoWay and a full-length centre line, continuous (LTA type F) or broken (type E). Read by enrich_world.py apply_service_lanes. Widths stay the 5.2 m service default (kerb-to-kerb not measured yet). 'checkedUnmarked' records ways whose photo shows no centre line (car-park aisles, arrows only, yellow kerb lines only) or a mixed one, so a later pass need not re-read them.",
+    "marked": [
+      {
+        "ways": [
+          "w119817385",
+          "w646259316",
+          "w141913161",
+          "w399017460",
+          "w465236775",
+          "w635299834",
+          "w639106547",
+          "w670135224",
+          "w741865399",
+          "w142076749",
+          "w345772924",
+          "w646947562",
+          "w54619718",
+          "w633824619",
+          "w639723373",
+          "w884570179",
+          "w884570183",
+          "w109044020",
+          "w32180796",
+          "w639558239",
+          "w639558240"
+        ],
+        "centre": "F",
+        "source": "KartaView 360 panoramas, one on each way (matched by the photo's OSM way id, <= 7 m from the way's midpoint), read forward and back along the way: Computing Drive 1872790377 / 1872796057, Engineering Drive 1 1872739817 / 1872679177 / 1872670777 / 1872680073 / 1872680233 / 1872678905 / 1872679369, Conservatory Drive 1872640425 / 1872642905 / 1872640729, Architecture Drive 1872677881 / 1872678361 / 1872676057 / 1872676761 / 1872676649 (all 2023-03-09), Medical Drive 1857688121 (2022-07-26), Research Link 1872803049 (2023-03-09), Stockport Road 1857422505 (2022-07-07) / 1875953993 (2023-03-29): a single continuous white centre line.",
+        "confidence": "medium"
+      },
+      {
+        "ways": [
+          "w646157116",
+          "w884570178"
+        ],
+        "centre": "F",
+        "source": "KartaView 1872674921 (Engineering Drive 2, 2023-03-09) and 1872677593 (Architecture Drive ramp, 2023-03-09): short ways (17-21 m) where the continuous centre line is seen in one direction only.",
+        "confidence": "low"
+      },
+      {
+        "ways": [
+          "w634151305"
+        ],
+        "centre": "E",
+        "source": "KartaView 1875953833 (Stockport Road, 2023-03-29): a faint, worn broken centre line both ways (Esri z19 does not resolve it).",
+        "confidence": "low"
+      }
+    ],
+    "checkedUnmarked": {
+      "ways": [
+        "w527954345",
+        "w635396724",
+        "w635396725",
+        "w676161734",
+        "w676866441",
+        "w728110135",
+        "w741897249",
+        "w140075865",
+        "w635339798",
+        "w121291680",
+        "w741865392",
+        "w399017464",
+        "w46640111",
+        "w638966143",
+        "w647086580"
+      ],
+      "source": "KartaView 2022-07 / 2023-03 panoramas on each way: no centre line (car-park aisles, arrows, red staff-lot lines, yellow kerb lines only; Science Park Drive w46640111 is kerbed-island divided), or mixed: Engineering Drive 2 w140075865 has a double white line on its bend (1872673689) and none by the parked cars (1872673833); Engineering Drive 1 w635339798 continuous one way and dashed the other (1872671593); Research Link w638966143 / Medical Drive w647086580 unreadable at junctions."
+    }
   }
 }
