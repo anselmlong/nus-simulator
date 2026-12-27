@@ -161,8 +161,7 @@ export class GroundShapes {
         dataList.push(x0 - half, z0 - half, x1 + half, z1 + half, a[0], a[1], dx, dz, l2 > 1e-9 ? 1 / l2 : 0, half);
       }
     };
-    const poly = (ch: Channel, kind: number, ring: Ring, grow = 0, holes: readonly Ring[] = []) => {
-      const r = clean(ring);
+    const poly = (ch: Channel, kind: number, ring: Ring, grow = 0, holes: readonly Ring[] = [], r: Ring = clean(ring)) => {
       if (r.length < 3) return;
       const rings = [r, ...holes.map((h) => clean(h)).filter((h) => h.length > 2)],
         [x0, z0, x1, z1] = bbox(r),
@@ -278,7 +277,12 @@ export class GroundShapes {
         line(1, () => brick, pts, KERBSIDE.half);
       }
     }
-    for (const f of kerbFills(world)) poly(0, f.joins?.length && f.joins.every((r) => isRed(r, f.ring[0])) ? red : asphalt, f.ring);
+    for (const f of kerbFills(world)) {
+      // `clean` sees each point of a small arc as nearly in line with the next two and drops them all, which leaves a
+      // sliver of asphalt behind the kerb. On the blunt tip of an island that is right: the traced kerb cuts across too.
+      const tip = !!f.road && f.road.id.startsWith('corner-') && dist2(f.ring[0], f.road.pts[0]) < 0.6;
+      poly(0, f.joins?.length && f.joins.every((r) => isRed(r, f.ring[0])) ? red : asphalt, f.ring, 0, [], tip ? clean(f.ring) : f.ring);
+    }
     for (const l of world.landuse) {
       if (l.kind === 'parking') poly(0, carpark, l.poly);
       else if (l.kind === 'plaza') poly(1, stone, l.poly);
