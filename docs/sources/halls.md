@@ -173,7 +173,7 @@ World coordinate convention: `x` = east, `z` = south (metres from origin `lat 1.
   - **North / NW entrance elevation (`krh-01.jpg`)**:
     - *Ochre entrance block*: Smooth mustard-ochre plaster render with crisp horizontal and vertical expansion-joint score lines (~3.5 m grid). Left (front) face has a full-height vertical slot of green-tinted curtain glazing (`~2.2 m` wide) at its right corner, two wide grey horizontal mechanical louvre grilles across Level 4, and a single small square window above the `KENT RIDGE HALL` sign. Right return face (above canopy) is mostly blank ochre wall with small punched windows and one projecting white horizontal sunshade hood. Ground lobby beneath canopy is fully glazed with horizontal silver mullions.
     - *Porte-cochère canopy*: Thick curved metallic-grey rounded fascia (`~0.65 m` diameter half-round nose) with a translucent glass skylight strip running along the front overhang, flat warm-grey soffit with recessed downlights, supported on round concrete columns and angled steel V-struts.
-    - *Block A (`KR-A`, far left)*: Pale cream-grey painted concrete wall, blank end elevation with small dark `KR-A` stencil at ground floor, and recessed open corridor landings between Block A and the ochre block.
+    - *Block A (`KR-A`, far left)*: Pale cream-grey painted concrete wall. Only about 10 m of it beside the ochre block is in the photo, and that stretch is blank with small dark `KR-A` stencil at ground floor, and recessed open corridor landings between Block A and the ochre block.
 - **Colours (daylight sampled) & materials**:
   - Entrance block render: `#B38A4B` sunlit / `#715837` shade (warm mustard-ochre render).
   - Residential Block A render: `#C9C4B0` sunlit / `#76725E` shade (pale warm grey-cream).

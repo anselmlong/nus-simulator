@@ -20,7 +20,7 @@ World coordinate convention: `x` = east, `z` = south (metres from origin `lat 1.
 - **Roof**:
   - **Flat roofs** across both wings (NOT hipped as in `world.json`).
   - **Cylindrical silver rooftop drum** (`uhall-01..05.jpg`, `uhall-06.jpg`): ~16–18 m diameter circular drum rising ~8 m above the Level 5 roof over the TCT / LKC junction. Composed of a tall curved pale-green curtain-glass window band wrapped by a **cantilevered circular radial steel-louvre sunshade ring** (~2.2 m overhang), crowned by a ~3.5 m tall seamless **brushed silver-grey aluminium-panelled cylindrical cap**.
-  - **Cantilevered rooftop pergola trellis** (`uhall-01..04.jpg`, `uhall-06.jpg`): ~24 m long × 3.5 m tall open-grid silver-steel angled louvre frame rising above the Level 5 bridge directly above the `UNIVERSITY HALL` portal.
+  - **Cantilevered rooftop pergola trellis** (`uhall-01..04.jpg`, `uhall-06.jpg`): ~24 m long × 3.5 m tall silver-steel frame above the Level 5 bridge. The front is an upright open frame on the parapet; close-set slats rake from its top rail down and back to the roof (`uhall-06.jpg`). Behind the portal the building is low: trees show between its roof and the portal soffit (`uhall-02.jpg`, `uhall-06.jpg`).
 - **Visible elevations**:
   - **Lee Kong Chian Wing — SE / E main entrance elevation facing Science Drive 4 (`uhall-01.jpg`, `uhall-02.jpg`, `uhall-03.jpg`, `uhall-04.jpg`, `uhall-06.jpg`)**:
     - Clad in uniform **light-grey flamed/honed granite stone panels** (`~1.2 × 0.8 m` regular ashlar grid, dark recessed joints).

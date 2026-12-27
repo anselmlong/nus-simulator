@@ -41,7 +41,7 @@ Bridges on the map: S12-S13 at levels 2, 3, 4. S11 to S12/S13 at 2-4. S11-S7 at 
 
 ## 3. S14 and S15, and the S15-S17 bridge
 - Ids: S14 `w140087728` (374,-29), world 20.7 m / 5. S15 `w141906507` (427,-61), 27 x 67 m, world 24.6 m / 6. Map: both 1-6, shared lobby.
-- North faces (s14-01, s15-01 in 2007; s15-02 in 2022): four floors of white slab band, dark strip window and a brown-grey horizontal louvre band on thin posts, module about 1.2 m of louvre in a 3.6 m storey (est.). Above is a set-back top floor of blue glass under a light grey metal roof that curves gently and overhangs about 2 m.
+- North faces (s14-01, s15-01 in 2007; s15-02 in 2022): four floors of white slab band, dark strip window and a brown-grey horizontal louvre band on thin posts, the band hung right under the white slab above it with the window clear below, module about 1.2 m of louvre in a 3.6 m storey (est.). Above is a set-back top floor of blue glass under a light grey metal roof that curves gently and overhangs about 2 m.
 - White blank stair tower where the two meet: one large dark recessed window per floor on its side.
 - East end of S15 (s15-02): glazed stair bay in a white frame.
 - S14-S15 link (s14-s15-02): white steel deck bridge over Science Drive 2.
