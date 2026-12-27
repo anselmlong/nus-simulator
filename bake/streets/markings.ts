@@ -1,13 +1,15 @@
 import { surf, type Builder } from '../builder.ts';
 import { area, bbox, clean, dist2, inside, obb, segDist, type P2, type Ring } from '../geom.ts';
+import { packSurface } from '../mesh.ts';
 import type { Terrain } from '../terrain.ts';
 import type { RoadDef, WorldData } from '../world.ts';
-import { line, patch } from './drape.ts';
-import { atGrade, DRIVE, Grid, narrowings, PATHS } from './outline.ts';
+import { drape, line, patch, strip } from './drape.ts';
+import { atGrade, carriageway, DRIVE, Grid, narrowings, PATHS, type RoadShape } from './outline.ts';
 import { Track, without } from './path.ts';
 
 const white = surf('paint', '#dedcd2'),
-  yellow = surf('paint', '#dcaa35');
+  yellow = surf('paint', '#dcaa35'),
+  redZone = surf('paint', '#7c342f');
 
 /** LTA SDRE14/8/RMS1-3 and SDRE14/11/BUS1, metres. */
 const LANE = 0.1,
@@ -78,11 +80,82 @@ export function laneLines(r: RoadDef, tr: Track, spans: readonly Span[], put: (p
   dashes(c, spans.flatMap(([x, y]) => without(x, y, solid)), 2.75, 2.75, CENTRE);
 }
 
+/** Signed distance inside the asphalt edge, fast grid query over carriageway shapes (no marching squares). */
+function asphaltDist(world: WorldData): (x: number, z: number) => number {
+  const grid = new Grid<RoadShape>(16);
+  for (const s of carriageway(world)) grid.add(s.box, s, 2);
+  return (x: number, z: number) => {
+    let d = -Infinity;
+    for (const s of grid.at(x, z)) {
+      const v = s.dist(x, z);
+      if (v > d) d = v;
+    }
+    return d;
+  };
+}
+
+/**
+ * Keep only stretches of a yellow kerb line that actually lie beside a real kerb (between 0.15 m and `maxD` m inside
+ * the asphalt edge). Stops double yellow lines from crossing into X's over narrow median noses or floating across
+ * un-kerbed carpark openings and junction mouths.
+ */
+function clipToKerb(path: readonly P2[], edgeDist: (x: number, z: number) => number, maxD = 1.05): P2[][] {
+  if (path.length < 2) return [];
+  const sampled: P2[] = [path[0]];
+  for (let i = 1; i < path.length; i++) {
+    const a = path[i - 1],
+      e = path[i],
+      L = dist2(a, e),
+      n = Math.max(1, Math.ceil(L / 0.5));
+    for (let j = 1; j <= n; j++) sampled.push([a[0] + ((e[0] - a[0]) * j) / n, a[1] + ((e[1] - a[1]) * j) / n]);
+  }
+  const out: P2[][] = [];
+  let cur: P2[] = [];
+  for (const p of sampled) {
+    const d = edgeDist(p[0], p[1]);
+    if (d > 0.15 && d < maxD) cur.push(p);
+    else {
+      if (cur.length >= 2) out.push(cur);
+      cur = [];
+    }
+  }
+  if (cur.length >= 2) out.push(cur);
+  return out;
+}
+
+/**
+ * Kent Ridge Crescent red-paved calming/crossing zone by CLB / AS8 (docs/BACKLOG.md, Street View Jul 2024 from
+ * (-448, 6)): dull-red anti-skid band inside the yellow kerb lines with white chevron bars lifted cleanly above it.
+ */
+const RED_ZONES: { id: string; from: number; to: number }[] = [{ id: 'w479363930', from: 4, to: 22 }];
+
+function drawRedZone(b: Builder, t: Terrain, r: RoadDef, tr: Track, from: number, to: number) {
+  const a = Math.max(0, from),
+    e = Math.min(tr.length, to),
+    innerW = r.width - 1.8;
+  if (e - a < 2 || innerW < 2) return;
+  const n = Math.max(4, Math.ceil(innerW / 0.4)),
+    redCol = packSurface(redZone),
+    whiteCol = packSurface(white);
+  for (let i = 0; i < n; i++) {
+    const off = ((i + 0.5) / n - 0.5) * innerW,
+      run = tr.run(a, e, off);
+    for (let l = 0; l < 2; l++) strip(b.lods[l], drape(t, run, l), innerW / (2 * n) + 0.015, 0.026 * (1 + l), redCol);
+  }
+  // White V-chevrons pointing in the direction of travel, drawn as continuous mitred V polylines above the red band.
+  const chevW = Math.min(innerW * 0.4, 1.4);
+  for (let s = a + 2; s + 2.2 <= e; s += 3.5) {
+    const v: P2[] = [tr.at(s, chevW), tr.at(s + 1.3, 0), tr.at(s, -chevW)];
+    for (let l = 0; l < 2; l++) strip(b.lods[l], drape(t, v, l), 0.16, 0.038 * (1 + l), whiteCol);
+  }
+}
+
 export function markings(b: Builder, world: WorldData, t: Terrain, near: (x: number, z: number, pad?: number) => boolean, keep: ReadonlyMap<string, Span[]>) {
   const roads = world.roads.filter((r) => DRIVE.has(r.kind) && atGrade(r)),
     grid = new Grid<{ r: RoadDef; a: P2; b: P2 }>(16),
     ends = new Map<string, number>(),
-    narrow = narrowings(world);
+    narrow = narrowings(world),
+    edgeDist = asphaltDist(world);
   for (const r of roads) {
     for (let i = 0; i < r.pts.length - 1; i++) grid.add(bbox([r.pts[i], r.pts[i + 1]]), { r, a: r.pts[i], b: r.pts[i + 1] }, r.width / 2);
     for (const p of [r.pts[0], r.pts[r.pts.length - 1]]) ends.set(`${p}`, (ends.get(`${p}`) ?? 0) + 1);
@@ -97,15 +170,19 @@ export function markings(b: Builder, world: WorldData, t: Terrain, near: (x: num
     laneLines(r, tr, without(0, tr.length, [...junction, ...tapers.map(([p, q]): Span => [p, q])]), (path, width) => line(b, t, path, width, white));
     if (r.kind === 'expressway') for (const tp of tapers) taperEdges(r, tr, tp, without(tp[0], tp[1], junction), (path, width) => line(b, t, path, width, white));
     const boxes = r.busBoxes ?? [];
-    if (r.kind === 'campus')
+    // Skip double yellow lines on narrow unnamed service-like campus stubs; clip all others to real kerbs.
+    if (r.kind === 'campus' && (r.name || r.width > 5.5))
       for (const side of [0, 1]) {
         const cuts = [...(keep.get(r.id) ?? []).map(([p, q]) => [side, p, q]), ...tapers.map(([p, q]) => [side, p, q]), ...(r.yellowGaps ?? []), ...boxes].filter((g) => g[0] === side).map((g): Span => [g[1], g[2]]);
         for (const [x, y] of without(0, tr.length, cuts))
-          for (const off of KERB_LINES) line(b, t, tr.run(x, y, left(side ? r.width - off : off)), 0.1, yellow, 1);
+          for (const off of KERB_LINES)
+            for (const sub of clipToKerb(tr.run(x, y, left(side ? r.width - off : off)), edgeDist)) line(b, t, sub, 0.1, yellow, 1);
       }
     for (const [side, from, to] of boxes) busBox(b, t, r, tr, side, from, to);
+    const rz = RED_ZONES.find((z) => z.id === r.id);
+    if (rz) drawRedZone(b, t, r, tr, rz.from, rz.to);
   }
-  returns(b, world, t, near);
+  returns(b, world, t, near, edgeDist);
   bays(b, world, t, near);
 }
 
@@ -152,8 +229,8 @@ function busBox(b: Builder, t: Terrain, r: RoadDef, tr: Track, side: number, fro
   }
 }
 
-/** The yellow lines follow the kerb round into the side road. */
-function returns(b: Builder, world: WorldData, t: Terrain, near: (x: number, z: number) => boolean) {
+/** The yellow lines follow the kerb round into the side road, clipped to where a real kerb stands. */
+function returns(b: Builder, world: WorldData, t: Terrain, near: (x: number, z: number) => boolean, edgeDist: (x: number, z: number) => number) {
   const k = world.kerbReturns ?? [];
   for (let i = 0; i + 8 < k.length; i += 9) {
     const [ox, oz, R, ax, az, bx, bz, ca, cb] = k.slice(i, i + 9);
@@ -163,10 +240,10 @@ function returns(b: Builder, world: WorldData, t: Terrain, near: (x: number, z: 
     if (da > Math.PI) da -= 2 * Math.PI;
     if (da < -Math.PI) da += 2 * Math.PI;
     for (const off of KERB_LINES) {
-      const n = Math.max(2, Math.ceil(Math.abs(da) / 0.25)),
+      const n = Math.max(4, Math.ceil(Math.abs(da) / 0.15)),
         arc: P2[] = [];
       for (let j = 0; j <= n; j++) arc.push([ox + Math.cos(a0 + (da * j) / n) * (R + off), oz + Math.sin(a0 + (da * j) / n) * (R + off)]);
-      line(b, t, arc, 0.1, yellow, 1);
+      for (const sub of clipToKerb(arc, edgeDist)) line(b, t, sub, 0.1, yellow, 1);
     }
   }
 }

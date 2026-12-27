@@ -4,7 +4,7 @@ import { packSurface, type Mesh } from '../mesh.ts';
 import type { Terrain } from '../terrain.ts';
 import type { RoadDef } from '../world.ts';
 import { simplify3 } from './drape.ts';
-import { atGrade, Grid, PATHS, type Outline } from './outline.ts';
+import { atGrade, boundCutFaces, Grid, PATHS, type Outline } from './outline.ts';
 
 /** docs/sources/grounds.md section 4: kerb face about 0.15 m by eye, paint in blocks of about 1 m. */
 const FACE = 0.15,
@@ -18,6 +18,8 @@ export const KERB = { FACE, TOP, VERGE } as const;
 
 /** Roads whose kerbs a photo shows painted: road-01, -03, -05, busstop-09, -10 / linkway-03, busstop-04 / sign-01 / busstop-01. */
 const PAINTED = new Set(['Lower Kent Ridge Road', 'Kent Ridge Crescent', 'Clementi Road', 'Kent Ridge Drive']);
+/** Way IDs whose kerbs a photo shows painted (references/temasek-hall/ref_01.jpg: service loop round the entrance island). */
+const PAINTED_IDS = new Set(['w142086307', 'w146924051', 'w546178383', 'w142086311']);
 
 const plain = packSurface(surf('concrete', '#a9a69e')),
   white = packSurface(surf('concrete', '#c0bfc5')),
@@ -66,7 +68,7 @@ export function kerbs(
 ) {
   const gaps = dropped(roads, o),
     open = new Grid<{ a: P2; b: P2; half: number }>(8);
-  // Asphalt runs on under a deck or into a tunnel: no kerb across the mouth.
+  // Asphalt runs on under a deck, into a tunnel, or off the world border: no kerb across the mouth.
   for (const r of roads)
     if (!PATHS.has(r.kind) && (r.bridge || r.tunnel))
       for (let i = 0; i < r.pts.length - 1; i++) {
@@ -74,6 +76,8 @@ export function kerbs(
           half = r.width / 2 + 0.3;
         open.add([Math.min(a[0], c[0]), Math.min(a[1], c[1]), Math.max(a[0], c[0]), Math.max(a[1], c[1])], { a, b: c, half }, half);
       }
+  for (const { a, b: c } of boundCutFaces(roads))
+    open.add([Math.min(a[0], c[0]), Math.min(a[1], c[1]), Math.max(a[0], c[0]), Math.max(a[1], c[1])], { a, b: c, half: 0.7 }, 0.7);
   const node = (p: P2, n: P2): Node | null => {
     if (!near(p[0], p[1]) || inBuilding(p[0], p[1])) return null;
     if (open.at(p[0], p[1]).some((s) => segDist(p[0], p[1], s.a, s.b) < s.half)) return null;
@@ -114,8 +118,10 @@ export function kerbs(
 }
 
 function emit(m: Mesh, verge: Mesh, t: Terrain, o: Outline, run: Node[]) {
-  const mid = run[run.length >> 1],
-    paint = PAINTED.has(o.owner(mid.p[0] - mid.n[0] * 0.2, mid.p[1] - mid.n[1] * 0.2)?.name ?? '');
+  const isPainted = (p: P2, n: P2) => {
+    const own = o.owner(p[0] - n[0] * 0.25, p[1] - n[1] * 0.25);
+    return !!own && (PAINTED.has(own.name ?? '') || PAINTED_IDS.has(own.id));
+  };
   // Heights follow the creases of the ground only as closely as the eye can tell.
   const dense: (Node & { y: number })[] = [];
   run.forEach((a, i) => {
@@ -137,7 +143,8 @@ function emit(m: Mesh, verge: Mesh, t: Terrain, o: Outline, run: Node[]) {
   for (let i = 0; i < kept.length - 1; i++) {
     const a = kept[i],
       c = kept[i + 1],
-      L = dist2(a.p, c.p);
+      L = dist2(a.p, c.p),
+      paint = isPainted([(a.p[0] + c.p[0]) / 2, (a.p[1] + c.p[1]) / 2], [(a.n[0] + c.n[0]) / 2, (a.n[1] + c.n[1]) / 2]);
     const cuts = [0, 1];
     if (paint) for (let k = Math.ceil(s / PAINT) * PAINT; k < s + L; k += PAINT) cuts.push((k - s) / L);
     cuts.sort((p, q) => p - q);

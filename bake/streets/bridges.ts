@@ -11,33 +11,92 @@ import { DRIVE, Grid, PATHS, type Outline } from './outline.ts';
 import { RAIL } from './parts.ts';
 import { closed, type Passages } from './passages.ts';
 import { Track } from './path.ts';
-import { extrude, flat, railing, rect, sides } from './solids.ts';
+import { cuboid, extrude, flat, frame, railing, rect } from './solids.ts';
 
 const asphalt = surf('membrane', '#5d5f61'),
   /** ucc-sports.md section 5: deck #ABA9A6, parapet pale concrete. */
   slab = surf('concrete', '#aba9a6'),
   girder = surf('concrete', '#bdbab2'),
-  white = surf('paint', '#dedcd2');
+  white = surf('paint', '#dedcd2'),
+  yellow = surf('paint', '#dcaa35');
 
 /** Guess: pier spacing is typical for each kind; collegelink photos show haunched piers but not where they stand. */
 const SPAN = { vehicle: 24, foot: 14 };
 
+/** Mitred offsets of an open path with per-vertex distances, positive to the left of travel (dz, -dx). */
+function varSides(p: readonly P2[], off: readonly number[]): P2[] {
+  const n = p.length;
+  return p.map((q, i) => {
+    const a = edgeNormal(p[Math.max(0, i - 1)], p[Math.max(1, i)]),
+      b = edgeNormal(p[Math.min(n - 2, i)], p[Math.min(n - 1, i + 1)]),
+      x = a[0] + b[0],
+      z = a[1] + b[1],
+      k = Math.min(2, 2 / Math.max(0.1, x * x + z * z));
+    return [q[0] + x * k * off[i], q[1] + z * k * off[i]];
+  });
+}
+
 export function bridges(b: Builder, plan: DeckPlan, t: Terrain, o: Outline, roads: readonly RoadDef[], ways: Passages, near: (x: number, z: number, pad?: number) => boolean) {
   const all = [...plan.decks.values()],
     grid = new Grid<{ d: Deck; a: P2; b: P2; half: number }>(16),
-    below = new Grid<{ a: P2; b: P2; half: number }>(16);
+    below = new Grid<{ a: P2; b: P2; half: number }>(16),
+    placedPiers = new Grid<{ p: P2; vehicle: boolean }>(24);
   for (const d of all) for (let i = 1; i < d.pts.length; i++) grid.add(bbox([d.pts[i - 1], d.pts[i]]), { d, a: d.pts[i - 1], b: d.pts[i], half: d.road.width / 2 }, d.road.width / 2 + 1);
   for (const r of roads)
     if ((DRIVE.has(r.kind) || PATHS.has(r.kind)) && (!r.bridge || r.kind === 'steps') && !r.tunnel && !r.indoor)
       for (let i = 1; i < r.pts.length; i++) below.add(bbox([r.pts[i - 1], r.pts[i]]), { a: r.pts[i - 1], b: r.pts[i], half: r.width / 2 + 1 }, r.width / 2 + 1);
   /** Piers keep out of roads and paths. */
   const onRoad = (p: P2) => below.at(p[0], p[1]).some((s) => segDist(p[0], p[1], s.a, s.b) < s.half);
+  const nearPier = (p: P2, minD: number) => {
+    for (let dz = -1; dz <= 1; dz++)
+      for (let dx = -1; dx <= 1; dx++)
+        if (placedPiers.at(p[0] + dx * 24, p[1] + dz * 24).some((q) => dist2(q.p, p) < minD)) return true;
+    return false;
+  };
   /** Another deck at this height carries on here, so nothing may fence it off. */
   const shared = (d: Deck, p: P2, y: number) =>
-    grid.at(p[0], p[1]).some((s) => s.d !== d && s.d.vehicle === d.vehicle && segDist(p[0], p[1], s.a, s.b) < s.half - 0.15 && Math.abs(deckAt(s.d, p[0], p[1]) - y) < 0.6);
+    grid.at(p[0], p[1]).some((s) => {
+      if (s.d === d || Math.abs(deckAt(s.d, p[0], p[1]) - y) >= 0.8) return false;
+      // Same-type deck overlap, OR a footway edge lying inside a vehicle bridge deck (e.g. Clementi Road sidewalk).
+      if (s.d.vehicle === d.vehicle) return segDist(p[0], p[1], s.a, s.b) < s.half - 0.15;
+      return !d.vehicle && s.d.vehicle && segDist(p[0], p[1], s.a, s.b) < s.half + 0.25;
+    });
+  /** True when a footway deck runs right alongside or over a vehicle deck (carried by the road's own box girder). */
+  const onVehicleDeck = (d: Deck, p: P2, y: number) =>
+    !d.vehicle && grid.at(p[0], p[1]).some((s) => s.d.vehicle && segDist(p[0], p[1], s.a, s.b) < s.half + d.road.width / 2 + 0.8 && Math.abs(deckAt(s.d, p[0], p[1]) - y) < 0.8);
+
+  /**
+   * Per-vertex half-width along a deck: when a wider vehicle bridge way joins a narrower chained vehicle bridge way
+   * (e.g. SBV 16.6 -> 10.2 m, Clementi Road 13.4 -> 10.2 m), taper smoothly into the joint so no vertical cliff step
+   * or broken parapet opens between them.
+   */
+  const halfWidths = (d: Deck): number[] => {
+    const base = d.road.width / 2,
+      hw = d.pts.map(() => base);
+    if (!d.vehicle) return hw;
+    const L = d.s[d.s.length - 1];
+    if (L < 2) return hw;
+    for (const start of [true, false]) {
+      const end = start ? d.pts[0] : d.pts[d.pts.length - 1],
+        joined = [...new Set(grid.at(end[0], end[1]).map((s) => s.d))].filter(
+          (o) => o !== d && o.vehicle && (dist2(o.pts[0], end) < 1 || dist2(o.pts[o.pts.length - 1], end) < 1),
+        );
+      if (!joined.length) continue;
+      const target = Math.max(...joined.map((o) => o.road.width)) / 2;
+      if (target >= base - 0.3) continue;
+      const dh = base - target,
+        taperLen = L <= 25 ? L : Math.min(12 * dh, L * 0.5);
+      if (taperLen < 1) continue;
+      for (let i = 0; i < d.s.length; i++) {
+        const distFromEnd = start ? d.s[i] : L - d.s[i];
+        if (distFromEnd < taperLen) hw[i] = Math.min(hw[i], target + (dh * distFromEnd) / taperLen);
+      }
+    }
+    return hw;
+  };
 
   /** Offsets of a deck's centre line, mitred with the deck it runs on into so no wedge opens between them. */
-  const beside = (d: Deck, off: number): P2[] => {
+  const beside = (d: Deck, off: readonly number[]): P2[] => {
     const beyond = (end: P2, before: P2): P2[] => {
       const next = grid
         .at(end[0], end[1])
@@ -49,25 +108,31 @@ export function bridges(b: Builder, plan: DeckPlan, t: Terrain, o: Outline, road
     };
     const n = d.pts.length,
       first = beyond(d.pts[0], d.pts[1]),
-      rest = beyond(d.pts[n - 1], d.pts[n - 2]);
-    return sides([...first, ...d.pts, ...rest], off).slice(first.length, first.length + n);
+      rest = beyond(d.pts[n - 1], d.pts[n - 2]),
+      extOff = [...(first.length ? [off[0]] : []), ...off, ...(rest.length ? [off[n - 1]] : [])];
+    return varSides([...first, ...d.pts, ...rest], extOff).slice(first.length, first.length + n);
   };
 
   for (const d of all) {
     if (!d.pts.some((p) => near(p[0], p[1]))) continue;
-    const half = d.road.width / 2,
+    const hw = halfWidths(d),
       path = d.pts.map((p, i): P3 => [p[0], d.y[i], p[1]]),
-      L = beside(d, half),
-      R = beside(d, -half),
+      L = beside(d, hw),
+      R = beside(d, hw.map((v) => -v)),
+      insetFactor = d.vehicle ? 0.55 : 0.75,
+      IL = beside(d, hw.map((v) => v * insetFactor)),
+      IR = beside(d, hw.map((v) => -v * insetFactor)),
       top = packSurface(d.vehicle ? asphalt : slab),
       e = packSurface(girder),
-      clear = d.y.map((y, i) => y - d.g[i]);
+      clear = d.y.map((y, i) => y - d.g[i]),
+      carried = d.pts.map((p, i) => onVehicleDeck(d, p, d.y[i]));
     for (let i = 0; i < path.length - 1; i++) {
       const P = (p: P2, k: number, drop: number): P3 => [p[0], d.y[k] - drop, p[1]],
         n = edgeNormal(d.pts[i], d.pts[i + 1]),
         // A deck on the ground needs a buried edge, not a girder.
-        lip = d.vehicle ? 0.35 : 0.3,
-        deep = Math.max(clear[i], clear[i + 1]) > d.thick ? d.thick : lip;
+        lip = d.vehicle ? 0.35 : carried[i] && carried[i + 1] ? 0.18 : 0.3,
+        hasGirder = Math.max(clear[i], clear[i + 1]) > d.thick && !(carried[i] && carried[i + 1]),
+        deep = hasGirder ? d.thick : lip;
       for (const m of b.lods) m.quad(P(L[i], i, 0), P(L[i + 1], i + 1, 0), P(R[i + 1], i + 1, 0), P(R[i], i, 0), [0, 1, 0], top);
       for (const m of b.lods.slice(0, 3)) {
         for (const [E, s] of [
@@ -75,40 +140,63 @@ export function bridges(b: Builder, plan: DeckPlan, t: Terrain, o: Outline, road
           [R, -1],
         ] as const)
           m.quad(P(E[i], i, lip), P(E[i + 1], i + 1, lip), P(E[i + 1], i + 1, 0), P(E[i], i, 0), [n[0] * s, 0, n[1] * s], e);
-        // The box girder: its underside slopes in from the deck edge.
-        const inset = deep > lip ? (d.vehicle ? 0.55 : 0.75) : 1,
-          IL = sides([d.pts[i], d.pts[i + 1]], half * inset),
-          IR = sides([d.pts[i], d.pts[i + 1]], -half * inset);
-        m.quad(P(L[i], i, lip), P(L[i + 1], i + 1, lip), P(IL[1], i + 1, deep), P(IL[0], i, deep), [n[0] * 0.5, -0.86, n[1] * 0.5], e);
-        m.quad(P(R[i], i, lip), P(R[i + 1], i + 1, lip), P(IR[1], i + 1, deep), P(IR[0], i, deep), [-n[0] * 0.5, -0.86, -n[1] * 0.5], e);
-        m.quad(P(IL[0], i, deep), P(IL[1], i + 1, deep), P(IR[1], i + 1, deep), P(IR[0], i, deep), [0, -1, 0], e);
+        // Mitred box girder: its underside slopes in cleanly without wedges on curves.
+        const il0 = hasGirder ? IL[i] : L[i],
+          il1 = hasGirder ? IL[i + 1] : L[i + 1],
+          ir0 = hasGirder ? IR[i] : R[i],
+          ir1 = hasGirder ? IR[i + 1] : R[i + 1];
+        if (hasGirder) {
+          m.quad(P(L[i], i, lip), P(L[i + 1], i + 1, lip), P(il1, i + 1, deep), P(il0, i, deep), [n[0] * 0.5, -0.86, n[1] * 0.5], e);
+          m.quad(P(R[i], i, lip), P(R[i + 1], i + 1, lip), P(ir1, i + 1, deep), P(ir0, i, deep), [-n[0] * 0.5, -0.86, -n[1] * 0.5], e);
+        }
+        m.quad(P(il0, i, deep), P(il1, i + 1, deep), P(ir1, i + 1, deep), P(ir0, i, deep), [0, -1, 0], e);
       }
       b.floor([L[i], L[i + 1], R[i + 1], R[i]], (d.y[i] + d.y[i + 1]) / 2);
     }
-    if (d.lifted) abutments(b, d, L, R);
-    edges(b, d, (off) => beside(d, off), shared, o, ways);
+    if (d.lifted && !carried.every(Boolean)) abutments(b, d, L, R);
+    edges(b, d, hw, (off) => beside(d, off), shared, o, ways);
     // The lift's doors close a deck that ends at an elevator (the shaft itself has no footprint to draw).
     if (d.lifted && d.road.liftEnd)
       for (const k of [0, d.pts.length - 1])
         if (dist2(d.pts[k], d.road.liftEnd) < 1) b.barrier([L[k], R[k]], d.y[k] - 0.3, d.y[k] + 2.2);
-    if (d.vehicle && d.road.kind !== 'service') lanes(b, d);
+    if (d.vehicle && d.road.kind !== 'service') lanes(b, d, hw);
     let since = Infinity;
     for (let i = 0; i < path.length; i++) {
       if (i) since += dist2(d.pts[i - 1], d.pts[i]);
+      if (carried[i]) continue;
       const end = i === 0 || i === path.length - 1,
         room = clear[i] - d.thick;
       if (room < 1.2 || (since < (d.vehicle ? SPAN.vehicle : SPAN.foot) && !end)) continue;
-      // A chain of ways is one structure: no pier at every joint, and never one on a road below.
-      if (end && grid.at(...(d.pts[i] as [number, number])).some((s) => s.d !== d && dist2(s.d.pts[0], d.pts[i]) < 1)) continue;
-      if (onRoad(d.pts[i])) continue;
-      since = 0;
+      // A chain of ways is one structure: no pier at every joint, and never bunched with a neighbour's pier.
+      if (
+        end &&
+        grid.at(...(d.pts[i] as [number, number])).some((s) => s.d !== d && (dist2(s.d.pts[0], d.pts[i]) < 1 || dist2(s.d.pts[s.d.pts.length - 1], d.pts[i]) < 1))
+      )
+        continue;
       const [x, z] = d.pts[i],
         y = d.y[i] - d.thick + 0.02;
+      if (nearPier([x, z], d.vehicle ? 10 : 8)) continue;
       if (d.vehicle) {
-        const w = half * 0.5,
-          n = edgeNormal(d.pts[Math.max(0, i - 1)], d.pts[Math.max(1, i)]);
-        for (const s of [-1, 1]) if (half > 4 || s > 0) b.column(x + (half > 4 ? n[0] * w * s : 0), z + (half > 4 ? n[1] * w * s : 0), 0.6, t.at(x, z) - 1.5, y, girder, 'far');
-      } else b.column(x, z, 0.3, t.at(x, z) - 0.6, y, girder, 'far');
+        const curHalf = hw[i],
+          w = curHalf * 0.48,
+          n = edgeNormal(d.pts[Math.max(0, i - 1)], d.pts[Math.max(1, i)]),
+          cols: P2[] = curHalf > 4 ? [[x - n[0] * w, z - n[1] * w], [x + n[0] * w, z + n[1] * w]] : [[x, z]];
+        // Every column in the bent must keep clear of roads below and ground at its own (px, pz).
+        if (cols.some((c) => onRoad(c))) continue;
+        since = 0;
+        for (const [px, pz] of cols) b.column(px, pz, 0.65, t.at(px, pz) - 1.8, y, girder, 'far');
+        // Concrete crosshead cap beam joining twin columns under the box girder.
+        if (cols.length === 2) {
+          const f = frame(x, y, z, Math.atan2(-n[1], n[0]));
+          cuboid(b.lods.slice(0, 3), f, [-w - 0.85, w + 0.85], [-0.65, 0.05], [-0.75, 0.75], girder, true);
+        }
+        placedPiers.add([x, z, x, z], { p: [x, z], vehicle: true });
+      } else {
+        if (onRoad([x, z])) continue;
+        since = 0;
+        b.column(x, z, 0.3, t.at(x, z) - 0.8, y, girder, 'far');
+        placedPiers.add([x, z, x, z], { p: [x, z], vehicle: false });
+      }
     }
   }
 }
@@ -136,11 +224,18 @@ function abutments(b: Builder, d: Deck, L: P2[], R: P2[]) {
   }
 }
 
-function edges(b: Builder, d: Deck, beside: (off: number) => P2[], shared: (d: Deck, p: P2, y: number) => boolean, o: Outline, ways: Passages) {
-  const half = d.road.width / 2,
-    lods = b.lods.slice(0, 3);
+function edges(
+  b: Builder,
+  d: Deck,
+  hw: readonly number[],
+  beside: (off: readonly number[]) => P2[],
+  shared: (d: Deck, p: P2, y: number) => boolean,
+  o: Outline,
+  ways: Passages,
+) {
+  const lods = b.lods.slice(0, 3);
   for (const s of [1, -1]) {
-    const inner = beside((half - 0.14) * s);
+    const inner = beside(hw.map((v) => (v - 0.14) * s));
     const ground = (i: number) => d.y[i] - d.g[i],
       path = inner.map((e, i): P3 => [e[0], d.y[i], e[1]]);
     // Railings start where a fall starts; a deck lying on a road or lawn has none. A parapet stops where a footway runs over it.
@@ -152,7 +247,19 @@ function edges(b: Builder, d: Deck, beside: (off: number) => P2[], shared: (d: D
     for (const part of closed(path, open)) {
       const run = simplify3(part, 0.02);
       if (d.vehicle) {
-        extrude(lods, run, rect(0, -0.05, 0.25, 0.9), girder);
+        // LTA stepped concrete crash barrier / parapet (kerb toe facing the carriageway, vertical outer face).
+        const toe = -0.26 * s,
+          inTop = -0.11 * s,
+          out = 0.13 * s,
+          profile: P2[] = [
+            [toe, -0.05],
+            [out, -0.05],
+            [out, 0.88],
+            [inTop, 0.88],
+            [inTop, 0.28],
+            [toe, 0.14],
+          ];
+        extrude(lods, run, profile, girder);
         railing(b, run.map((p): P3 => [p[0], p[1] + 0.85, p[2]]), RAIL.parapet, false);
       } else {
         extrude([b.lods[0]], run, rect(0, -0.02, 0.2, 0.17), slab);
@@ -165,10 +272,21 @@ function edges(b: Builder, d: Deck, beside: (off: number) => P2[], shared: (d: D
 }
 const nearest = (d: Deck, p: P3) => d.pts.reduce((m, q, i) => (dist2(q, [p[0], p[2]]) < dist2(d.pts[m], [p[0], p[2]]) ? i : m), 0);
 
-function lanes(b: Builder, d: Deck) {
+function lanes(b: Builder, d: Deck, hw: readonly number[]) {
   const tr = new Track(d.pts);
   laneLines(d.road, tr, [[0, tr.length]], (path, width) => {
     const p = path.map((q): P3 => [q[0], deckAt(d, q[0], q[1]), q[1]]);
-    if (p.length > 1) b.lods.slice(0, 2).forEach((m, l) => strip(m, p, width / 2, 0.012 * (1 + l), packSurface(white)));
+    if (p.length > 1) b.lods.slice(0, 2).forEach((m, l) => strip(m, p, width / 2, 0.014 * (1 + l), packSurface(white)));
   });
+  // Double yellow kerb lines on campus vehicle bridges (clear of the barrier toe).
+  if (d.road.kind === 'campus' && d.road.width > 5) {
+    for (const s of [1, -1])
+      for (const inset of [0.55, 0.8]) {
+        const pts = varSides(
+          d.pts,
+          hw.map((v) => Math.max(0.4, v - inset) * s),
+        ).map((q, i): P3 => [q[0], d.y[i], q[1]]);
+        if (pts.length > 1) strip(b.lods[0], pts, 0.05, 0.014, packSurface(yellow));
+      }
+  }
 }

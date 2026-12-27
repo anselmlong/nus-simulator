@@ -203,20 +203,24 @@ export function planDecks(world: WorldData, ground: (x: number, z: number) => nu
       d.y = grade.get(d)!.slice();
     }
   }
-  // Beside a road deck, ride it; past its ends ramp down.
+  // Beside a road deck, ride it; past its ends ramp down. Where a footway overlaps a vehicle deck's width
+  // (e.g. Clementi Road bridge footpath w851414559), sit 0.16 m higher like a raised bridge sidewalk so the
+  // grey slab never z-fights with the road asphalt.
   const ride = new Map<Deck, number[]>();
   for (const d of side) {
     d.y = d.y.map((y, k) => {
       let best = BESIDE,
         h = y;
-      for (const v of roads)
+      for (const v of roads) {
+        const reach = v.road.width / 2 + d.road.width / 2 + 0.2;
         for (let j = 0; j < v.pts.length; j++) {
           const q = dist2(v.pts[j], d.pts[k]);
           if (q < best) {
             best = q;
-            h = Math.max(y, v.y[j]);
+            h = Math.max(y, v.y[j] + (q < reach ? 0.16 : 0));
           }
         }
+      }
       return h;
     });
     ride.set(d, d.y);
