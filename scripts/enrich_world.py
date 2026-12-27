@@ -1669,6 +1669,8 @@ def apply_kerbside_footpaths(world: dict) -> None:
                     out_g.append([round((ax + bx) / 2, 2), round((az + bz) / 2, 2),
                                   round(math.atan2(bx - ax, bz - az), 4)])
                 st["gratings"] = {"at": out_g, "l": gl, "w": gw}
+                if gr.get("bars"):
+                    st["gratings"]["bars"] = gr["bars"]
         added += 1
     print(f"[isb] {added} kerbside stop footpaths")
 

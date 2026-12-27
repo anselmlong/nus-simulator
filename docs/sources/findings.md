@@ -582,6 +582,7 @@ Finished backlog items and the work log of the old, runtime-built client (tag `p
       (OSM w1186359926, amenity only, so missing from the base) added via building_overrides.json "add" (done 2026-12-25)
 
 ## Work log
+- 2026-12-27: AS 5 photo gratings re-measured on references/isb-stops/ref_01.jpg: 0.86 x 0.19 m (length from SDRE14/2/DRA5, photo 0.7-1.0 m; width from the photo, ~0.17-0.20 m) with flats along the kerb as photographed; stations kept. Left: whether the network's DRA5 gratings (0.25 m, flats across) should follow the photo (new item).
 - 2026-12-26: driveway-mouth gutter inlets extended to plain service roads (132 at ~100 mouths, LTA RT-COP Fig. 7.19 tangent points; kerbed gutter seen on the Temasek Hall service loop photo), dropped where a carriageway or car park runs on past the kerb (24); service-road straight pitch, campus gratings in car parks and painted Temasek kerbs are new items.
 - 2026-12-26: kerb returns limited to straight arms (67 shrunk, 45 square where an arm bends / ends within the tangent length; enrich_world.py straight_reach) and 2 trees / 72 shrubs cleared off return corner fills (clear_kerb_return_planting); curved-arm returns and the two new knobs are new items.
 - 2026-12-26: covered roof L corners: a branch running past the other roof's free end within a roof width is mitred with that end (joins.ts corner(); 1 joint, w1203478923 / w1203478929 at (-332, 828)); the wider roof's corner overhang at mixed-width L joints is a new item.
@@ -1107,3 +1108,14 @@ Finished backlog items and the work log of the old, runtime-built client (tag `p
       OSM parking polygon (both paint asphalt there, so no kerb): 24 dropped, 132 drawn at ~100 mouths (6,556 gratings,
       was 6,424; still one instanced mesh). Headless top-down shots of 12 random new inlets: all against a kerb.
       Left: straight-run pitch on service roads, 17 campus gratings inside car parks, painted Temasek loop kerbs.)
+- [x] AS 5 photo gratings (isb_network.json footpath.drains.gratings) are still 1.0 x 0.3 m from the pinhole estimate
+      while the campus kerbs now use SDRE14/2/DRA5's ~0.86 x 0.25 m; re-measure them on references/isb-stops/ref_01.jpg
+      against the SDRE size and align if the photo allows (keep the photo stations).
+      (done 2026-12-27: re-measured with the lateral scale off the boy on the brick strip (1.75 m assumed) carried to
+      each row by 1/(y - y_vanish), which holds within 7% for any horizon from 450 to 561 px: the foreground grating's
+      opening is ~0.17-0.20 m across incl. its frame (DRA5's band is 250 mm; 0.19 used); its length runs off the frame
+      and the far one's 11 px give 0.7-1.0 m, so DRA5's 0.86 m is kept. The photo shows its flats running along the
+      kerb (~15-25 mm c/c), so AS 5 gratings get bars "along" (isb_network.json -> busStops gratings.bars ->
+      gutters.ts grating(along)); stations unchanged. New spot streets-as5-gratings. Left: network grating width /
+      bar direction vs this photo (new item).)
+

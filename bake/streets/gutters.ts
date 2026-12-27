@@ -13,8 +13,9 @@ const slot = packSurface(surf('paint', '#26282a')),
   lip = packSurface(surf('concrete', '#a9a69c')),
   bed = packSurface(surf('concrete', '#5c5a52'));
 
-/** Steel gully grating lying in the gutter (road-05): dark opening, bars across. `yaw` is the heading of the kerb. */
-export function grating(b: Builder, t: Terrain, x: number, z: number, yaw: number, l: number, w: number) {
+/** Steel gully grating lying in the gutter (road-05): dark opening, bars across (SDRE14/2/DRA5) or, with `along`,
+ *  flats running with the kerb (the AS 5 photo grating). `yaw` is the heading of the kerb. */
+export function grating(b: Builder, t: Terrain, x: number, z: number, yaw: number, l: number, w: number, along = false) {
   const u: P2 = [Math.sin(yaw), Math.cos(yaw)],
     v: P2 = [u[1], -u[0]],
     m = b.lods[0],
@@ -26,6 +27,15 @@ export function grating(b: Builder, t: Terrain, x: number, z: number, yaw: numbe
     quad = (a0: number, a1: number, c0: number, c1: number, up: number, col: number) =>
       m.quad(P(a0, c0, up), P(a1, c0, up), P(a1, c1, up), P(a0, c1, up), [0, 1, 0], col);
   quad(-l / 2, l / 2, -w / 2, w / 2, 0.012, slot);
+  if (along) {
+    // flats along the grating at ~25 mm c/c (references/isb-stops/ref_01.jpg, low confidence), 10 mm wide
+    const k = Math.max(3, Math.round(w / 0.025));
+    for (let i = 0; i < k; i++) {
+      const c = lerp(-w / 2, w / 2, (i + 0.5) / k);
+      quad(-l / 2 + 0.02, l / 2 - 0.02, c - 0.005, c + 0.005, 0.018, bar);
+    }
+    return;
+  }
   const n = 7;
   for (let i = 0; i < n; i++) {
     const a = lerp(-l / 2, l / 2, (i + 0.5) / n);
