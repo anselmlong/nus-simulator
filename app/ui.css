@@ -189,12 +189,64 @@ canvas {
   color: var(--accent);
 }
 
-/* Mode switch (bottom-right) */
-#mode-group {
+/* Bottom-right controls (3P/1P view switch + Walk/Fly switch) */
+#controls-bar {
   position: fixed;
   right: max(12px, env(safe-area-inset-right));
   bottom: max(12px, env(safe-area-inset-bottom));
   z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#controls-bar[hidden],
+#view-btn[hidden],
+#jump-btn[hidden] {
+  display: none;
+}
+
+#view-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+#view-btn:hover {
+  background: var(--surface-hover);
+}
+
+/* Mobile Jump button (visible only on touch devices in Walk mode) */
+#jump-btn {
+  position: fixed;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: calc(max(12px, env(safe-area-inset-bottom)) + 56px);
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--bg);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+#jump-btn:active {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+#mode-group {
   display: inline-flex;
   border: 1px solid var(--border);
   border-radius: 3px;
@@ -237,7 +289,7 @@ canvas {
   pointer-events: none;
   opacity: 1;
   transition: opacity 0.25s ease-out;
-  max-width: calc(100vw - 176px);
+  max-width: calc(100vw - 228px);
 }
 
 #hint.gone {

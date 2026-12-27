@@ -220,6 +220,183 @@ export class Walk {
     }
     return best;
   }
+  /** Lowest overhead slab (canopy/ceiling/deck) between minY and maxY at (x, z). */
+  ceiling(x: number, z: number, minY: number, maxY: number): number | null {
+    const l = this.leaf(x, z);
+    if (!l) return null;
+    const F = l.collision.floors;
+    let best: number | null = null;
+    for (const f of this.index(l).floors) {
+      if (f.y < minY || f.y > maxY || x < f.box[0] || x > f.box[2] || z < f.box[1] || z > f.box[3]) continue;
+      if (inFloor(F, f.o, f.n, x, z) && (best === null || f.y < best)) best = f.y;
+    }
+    return best;
+  }
+  /**
+   * Clip a third-person camera ray from pivot (ox, oy, oz) to desired camera (tx, ty, tz)
+   * against loaded wall segments, overhead/underfoot floor slabs, and terrain height.
+   */
+  clipCamera(
+    ox: number,
+    oy: number,
+    oz: number,
+    tx: number,
+    ty: number,
+    tz: number,
+    pad = 0.34,
+  ): { x: number; y: number; z: number; dist: number; clipped: boolean } {
+    const dx = tx - ox,
+      dy = ty - oy,
+      dz = tz - oz,
+      dist = Math.hypot(dx, dy, dz);
+    if (dist < 1e-4) return { x: tx, y: ty, z: tz, dist: 0, clipped: false };
+
+    let bestT = 1,
+      clipped = false;
+
+    // Collect unique leaves touched by the ray bounding box.
+    const minX = Math.min(ox, tx) - pad,
+      maxX = Math.max(ox, tx) + pad,
+      minZ = Math.min(oz, tz) - pad,
+      maxZ = Math.max(oz, tz) + pad,
+      minY = Math.min(oy, ty) - 0.28,
+      maxY = Math.max(oy, ty) + 0.28;
+    const leaves = new Set<LoadedLeaf>();
+    for (const [px, pz] of [
+      [minX, minZ],
+      [maxX, minZ],
+      [minX, maxZ],
+      [maxX, maxZ],
+    ]) {
+      const l = this.leaf(px, pz);
+      if (l) leaves.add(l);
+    }
+
+    // 1. Wall segments along the ray.
+    const horiz = Math.hypot(dx, dz);
+    if (horiz > 1e-4) {
+      const rdx = dx / horiz,
+        rdz = dz / horiz,
+        a0 = Math.floor(minX / CELL),
+        a1 = Math.floor(maxX / CELL),
+        b0 = Math.floor(minZ / CELL),
+        b1 = Math.floor(maxZ / CELL);
+      for (const l of leaves) {
+        const idx = this.index(l),
+          W = l.collision.walls,
+          seen = new Set<number>();
+        for (let a = a0; a <= a1; a++) {
+          for (let b = b0; b <= b1; b++) {
+            const list = idx.walls.get(cellKey(a, b));
+            if (!list) continue;
+            for (const i of list) {
+              if (seen.has(i)) continue;
+              seen.add(i);
+              const yBot = W[i + 4],
+                yTop = W[i + 5];
+              if (maxY < yBot || minY > yTop) continue;
+              const dHit = raySeg(ox, oz, rdx, rdz, W[i], W[i + 1], W[i + 2], W[i + 3]);
+              const t = dHit / horiz;
+              if (t <= 0 || t >= bestT) continue;
+              const hitY = oy + dy * t;
+              if (hitY < yBot - 0.24 || hitY > yTop + 0.24) continue;
+              const wx = W[i + 2] - W[i],
+                wz = W[i + 3] - W[i + 1],
+                wl = Math.hypot(wx, wz) || 1,
+                cosA = Math.abs((dx / dist) * (-wz / wl) + (dz / dist) * (wx / wl)),
+                pull = Math.min(pad * 2.1, pad / Math.max(0.35, cosA)),
+                tSafe = Math.max(0.05, t - pull / dist);
+              if (tSafe < bestT) {
+                bestT = tSafe;
+                clipped = true;
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // 2. Floor / canopy / roof slabs intersecting the ray vertically.
+    if (Math.abs(dy) > 1e-4) {
+      for (const l of leaves) {
+        const idx = this.index(l),
+          F = l.collision.floors;
+        for (const f of idx.floors) {
+          if (f.box[2] < minX || f.box[0] > maxX || f.box[3] < minZ || f.box[1] > maxZ) continue;
+          let planeY: number;
+          if (dy > 0) {
+            if (oy >= f.y - 0.05) continue;
+            planeY = f.y - 0.28;
+          } else {
+            if (oy <= f.y + 0.05) continue;
+            planeY = f.y + 0.3;
+          }
+          const t = (planeY - oy) / dy;
+          if (t <= 0 || t >= bestT) continue;
+          const hx = ox + dx * t,
+            hz = oz + dz * t;
+          if (hx >= f.box[0] && hx <= f.box[2] && hz >= f.box[1] && hz <= f.box[3] && inFloor(F, f.o, f.n, hx, hz)) {
+            bestT = Math.max(0.05, t);
+            clipped = true;
+          }
+        }
+      }
+    }
+
+    // 3. Terrain height along the ray (prevents dipping into slopes/hills).
+    for (let k = 1; k <= 4; k++) {
+      const s = (bestT * k) / 4,
+        px = ox + dx * s,
+        py = oy + dy * s,
+        pz = oz + dz * s,
+        g = this.approxGround(px, pz);
+      if (g !== null && py < g + 0.3) {
+        if (dy < -0.05 && oy > g + 0.3) {
+          const tSafe = Math.max(0.08, s * ((oy - (g + 0.3)) / Math.max(0.05, oy - py)));
+          if (tSafe < bestT) {
+            bestT = tSafe;
+            clipped = true;
+          }
+        }
+      }
+    }
+
+    let cx = ox + dx * bestT,
+      cy = oy + dy * bestT,
+      cz = oz + dz * bestT;
+
+    // 4. Keep camera clear of parallel nearby walls and above ground.
+    const camPad = 0.34;
+    const cl = this.leaf(cx, cz);
+    if (cl) {
+      const W = cl.collision.walls,
+        near = this.index(cl).walls.get(cellKey(Math.floor(cx / CELL), Math.floor(cz / CELL)));
+      if (near) {
+        for (const i of near) {
+          if (cy < W[i + 4] - 0.22 || cy > W[i + 5] + 0.22) continue;
+          const wx = W[i + 2] - W[i],
+            wz = W[i + 3] - W[i + 1],
+            u = Math.max(0, Math.min(1, ((cx - W[i]) * wx + (cz - W[i + 1]) * wz) / (wx * wx + wz * wz || 1))),
+            ex = cx - W[i] - wx * u,
+            ez = cz - W[i + 1] - wz * u,
+            d = Math.hypot(ex, ez);
+          if (d < camPad && d > 1e-6) {
+            cx += (ex / d) * (camPad - d);
+            cz += (ez / d) * (camPad - d);
+            clipped = true;
+          }
+        }
+      }
+    }
+
+    const gEnd = this.approxGround(cx, cz);
+    if (gEnd !== null && cy < gEnd + 0.3) {
+      cy = gEnd + 0.3;
+      clipped = true;
+    }
+
+    return { x: cx, y: cy, z: cz, dist: Math.hypot(cx - ox, cy - oy, cz - oz), clipped };
+  }
   /** Collect nearby wall indices for one or two points inside leaf l. */
   private nearWalls(l: LoadedLeaf, x0: number, z0: number, x1 = x0, z1 = z0): number[] {
     const idx = this.index(l).walls,

@@ -84,6 +84,20 @@ export const impostor = make(
 );
 export const impostorEye = eye;
 export const sky = make(S.skyVert, S.skyFrag, { depthWrite: false, depthTest: true });
+export const character = make(S.characterVert, S.characterFrag);
+export const blobShadow = (alpha: { value: number }) =>
+  new THREE.ShaderMaterial({
+    glslVersion: THREE.GLSL3,
+    vertexShader: S.blobShadowVert,
+    fragmentShader: S.blobShadowFrag,
+    uniforms: { uAlpha: alpha },
+    transparent: true,
+    depthWrite: false,
+    depthTest: true,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
+  });
 export const solidDepth = make(S.depthVert, S.depthFrag, { side: THREE.DoubleSide });
 export const treeDepth = make(S.treeDepthVert, S.treeDepthFrag, { side: THREE.DoubleSide });
 export const impostorDepth = make(

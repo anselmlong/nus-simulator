@@ -1,5 +1,5 @@
 import type { AreaEntry } from '../shared/format.ts';
-import type { Mode, StickState } from './controls.ts';
+import type { CamMode, Mode, StickState } from './controls.ts';
 
 const HINT_KEY = 'nus-hint-seen-v1';
 
@@ -7,6 +7,9 @@ export class UI {
   private placesBtn: HTMLButtonElement;
   private placesLabel: HTMLSpanElement;
   private placeList: HTMLUListElement;
+  private controlsBar: HTMLDivElement;
+  private viewBtn: HTMLButtonElement;
+  private jumpBtn: HTMLButtonElement;
   private walkBtn: HTMLButtonElement;
   private flyBtn: HTMLButtonElement;
   private statusEl: HTMLDivElement;
@@ -18,17 +21,25 @@ export class UI {
   private items = new Map<string, HTMLButtonElement>();
   private open = false;
   private hintDismissed = false;
+  private phone: boolean;
+  private mode: Mode = 'walk';
   private retryFn: (() => void) | null = null;
   onSelectArea?: (area: AreaEntry) => void;
   onSelectMode?: (mode: Mode) => void;
+  onToggleCamMode?: () => void;
+  onJump?: () => void;
 
   constructor(phone: boolean) {
+    this.phone = phone;
     this.statusEl = document.querySelector<HTMLDivElement>('#status')!;
     this.statusText = document.querySelector<HTMLParagraphElement>('#status-text')!;
     this.statusRetry = document.querySelector<HTMLButtonElement>('#status-retry')!;
     this.placesBtn = document.querySelector<HTMLButtonElement>('#places-btn')!;
     this.placesLabel = document.querySelector<HTMLSpanElement>('#places-label')!;
     this.placeList = document.querySelector<HTMLUListElement>('#place-list')!;
+    this.controlsBar = document.querySelector<HTMLDivElement>('#controls-bar')!;
+    this.viewBtn = document.querySelector<HTMLButtonElement>('#view-btn')!;
+    this.jumpBtn = document.querySelector<HTMLButtonElement>('#jump-btn')!;
     this.walkBtn = document.querySelector<HTMLButtonElement>('#mode-walk')!;
     this.flyBtn = document.querySelector<HTMLButtonElement>('#mode-fly')!;
     this.hintEl = document.querySelector<HTMLParagraphElement>('#hint')!;
@@ -53,6 +64,20 @@ export class UI {
       this.onSelectMode?.('fly');
       this.flyBtn.blur();
     });
+    this.viewBtn.addEventListener('click', () => {
+      this.onToggleCamMode?.();
+      this.viewBtn.blur();
+    });
+    this.jumpBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      this.onJump?.();
+    });
+    this.jumpBtn.addEventListener('click', (e) => {
+      // Keyboard activation fallback; pointer clicks already triggered on pointerdown.
+      if (e.detail === 0) this.onJump?.();
+      this.jumpBtn.blur();
+    });
     this.statusRetry.addEventListener('click', () => {
       this.retryFn?.();
     });
@@ -68,7 +93,9 @@ export class UI {
       this.hintDismissed = true;
       this.hintEl.hidden = true;
     } else {
-      this.hintEl.textContent = phone ? 'Left side moves, right side looks' : 'Drag to look, WASD to move';
+      this.hintEl.textContent = phone
+        ? 'Left moves, right looks'
+        : 'Drag to look, WASD to move, Space to jump, V for view';
       window.setTimeout(() => this.dismissHint(), 6500);
     }
   }
@@ -94,7 +121,8 @@ export class UI {
     }
     this.setActiveArea(activeId);
     document.querySelector<HTMLElement>('#places-wrap')!.hidden = false;
-    document.querySelector<HTMLElement>('#mode-group')!.hidden = false;
+    this.controlsBar.hidden = false;
+    this.syncWalkControls();
   }
 
   setActiveArea(id: string) {
@@ -111,8 +139,24 @@ export class UI {
   }
 
   setMode(mode: Mode) {
+    this.mode = mode;
     this.walkBtn.setAttribute('aria-pressed', String(mode === 'walk'));
     this.flyBtn.setAttribute('aria-pressed', String(mode === 'fly'));
+    this.syncWalkControls();
+  }
+
+  setCamMode(camMode: CamMode) {
+    this.viewBtn.textContent = camMode === 'third' ? '3P' : '1P';
+    this.viewBtn.setAttribute(
+      'aria-label',
+      camMode === 'third' ? 'Third-person view, switch to first-person' : 'First-person view, switch to third-person',
+    );
+  }
+
+  private syncWalkControls() {
+    const walking = this.mode === 'walk' && !this.controlsBar.hidden;
+    this.viewBtn.hidden = !walking;
+    this.jumpBtn.hidden = !(walking && this.phone);
   }
 
   setStick(s: StickState) {

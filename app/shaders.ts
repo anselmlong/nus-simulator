@@ -282,3 +282,43 @@ export const depthVert = /* glsl */ `in vec4 aPos; void main() { gl_Position = p
 export const skyVert = /* glsl */ `out vec3 vD; void main() { vec4 p = vec4(position.xy, 1.0, 1.0); vec4 v = inverse(projectionMatrix) * p; vD = transpose(mat3(viewMatrix)) * (v.xyz / v.w); gl_Position = p; }`;
 export const skyFrag = `${LIGHT}
 in vec3 vD; out vec4 o; void main() { vec3 d = normalize(vD), c = skyColor(d); float s = dot(d, uSun); c += vec3(1.0, 0.9, 0.7) * 6.0 * smoothstep(0.99985, 0.99995, s); if (d.y < 0.0) c = mix(c, skyBase(vec3(d.x, 0.03, d.z)) * 0.9, smoothstep(0.0, -0.03, d.y)); o = vec4(tone(c), 1.0); }`;
+
+export const characterVert = /* glsl */ `
+in vec4 aCol; out vec3 vW; out vec3 vN; out vec4 vC;
+void main() {
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  vW = w.xyz;
+  vN = normalize(mat3(modelMatrix) * normal);
+  vC = aCol;
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+
+export const characterFrag = `${LIGHT}
+in vec3 vW; in vec3 vN; in vec4 vC; out vec4 o;
+void main() {
+  vec3 n = normalize(vN), V = normalize(cameraPosition - vW), alb = lin(vC.rgb);
+  float ao = vC.a, nl = max(dot(n, uSun), 0.0);
+  float sh = nl > 0.0 ? sunlight(vW, n) : 0.0;
+  // Soft wrap + sky rim keeps silhouette legible in deep shade while matching campus daylight.
+  float rim = pow(1.0 - max(dot(n, V), 0.0), 3.0) * 0.08 * ao;
+  vec3 c = alb * (ambient(n, ao) + bounced(ao) * 0.65 + SUN * (nl * 0.94 + 0.06 * max(dot(n, uSun) * 0.5 + 0.5, 0.0)) * sh) + SKY * rim;
+  o = vec4(finish(c, vW), 1.0);
+}`;
+
+export const blobShadowVert = /* glsl */ `
+out vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}`;
+
+export const blobShadowFrag = /* glsl */ `
+precision highp float;
+in vec2 vUv; uniform float uAlpha; out vec4 o;
+void main() {
+  float r = length(vUv * 2.0 - 1.0);
+  float a = smoothstep(1.0, 0.12, r);
+  a = a * a * uAlpha;
+  if (a < 0.004) discard;
+  o = vec4(0.05, 0.06, 0.08, a);
+}`;

@@ -9,9 +9,9 @@ Students, alumni, incoming students and anyone curious about the campus. They op
 ## What it does
 
 - Shows the whole campus: terrain, buildings, landmarks, walk-in interiors, roads, paths, covered linkways, bridges, stairs, bus stops, signs, trees and planting, in daylight.
-- Lets you walk, fly, and jump between areas.
+- Lets you explore as a third-person student avatar (or switch to first-person), walk, sprint, jump, fly, and teleport between areas.
 
-Nothing else. There are no people, vehicles, games, weather, accounts or multiplayer.
+Nothing else. There are no NPC crowds, vehicles, games, weather, accounts or multiplayer.
 
 ## What matters most
 

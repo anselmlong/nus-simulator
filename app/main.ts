@@ -1,7 +1,8 @@
 import './ui.css';
 import * as THREE from 'three';
 import type { AreaEntry, Manifest } from '../shared/format.ts';
-import { Controls, type Mode } from './controls.ts';
+import { Character } from './character.ts';
+import { Controls, type CamMode, type Mode } from './controls.ts';
 import { Forest } from './forest.ts';
 import { Loader } from './loader.ts';
 import * as M from './materials.ts';
@@ -31,8 +32,11 @@ interface Stats {
 interface AppState {
   area: string;
   mode: Mode;
+  camMode: CamMode;
   pos: [number, number, number];
+  camPos: [number, number, number];
   feet: number;
+  grounded: boolean;
   ground: number | null;
   floor: number | null;
   yaw: number;
@@ -86,8 +90,11 @@ window.__nus = {
   state: () => ({
     area: '',
     mode: 'walk',
+    camMode: 'third',
     pos: [0, 0, 0],
+    camPos: [0, 0, 0],
     feet: 0,
+    grounded: true,
     ground: null,
     floor: null,
     yaw: 0,
@@ -193,8 +200,14 @@ async function boot() {
 
   const walk = new Walk(tiles, decodeCoarseGround(manifest.ground)),
     ctl = new Controls(canvas, walk),
+    character = new Character(),
     areas = manifest.areas ?? [];
+  scene.add(character.group);
   window.__nus.areas = areas;
+
+  ctl.onTeleport = () => {
+    character.snap(ctl.pos.x, ctl.feet, ctl.pos.z, ctl.groundY, ctl.yaw);
+  };
 
   let activeArea = areas.find((a) => a.id === 'utown')?.id ?? areas[0]?.id ?? '';
 
@@ -237,12 +250,19 @@ async function boot() {
 
   ui.setAreas(areas, activeArea);
   ui.setMode(ctl.mode);
+  ui.setCamMode(ctl.camMode);
   ui.onSelectArea = (a) => jumpToArea(a, true);
   ui.onSelectMode = (m) => {
     ctl.setMode(m);
     syncAddress();
   };
+  ui.onToggleCamMode = () => ctl.toggleCamMode();
+  ui.onJump = () => {
+    ui.dismissHint();
+    ctl.jump();
+  };
   ctl.onModeChange = (m) => ui.setMode(m);
+  ctl.onCamModeChange = (m) => ui.setCamMode(m);
   ctl.onStick = (s) => ui.setStick(s);
   ctl.onCanvasTap = () => {
     ui.closeList();
@@ -350,6 +370,10 @@ async function boot() {
     last = performance.now(),
     view = '',
     rafId = 0,
+    breathTimer = 0,
+    wasRaf = false,
+    prevRendered = false,
+    avgFrameMs = 60,
     lost = false,
     urlTimer = 0;
 
@@ -372,6 +396,11 @@ async function boot() {
 
   const wake = () => {
     if (document.hidden || lost || rafId) return;
+    if (breathTimer) {
+      window.clearTimeout(breathTimer);
+      breathTimer = 0;
+    }
+    wasRaf = false;
     last = performance.now();
     skipScale = Math.max(skipScale, 2);
     rafId = requestAnimationFrame(tick);
@@ -397,6 +426,10 @@ async function boot() {
       if (rafId) {
         cancelAnimationFrame(rafId);
         rafId = 0;
+      }
+      if (breathTimer) {
+        window.clearTimeout(breathTimer);
+        breathTimer = 0;
       }
     } else {
       dirty = true;
@@ -445,8 +478,29 @@ async function boot() {
     const rawDt = (now - last) / 1000,
       dt = Math.min(0.1, Math.max(0.001, rawDt));
     last = now;
+    if (wasRaf && prevRendered && rawDt > 0.001 && rawDt < 2.0) {
+      avgFrameMs = avgFrameMs * 0.6 + rawDt * 1000 * 0.4;
+    }
+    prevRendered = false;
     const moving = ctl.update(dt),
-      at = `${ctl.pos.x.toFixed(3)},${ctl.pos.y.toFixed(3)},${ctl.pos.z.toFixed(3)},${ctl.yaw.toFixed(4)},${ctl.pitch.toFixed(4)}`,
+      showChar = ctl.showCharacter;
+    character.setVisible(showChar);
+    if (showChar) {
+      character.update(dt, {
+        x: ctl.pos.x,
+        y: ctl.feet,
+        z: ctl.pos.z,
+        groundY: ctl.groundY,
+        vx: ctl.actualVel.x,
+        vz: ctl.actualVel.y,
+        vy: ctl.vy,
+        grounded: ctl.grounded,
+        sprinting: ctl.sprinting,
+        moveX: ctl.moveDir.x,
+        moveZ: ctl.moveDir.y,
+      });
+    }
+    const at = `${ctl.camPos.x.toFixed(3)},${ctl.camPos.y.toFixed(3)},${ctl.camPos.z.toFixed(3)},${ctl.pos.x.toFixed(3)},${ctl.pos.y.toFixed(3)},${ctl.pos.z.toFixed(3)},${ctl.yaw.toFixed(4)},${ctl.pitch.toFixed(4)},${ctl.camMode}`,
       didPump = tiles.pump(moving ? 2 : 8);
     if (didPump) {
       dirty = true;
@@ -458,11 +512,13 @@ async function boot() {
       frames = 0;
       scheduleUrlSync();
     }
+    const charBusy = showChar && character.settling;
+    if (charBusy) dirty = true;
 
     if (dirty) {
       dirty = false;
-      cam.position.copy(ctl.pos);
-      cam.lookAt(ctl.forward().add(ctl.pos));
+      cam.position.copy(ctl.camPos);
+      cam.lookAt(ctl.camLook);
       cam.updateMatrixWorld();
       frustum.setFromProjectionMatrix(pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
       M.impostorEye.value.copy(cam.position);
@@ -477,8 +533,8 @@ async function boot() {
         shadowRedrew = shadows.update(
           gl,
           cam.position,
-          ctl.forward(),
-          Math.max(1.6, ctl.pos.y - groundH),
+          ctl.camDir,
+          Math.max(1.6, cam.position.y - groundH),
           tiles,
           forest,
           !tiles.inflight,
@@ -488,6 +544,7 @@ async function boot() {
         t0 = gl.info.render.triangles;
       gl.clear();
       gl.render(scene, cam);
+      prevRendered = true;
       frames++;
       stats.renders++;
       stats.mainCalls = gl.info.render.calls - c0;
@@ -552,9 +609,26 @@ async function boot() {
       if ((frames < 3 && tiles.inflight === 0 && forestReady) || tiles.fading || shadows.busy) dirty = true;
     }
 
-    // Stop rendering completely when idle and settled; wake() restarts on input or tile completion.
-    if (dirty || didPump || ctl.active()) {
+    // Stop full-rate rendering when idle; gently breathe at ~15 Hz on fast hardware GPUs only.
+    if (dirty || didPump || ctl.active() || charBusy) {
+      wasRaf = true;
       rafId = requestAnimationFrame(tick);
+    } else {
+      wasRaf = false;
+      if (showChar && avgFrameMs < 36 && !breathTimer) {
+        const scheduledAt = performance.now();
+        breathTimer = window.setTimeout(() => {
+          breathTimer = 0;
+          if (performance.now() - scheduledAt > 140) {
+            avgFrameMs = 100;
+            return;
+          }
+          if (!document.hidden && !lost && ctl.showCharacter && avgFrameMs < 36) {
+            dirty = true;
+            wake();
+          }
+        }, 66);
+      }
     }
   };
 
@@ -564,6 +638,7 @@ async function boot() {
     stats: () => ({ ...stats }),
     setCamera: (p: [number, number, number], l: [number, number, number]) => {
       ctl.mode = 'fly';
+      character.setVisible(false);
       ui.setMode('fly');
       ctl.set({ x: p[0], y: p[1], z: p[2] }, { x: l[0], y: l[1], z: l[2] });
       frames = 0;
@@ -573,8 +648,11 @@ async function boot() {
     state: (): AppState => ({
       area: activeArea,
       mode: ctl.mode,
+      camMode: ctl.camMode,
       pos: [ctl.pos.x, ctl.pos.y, ctl.pos.z],
+      camPos: [ctl.camPos.x, ctl.camPos.y, ctl.camPos.z],
       feet: ctl.feet,
+      grounded: ctl.grounded,
       ground: walk.ground(ctl.pos.x, ctl.pos.z),
       floor: walk.floor(ctl.pos.x, ctl.pos.z, ctl.feet),
       yaw: ctl.yaw,

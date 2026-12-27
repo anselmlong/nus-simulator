@@ -1,0 +1,496 @@
+import * as THREE from 'three';
+import * as M from './materials.ts';
+
+type RGB = [number, number, number];
+
+interface PartSpec {
+  geo: THREE.BufferGeometry;
+  col: RGB;
+  ao?: number;
+  pos?: [number, number, number];
+  rot?: [number, number, number];
+  scale?: [number, number, number];
+}
+
+export interface CharacterMotion {
+  x: number;
+  y: number;
+  z: number;
+  groundY: number;
+  vx: number;
+  vz: number;
+  vy: number;
+  grounded: boolean;
+  sprinting: boolean;
+  moveX: number;
+  moveZ: number;
+}
+
+const hex = (h: number): RGB => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255];
+
+// Campus-harmonious palette: NUS navy tee, subtle NUS orange accents, charcoal shorts, warm skin, backpack.
+const COL = {
+  skin: hex(0xdca984),
+  skinShade: hex(0xc7926d),
+  hair: hex(0x211e23),
+  hairSoft: hex(0x2c2830),
+  eye: hex(0x1b191d),
+  navy: hex(0x1f3557),
+  navyDark: hex(0x162742),
+  orange: hex(0xdc6b2c),
+  shorts: hex(0x2e343f),
+  sock: hex(0xe7e3da),
+  shoe: hex(0xede9e0),
+  sole: hex(0x30333a),
+  pack: hex(0x3f434a),
+  packTrim: hex(0x2c3037),
+};
+
+const _mat = new THREE.Matrix4();
+const _pos = new THREE.Vector3();
+const _quat = new THREE.Quaternion();
+const _euler = new THREE.Euler();
+const _scale = new THREE.Vector3();
+const _v = new THREE.Vector3();
+const _n = new THREE.Vector3();
+const _nmat = new THREE.Matrix3();
+
+/** Merge lightweight primitives into one indexed BufferGeometry with per-vertex sRGB colour + AO (aCol). */
+function mergeParts(parts: PartSpec[]): THREE.BufferGeometry {
+  let vertCount = 0;
+  let indexCount = 0;
+  for (const p of parts) {
+    const posAttr = p.geo.getAttribute('position');
+    vertCount += posAttr.count;
+    indexCount += p.geo.index ? p.geo.index.count : posAttr.count;
+  }
+
+  const positions = new Float32Array(vertCount * 3);
+  const normals = new Float32Array(vertCount * 3);
+  const colors = new Float32Array(vertCount * 4);
+  const indices = new Uint32Array(indexCount);
+
+  let vOff = 0;
+  let iOff = 0;
+
+  for (const p of parts) {
+    const g = p.geo;
+    if (!g.getAttribute('normal')) g.computeVertexNormals();
+    const pAttr = g.getAttribute('position');
+    const nAttr = g.getAttribute('normal');
+    _pos.set(...(p.pos ?? [0, 0, 0]));
+    _euler.set(...(p.rot ?? [0, 0, 0]));
+    _quat.setFromEuler(_euler);
+    _scale.set(...(p.scale ?? [1, 1, 1]));
+    _mat.compose(_pos, _quat, _scale);
+    _nmat.getNormalMatrix(_mat);
+
+    const ao = p.ao ?? 0.94;
+    const [r, gr, b] = p.col;
+    for (let i = 0; i < pAttr.count; i++) {
+      _v.fromBufferAttribute(pAttr, i).applyMatrix4(_mat);
+      _n.fromBufferAttribute(nAttr, i).applyMatrix3(_nmat).normalize();
+      const k = (vOff + i) * 3;
+      positions[k] = _v.x;
+      positions[k + 1] = _v.y;
+      positions[k + 2] = _v.z;
+      normals[k] = _n.x;
+      normals[k + 1] = _n.y;
+      normals[k + 2] = _n.z;
+      const c = (vOff + i) * 4;
+      // Subtle vertical normal shading baked into AO so underside planes read crisply.
+      const vAo = THREE.MathUtils.clamp(ao * (0.93 + 0.07 * _n.y), 0.62, 1.0);
+      colors[c] = r;
+      colors[c + 1] = gr;
+      colors[c + 2] = b;
+      colors[c + 3] = vAo;
+    }
+
+    if (g.index) {
+      const idx = g.index;
+      for (let i = 0; i < idx.count; i++) indices[iOff + i] = idx.getX(i) + vOff;
+      iOff += idx.count;
+    } else {
+      for (let i = 0; i < pAttr.count; i++) indices[iOff + i] = vOff + i;
+      iOff += pAttr.count;
+    }
+    vOff += pAttr.count;
+    g.dispose();
+  }
+
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  out.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  out.setAttribute('aCol', new THREE.BufferAttribute(colors, 4));
+  out.setIndex(new THREE.BufferAttribute(indices, 1));
+  out.computeBoundingSphere();
+  return out;
+}
+
+const makeMesh = (parts: PartSpec[]) => {
+  const m = new THREE.Mesh(mergeParts(parts), M.character);
+  m.frustumCulled = false;
+  return m;
+};
+
+/** Wrap angle delta to [-pi, pi]. */
+function shortestAngle(from: number, to: number): number {
+  let d = (to - from) % (Math.PI * 2);
+  if (d > Math.PI) d -= Math.PI * 2;
+  if (d < -Math.PI) d += Math.PI * 2;
+  return d;
+}
+
+const HIP_Y = 0.88;
+const THIGH_LEN = 0.43;
+const UPPER_ARM_LEN = 0.27;
+
+/**
+ * Stylized articulated NUS student avatar (~1.72 m tall, feet grounded at y = 0, facing -Z).
+ * Uses campus daylight + cascade shadow shader (10 limb meshes + 1 contact shadow = 11 draw calls).
+ */
+export class Character {
+  readonly group = new THREE.Group();
+  private rig = new THREE.Group();
+  private bodyRoot = new THREE.Group();
+  private torsoPivot = new THREE.Group();
+  private headPivot = new THREE.Group();
+  private armLUpper = new THREE.Group();
+  private armLLower = new THREE.Group();
+  private armRUpper = new THREE.Group();
+  private armRLower = new THREE.Group();
+  private legLUpper = new THREE.Group();
+  private legLLower = new THREE.Group();
+  private legRUpper = new THREE.Group();
+  private legRLower = new THREE.Group();
+  private shadowMesh: THREE.Mesh;
+  private shadowAlpha = { value: 0.4 };
+
+  facing = 0;
+  private gaitPhase = 0;
+  private idleTime = 0;
+  private moveBlend = 0;
+  private sprintBlend = 0;
+  private airBlend = 0;
+  private landSpring = 0;
+  private wasGrounded = true;
+  private prevVy = 0;
+  private turnTilt = 0;
+
+  constructor() {
+    this.group.add(this.rig);
+    this.bodyRoot.position.y = HIP_Y;
+    this.rig.add(this.bodyRoot);
+
+    // --- Torso + Pelvis + Neck + Backpack (1 draw call) ---
+    const torsoMesh = makeMesh([
+      // Pelvis / shorts waistband (fuller seat bridges cleanly into shorts legs)
+      { geo: new THREE.CylinderGeometry(0.15, 0.162, 0.14, 12), col: COL.shorts, ao: 0.88, pos: [0, 0.015, 0], scale: [1.08, 1, 0.78] },
+      { geo: new THREE.SphereGeometry(0.142, 12, 8), col: COL.shorts, ao: 0.84, pos: [0, -0.025, 0], scale: [1.14, 0.65, 0.82] },
+      // Casual NUS navy tee torso (slightly tapered athletic silhouette)
+      { geo: new THREE.CylinderGeometry(0.178, 0.146, 0.46, 14), col: COL.navy, ao: 0.95, pos: [0, 0.29, 0], scale: [1.15, 1, 0.68] },
+      // Smooth rounded shoulder yoke blending cleanly into upper arms
+      { geo: new THREE.CapsuleGeometry(0.082, 0.26, 6, 10), col: COL.navy, ao: 0.96, pos: [0, 0.485, 0], rot: [0, 0, Math.PI / 2], scale: [1, 1, 0.86] },
+      // Subtle NUS orange crew collar & chest accent stripe
+      { geo: new THREE.CylinderGeometry(0.072, 0.08, 0.032, 12), col: COL.orange, ao: 0.96, pos: [0, 0.545, 0] },
+      { geo: new THREE.BoxGeometry(0.13, 0.022, 0.014), col: COL.orange, ao: 0.96, pos: [0.04, 0.39, -0.11] },
+      // Tee bottom hem
+      { geo: new THREE.CylinderGeometry(0.149, 0.153, 0.04, 12), col: COL.navyDark, ao: 0.86, pos: [0, 0.078, 0], scale: [1.12, 1, 0.72] },
+      // Neck
+      { geo: new THREE.CylinderGeometry(0.052, 0.06, 0.09, 10), col: COL.skinShade, ao: 0.86, pos: [0, 0.575, -0.005] },
+      // Backpack main shell on +Z (reads clearly from third-person camera behind)
+      { geo: new THREE.BoxGeometry(0.26, 0.35, 0.125), col: COL.pack, ao: 0.92, pos: [0, 0.31, 0.15] },
+      { geo: new THREE.CapsuleGeometry(0.062, 0.135, 5, 10), col: COL.pack, ao: 0.95, pos: [0, 0.475, 0.15], rot: [0, 0, Math.PI / 2] },
+      // Backpack lower pocket + zip trim
+      { geo: new THREE.BoxGeometry(0.22, 0.14, 0.042), col: COL.packTrim, ao: 0.88, pos: [0, 0.21, 0.22] },
+      // Small NUS orange top grab loop & badge on backpack
+      { geo: new THREE.BoxGeometry(0.065, 0.018, 0.024), col: COL.orange, ao: 0.96, pos: [0, 0.54, 0.15] },
+      { geo: new THREE.BoxGeometry(0.055, 0.035, 0.014), col: COL.orange, ao: 0.96, pos: [0, 0.36, 0.216] },
+      // Backpack shoulder straps sitting flush against chest and shoulders
+      { geo: new THREE.BoxGeometry(0.038, 0.3, 0.022), col: COL.packTrim, ao: 0.86, pos: [-0.105, 0.36, -0.096], rot: [0.06, 0, -0.04] },
+      { geo: new THREE.BoxGeometry(0.038, 0.3, 0.022), col: COL.packTrim, ao: 0.86, pos: [0.105, 0.36, -0.096], rot: [0.06, 0, 0.04] },
+      { geo: new THREE.BoxGeometry(0.038, 0.032, 0.22), col: COL.packTrim, ao: 0.9, pos: [-0.105, 0.52, 0.02] },
+      { geo: new THREE.BoxGeometry(0.038, 0.032, 0.22), col: COL.packTrim, ao: 0.9, pos: [0.105, 0.52, 0.02] },
+    ]);
+    this.torsoPivot.add(torsoMesh);
+    this.bodyRoot.add(this.torsoPivot);
+
+    // --- Head + Hair (1 draw call) ---
+    // Head pivot at y = 0.60 above hip -> world y = 1.48; top of hair at 1.48 + 0.24 = 1.72 m
+    this.headPivot.position.set(0, 0.6, -0.006);
+    const headMesh = makeMesh([
+      // Head volume
+      { geo: new THREE.SphereGeometry(0.112, 14, 12), col: COL.skin, ao: 0.96, pos: [0, 0.115, 0], scale: [0.92, 1.07, 0.97] },
+      // Subtle ears
+      { geo: new THREE.SphereGeometry(0.024, 8, 6), col: COL.skinShade, ao: 0.88, pos: [-0.102, 0.112, 0.008], scale: [0.55, 1.15, 0.8] },
+      { geo: new THREE.SphereGeometry(0.024, 8, 6), col: COL.skinShade, ao: 0.88, pos: [0.102, 0.112, 0.008], scale: [0.55, 1.15, 0.8] },
+      // Minimal clean eyes on front (-Z) so orbiting around looks friendly & finished
+      { geo: new THREE.SphereGeometry(0.012, 6, 6), col: COL.eye, ao: 0.9, pos: [-0.036, 0.125, -0.101], scale: [0.9, 1.1, 0.6] },
+      { geo: new THREE.SphereGeometry(0.012, 6, 6), col: COL.eye, ao: 0.9, pos: [0.036, 0.125, -0.101], scale: [0.9, 1.1, 0.6] },
+      // Sculpted dark hair crown + back volume + side tufts
+      { geo: new THREE.SphereGeometry(0.118, 14, 10), col: COL.hair, ao: 0.94, pos: [0, 0.145, 0.018], scale: [0.96, 0.92, 1.0] },
+      { geo: new THREE.SphereGeometry(0.095, 10, 8), col: COL.hairSoft, ao: 0.95, pos: [0, 0.18, -0.012], scale: [0.98, 0.62, 0.96] },
+      { geo: new THREE.BoxGeometry(0.175, 0.085, 0.065), col: COL.hair, ao: 0.88, pos: [0, 0.11, 0.075] },
+      { geo: new THREE.BoxGeometry(0.03, 0.07, 0.07), col: COL.hair, ao: 0.88, pos: [-0.092, 0.135, 0.018] },
+      { geo: new THREE.BoxGeometry(0.03, 0.07, 0.07), col: COL.hair, ao: 0.88, pos: [0.092, 0.135, 0.018] },
+    ]);
+    this.headPivot.add(headMesh);
+    this.torsoPivot.add(this.headPivot);
+
+    // --- Arms (4 draw calls: L/R upper + L/R lower) ---
+    const buildArm = (side: -1 | 1, upper: THREE.Group, lower: THREE.Group) => {
+      upper.position.set(side * 0.205, 0.478, 0);
+      upper.add(
+        makeMesh([
+          // Short tee sleeve + smooth shoulder cap
+          { geo: new THREE.SphereGeometry(0.058, 10, 8), col: COL.navy, ao: 0.95, pos: [0, 0, 0] },
+          { geo: new THREE.CylinderGeometry(0.056, 0.049, 0.165, 10), col: COL.navy, ao: 0.92, pos: [0, -0.082, 0] },
+          // Orange sleeve hem trim
+          { geo: new THREE.CylinderGeometry(0.05, 0.049, 0.02, 10), col: COL.orange, ao: 0.94, pos: [0, -0.168, 0] },
+          // Exposed upper arm below sleeve
+          { geo: new THREE.CylinderGeometry(0.043, 0.039, 0.11, 10), col: COL.skin, ao: 0.92, pos: [0, -0.22, 0] },
+        ]),
+      );
+      lower.position.set(0, -UPPER_ARM_LEN, 0);
+      lower.add(
+        makeMesh([
+          // Elbow joint + forearm + rounded hand
+          { geo: new THREE.SphereGeometry(0.04, 8, 6), col: COL.skin, ao: 0.92, pos: [0, 0, 0] },
+          { geo: new THREE.CylinderGeometry(0.04, 0.033, 0.22, 10), col: COL.skin, ao: 0.94, pos: [0, -0.11, 0] },
+          { geo: new THREE.SphereGeometry(0.038, 8, 8), col: COL.skinShade, ao: 0.92, pos: [0, -0.24, -0.005], scale: [0.85, 1.15, 0.72] },
+        ]),
+      );
+      upper.add(lower);
+      this.torsoPivot.add(upper);
+    };
+    buildArm(-1, this.armLUpper, this.armLLower);
+    buildArm(1, this.armRUpper, this.armRLower);
+
+    // --- Legs (4 draw calls: L/R upper + L/R lower; bottom of sole hits exact y = 0.00) ---
+    const buildLeg = (side: -1 | 1, upper: THREE.Group, lower: THREE.Group) => {
+      upper.position.set(side * 0.09, 0, 0);
+      upper.add(
+        makeMesh([
+          // Hip cap + tailored dark shorts leg
+          { geo: new THREE.SphereGeometry(0.076, 10, 8), col: COL.shorts, ao: 0.86, pos: [0, 0, 0] },
+          { geo: new THREE.CylinderGeometry(0.078, 0.066, 0.34, 12), col: COL.shorts, ao: 0.9, pos: [0, -0.17, 0] },
+          // Knee / lower thigh skin peeking below shorts
+          { geo: new THREE.CylinderGeometry(0.054, 0.048, 0.11, 10), col: COL.skin, ao: 0.92, pos: [0, -0.38, 0] },
+        ]),
+      );
+      lower.position.set(0, -THIGH_LEN, 0);
+      lower.add(
+        makeMesh([
+          // Knee cap + naturally tapered calf
+          { geo: new THREE.SphereGeometry(0.048, 8, 6), col: COL.skin, ao: 0.92, pos: [0, 0, 0] },
+          { geo: new THREE.CylinderGeometry(0.051, 0.037, 0.27, 10), col: COL.skin, ao: 0.93, pos: [0, -0.14, 0] },
+          // Crew sock
+          { geo: new THREE.CylinderGeometry(0.041, 0.038, 0.105, 10), col: COL.sock, ao: 0.94, pos: [0, -0.325, 0] },
+          // Sneaker upper (feet touch y = -0.45 -> 0.88 - 0.43 - 0.45 = 0.000 exact)
+          { geo: new THREE.BoxGeometry(0.09, 0.068, 0.21), col: COL.shoe, ao: 0.95, pos: [0, -0.4, -0.042] },
+          // Sneaker toe cap + orange heel accent
+          { geo: new THREE.BoxGeometry(0.086, 0.048, 0.05), col: COL.shoe, ao: 0.96, pos: [0, -0.408, -0.145] },
+          { geo: new THREE.BoxGeometry(0.092, 0.036, 0.035), col: COL.orange, ao: 0.94, pos: [0, -0.398, 0.048] },
+          // Dark rubber sole touching exact y = -0.45
+          { geo: new THREE.BoxGeometry(0.094, 0.022, 0.255), col: COL.sole, ao: 0.8, pos: [0, -0.439, -0.046] },
+        ]),
+      );
+      upper.add(lower);
+      this.bodyRoot.add(upper);
+    };
+    buildLeg(-1, this.legLUpper, this.legLLower);
+    buildLeg(1, this.legRUpper, this.legRLower);
+
+    // --- Grounded contact shadow (1 draw call, pinned to groundY below character) ---
+    const shadowGeo = new THREE.PlaneGeometry(1, 1);
+    shadowGeo.rotateX(-Math.PI / 2);
+    this.shadowMesh = new THREE.Mesh(shadowGeo, M.blobShadow(this.shadowAlpha));
+    this.shadowMesh.frustumCulled = false;
+    this.shadowMesh.renderOrder = 2;
+    this.group.add(this.shadowMesh);
+  }
+
+  setVisible(visible: boolean) {
+    this.group.visible = visible;
+  }
+
+  /** True while stride, jump, landing crouch, or turn banking is still easing back to idle. */
+  get settling(): boolean {
+    return (
+      this.moveBlend > 0.01 ||
+      this.sprintBlend > 0.01 ||
+      this.airBlend > 0.01 ||
+      this.landSpring > 0.01 ||
+      Math.abs(this.turnTilt) > 0.005
+    );
+  }
+
+  snapFacing(yaw: number) {
+    this.facing = yaw;
+    this.rig.rotation.y = -yaw;
+  }
+
+  /** Place character immediately at feet position without animation lag (used on teleport/area jump). */
+  snap(x: number, y: number, z: number, groundY: number, yaw: number) {
+    this.facing = yaw;
+    this.gaitPhase = 0;
+    this.moveBlend = 0;
+    this.sprintBlend = 0;
+    this.airBlend = 0;
+    this.landSpring = 0;
+    this.turnTilt = 0;
+    this.wasGrounded = true;
+    this.prevVy = 0;
+    this.update(0.016, {
+      x,
+      y,
+      z,
+      groundY,
+      vx: 0,
+      vz: 0,
+      vy: 0,
+      grounded: true,
+      sprinting: false,
+      moveX: 0,
+      moveZ: 0,
+    });
+  }
+
+  update(dt: number, m: CharacterMotion) {
+    this.idleTime += dt;
+    const speed = Math.hypot(m.vx, m.vz);
+    const hasIntent = Math.hypot(m.moveX, m.moveZ) > 0.05;
+
+    // Smooth GTA-style shortest-angle facing toward movement direction.
+    let targetTilt = 0;
+    if (hasIntent || speed > 0.2) {
+      const dx = hasIntent ? m.moveX : m.vx;
+      const dz = hasIntent ? m.moveZ : m.vz;
+      const targetYaw = Math.atan2(dx, -dz);
+      const delta = shortestAngle(this.facing, targetYaw);
+      const turnRate = 1 - Math.exp(-dt * (m.grounded ? 12 : 5));
+      this.facing += delta * turnRate;
+      targetTilt = THREE.MathUtils.clamp(-delta * 0.14 * Math.min(1, speed / 3.2), -0.14, 0.14);
+    }
+    this.turnTilt += (targetTilt - this.turnTilt) * (1 - Math.exp(-dt * 10));
+
+    // Landing impact impulse when returning to ground from a jump or drop.
+    if (m.grounded && !this.wasGrounded && this.prevVy < -1.5) {
+      this.landSpring = Math.min(1, (-this.prevVy - 1.2) / 6.5);
+    }
+    this.wasGrounded = m.grounded;
+    this.prevVy = m.vy;
+    this.landSpring *= Math.exp(-dt * 14);
+    if (this.landSpring < 0.002) this.landSpring = 0;
+
+    // Smooth animation blends.
+    const wantMove = m.grounded ? THREE.MathUtils.clamp(speed / 3.0, 0, 1) : 0;
+    const wantSprint = m.grounded && m.sprinting ? THREE.MathUtils.clamp((speed - 3.4) / 2.5, 0, 1) : 0;
+    const wantAir = m.grounded ? 0 : 1;
+    const blendK = 1 - Math.exp(-dt * 12);
+    this.moveBlend += (wantMove - this.moveBlend) * blendK;
+    this.sprintBlend += (wantSprint - this.sprintBlend) * blendK;
+    this.airBlend += (wantAir - this.airBlend) * (1 - Math.exp(-dt * 14));
+
+    if (m.grounded && speed > 0.15) {
+      this.gaitPhase = (this.gaitPhase + dt * (2.65 * speed)) % (Math.PI * 2);
+    }
+
+    const mv = this.moveBlend;
+    const sp = this.sprintBlend;
+    const air = this.airBlend;
+    const ph = this.gaitPhase;
+
+    // --- Grounded idle + walk + sprint pose ---
+    const breath = Math.sin(this.idleTime * 2.1);
+    const s = Math.sin(ph);
+    const c = Math.cos(ph);
+
+    const legAmp = (0.56 + 0.36 * sp) * mv;
+    let legL = s * legAmp;
+    let legR = -s * legAmp;
+    // Knees bend backward (negative X rotation) during swing-through and soft landing crouch.
+    let kneeL = -(Math.max(0, -Math.sin(ph - 0.5)) * (0.85 + 0.55 * sp) + 0.06 * mv);
+    let kneeR = -(Math.max(0, Math.sin(ph - 0.5)) * (0.85 + 0.55 * sp) + 0.06 * mv);
+
+    const armAmp = (0.48 + 0.44 * sp) * mv;
+    let armL = -s * armAmp + breath * 0.025 * (1 - mv);
+    let armR = s * armAmp - breath * 0.025 * (1 - mv);
+    // Elbows bend forward (positive X rotation), stronger bend while sprinting.
+    let elbowL = (0.2 + 0.72 * sp) * mv + Math.max(0, -s) * (0.26 + 0.28 * sp) * mv + 0.14 * (1 - mv);
+    let elbowR = (0.2 + 0.72 * sp) * mv + Math.max(0, s) * (0.26 + 0.28 * sp) * mv + 0.14 * (1 - mv);
+    let armSplay = 0.055 + 0.035 * sp;
+
+    // Torso bob: dips gently during wide stride so stance foot stays firmly planted on the ground.
+    const strideBob = -(1 - Math.abs(c)) * (0.045 + 0.035 * sp) * mv;
+    const landCrouch = this.landSpring * 0.11;
+    let hipOffset = strideBob + breath * 0.006 * (1 - mv) - landCrouch;
+    let torsoLean = -(0.05 + 0.17 * sp) * mv - this.landSpring * 0.12;
+    let torsoTwist = s * (0.07 + 0.06 * sp) * mv;
+
+    // Add landing knee bend.
+    if (this.landSpring > 0) {
+      legL += this.landSpring * 0.32;
+      legR += this.landSpring * 0.32;
+      kneeL -= this.landSpring * 0.62;
+      kneeR -= this.landSpring * 0.62;
+    }
+
+    // --- Airborne jump / fall blend ---
+    if (air > 0.002) {
+      const rising = THREE.MathUtils.clamp(m.vy / 4.5, -1, 1);
+      const jumpLegL = rising > 0 ? 0.58 : 0.24;
+      const jumpLegR = rising > 0 ? -0.22 : 0.1;
+      const jumpKneeL = rising > 0 ? -0.95 : -0.45;
+      const jumpKneeR = rising > 0 ? -0.35 : -0.28;
+      const jumpArmL = rising > 0 ? 0.55 : 0.32;
+      const jumpArmR = rising > 0 ? -0.32 : 0.32;
+      const jumpElbow = rising > 0 ? 0.65 : 0.42;
+      const jumpSplay = rising > 0 ? 0.22 : 0.42;
+      const jumpLean = rising > 0 ? -0.1 : -0.05;
+
+      legL = THREE.MathUtils.lerp(legL, jumpLegL, air);
+      legR = THREE.MathUtils.lerp(legR, jumpLegR, air);
+      kneeL = THREE.MathUtils.lerp(kneeL, jumpKneeL, air);
+      kneeR = THREE.MathUtils.lerp(kneeR, jumpKneeR, air);
+      armL = THREE.MathUtils.lerp(armL, jumpArmL, air);
+      armR = THREE.MathUtils.lerp(armR, jumpArmR, air);
+      elbowL = THREE.MathUtils.lerp(elbowL, jumpElbow, air);
+      elbowR = THREE.MathUtils.lerp(elbowR, jumpElbow, air);
+      armSplay = THREE.MathUtils.lerp(armSplay, jumpSplay, air);
+      torsoLean = THREE.MathUtils.lerp(torsoLean, jumpLean, air);
+      torsoTwist *= 1 - air;
+      hipOffset = THREE.MathUtils.lerp(hipOffset, 0.03, air);
+    }
+
+    // Apply transforms to rig.
+    this.rig.position.set(m.x, m.y, m.z);
+    this.rig.rotation.set(0, -this.facing, this.turnTilt);
+    this.bodyRoot.position.y = HIP_Y + hipOffset;
+
+    this.torsoPivot.rotation.set(torsoLean, torsoTwist, 0);
+    // Head stays level while torso leans forward, with a subtle alive idle sway.
+    this.headPivot.rotation.set(
+      -torsoLean * 0.78 + breath * 0.015 * (1 - mv),
+      -torsoTwist * 0.6 + Math.sin(this.idleTime * 0.65) * 0.045 * (1 - mv) * (1 - air),
+      0,
+    );
+
+    this.legLUpper.rotation.set(legL, 0, 0);
+    this.legLLower.rotation.set(kneeL, 0, 0);
+    this.legRUpper.rotation.set(legR, 0, 0);
+    this.legRLower.rotation.set(kneeR, 0, 0);
+
+    this.armLUpper.rotation.set(armL, 0, -armSplay);
+    this.armLLower.rotation.set(elbowL, 0, 0);
+    this.armRUpper.rotation.set(armR, 0, armSplay);
+    this.armRLower.rotation.set(elbowR, 0, 0);
+
+    // Pin contact shadow to walkable surface beneath character; soften & fade with jump height.
+    const above = Math.max(0, m.y - m.groundY);
+    this.shadowMesh.position.set(m.x, m.groundY + 0.022, m.z);
+    const sRadius = 0.72 + Math.min(0.45, above * 0.14);
+    this.shadowMesh.scale.set(sRadius, 1, sRadius);
+    this.shadowAlpha.value = 0.42 * Math.exp(-above * 0.55);
+  }
+}
