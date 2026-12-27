@@ -47,13 +47,13 @@ const GRANITE_RIBBON: FacadeRecipe = {
   wall: PAL.granite,
   spandrel: PAL.granite,
   glass: PAL.uhallGlass,
-  bay: 5.8,
+  bay: 1.45,
   sill: 1.0,
   head: 2.65,
   reveal: 0.3,
   endPier: 0.9,
   mullion: { width: 0.08, depth: 0.1, surface: PAL.uhallFrame },
-  fins: { every: 1, depth: 0.08, width: 0.55, surface: PAL.granite },
+  fins: { every: 4, depth: 0.08, width: 0.9, surface: PAL.granite },
 };
 
 const GROUND_STOREFRONT: FacadeRecipe = {
@@ -165,7 +165,7 @@ export default defineBuilding({
     );
     if (behindPortal.length >= 3) {
       const bg = groundRange(site, behindPortal);
-      const rearTop = BRIDGE_TOP;
+      const rearTop = DATUM + 11.8; // wooded hill shows between it and the soffit (uhall-02, uhall-06)
       const rearFloors = Math.max(4, Math.round((rearTop - DATUM) / FLOOR_H));
       b.storeys(
         behindPortal,
@@ -200,7 +200,6 @@ export default defineBuilding({
           ...GRANITE_RIBBON,
           sill: 0.15,
           head: 1.95,
-          bay: 6.0,
           endPier: 0.8,
         },
       );
@@ -241,36 +240,29 @@ export default defineBuilding({
     // -------------------------------------------------------------------------
     // 3. PORTAL SOFFIT, "UNIVERSITY HALL" SIGN, SKYBRIDGE, LIFT SHAFT & SPIRAL STAIR
     // -------------------------------------------------------------------------
-    // Dark charcoal recessed structural beam grid under the portal soffit (uhall-02, uhall-04)
-    for (let k = 0; k <= 5; k++) {
-      const dk = 1.5 + (k * (P_D - 3.0)) / 5;
-      b.prism(rect(P_U0, P_U1, dk - 0.25, dk + 0.25), PORTAL_TOP - 0.65, PORTAL_TOP + 0.05, PAL.uhallSoffit, {
-        reach: 'mid',
-        collide: false,
-        bottom: PAL.uhallSoffit,
-      });
-    }
-    for (let k = 1; k <= 4; k++) {
-      const uk = P_U0 + (k * (P_U1 - P_U0)) / 5;
-      b.prism(rect(uk - 0.2, uk + 0.2, 1.0, P_D - 1.0), PORTAL_TOP - 0.55, PORTAL_TOP + 0.05, PAL.uhallSoffit, {
+    // Open egg-crate ceiling, cells about a metre (uhall-02, uhall-06)
+    const crate = (ring: P2[]) =>
+      b.prism(ring, PORTAL_TOP - 0.3, PORTAL_TOP - 0.02, PAL.uhallCrate, {
         reach: 'near',
         collide: false,
-        bottom: PAL.uhallSoffit,
+        top: false,
+        occlude: false,
       });
-    }
+    for (let d = 0.6; d < P_D; d += 1.02) crate(rect(P_U0, P_U1, d - 0.035, d + 0.035));
+    for (let u = P_U0 + 0.75; u < P_U1; u += 1) crate(rect(u - 0.035, u + 0.035, 0.1, P_D - 0.1));
 
     // "UNIVERSITY   HALL" dark 3D lettering centred above the portal (uhall-01..04, uhall-06)
     // Outward edge on NNE front: a = W -> b = E has edgeNormal(W, E) = OUT (NNE).
     // Facing the wall from outside, E (u=0) is on the LEFT and W (u=55.6) is on the RIGHT!
     // So fromLeft = u. Portal runs u = 28..53.5 -> centre u = 40.75.
     wallText(b, W, E, 'UNIVERSITY   HALL', {
-      fromLeft: 32.0,
-      y: PORTAL_TOP + 0.72,
-      height: 0.92,
+      fromLeft: 34.0,
+      y: PORTAL_TOP + 0.85,
+      height: 0.9,
       out: 0.14,
-      spacing: 1.18,
+      spacing: 1.32,
       depth: 0.1,
-      surface: PAL.signDark,
+      surface: PAL.uhallSign,
       font: 'helvetiker_bold',
       reach: 'far',
     });
@@ -310,8 +302,8 @@ export default defineBuilding({
       collide: true,
     });
 
-    // 4-storey panoramic glass-and-steel lift shaft rising inside the portal (u = 43..48.5, d = 15..20.5, uhall-02, uhall-06)
-    const liftRing = rect(43.2, 48.5, 15.2, 20.2);
+    // 4-storey panoramic glass-and-steel lift shaft rising inside the portal behind the skybridge glass (uhall-02, uhall-06)
+    const liftRing = rect(43.2, 48.5, 20.0, 25.0);
     b.glazing(liftRing, {
       y0: DATUM,
       y1: PORTAL_TOP,
@@ -365,30 +357,27 @@ export default defineBuilding({
     const perU0 = 22.0;
     const perU1 = 48.0;
     const perD0 = 1.2;
-    const perD1 = 7.4;
+    const perD1 = 5.6;
     const perY0 = BRIDGE_TOP + 0.3;
-    const perYFront = perY0 + 3.4;
-    const perYBack = perY0 + 2.4;
-    const pColCount = 7;
-    for (let i = 0; i <= pColCount; i++) {
-      const uu = perU0 + ((perU1 - perU0) * i) / pColCount;
-      const pF = pt(uu, perD0);
-      const pB = pt(uu, perD1);
-      // Angled front & back steel struts + inclined top purlin
-      strut(b, [pF[0], perY0, pF[1]], [pF[0], perYFront, pF[1]], 0.14, 0.14, PAL.uhallSilver, 'far');
-      strut(b, [pB[0], perY0, pB[1]], [pB[0], perYBack, pB[1]], 0.14, 0.14, PAL.uhallSilver, 'far');
-      strut(b, [pF[0], perYFront, pF[1]], [pB[0], perYBack, pB[1]], 0.12, 0.12, PAL.uhallSilver, 'far');
+    const perY1 = perY0 + 3.2;
+    const rail = (d: number, y: number, t: number, reach: 'near' | 'far') => {
+      const p0 = pt(perU0, d);
+      const p1 = pt(perU1, d);
+      strut(b, [p0[0], y, p0[1]], [p1[0], y, p1[1]], t, t, PAL.uhallSilver, reach);
+    };
+    // Upright front frame on the parapet, slats raking from its top rail down to the roof behind
+    const slats = 20;
+    for (let i = 0; i <= slats; i++) {
+      const u = perU0 + ((perU1 - perU0) * i) / slats;
+      const pF = pt(u, perD0);
+      const pB = pt(u, perD1);
+      if (i % 5 === 0) strut(b, [pF[0], perY0, pF[1]], [pF[0], perY1, pF[1]], 0.14, 0.14, PAL.uhallSilver, 'far');
+      strut(b, [pF[0], perY1, pF[1]], [pB[0], perY0, pB[1]], 0.07, 0.12, PAL.uhallSilver, 'far');
     }
-    // Horizontal longitudinal steel louvre bars running along the pitched pergola frame
-    const bars = 8;
-    for (let j = 0; j <= bars; j++) {
-      const f = j / bars;
-      const dd = perD0 + (perD1 - perD0) * f;
-      const yy = perYFront + (perYBack - perYFront) * f;
-      const p0 = pt(perU0, dd);
-      const p1 = pt(perU1, dd);
-      strut(b, [p0[0], yy, p0[1]], [p1[0], yy, p1[1]], 0.09, 0.09, PAL.uhallSilver, 'far');
-    }
+    rail(perD0, perY0, 0.12, 'far');
+    rail(perD0, perY1, 0.14, 'far');
+    rail(perD1, perY0, 0.12, 'far');
+    for (let j = 1; j < 9; j++) rail(perD0 + ((perD1 - perD0) * j) / 9, perY1 + ((perY0 - perY1) * j) / 9, 0.04, 'near');
 
     // -------------------------------------------------------------------------
     // 5. TAN CHIN TUAN WING (w140087584): 2-STOREY GLAZED BOX, NW COLONNADE & STEPPED TERRACE

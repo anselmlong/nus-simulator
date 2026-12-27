@@ -361,10 +361,19 @@ function buildResidentialBlock(b: Builder, site: Site, cfg: { id: string; label:
     reveal: 0.1,
   };
 
-  // Block A's north end wall (next to ochre cube in krh-01.jpg) is a crisp blank pale cream-grey concrete wall!
-  b.storeys(ring, { y0, floors: cfg.floors, floorH, parapet: 0.9, base: g.min - 2.0 }, (a, c, len) => {
-    const n = edgeNormal(a, c);
-    if (cfg.id === 'w455250293' && n[1] < -0.75) return blankEndRecipe;
+  // Only the stretch of Block A beside the ochre cube is in krh-01.jpg, and that stretch is blank with a score line at each
+  // second floor; the rest of the wall repeats the residential bays.
+  const BLANK = 10;
+  const north = cfg.id === 'w455250293' ? ring.findIndex((a, i) => edgeNormal(a, ring[(i + 1) % ring.length])[1] < -0.75) : -1;
+  const walls = [...ring];
+  if (north >= 0) {
+    const a = ring[north],
+      c = ring[(north + 1) % ring.length],
+      f = BLANK / dist2(a, c);
+    walls.splice(north + 1, 0, [a[0] + (c[0] - a[0]) * f, a[1] + (c[1] - a[1]) * f]);
+    for (const k of [1, 2, 3, 4, 5]) wallBox(b, a, c, 0, BLANK, y0 + k * floorH - 0.03, y0 + k * floorH + 0.03, -0.01, 0.02, PAL.plinthConcrete, 'near');
+  }
+  b.storeys(walls, { y0, floors: cfg.floors, floorH, parapet: 0.9, base: g.min - 2.0 }, (_a, _c, len) => {
     if (len < 12.5) return blankEndRecipe;
     return windowRecipe;
   });
