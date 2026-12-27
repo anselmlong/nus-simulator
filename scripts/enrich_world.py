@@ -1039,6 +1039,30 @@ def kerb_radius_lookup(kr: dict):
     f.n = len(ovs)  # type: ignore[attr-defined]
     return f
 
+def apply_yellow_line_survey(world: dict) -> None:
+    """road_overrides.json "yellowLines": street-level photo checks of which campus-class ways carry the double
+    yellow kerb lines. Campus-class ways (OSM highway=residential) get them by default; a "none" entry lists road
+    names and / or way ids whose photos show no yellow lines (most show a white edge line instead), and its
+    "except" way ids keep them where a photo of that way does show them. Sets roads[].yellowLines = False, read by
+    bake/streets/markings.ts and bridges.ts. yellowGaps are still written for these ways: they double as the junction
+    mouths apply_gutter_gratings keeps clear."""
+    if not ROAD_OVERRIDES.exists():
+        return
+    rules = json.loads(ROAD_OVERRIDES.read_text()).get("yellowLines", {}).get("none", [])
+    names = {n for e in rules for n in e.get("names", [])}
+    ids = {i for e in rules for i in e.get("ways", [])}
+    keep = {i for e in rules for i in e.get("except", [])}
+    off = 0
+    for r in world["roads"]:
+        if r["kind"] != "campus" or r["id"] in keep:
+            continue
+        if r.get("name") in names or r["id"] in ids:
+            r["yellowLines"] = False
+            off += 1
+    print(f"[roads] double yellow lines dropped on {off} campus ways ({len(names)} roads, {len(ids)} ways by id; "
+          f"{len(keep)} kept by photo)")
+
+
 def apply_yellow_line_gaps(world: dict) -> None:
     """Break the double yellow kerb lines of campus-class ways at junction mouths.
 
@@ -2574,6 +2598,7 @@ def main():
     apply_road_overrides(world)
     apply_osm_roads(world)
     apply_link_fillets(world)
+    apply_yellow_line_survey(world)
     apply_yellow_line_gaps(world)
     apply_osm_steps(world)
     apply_ground_patches(world)

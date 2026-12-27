@@ -60,6 +60,8 @@ export interface RoadDef {
   /** [side, from, to]: double yellow kerb line broken over [from, to] metres along pts on side 0 (u = 0, left of
    *  the node order) or 1 (right), at junction mouths (scripts/enrich_world.py apply_yellow_line_gaps) */
   yellowGaps?: [number, number, number][];
+  /** false: street photos show no double yellow kerb lines on this campus way (road_overrides.json yellowLines) */
+  yellowLines?: boolean;
   /** [side, from, to]: LTA bus-stop box (SDRE14/11/BUS1, 3.0 m out from the kerb) on side 0 (u = 0) or 1 over
    *  [from, to] metres along pts; may run past the way's ends (continues on the next way), the shader clips
    *  (scripts/enrich_world.py apply_bus_stop_boxes) */

@@ -696,5 +696,113 @@
       "source": "East end of covered footbridge w1208965354 (and the elevator link w1148565259 from it) moved 2 m onto the redrawn stair core's top (replaces bridge stub w1561302428); see ids.w1561302429.",
       "confidence": "low"
     }
-  ]
+  ],
+  "yellowLines": {
+    "_note": "Which campus-class ways (OSM highway=residential) carry LTA double yellow kerb lines. Default: they do. 'none' entries list road names / way ids whose street photos show no yellow kerb lines (most show a continuous white edge line instead); 'except' keeps lines on a way of a listed road where a photo shows them. Read by enrich_world.py apply_yellow_line_survey. Many roads are mixed (lines on one stretch or one kerb only); those stay lined except the photographed ways listed. Photos give the state on their date only.",
+    "none": [
+      {
+        "names": [
+          "Kent Ridge Road"
+        ],
+        "source": "KartaView street-level panoramas (CC BY-SA 4.0, api.kartaview.org, read 2026-12-27 with scripts/kartaview.py): 8 drives along it, 2023-03-09 (1872729801, 1872726569, 1872728409, 1872727449, 1872727849, 1872728425, 1872725049, 1872725465): white edge lines, raised / drain kerbs, no yellow kerb lines anywhere",
+        "confidence": "medium"
+      },
+      {
+        "names": [
+          "Kent Ridge Drive"
+        ],
+        "source": "KartaView street-level panoramas (CC BY-SA 4.0, api.kartaview.org, read 2026-12-27 with scripts/kartaview.py): 1872831529, 1875587369, 1875462569, 1872798201, 1875586985, 1875587705 (2023-03): white edge lines on the black-and-white kerbs (red-paved stretches by Ventus too), yellow only in junction boxes / hatching",
+        "confidence": "medium"
+      },
+      {
+        "names": [
+          "Dover Rise",
+          "Dover Crescent",
+          "Dover Close East"
+        ],
+        "source": "KartaView street-level panoramas (CC BY-SA 4.0, api.kartaview.org, read 2026-12-27 with scripts/kartaview.py): Dover Rise 1856626905, 1856607977, 1856628041, 1856607737; Dover Crescent 1856622009, 1856622409; Dover Close East 1856644073, 1856594873 (all 2022-07-01): white edge lines, no yellow kerb lines",
+        "confidence": "medium"
+      },
+      {
+        "names": [
+          "Create Way",
+          "College Avenue West"
+        ],
+        "source": "KartaView street-level panoramas (CC BY-SA 4.0, api.kartaview.org, read 2026-12-27 with scripts/kartaview.py): Create Way 1872629401, 1872712905, 1872629881; College Avenue West 1872627241, 1872628537, 1872397065 (2023-03): white edge lines on black-and-white kerbs, yellow only at the box junction / crossings",
+        "confidence": "medium"
+      },
+      {
+        "names": [
+          "Prince George's Park"
+        ],
+        "source": "KartaView street-level panoramas (CC BY-SA 4.0, api.kartaview.org, read 2026-12-27 with scripts/kartaview.py): 1875949353, 1872809289, 1857429545, 1875949513, 1875949385, 1875949481 (2022-07 / 2023-03): white edge lines on black-and-white kerbs; yellow only in the bus bay / fire-engine hardstanding markings",
+        "confidence": "medium"
+      },
+      {
+        "names": [
+          "Business Link",
+          "Research Link",
+          "Fusionopolis Place"
+        ],
+        "source": "KartaView street-level panoramas (CC BY-SA 4.0, api.kartaview.org, read 2026-12-27 with scripts/kartaview.py): Business Link 1875948873, 1872812505; Research Link 1875949193, 1875949209 (2023-03); Fusionopolis Place 1856439065, 1854139177 (2022-06): white edge lines / block paving, no yellow kerb lines",
+        "confidence": "medium"
+      },
+      {
+        "names": [
+          "Nepal Park",
+          "Pasir Panjang Drive",
+          "Pasir Panjang Road",
+          "Guok Avenue"
+        ],
+        "source": "KartaView street-level panoramas (CC BY-SA 4.0, api.kartaview.org, read 2026-12-27 with scripts/kartaview.py): Nepal Park 1856438361, 1856438617 (2022-06); Pasir Panjang Drive 1872872713, 1872863273; Pasir Panjang Road (estate lanes) 1872859801, 1875924601; Guok Avenue 1872865241 (2023-03): white edge lines or none, cars parked at the kerb, no yellow kerb lines (Guok Avenue one photo, low confidence)",
+        "confidence": "medium"
+      },
+      {
+        "ways": [
+          "w161886031",
+          "w161886032",
+          "w404707568",
+          "w792830423",
+          "w792747590",
+          "w792847941"
+        ],
+        "source": "KartaView street-level panoramas (CC BY-SA 4.0, api.kartaview.org, read 2026-12-27 with scripts/kartaview.py): Heng Mui Keng Terrace 1872821481, 1872813753, 1872821593, 1875939561, 1875927145, 1875929577, 1875928073, 1875928857 (2023-03): white edge lines / block-paved loop, no yellow kerb lines. Its other ways stay lined: w728057204 (1875888969) and w646200063 (1875891321) show them",
+        "confidence": "low"
+      },
+      {
+        "ways": [
+          "w161647494",
+          "w479342452",
+          "w634705636",
+          "w738258068"
+        ],
+        "source": "KartaView street-level panoramas (CC BY-SA 4.0, api.kartaview.org, read 2026-12-27 with scripts/kartaview.py): Kent Ridge Crescent 1872837481, 1872655817, 1872653161, 1872654233 (2023-03-09): white edge lines (red-paved stretches by CLB / AS8 and the north-west arm), no yellow kerb lines. Its other ways stay lined: w140083248 (1872653449) and w161972817 (1872680745) show them",
+        "confidence": "low"
+      },
+      {
+        "ways": [
+          "w647087598"
+        ],
+        "source": "KartaView street-level panoramas (CC BY-SA 4.0, api.kartaview.org, read 2026-12-27 with scripts/kartaview.py): Lower Kent Ridge Road red-paved stretch 1857579305 (2022-07-15): white edge lines, yellow only at the bus stop. Most other photographed stretches show yellow lines on the outer kerb (1857581977, 1857687465), so the rest stays lined",
+        "confidence": "low"
+      },
+      {
+        "ways": [
+          "w473486415",
+          "w666957422",
+          "w639934961",
+          "w639934964",
+          "w741971444",
+          "w744983482",
+          "w103926128",
+          "w646402877",
+          "w480490541",
+          "w228631228",
+          "w656201835"
+        ],
+        "source": "KartaView street-level panoramas (CC BY-SA 4.0, api.kartaview.org, read 2026-12-27 with scripts/kartaview.py): one or two photos of each way show white edge lines / no yellow kerb lines: Science Park Road 1875947449, 1875947353, 1875938825; Ayer Rajah Crescent 1856528777, 1856526553; Clementi Avenue 1 1875978729; Rochester Park one-way loop 1856643945; Pasir Panjang Close 1872863465; Maidstone Road 1872595577, 1872616937; Folkestone Road 1872392233, 1872388377, 1872617929, 1872618009 (2022-23). Neighbouring ways of the same roads do show lines (e.g. Maidstone Road w646402504 1872599529 / 1872614857 changes along the way), so these are per way",
+        "confidence": "low"
+      }
+    ]
+  }
 }

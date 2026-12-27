@@ -45,7 +45,7 @@ sign-05 text: "Engineering Drive 2"; "ENGINEERING"; "E1, E1A, E2, EW1"; "LT1, LT
 
 ## 4. Roads and kerbs
 - Carriageway: mid-grey asphalt. Lower Kent Ridge Road at LT27 and S17 has a dull red surface with a yellow box and white arrows (road-03, s17-03). Extent of the red surface along the road is unknown.
-- Kerbs: alternating black and white paint, about 1 m each (read), kerb face about 0.15 m (est.). Double yellow lines beside most kerbs.
+- Kerbs: alternating black and white paint, about 1 m each (read), kerb face about 0.15 m (est.). Double yellow lines beside many kerbs; KartaView panoramas (2022-23) show about half the campus roads with a white edge line instead (road_overrides.json yellowLines).
 - Median on Lower Kent Ridge Road: clipped low hedge (road-03).
 - Guardrail: W-beam painted in black and yellow on bends (road-04, road-07).
 - Parking: lots marked in red "RESERVED" and "SEASON"; perforated grass pavers in some car parks.

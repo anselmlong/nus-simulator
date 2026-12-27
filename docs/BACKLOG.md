@@ -20,6 +20,9 @@ Each run takes the first unchecked item that is not marked `(in progress ...)`, 
 3. `node tools/check-walk.ts` tests walking, stairs and floors. `node tools/check-paths.ts` walks every mapped footpath on the baked campus. `node tools/audit-verge.ts` checks no raised verge lies on asphalt. `tools/tour.py` walks and flies through every area in a browser.
 4. `node tools/guesses.ts` rewrites `docs/GUESSES.md` after a module's `guesses` change.
 5. World coordinates are metres, x east and z south.
+6. Street-level photos: `python3 scripts/kartaview.py near x z [r]` lists KartaView photos (CC BY-SA, mostly 2022-23
+   360-degree panoramas of every campus road) and `band <id> out.jpg` saves a panorama's road band. It reaches the
+   photos that Commons (429) and Mapillary (token) don't, so many "needs a photo" items below can be retried with it.
 
 ## Open items
 
@@ -103,6 +106,8 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
 - [ ] Kent Ridge Drive north sidewalk (-580, 326) -> (-629, 278) (OSM w741897246 sidewalk=left) still undrawn: canopy
       hides it on every Esri / Wayback release (a darker band in shade may carry the brick to x ~ -586). Needs a
       street-level photo (Mapillary token, Commons when not 429, or someone walking past). (blocked: needs a photo)
+      (2026-12-27: KartaView 1872831529 (2023-03-09, at (-594, 314), heading 310) shows a red brick footpath between
+      the black-and-white kerb and the grass bank on that side: unblocked, read its width and run from that drive.)
 - [ ] AS 5 U-drain run beyond the photo: it is drawn only from the pad's east corner to the frame edge (~5.5 m); the
       photo shows it running on east toward Computing Drive and Esri z19 imagery is canopy-covered there. Extend it
       (and check whether it also runs west of the pad, behind the planter) once a street-level photo shows its run.
@@ -192,8 +197,6 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       (2026-12-27, blocked: LTA SDRE14/8 RMS1-14 (May 2019) drawings and notes say nothing about yellow lines at
       accesses (RMS1 note 1 exempts only slip roads, island edges, flyovers / underpasses and their ramps); Esri z19
       at both named entrances does not resolve the 100 mm lines; Commons still answers 429. Needs a street photo.)
-- [ ] Campus-class lanes with no kerb (narrow service-like residential lanes, car-park loops) still get double
-      yellow lines; find which campus ways are un-kerbed (OSM kerb tags, imagery) and drop the lines there. (in progress 2026-12-27, scheduled run)
 - [ ] Service-kind ways with OSM lanes (700 two-way 1+1, 10 three-lane, e.g. Medical Drive w744674776, Science
       Park Drive w652283342) get no lane paint or lane-based width (apply_osm_roads skips kind "service"); check
       on imagery whether those are real marked carriageways and add them to LANED_KINDS if so.
@@ -526,4 +529,19 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       z19 ruler crop at (-990, -1122) shows ~15.8 m between the edge lines of a 4-lane AYE carriageway and only a
       thin margin outside them. Read a few more AYE stretches (and the ramps) to see whether the shoulders are
       really that wide here; set per-way widths in road_overrides.json if not.
-
+- [ ] Double yellow lines, part 2: road_overrides.json yellowLines drops them on 210 campus ways from KartaView photos,
+      but the mixed roads still carry them on every unphotographed way: Kent Ridge Crescent, Lower Kent Ridge Road,
+      Heng Mui Keng Terrace, Clementi Avenue 1, College Avenue East, Ayer Rajah Crescent, Science Park Road, Ghim Moh
+      Link, Maidstone Road, Folkestone Road, Rochester Park (one-way loop vs the lined main road), Saint Margaret's Road.
+      Walk each with scripts/kartaview.py (one panorama per way, more on long ways: lines change mid-way, e.g. Maidstone
+      Road w646402504) and add the unlined ways. Lines also differ per kerb: Lower Kent Ridge Road 1857687465 / Science
+      Park Road 1876241977 show them on the outer kerb only, none on the median kerb; add a per-side rule
+      ({"ways", "side"}) and drop median-face lines on one-way halves where photos agree.
+- [ ] White edge lines: most campus roads without yellow kerb lines have a continuous white edge line ~0.3-0.5 m off
+      the kerb instead (KartaView: Kent Ridge Road, Kent Ridge Drive, Dover Rise, Create Way, College Avenue West,
+      PGP, 2022-23). Find the LTA RMS drawing for the edge line (width, offset) and paint it on the yellowLines "none"
+      ways (markings.ts, beside the laid kerb like the yellow pair); check the red-paved stretches keep it too.
+- [ ] Kerbless road edges: KartaView shows no raised kerb on one or both edges of Deal Road (1872596249), Sandwich Road
+      (1872615657), Rochester Park's main road (1856597593, 1856598601), Maidstone Road and Folkestone Road (open
+      U-drains or grass straight off the asphalt, double yellow lines still painted). The bake lays a 0.15 m kerb on
+      every edge; add a per-way / per-side "kerb": false (road_overrides.json) and leave a flush edge with the drain.

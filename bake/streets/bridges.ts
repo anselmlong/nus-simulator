@@ -282,7 +282,7 @@ function lanes(b: Builder, d: Deck, hw: readonly number[]) {
     if (p.length > 1) b.lods.slice(0, 2).forEach((m, l) => strip(m, p, width / 2, 0.014 * (1 + l), packSurface(white)));
   });
   // Double yellow kerb lines on campus vehicle bridges (clear of the barrier toe).
-  if (d.road.kind === 'campus' && d.road.width > 5) {
+  if (d.road.kind === 'campus' && d.road.yellowLines !== false && d.road.width > 5) {
     for (const s of [1, -1])
       for (const inset of [0.55, 0.8]) {
         const pts = varSides(

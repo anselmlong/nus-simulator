@@ -70,5 +70,9 @@
 {"id":"corner-onenorth","kind":"ref","area":"all","pos":[1262,60,-768],"look":[1258,10.7,-776]},
 {"id":"corner-dover","kind":"ref","area":"all","pos":[745,68,-1322],"look":[740,19.2,-1332]},
 {"id":"nose-onenorth","kind":"ref","area":"all","pos":[1256,24,-773],"look":[1255.5,9,-775.9]},
-{"id":"aye-lanes","kind":"ref","area":"all","pos":[-990,60,-1100],"look":[-990,10,-1124]}
+{"id":"aye-lanes","kind":"ref","area":"all","pos":[-990,60,-1100],"look":[-990,10,-1124]},
+{"id":"street-krc-lined","kind":"ref","area":"all","pos":[-252.4,36.5,-230.6],"look":[-267.5,34.8,-211.9]},
+{"id":"street-krc-unlined","kind":"ref","area":"all","pos":[-205.1,29.0,-294.2],"look":[-223.8,26.9,-279.3]},
+{"id":"street-kr-road","kind":"ref","area":"all","pos":[147.0,62.5,178.0],"look":[167.4,57.0,190.7]},
+{"id":"street-krd","kind":"ref","area":"all","pos":[-491.1,25.4,350.7],"look":[-467.4,22.2,354.8]}
 ]

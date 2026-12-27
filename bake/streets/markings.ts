@@ -121,14 +121,15 @@ export function laneLines(r: RoadDef, tr: Track, spans: readonly Span[], put: (p
 
 /**
  * Double yellow lines run beside the kerb that was laid, so they turn into side roads with it, meet round an island's
- * nose and never cross a mouth. Only campus roads carry them, less the stretches a bus box or a zebra takes.
+ * nose and never cross a mouth. Only campus roads carry them, less the stretches a bus box or a zebra takes, and not
+ * the roads whose street photos show none (road_overrides.json yellowLines).
  */
 function yellowLines(b: Builder, t: Terrain, o: Outline, stones: readonly (readonly Stone[])[], keep: ReadonlyMap<string, Span[]>) {
   const tracks = new Map<RoadDef, Track>(),
     lined = (q: Stone, e: Stone) => {
       const x = (q.p[0] + e.p[0]) / 2 - (q.n[0] + e.n[0]) * 0.1,
         z = (q.p[1] + e.p[1]) / 2 - (q.n[1] + e.n[1]) * 0.1,
-        roads = o.along(x, z).filter((r) => r.kind === 'campus' && (r.name || r.width > 5.5));
+        roads = o.along(x, z).filter((r) => r.kind === 'campus' && r.yellowLines !== false && (r.name || r.width > 5.5));
       return (
         roads.length > 0 &&
         !roads.some((r) => {
