@@ -3,12 +3,15 @@
 scripts/data/osm_steps.json under "_audit" (input for local terrain shaping per flight).
 
 For every outdoor steps way (not a bridge / tunnel / landmark / escalator / OSM indoor or underground way, and not mostly inside a
-building footprint, the same rules as src/engine/stairs.ts) this samples the bilinear 96 x 96 DTM
-at both ends and compares the end-to-end rise along the way's node order with the OSM tags:
+building footprint, the same rules as bake/streets/stairs.ts) this takes the game's ground at both ends and compares the
+end-to-end rise along the way's node order with the OSM tags. "Ground" is the baked Terrain (bicubic DTM + ground
+patches + road / path levelling + campus/ module grades), read by running `node tools/steps-ground.ts`, so flights a
+ground patch already shapes drop off the lists. The raw bilinear 96 x 96 DTM is kept per entry for reference ("dtm"),
+and is used for the checks only if node fails (--dtm forces it):
 
 - "opposite": incline is tagged and the DTM rises > 0.3 m the other way.
-- "flat": incline or step_count is tagged but the DTM rise is < 0.3 m (no treads get built).
-- "countMismatch": step_count is tagged and the DTM rise gives a riser outside 0.05-0.25 m (the
+- "flat": incline or step_count is tagged but the ground rise is < 0.3 m (no treads get built).
+- "countMismatch": step_count is tagged and the ground rise gives a riser outside 0.05-0.25 m (the
   stair builder then ignores step_count).
 
 Each entry lists the way id, length, DTM ends / rise, tags, and "osmRise" = step_count x 0.15 m
@@ -16,13 +19,16 @@ Each entry lists the way id, length, DTM ends / rise, tags, and "osmRise" = step
 so it is the likelier side to be wrong on short flights; incline is what a mapper saw on site.
 
 Run after scripts/fetch_osm_steps.py (which rewrites the file without "_audit") and after
-enrich_world.py has written data/world.json:  python3 scripts/audit_osm_steps.py
+enrich_world.py has written data/world.json:  python3 scripts/audit_osm_steps.py [--dtm]
 """
 from __future__ import annotations
 
 import datetime as dt
 import json
 import math
+import subprocess
+import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -67,10 +73,24 @@ def pip(x: float, z: float, poly: list) -> bool:
     return inside
 
 
+def game_ground() -> dict | None:
+    """End heights of every steps way on the baked Terrain, from tools/steps-ground.ts (None if node fails)."""
+    with tempfile.TemporaryDirectory() as d:
+        out = Path(d) / "ends.json"
+        try:
+            subprocess.run(["node", str(ROOT / "tools" / "steps-ground.ts"), str(out)], cwd=ROOT, check=True,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return json.loads(out.read_text())
+        except (OSError, subprocess.CalledProcessError, ValueError) as e:
+            print(f"[steps-audit] node tools/steps-ground.ts failed ({e}); using the raw DTM", file=sys.stderr)
+            return None
+
+
 def main() -> None:
     world = json.loads(WORLD.read_text())
     data = json.loads(STEPS.read_text())
     h = dtm_sampler(world["dtm"])
+    ground = None if "--dtm" in sys.argv[1:] else game_ground()
     fps = []
     for b in world["buildings"]:
         if b["height"] >= 2.5 and len(b["poly"]) >= 3:
@@ -109,13 +129,17 @@ def main() -> None:
         if not inc and not sc:
             continue
         h0, h1 = h(*pts[0]), h(*pts[-1])
-        rise = h1 - h0  # along node order
         rec = {
             "id": r["id"],
             "len": round(length, 1),
             "dtm": [round(h0, 2), round(h1, 2)],
-            "dtmRise": round(rise, 2),
+            "dtmRise": round(h1 - h0, 2),
         }
+        if ground and r["id"] in ground:
+            h0, h1 = ground[r["id"]]
+            rec["ground"] = [h0, h1]
+            rec["groundRise"] = round(h1 - h0, 2)
+        rise = h1 - h0  # along node order, on the game's ground (raw DTM if node failed)
         if inc:
             rec["incline"] = inc
         if sc:
@@ -131,8 +155,11 @@ def main() -> None:
         out[k].sort(key=lambda e: e["id"])
     data["_audit"] = {
         "_note": "Written by scripts/audit_osm_steps.py: outdoor steps ways whose OSM incline / step_count "
-        "disagree with the 96 x 96 DTM (rise along node order, m). osmRise = step_count x 0.15 m (low confidence).",
+        "disagree with the game's ground (baked Terrain incl. ground patches, 'ground' / 'groundRise'; the raw "
+        "96 x 96 DTM is in 'dtm' / 'dtmRise'), rise along node order in m. osmRise = step_count x 0.15 m "
+        "(low confidence).",
         "_generated": dt.date.today().isoformat(),
+        "heights": "game ground" if ground else "raw DTM",
         "outdoorWays": n_out,
         **out,
     }

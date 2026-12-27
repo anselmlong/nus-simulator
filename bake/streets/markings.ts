@@ -3,7 +3,7 @@ import { area, bbox, clean, dist2, inside, obb, segDist, type P2, type Ring } fr
 import type { Terrain } from '../terrain.ts';
 import type { RoadDef, WorldData } from '../world.ts';
 import { line, patch } from './drape.ts';
-import { atGrade, DRIVE, Grid, PATHS } from './outline.ts';
+import { atGrade, DRIVE, Grid, narrowings, PATHS } from './outline.ts';
 import { Track, without } from './path.ts';
 
 const white = surf('paint', '#dedcd2'),
@@ -81,7 +81,8 @@ export function laneLines(r: RoadDef, tr: Track, spans: readonly Span[], put: (p
 export function markings(b: Builder, world: WorldData, t: Terrain, near: (x: number, z: number, pad?: number) => boolean, keep: ReadonlyMap<string, Span[]>) {
   const roads = world.roads.filter((r) => DRIVE.has(r.kind) && atGrade(r)),
     grid = new Grid<{ r: RoadDef; a: P2; b: P2 }>(16),
-    ends = new Map<string, number>();
+    ends = new Map<string, number>(),
+    narrow = narrowings(world);
   for (const r of roads) {
     for (let i = 0; i < r.pts.length - 1; i++) grid.add(bbox([r.pts[i], r.pts[i + 1]]), { r, a: r.pts[i], b: r.pts[i + 1] }, r.width / 2);
     for (const p of [r.pts[0], r.pts[r.pts.length - 1]]) ends.set(`${p}`, (ends.get(`${p}`) ?? 0) + 1);
@@ -90,12 +91,15 @@ export function markings(b: Builder, world: WorldData, t: Terrain, near: (x: num
     if (r.kind === 'service' || !r.pts.some((p) => near(p[0], p[1]))) continue;
     const tr = new Track(r.pts);
     if (tr.length < 1) continue;
-    const left = (s: number) => r.width / 2 - s;
-    laneLines(r, tr, without(0, tr.length, [...junctions(r, tr, grid, ends), ...(keep.get(r.id) ?? [])]), (path, width) => line(b, t, path, width, white));
+    const left = (s: number) => r.width / 2 - s,
+      tapers = narrow.get(r)?.taper ?? [],
+      junction = [...junctions(r, tr, grid, ends), ...(keep.get(r.id) ?? [])];
+    laneLines(r, tr, without(0, tr.length, [...junction, ...tapers.map(([p, q]): Span => [p, q])]), (path, width) => line(b, t, path, width, white));
+    if (r.kind === 'expressway') for (const tp of tapers) taperEdges(r, tr, tp, without(tp[0], tp[1], junction), (path, width) => line(b, t, path, width, white));
     const boxes = r.busBoxes ?? [];
     if (r.kind === 'campus')
       for (const side of [0, 1]) {
-        const cuts = [...(keep.get(r.id) ?? []).map(([p, q]) => [side, p, q]), ...(r.yellowGaps ?? []), ...boxes].filter((g) => g[0] === side).map((g): Span => [g[1], g[2]]);
+        const cuts = [...(keep.get(r.id) ?? []).map(([p, q]) => [side, p, q]), ...tapers.map(([p, q]) => [side, p, q]), ...(r.yellowGaps ?? []), ...boxes].filter((g) => g[0] === side).map((g): Span => [g[1], g[2]]);
         for (const [x, y] of without(0, tr.length, cuts))
           for (const off of KERB_LINES) line(b, t, tr.run(x, y, left(side ? r.width - off : off)), 0.1, yellow, 1);
       }
@@ -103,6 +107,26 @@ export function markings(b: Builder, world: WorldData, t: Terrain, near: (x: num
   }
   returns(b, world, t, near);
   bays(b, world, t, near);
+}
+
+/** Expressway edge lines along a narrowing (outline.ts narrowings): each keeps its inset from the tapering kerb. */
+function taperEdges(r: RoadDef, tr: Track, [a, e, ha, he]: [number, number, number, number], spans: readonly Span[], put: (path: P2[], width: number) => void) {
+  const n = r.lanes ?? 0,
+    span = n ? 3.5 + 3.2 * (n - 1) : r.width,
+    margin = Math.max(0, r.width - span),
+    mL = r.hardShoulder ? margin : margin / 2,
+    insets = [mL, r.width - mL - span],
+    half = (s: number) => ha + ((he - ha) * (s - a)) / (e - a || 1);
+  for (const [x, y] of spans)
+    for (const [k, inset] of insets.entries()) {
+      const m = Math.max(2, Math.ceil(y - x)),
+        side = k ? -1 : 1,
+        path = Array.from({ length: m + 1 }, (_, i) => {
+          const s = x + ((y - x) * i) / m;
+          return tr.at(s, side * Math.max(0.2, half(s) - inset));
+        });
+      put(path, CENTRE);
+    }
 }
 
 /** SDRE14/11/BUS1: 3 m out from the kerb. Campus boxes add the diagonal hatching of busstop-01, its pitch read by eye. */

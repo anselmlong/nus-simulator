@@ -74,11 +74,21 @@
         -2.2,
         4.9
        ],
-       "length": 1.0,
-       "width": 0.3
+       "length": 0.86,
+       "width": 0.19,
+       "bars": "along"
       },
-      "source": "references/isb-stops/ref_01.jpg (2024): an open concrete U-drain (~0.3 m channel between thin concrete walls, ~0.45 m overall) runs between the brick strip's back edging and the grass bank from the shelter pad's downstream (east) corner bollard to the bottom of the frame and on out of it; steel gully gratings (~0.3 m wide, ~1 m long, bars across) lie in the carriageway gutter against the kerb, one in the foreground and one level with the pad's east end. Stations (m from the pad's downstream end, + = bus travel) from a pinhole estimate on the photo (people ~1.75 m tall, horizon y ~561 px, f ~914 px): grating centres ~-2.2 and ~+4.9 (pitch ~7 m), U-drain seen from 0 to ~+5.5 (frame edge; its run beyond is unseen, so it stops there)",
-      "confidence": "low"
+      "source": "references/isb-stops/ref_01.jpg (2024): an open concrete U-drain (~0.3 m channel between thin concrete walls, ~0.45 m overall) runs between the brick strip's back edging and the grass bank from the shelter pad's downstream (east) corner bollard to the bottom of the frame and on out of it; steel gully gratings (~0.3 m wide, ~1 m long, bars across) lie in the carriageway gutter against the kerb, one in the foreground and one level with the pad's east end. Stations (m from the pad's downstream end, + = bus travel) from a pinhole estimate on the photo (people ~1.75 m tall, horizon y ~561 px, f ~914 px): grating centres ~-2.2 and ~+4.9 (pitch ~7 m), U-drain seen from 0 to ~+5.5 (frame edge; its run beyond is unseen, so it stops there). Size re-measured 2026-12-27 against the SDRE14/2/DRA5 grating (~0.86 x 0.25 m) used on the other campus kerbs: lateral scale taken off the boy on the brick strip (1.75 m tall assumed, feet y ~825, head y ~515 px), carried to each row by 1/(y - y_vanish), which makes it nearly independent of the horizon (y_vanish 450-561 px gives the same width within 7%): the foreground grating's dark opening is 38 px wide at its far end (y 890) and ~48 px at y 930, so ~0.17-0.20 m across including its frame (narrower than DRA5's 250 mm band; 0.19 used); its length runs out of the frame, and the far grating (y ~681-692) spans 11 px, i.e. 0.7-1.0 m depending on the horizon (people give y ~534, earlier estimate 561), so the photo can't tell 0.86 from 1.0 and the DRA5 0.86 m is kept. The foreground grating's flats run along the kerb (~7 light bars over its lit half, ~15-25 mm c/c), not across as in DRA5, so bars 'along'",
+      "confidence": "low",
+      "cover": {
+       "at": 4.4,
+       "off": 0.62,
+       "length": 1.05,
+       "width": 0.85,
+       "seam": 0.33,
+       "source": "references/isb-stops/ref_01.jpg (2024), foreground: a rectangular inspection-chamber cover set in the brick strip right behind the kerb edging, a thin dark steel rim round a speckled grey plate (~0.8 x the brightness of the concrete edging, slightly pink), split by one joint across it, in a narrow concrete surround. Pinhole estimate as for the gratings (lateral scale off the boy, 1.75 m tall, feet y ~825, head y ~515 px; vanishing row 534-561 px; f ~914 px): far edge y ~846 px (166 px wide), near edge y ~930 px (199 px wide), so ~0.81-0.86 m across and ~1.0-1.1 m along the kerb (1.05 x 0.85 used, not the ~1.2 x 0.8 first guessed); its kerb-side edge ~0.2 m behind the carriageway edge, centre ~0.62 m; centre ~0.5 m further from the camera than the foreground grating's (+4.9), so station ~+4.4; the joint at y ~898 px puts it ~0.33 m from the near (downstream) edge, i.e. unequal leaves (or a stiffening rib, unclear at dusk)",
+       "confidence": "low"
+      }
      }
     },
     "planter": {

@@ -17,7 +17,7 @@ Each run takes the first unchecked item that is not marked `(in progress ...)`, 
 
 1. `npm run build` typechecks, bakes the campus and builds the site. `node bake/main.ts --around x,z,radius` bakes one spot while working.
 2. `tools/shoot.sh x,z,radius spots.json outdir` photographs fixed cameras. Compare the pictures with the reference photo and look at them yourself.
-3. `node tools/check-walk.ts` tests walking, stairs and floors. `tools/tour.py` walks and flies through every area in a browser.
+3. `node tools/check-walk.ts` tests walking, stairs and floors. `node tools/audit-verge.ts` checks no raised verge lies on asphalt. `tools/tour.py` walks and flies through every area in a browser.
 4. World coordinates are metres, x east and z south.
 
 ## Open items
@@ -135,6 +135,8 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       level:ref B1 rooms and B2 toilets by the courts (n12203388394), so the court walk is ~2 storeys below PGP L1.
       Esri z19 shows a white-walled stair block only at the west end, against the round building, and a planted
       slope east of it. Needs a photo / survey level of the terrace above the PGP courts to model the step.)
+      (2026-12-25: the 11-step flight w1315971827 from the PGP side down to that terrace's footway w1315971826 now has
+      a 1.65 m ground patch (step_count x 0.15 m, anchor mid, low confidence); revisit it with the terrace level.)
 - [ ] Hairpin ramp w1203478924's real fall and the AYE footbridge w157966993 landing: the ramp (wheelchair=yes,
       incline=down from the deck end node) is drawn at grade, but OSM starts it at the deck landing, ~6.9 m up on
       the game's 5.4 m-clearance deck: 38 m of ramp can't fall that at 1:12, so the deck is probably lower over the
@@ -159,73 +161,22 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       bridges w142076344 / w1208965354; the 7 / 7.5 m tags elsewhere are clearly specific.
       (2026-12-25, blocked: web search for Lower Kent Ridge Road footbridge clearance / height limit finds only OSM
       way pages and LTA's generic development guide; no photo of the signs. Needs a street-level photo.)
-- [ ] Elevator link w1148565259 (covered, level=1, from the w1208965354 deck end to elevator n10686208824 at
-      (882.9, 131.3)) is not a bridge, so its roof is built from the ground and joins the deck roof as a steep tilted
-      sheet (pre-existing; its end now sits on the stair-core top). OSM level 1 = deck level: carry it on the deck
-      (a short level deck at the bridge height) or tag it bridge-like in road_overrides.json.
 - [ ] Stair-core enclosure: the NUH dogleg (w1561302429) is now rail-guarded with invisible parapet colliders under
       the rails, but a real core is likely walled / balustraded solid. Find a photo of the stair by NUH bus stop 18071
       (Lower Kent Ridge Road footbridge w1208965354) and, if walled, draw solid parapet panels under the rails.
-- [ ] Minor folded ways the switchback audit leaves: w1284887844 (indoor=yes footway drawn out to entrance
-      n11252774940 and back, a ribbon spur; indoor footways still draw as outdoor ribbons) and w144373279 (Varsity
-      Park Path 3, a 2.3 m wiggle; OSM edited it 2026-12-23 after the base pull).
-- [ ] Re-run scripts/audit_osm_steps.py: the "_audit" block in osm_steps.json is from 2026-12-15 and stale after
-      the DTM / ground-patch changes (a re-run now finds 10 opposite, 31 flat, 1 step_count mismatch: the PGP
-      w1310581360, 47 steps on a 0.5 m DTM rise); review the new flat / opposite ways for patches.
-- [ ] w874067395 (OSM building=roof, layer=1, 23 nodes, (374-501, -10..44) at the Science Drive 2 cul-de-sac end) is
-      not in open_roofs.json, so it renders as a solid 3.5 m block standing over the road and the covered linkways
-      w647085174 / w874067398. Esri z19 shows asphalt (road on a deck?) over most of it. Find what it is (canopy over
-      the drop-off vs. a deck the road runs on; OSM API, photos) and draw it accordingly; then audit the other
-      building=roof ways missing from open_roofs.json with an OSM API pull (the API answers from the sandbox).
+      (2026-12-25, blocked: web search for the Lower Kent Ridge Road / NUH bus stop 18071 footbridge stair finds
+      only OSM node pages, NUS campus maps and NUH / NCIS directions pages; no photo of the stair. Needs a photo.)
 - [ ] Covered linkway ends at different levels (> 0.8 m, e.g. footbridge decks meeting grade linkways:
       w146928003 deck end on w876477001 at (-400.5, -123.2), w991613505 deck -> w991613506 at (-788.2, -914.9),
       w142076344 -> w546382547 at (-138.5, -240.5)): roofs overlap / stack with square ends. Probably right
       (a ramp or stair landing under a step in the roof) but check a photo of one before changing.
-- [ ] Covered branch cut edges that would run past the other roof's end (branch() skips them, so the roofs
-      overlap): e.g. w1203478923 starting 1.2 m from w1203478929's start at (-332, 828) (the 1.2 m piece of
-      w1203478929 before that node is not wholly under w1203478923, so it stays). Treat a branch ending
-      within a roof width of the other roof's end as an L joint (mitre the two ends) instead.
-- [ ] Hairpin joins (> 100 deg) between covered ways keep square overlapping ends: w163131783 -> w1203478209
-      at (-250.4, 473.8) (Kent Ridge, ~117 deg) and the w1203478923 -> w157966993 hairpin at (-339.2, 824.7)
-      over covered steps w157966995. Check the real layout (photo / OSM) before reshaping; fold into the
-      "bends over 100 deg" mitre item below if they are real hairpins.
+      (2026-12-26, blocked: web search for NUS footbridge / linkway landing photos finds only campus maps and LTA
+      standards; no photo of these joints. Needs a photo.)
 - [ ] Linkway columns at branch openings: the dropped in-opening columns leave the through roof's bay on one
       column at that eave; real T joints likely have corner columns either side of the opening (spacing not
       sourced, needs a photo of a campus T joint, e.g. UTown (757, 155) or Town Plaza (-254.7, -785.2)).
-- [ ] Covered steps roofs (stepped level bays, campus.ts buildCoveredWalkways) and bends over 100 deg keep square
-      bay ends; mitre them too (stepped bays need the mitre at each bay's own height).
-- [ ] Link / ramp merge-diverge nodes (74): where a *_link ribbon meets its main carriageway the two ribbons overlap
-      with square ends, leaving dark asphalt slabs poking past the kerb (e.g. island apex (1243.0, -758.9) one-north
-      Gateway x North Buona Vista Road, (1027.8, -314.1) and (-924.5, 485.6)). Trim / taper the link ribbon ends
-      into the main carriageway edge (gore area) instead of overlapping. Source for the island corners at the link ends:
-      LTA SDRE14/9/TMM2 nosing (diverging R 600 / X 600 / Y 3600 mm, merging R 300 / X 300 / Y 1800 mm; same
-      island_nose helper in enrich_world.py).
-- [ ] Grass polygons drawn over carriageways at the outer public junctions: a green landuse / verge polygon covers
-      the road at Clementi Road x Pasir Panjang Road (around (-925, 470), whole carriageway south of the node), North
-      Buona Vista Road x Dover Road (~(1031, -318), arrow-shaped patch across the slip lane) and one-north Gateway
-      (~(1225, -760) and ~(1265, -765)). Find which polygon (OSM landuse / grass / ground patch) and clip it to the
-      road edges via landuse_overrides.json.
-- [ ] Public junction corners misaligned with OSM: North Buona Vista Road x one-north Gateway (square corner
-      (1253.9, -775.3)) sits ~5 m inside the real kerb on Esri z19 (pedestrian crossing NE of it), and Commonwealth
-      Avenue West x Dover Avenue (740.1, -1329.6) lands on a building footprint. Check the OSM geometry there and
-      move / drop those returns (kerb_returns.json overrides) once a photo or clearer imagery confirms.
-- [ ] Accesses onto a one-way public carriageway half with service arms on both sides (e.g. Kent Ridge Terminal x
-      Clementi Road (-796, 299), (-738, -336)) get no return at all (skipped so no return faces the median);
-      handle per side.
-- [ ] Kerb returns follow straight arms only: where an arm bends within the tangent length or is shorter than it,
-      the arc can overhang the verge; also trees / shrubs planted before the returns existed may stand on the
-      ~2 m2 corner fills (check enrich_trees clearance against world.kerbReturns). Shrubs too: the public-road
-      access returns show hedge blocks standing on the fill (Pasir Panjang Road (-308, 684), Dover Road (221, -1190)).
-- [ ] Driveway / car-park mouths on service-kind roads (not campus-class) get no gratings at all (only campus ways carry
-      them); ~1,050 of the 1,201 OSM driveway / parking_aisle ways attach to service roads. Check whether NUS service
-      roads have kerbed gutters (photos) before extending.
-- [ ] AS 5 photo gratings (isb_network.json footpath.drains.gratings) are still 1.0 x 0.3 m from the pinhole estimate
-      while the campus kerbs now use SDRE14/2/DRA5's ~0.86 x 0.25 m; re-measure them on references/isb-stops/ref_01.jpg
-      against the SDRE size and align if the photo allows (keep the photo stations).
-- [ ] Gutter gratings on public roads (secondary / primary: Clementi Road, South Buona Vista Road, Kent Ridge Road...)
-      are not drawn: only campus-class ways get them. Check a street photo / z19 for their pitch and extend `kinds`.
-- [ ] AS 5 brick strip inspection-chamber cover (~1.2 x 0.8 m steel plate, foreground of references/isb-stops/ref_01.jpg)
-      is undrawn; place it from the photo (pinhole estimate as for the gratings) in isb_network.json footpath.drains.
+      (2026-12-26, blocked: web search for NUS / UTown covered linkway T-junction photos finds only campus map PDFs,
+      the OAM 360 tour and architecture write-ups; no photo of a joint's columns. Needs a photo.)
 - [ ] Audit OSM amenity=parking polygons that run past their aisles / bays to a road edge (Carpark 14 did, over
       the AS 5 bank): the parking shader paints asphalt and procedural bays over the whole polygon. Compare each
       polygon with its OSM parking_aisle / parking_space ways and clip via landuse_overrides.json where it overreaches.
@@ -415,3 +366,105 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
 - [ ] Central Library Annexe level: still at its footprint's mean ground; check it against the main block's new floors.
 - [ ] Kent Ridge Crescent by the CLB / AS8 stop is red-paved with white chevrons in Street View (Jul 2024, seen
       from (-448, 6)); the sim draws plain asphalt. Find how far the red surface runs.
+- [ ] Lift shaft at the NUH footbridge: the level-1 link deck w1148565259 now ends at elevator n10686208824
+      ((882.93, 131.28), level 0;1) behind invisible lift doors, with nothing drawn: no shaft, no doors, so the deck
+      reads as stopping in mid-air. Find a photo of the lift by NUH bus stop 18071 (Lower Kent Ridge Road footbridge
+      w1208965354) for its size, side and finish, then draw the shaft (plain material unless the photo gives one).
+- [ ] Indoor footways draw as outdoor ribbons: OSM highway=footway ways with indoor=yes (e.g. i4.0 corridor
+      w1284887843, which still runs from outside its SW wall into the building) are drawn like paths, hidden inside
+      solid buildings or poking out of walls. Pull the indoor=yes footways (OSM API, bbox per area), carry the tag
+      into world.json, and skip or clip them to outside building footprints unless a landmark has a walk-in interior.
+- [ ] Steps whose OSM incline the game ground contradicts by > 0.5 m, with no step_count / level to patch from
+      (osm_steps.json "_audit".opposite, 2026-12-25): w1118506762 (falls 2.5 m along incline=up, (1165, 279)),
+      w933277800 (1.0 m, east of the campus over the Circle Line), w1087894374 (1.7 m), w1158481786 (0.8 m,
+      (-184, 380)). Find photos / survey levels of each and add ground patches; re-run scripts/audit_osm_steps.py.
+- [ ] Frontier level 2 over Science Drive 2: w874067395 is now an open canopy (4.6 m over the highest ground) and the
+      Phase 1 glass hall w1186359926 a 4.6 m block under it, but KartaView 8315593/1178 (2022-07-15, from (424, 8)
+      looking SSE) shows a railed level-2 terrace on that slab, Frontier's curved grey roof sweeping over it, white
+      round columns, a 4.5 m height-limit sign and a yellow-black height bar on the slab fascia, and vines hanging
+      from the planted edge over the hall. Model the slab (thickness, railing), the terrace and the curved roof
+      (the 2 storeys of w141910213 meet it), and read the soffit height off the panorama against the 4.5 m bar.
+- [ ] Frontier Phase 1 hall w1186359926 (building_overrides.json "add") draws as a generic glass box: give it the
+      photo's look (full-height glazing between white round columns, dark green lower band from frontier-01/02 if
+      that is the same hall) and check whether its floor steps with the road (steps n11025586104 side, level 0).
+- [ ] Other OSM amenity / shop areas with a height tag but no building tag (like Frontier Phase 1, amenity=food_court
+      with height 28.8) are missing from the base pull. List them with an OSM API pull (tile the campus bbox as the
+      2026-12-25 building=roof audit did) and add the real enclosed ones via building_overrides.json "add".
+- [ ] Wider roof at an L corner (bake/streets/joins.ts corner()): the mitre between roofs of different widths
+      (e.g. w1203478923 2.3 m clamp vs w1203478929 3.4 m at (-332, 828)) leaves the wider roof's outer corner
+      past the narrower one's eave. Check a photo of a campus corner between linkways of different widths (how
+      the real roofs meet: a hip, a step or a flat infill) before reshaping.
+- [ ] Covered roofs turning by more than 135 deg still keep square overlapping ends (joins.ts SHARPEST): bend
+      w876473740 at (-485.7, 33.9) (146 deg) and the end pairs w991613501 / w991613502 at (-762.3, -992.3) (24 deg
+      between the ways) and w1089532206 / w1198036794 at (449.8, -1013.0) (1 deg, the ways double back). Check each
+      on z19 / photos: a real hairpin roof (hip or flat infill) or an OSM doubling to drop via road_overrides.json.
+- [ ] Covered steps roofs don't join the linkway roofs at their ends: coveredFlights bays sit outside planJoins
+      (bake/streets/joins.ts), so where a covered flight meets a covered walk the stepped end bay and the walk's
+      roof overlap with square ends (e.g. w142077396 at (-651.8, 141.7) / (-648.3, 122.3)). Feed the flight's end
+      bays into the join plan (mitre at the bay's own height, or a step in the roof where the levels differ).
+- [ ] Lane-drop / lane-gain taper length (bake/streets/outline.ts narrowings, TAPER_PER_M = 10, i.e. 1:10 per side) is a
+      guess: LTA SDRE14/8 RMS6 / RMS7 draw tapers at expressway acceleration / deceleration lanes but the PDF text
+      gives only the parallel-lane lengths (60 / 105 / 175 m, 80 / 150 m) and a 5 m raised-kerb taper. Find the LTA
+      ratio (Civil Design Criteria for Road and Rail Transit Systems, or read the RMS6/7 drawings) or measure a ramp
+      on z19 imagery (e.g. w746594850 at (-529.6, -673.5)) and set it per road class.
+- [ ] Width steps at nodes where more than two carriageways meet, or that bend more than 30 deg (narrowings skips
+      them), still show the wider way's round end; and approach splits (bake/streets/approaches.ts) can shorten the
+      wide way in the street pass only, so ground paint and kerbs may disagree there. Audit the 203 *_link ends
+      (sample each end cap against the other carriageways) after the change and handle any left.
+- [ ] Re-check the road-rendering items written on the old runtime client (before 2026-12-23: kerb returns, gratings,
+      lane markings, junction corners): the grass-over-carriageway item turned out not to apply to the baked renderer.
+      Shoot each item's coordinates first (tools/shoot.sh) and close the ones that no longer reproduce.
+- [ ] Median-opening noses on dual carriageways: where an access road crosses the median (e.g. Kent Ridge Terminal x
+      Clementi Road (-803, 292), Clementi Road (-731, -336) / (-732, -300), Dover Road, Science Park Drive, Pasir Panjang
+      Road) the median ends are square. They were rounded by accident until 2026-12-26 (R 3 m access returns drawn on the
+      median face). Find the LTA median-opening nose shape (SDRE / RT-COP: semicircular bullnose or R per median width)
+      and add it like island_nose in enrich_world.py.
+- [ ] North Buona Vista Road x one-north Gateway carriageway edges: the slip-island apex between NBV southbound
+      w479608892 and one-north Gateway w634702969 is drawn at (1255.5, -775.9) (square corner (1253.9, -775.3), from the
+      13.4 m NBV / 7.0 m Gateway widths centred on the OSM lines), but Esri z19 (2026-12-26, zebra n13335609489 within
+      ~1.5 m of OSM, so the imagery is aligned here) puts the island's tip at ~(1261, -777), next to the island footway
+      node (1261.4, -777.6): NBV's east kerb there is ~11.8 m off the OSM centreline, not 6.7 m. Measure both carriageways'
+      kerb lines at the stop lines (z19 rulers) and shift / widen them (road_overrides.json "centre" or a width), then
+      re-check the island nose.
+- [ ] Roads cut at the world bounds end in round caps (e.g. North Buona Vista Road w479608892 and one-north Gateway at
+      x 1268.7, where the slip lane w168242588 also lies just outside): end each clipped road square on the bound (or
+      extend the bounds to the next junction east) so the edge doesn't read as a cul-de-sac.
+- [ ] Other off-world slip lanes: kerb_returns.json offWorldSlips only lists w168242588. Pull *_link ways within 90 m
+      outside the world bounds (OSM API, bbox strips along each edge) and list any whose corner inside the world still
+      gets a plain R 4 m return.
+- [ ] Kerb returns on curving arms: where an arm curves away within the tangent length (e.g. the loop service road
+      w163131781 at Kent Ridge Drive (-250, 481), Clementi Road access w465236722 (-692, -518)), the corner is now left
+      square or shrunk (enrich_world.py straight_reach, 45 square / 67 shrunk). A return tangent to the curved kerb
+      (arc fitted to the offset polyline) would match the real rounded mouths better; check z19 at a few of them first.
+- [ ] Kerb-return knobs are guesses: REACH_TOL 0.3 m (how far an arm's centreline may stray from its heading ray and
+      still count as straight) and REACH_MIN_R 1.0 m (smallest kept radius) are not sourced; check the smallest
+      returns (R 1.0-1.5 m, e.g. (-181.5, -1147.2), (-110.8, -255.2), (-535.4, -510.5)) against z19.
+- [ ] Gutter gratings inside car parks: 17 campus-way gratings (e.g. the run (-73.4, 553.7) -> (-35.7, 561.1)) sit inside
+      OSM amenity=parking polygons, where the parking shader paints asphalt past the kerb line. Check those kerbs on z19
+      and apply the service-road mouth inlets' "asphalt runs on past the kerb" drop (apply_gutter_gratings) to campus
+      stations too if the lot really runs flush to the carriageway.
+- [ ] Straight-run gratings on plain service roads: they carry only the driveway-mouth inlets (2026-12-26); the one
+      photo (references/temasek-hall/ref_01.jpg) shows a kerbed concrete gutter but no grating in ~4 m of it. Find a
+      photo of a longer NUS service-road kerb for the pitch before adding regular stations (gutter_gratings.json kinds).
+- [ ] Temasek Hall service loop kerbs are black-and-white painted in references/temasek-hall/ref_01.jpg (OSM driveways
+      w142086307 / w146924051 / w546178383 / w142086311 round the entrance island, and the far kerb by the barrier), with a
+      double yellow line on the west driveway; bake/streets/kerbs.ts PAINTED only takes road names. Allow way ids there
+      and paint these kerbs (check which loop ways the photo actually covers).
+- [ ] Campus gutter gratings vs the AS 5 photo: the one photographed NUS grating (references/isb-stops/ref_01.jpg) is
+      ~0.19 m wide with flats running along the kerb, while the 6,500 network gratings follow SDRE14/2/DRA5 (250 mm
+      band, flats across at 20 mm c/c). Re-read DRA5 (is 250 mm the frame / chamber band, the opening narrower? which
+      way do the 32 x 4.5 flats run?) and find a second NUS kerb photo before changing gutter_gratings.json.
+- [ ] Public-road gratings at the median kerb: primary / secondary one-way halves (Clementi Road, Dover Road ...) get
+      gutter gratings on both kerbs at 6 m like any carriageway, but a single-crossfall half drains only to its outer
+      kerb (inlets on the median side only on superelevated bends). Find a photo / LTA typical cross-section of a
+      divided road near NUS and drop the median-side stations (gutter_gratings.json) if the median kerb has none.
+- [ ] Public-road grating pitch is PUB COP cl. 9.8.1's 6 m maximum, not a reading; check a street photo of Clementi
+      Road / Dover Road / Pasir Panjang Road gutters (Commons when not 429, Mapillary) for the real spacing.
+- [ ] AS 5 kerbside footpath width: isb_network.json footpath.width is 2.4 m, but the pinhole scale used for the cover
+      (references/isb-stops/ref_01.jpg, lateral scale off the boy) puts the foreground strip at only ~1.5 m from the
+      carriageway edge to the U-drain's front wall (kerb top + brick + back edging, y ~930 px: x ~535 -> ~900 px at
+      ~241 px/m). Re-read the width along the strip (several rows, both vanishing rows) and set it, then re-check the
+      U-drain offset (it sits behind the strip) and the cover's place across it.
+- [ ] Inspection-chamber covers elsewhere: only AS 5's photographed cover is drawn (busStops cover). Covers sit in
+      most NUS footpaths (PUB / SP / telecom chambers) but no source places them; add any that a photo shows (per
+      stop in isb_network.json footpath.drains.cover, or a new list if they turn up off the bus stops).

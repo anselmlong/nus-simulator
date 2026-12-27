@@ -501,6 +501,28 @@ def apply_building_parts(world: dict) -> None:
     print(f"[buildings] {n} outlines drawn as their parts")
 
 
+def apply_added_buildings(world: dict) -> None:
+    """building_overrides.json "add": sourced building masses the base OSM pull misses (OSM ways with no
+    building tag, e.g. a food court mapped as amenity only). Lat/lon nodes, projected like build_world.py."""
+    adds = json.loads(OVERRIDES.read_text()).get("add", []) if OVERRIDES.exists() else []
+    have = {b["id"] for b in world["buildings"]}
+    k_lat, k_lon = 111320.0, 111320.0 * math.cos(math.radians(world["origin"]["lat"]))
+    for a in adds:
+        if a["id"] in have:
+            print(f"[buildings] add {a['id']} already in the base, skipped")
+            continue
+        poly = [[round((lon - world["origin"]["lon"]) * k_lon, 2), round(-(lat - world["origin"]["lat"]) * k_lat, 2)]
+                for lat, lon in a["latlon"]]
+        b = {"id": a["id"], "poly": poly, "height": a["height"], "levels": a["levels"], "roof": "flat",
+             "style": a.get("style", "generic"), "cx": round(sum(p[0] for p in poly) / len(poly), 2),
+             "cz": round(sum(p[1] for p in poly) / len(poly), 2)}
+        if a.get("name"):
+            b["name"] = a["name"]
+        world["buildings"].append(b)
+    if adds:
+        print(f"[buildings] {len(adds)} added from building_overrides.json")
+
+
 def apply_building_overrides(world: dict) -> None:
     research = json.loads(OVERRIDES.read_text()) if OVERRIDES.exists() else {}
     defaults = json.loads(DEFAULTS.read_text()) if DEFAULTS.exists() else {}
@@ -620,6 +642,9 @@ def apply_road_overrides(world: dict) -> None:
     """scripts/data/road_overrides.json ids.<way id>: "landmark": true marks a way a hand-built
     landmark draws itself (src/landmarks/*), so the generic linkway/canopy builder skips it;
     "maxheight": metres is OSM's signed height limit on a road under a bridge (src/engine/bridges.ts);
+    "bridge": true carries a way on a deck though OSM gives it only a level (a level-1 link off a footbridge);
+    "liftEnd": [x, z] (one of the way's end nodes) is an OSM highway=elevator there: bake/streets/decks.ts holds the
+    deck level to that end instead of landing it on the ground;
     "pts": [[x, z], ...] replaces the way's polyline where imagery shows a different curve than the OSM nodes (a
     digitising kink, a node off the kerb). The replacement must keep the end nodes and every node the way shares
     with another way (junctions, crossings), so topology is unchanged; the OSM polyline is kept on r["_osmPts"]
@@ -649,6 +674,13 @@ def apply_road_overrides(world: dict) -> None:
             r["landmark"] = True
         if isinstance(src.get("maxheight"), (int, float)) and 2 <= src["maxheight"] <= 12:
             r["maxheight"] = src["maxheight"]
+        if src.get("bridge") is True:
+            r["bridge"] = True
+        if isinstance(src.get("liftEnd"), list):
+            q = [float(src["liftEnd"][0]), float(src["liftEnd"][1])]
+            if q not in (list(r["pts"][0]), list(r["pts"][-1])):
+                raise SystemExit(f"road_overrides {r['id']}.liftEnd {q} is not an end node")
+            r["liftEnd"] = q
         hit += 1
     print(f"[roads] {hit} overrides")
 
@@ -971,6 +1003,8 @@ def apply_link_fillets(world: dict) -> None:
 
 YELLOW_INSET = 0.575  # m from the kerb face to the middle of the LTA type I pair (lines at 0.45 / 0.70 m)
 YELLOW_GAP_MAX = 30.0  # m: cap for very shallow merges
+REACH_TOL = 0.3  # m: a kerb-return arm counts as straight while its centreline stays this close to its heading ray
+REACH_MIN_R = 1.0  # m: smallest return kept where a bending / short arm limits the radius (else the corner stays square)
 
 
 
@@ -1026,7 +1060,7 @@ def apply_yellow_line_gaps(world: dict) -> None:
     cls_code = {"service": 0, "campus": 1, "secondary": 2, "primary": 2, "expressway": 3}
     returns: list[float] = []
     seen: set = set()
-    n_ret = 0
+    n_ret = n_short = n_square = 0
     cum: dict[str, list[float]] = {}
     at: dict[tuple, list] = {}
     for r in roads:
@@ -1048,10 +1082,58 @@ def apply_yellow_line_gaps(world: dict) -> None:
         n = math.hypot(dx, dz) or 1.0
         return dx / n, dz / n
 
+    def straight_reach(arm, limit):
+        """How far (m, from the node, along the arm's heading) the arm's centreline stays straight: within
+        REACH_TOL m of the ray node + t * (dx, dz). Past the way's end node it follows whichever drivable way there
+        continues closest to the ray (OSM splits ways at junctions and tag changes); it stops at a dead end or where
+        the line bends off the ray. Corners whose tangent point would fall beyond this get a smaller radius (a kerb
+        return is tangent to straight kerbs only; past a bend or the asphalt's end the arc would overhang the verge)."""
+        x0, z0 = arm["r"]["pts"][arm["i"]]
+        dx, dz = arm["dx"], arm["dz"]
+        r, i, step = arm["r"], arm["i"], arm["step"]
+        px_, pz_ = x0, z0
+        visited = {id(r)}
+        reach = 0.0
+
+        def offset(q):
+            return abs((q[0] - x0) * -dz + (q[1] - z0) * dx)
+
+        while reach < limit:
+            j = i + step
+            if not (0 <= j < len(r["pts"])):
+                best = None
+                for rr, ii in at.get((px_, pz_), ()):
+                    if id(rr) in visited:
+                        continue
+                    for st in (1, -1):
+                        if 0 <= ii + st < len(rr["pts"]):
+                            q = rr["pts"][ii + st]
+                            if (q[0] - x0) * dx + (q[1] - z0) * dz > reach + 0.01 and (best is None or offset(q) < best[0]):
+                                best = (offset(q), rr, ii, st)
+                if best is None:
+                    return reach  # dead end
+                _, r, i, step = best
+                visited.add(id(r))
+                continue
+            q = r["pts"][j]
+            along = (q[0] - x0) * dx + (q[1] - z0) * dz
+            off = offset(q)
+            if off > REACH_TOL or along <= reach - 0.01:
+                # bends off the ray between the last vertex and this one: interpolate where the offset hits REACH_TOL
+                pa = (px_ - x0) * dx + (pz_ - z0) * dz
+                po = offset((px_, pz_))
+                if off > po and along > pa:
+                    return pa + (along - pa) * (REACH_TOL - po) / (off - po)
+                return reach
+            reach, px_, pz_, i = along, q[0], q[1], j
+        return reach
+
     def add_return(x, z, a, b, side, delta, det, nax, naz, nbx, nbz, rad):
         """Circular return of radius rad tangent to the kerb faces of arms a and b (corner on a's `side`).
-        Returns the distance along a from the node to the tangent point, or None if the corner stays square."""
-        nonlocal n_ret
+        Returns the distance along a from the node to the tangent point, or None if the corner stays square.
+        Where an arm bends or ends before the tangent point (straight_reach), the radius shrinks so the tangent point
+        stays on its straight kerb, down to REACH_MIN_R m; below that the corner stays square."""
+        nonlocal n_ret, n_short, n_square
         ra, rb = a["r"], b["r"]
         ka, kb = a["h"], b["h"]
         rkx, rkz = nbx * kb - nax * ka, nbz * kb - naz * ka
@@ -1062,6 +1144,19 @@ def apply_yellow_line_gaps(world: dict) -> None:
         if not (delta >= k_min and tl <= k_tmax and not ra.get("bridge") and not rb.get("bridge")
                 and not ra.get("landmark") and not rb.get("landmark")):
             return None
+        tcb = (cx - x) * b["dx"] + (cz - z) * b["dz"]  # along b to the square corner
+        room = min(straight_reach(a, tc + tl + 1) - tc, straight_reach(b, tcb + tl + 1) - tcb)
+        if room < tl:
+            key0 = (x, z, frozenset([(ra["id"], a["i"], a["step"]), (rb["id"], b["i"], b["step"])]))
+            fresh = key0 not in seen
+            rad = room * math.tan(delta / 2) if room > 0 else 0.0
+            if rad < REACH_MIN_R:
+                n_square += fresh
+                seen.add(key0)
+                return None
+            rad = round(rad, 2)
+            tl = rad / math.tan(delta / 2)
+            n_short += fresh
         key = (x, z, frozenset([(ra["id"], a["i"], a["step"]), (rb["id"], b["i"], b["step"])]))
         if key not in seen:
             seen.add(key)
@@ -1086,8 +1181,9 @@ def apply_yellow_line_gaps(world: dict) -> None:
         """Accesses onto public roads (kerb_returns.json publicAccessRadius, LTA RT-COP Table 4.1): a service way
         (driveway, car-park access, bus terminal road) meeting a single named public through road gets a return on
         both kerb corners. Junctions of two public roads, slip roads / links and expressway ramps stay square (their
-        radii, islands and tapers are unmeasured); on a one-way carriageway half only a single access arm is taken,
-        so no return is drawn towards the central median."""
+        radii, islands and tapers are unmeasured); on a one-way carriageway half a corner gets a return only on the
+        half's outer kerb (outer_kerb: left of travel), never on its median face, so an access road that runs on
+        across the half towards a median opening keeps its outer corners only."""
         nonlocal n_pub
         pub = [a for a in arms if a["r"]["kind"] in pub_kinds]
         acc = [a for a in arms if a["r"]["kind"] == "service"]
@@ -1100,12 +1196,10 @@ def apply_yellow_line_gaps(world: dict) -> None:
             return
         if any(a["r"].get("name") in names for a in acc):
             return
-        if any(osm_tags.get(a["r"]["id"], {}).get("oneway") == "yes" for a in pub) and len(acc) != 1:
-            return
         for a in pub:
             for side in (1, -1):
                 b = arms[(arms.index(a) + side) % len(arms)]
-                if b["r"]["kind"] != "service" or b["r"].get("tunnel"):
+                if b["r"]["kind"] != "service" or b["r"].get("tunnel") or not outer_kerb(a, side):
                     continue
                 delta = (b["ang"] - a["ang"]) * side % (2 * math.pi)
                 if delta >= math.radians(150):
@@ -1126,6 +1220,9 @@ def apply_yellow_line_gaps(world: dict) -> None:
     n_nose = 0
     tapers: list[float] = []
     link_pts = [(p[0], p[1]) for r in roads if osm_tags.get(r["id"], {}).get("highway") in pub_links for p in r["pts"]]
+    # slip roads the world bounds clip away (kerb_returns.json offWorldSlips: OSM node positions, world metres) still
+    # make their corner a channelising island
+    link_pts += [(float(p[0]), float(p[1])) for s_ in kr.get("offWorldSlips", []) for p in s_["pts"]]
 
     def outer_kerb(arm, s):
         """True if arm's kerb face on side s (+1 right of the arm leaving the node) is an outer kerb, not the
@@ -1308,7 +1405,7 @@ def apply_yellow_line_gaps(world: dict) -> None:
     world["kerbReturnTapers"] = tapers
     print(f"[roads] {n_gaps} double-yellow kerb-line breaks at {n_nodes} junction mouths on {len(gaps)} campus ways; "
           f"{n_ret} turning kerb returns (R {k_rad:g} m, driveways {k_drive:g} m; {n_pub} at accesses onto public "
-          f"roads, R {k_pub:g} m; {n_pj} at public x public junction corners, R {k_pj:g} m; {n_nose} slip-lane island noses, TMM2 R {k_nR:g} / X {k_nX:g} / Y {k_nY:g} m); {len(k_over.used)}/{k_over.n} measured-corner radius overrides applied")
+          f"roads, R {k_pub:g} m; {n_pj} at public x public junction corners, R {k_pj:g} m; {n_short} shrunk and {n_square} left square where an arm bends / ends before the tangent point; {n_nose} slip-lane island noses, TMM2 R {k_nR:g} / X {k_nX:g} / Y {k_nY:g} m); {len(k_over.used)}/{k_over.n} measured-corner radius overrides applied")
 
 
 # LTA SDRE14/11/BUS1 rev C (Apr 2019) "Bus stop without bus bay": a 3000 mm wide yellow-outlined box along the kerb,
@@ -1572,6 +1669,23 @@ def apply_kerbside_footpaths(world: dict) -> None:
                     out_g.append([round((ax + bx) / 2, 2), round((az + bz) / 2, 2),
                                   round(math.atan2(bx - ax, bz - az), 4)])
                 st["gratings"] = {"at": out_g, "l": gl, "w": gw}
+                if gr.get("bars"):
+                    st["gratings"]["bars"] = gr["bars"]
+            cv = dr.get("cover")
+            if cv:  # inspection-chamber cover set in the footpath strip behind the kerb
+                cl, cw = float(cv["length"]), float(cv["width"])
+                c = s_end + down * float(cv["at"])
+                seg = offset_line(pts, cum, max(c - cl / 2, 0.0), min(c + cl / 2, cum[-1]),
+                                  (half_w + float(cv["off"])) * sgn)
+                (ax, az), (bx, bz) = seg[0], seg[-1]
+                ks = offset_line(pts, cum, max(c - cl / 2, 0.0), min(c + cl / 2, cum[-1]), half_w * sgn)
+                (kax, kaz), (kbx, kbz) = ks[0], ks[-1]
+                # seam: m from the downstream edge; the drawn frame runs with the chain, so flip it for side 1
+                seam = float(cv.get("seam", cl / 2))
+                st["cover"] = {"x": round((ax + bx) / 2, 2), "z": round((az + bz) / 2, 2),
+                               "yaw": round(math.atan2(bx - ax, bz - az), 4), "l": cl, "w": cw,
+                               "seam": round(cl / 2 - seam if down > 0 else seam - cl / 2, 3),
+                               "kerb": [round((kax + kbx) / 2, 2), round((kaz + kbz) / 2, 2)]}
         added += 1
     print(f"[isb] {added} kerbside stop footpaths")
 
@@ -1601,7 +1715,7 @@ def dtm_sampler(world: dict):
 
 def apply_gutter_gratings(world: dict) -> None:
     """Steel gully gratings (LTA SDRE14/2/DRA5 drop-inlet chambers) in the carriageway gutter along both kerbs of
-    campus-class ways (scripts/data/gutter_gratings.json: size, pitches and sources). Stations run at the straight
+    campus-class and public primary / secondary ways (publicKinds, at publicPitch; mouths culled by public_mouth) (scripts/data/gutter_gratings.json: size, pitches and sources). Stations run at the straight
     pitch along each way from endMargin, tighten to densePitch (PUB COP cl. 9.8.1: "for curves and bends ... every
     3m") where the way turns more than bendDeg over bendWindow m, and on the "blind" kerb opposite a T-junction whose
     side road slopes down to the junction (PUB COP cl. 9.8.2 + Drawing No. 3 note 4: every 3.0 m over at least 3 x the
@@ -1617,6 +1731,13 @@ def apply_gutter_gratings(world: dict) -> None:
     bend_deg, bend_win = float(spec["bendDeg"]), float(spec["bendWindow"])
     t_rise, t_kinds = float(spec["tJunctionRise"]), set(spec["tJunctionSideKinds"])
     kinds = set(spec["kinds"])
+    # public roads (primary / secondary): PUB COP cl. 9.8.1 applies "along all road carriageways"; no NUS photo shows
+    # their straight pitch, so they get the code's 6 m maximum (publicPitch) and their mouths are culled by geometry
+    # (no yellowGaps there: only campus ways carry yellow lines)
+    pub_kinds = set(spec.get("publicKinds", []))
+    pub_pitch = float(spec.get("publicPitch", pitch))
+    k_pub_rad = float(json.loads(KERB_RETURNS.read_text())["publicAccessRadius"])
+    all_kinds = kinds | pub_kinds
     photo = [(g[0], g[1]) for st in world["busStops"] if st.get("gratings") for g in st["gratings"]["at"]]
     dtm = dtm_sampler(world)
 
@@ -1659,7 +1780,7 @@ def apply_gutter_gratings(world: dict) -> None:
     # bends: heading change over a window centred on each metre
     n_bend = 0
     for r in roads:
-        if r["kind"] not in kinds:
+        if r["kind"] not in all_kinds or r.get("bridge") or r.get("landmark"):
             continue
         pts, cum = r["pts"], cums[r["id"]]
         total = cum[-1]
@@ -1704,7 +1825,7 @@ def apply_gutter_gratings(world: dict) -> None:
             side_arm = arms[si]
             m1, m2 = [arms[j] for j in range(3) if j != si]
             ra, rb, rc = m1[0], m2[0], side_arm[0]
-            if ra["kind"] not in kinds and rb["kind"] not in kinds:
+            if ra["kind"] not in all_kinds and rb["kind"] not in all_kinds:
                 continue
             if m1[3] * m2[3] + m1[4] * m2[4] > math.cos(math.radians(150)):
                 continue
@@ -1720,7 +1841,7 @@ def apply_gutter_gratings(world: dict) -> None:
                 continue  # the side road does not slope down to the junction
             cx, cz = side_arm[3], side_arm[4]
             for r, i, step, dx, dz in (m1, m2):
-                if r["kind"] not in kinds:
+                if r["kind"] not in all_kinds:
                     continue
                 # node-order direction of r at the node, and its side-0 normal (dz, -dx)
                 ox, oz = (dx, dz) if step > 0 else (-dx, -dz)
@@ -1743,11 +1864,20 @@ def apply_gutter_gratings(world: dict) -> None:
     d_clear = float(spec.get("drivewayClear", 2.0))
     osm_tags = json.loads(OSM_ROADS.read_text()).get("ways", {}) if OSM_ROADS.exists() else {}
     drive_ids = {r["id"] for r in roads if r["kind"] == "service" and osm_tags.get(r["id"], {}).get("service") in svc}
-    inlets: dict[str, list] = {}  # campus way id -> [side, d]
+    # plain service roads (no OSM service=* tag) carry only the mouth inlets, no regular stations: one photo
+    # (references/temasek-hall/ref_01.jpg) shows a kerbed gutter on a hall service loop but no grating in the ~4 m of
+    # gutter in frame, so the straight pitch there is unsourced (gutter_gratings.json drivewayMainServiceKinds).
+    mk = set(spec.get("drivewayMainServiceKinds", []))
+    mouth_only = {r["id"] for r in roads if r["kind"] in mk and r["kind"] not in kinds
+                  and osm_tags.get(r["id"], {}).get("service") is None}
+    inlets: dict[str, list] = {}  # main way id -> [side, d]
     n_mouth = 0
     for (x, z), hits in at.items():
-        dws = [(r, i) for r, i in hits if r["id"] in drive_ids]
-        mains = [(r, i) for r, i in hits if r["kind"] in kinds and not r.get("bridge") and not r.get("landmark")]
+        mains = [(r, i) for r, i in hits if (r["kind"] in all_kinds or r["id"] in mouth_only)
+                 and not r.get("bridge") and not r.get("landmark")]
+        pub_here = any(r["kind"] in pub_kinds for r, _ in mains)
+        dws = [(r, i) for r, i in hits if r["id"] in drive_ids
+               or (pub_here and r["kind"] == "service" and not r.get("bridge") and not r.get("tunnel"))]
         if not dws or not mains:
             continue
         for rd, j in dws:
@@ -1760,6 +1890,8 @@ def apply_gutter_gratings(world: dict) -> None:
                 hb = max(rd["width"], 3.0) * 0.5
                 hit = False
                 for r, i in mains:
+                    if rd["id"] not in drive_ids and r["kind"] not in pub_kinds:
+                        continue  # plain service accesses count only on public roads
                     ha = r["width"] * 0.5
                     d0, tot = cums[r["id"]][i], cums[r["id"]][-1]
                     for step in (1, -1):
@@ -1778,7 +1910,8 @@ def apply_gutter_gratings(world: dict) -> None:
                         t = (hb + ha * cos_t) / sin_t  # main kerb meets the driveway's kerb face
                         # square kerb corner (main kerb face x driveway kerb face) for a measured-radius override
                         px_, pz_ = (bx - cos_t * ax) / sin_t, (bz - cos_t * az) / sin_t
-                        rad = k_over(x + ax * t + px_ * ha, z + az * t + pz_ * ha, k_rad)
+                        rad = k_over(x + ax * t + px_ * ha, z + az * t + pz_ * ha,
+                                     k_pub_rad if r["kind"] in pub_kinds else k_rad)
                         tl = rad / math.tan(math.acos(max(-1.0, min(1.0, cos_t))) / 2)  # tangent length
                         d = d0 + step * (max(t, 0.0) + tl)
                         if m_end <= d <= tot - m_end:
@@ -1788,9 +1921,96 @@ def apply_gutter_gratings(world: dict) -> None:
     out: list[float] = []
     n_inlet = 0
     n_dense = 0
+    n_svc = n_open = 0
+
+    def seg_dist(px, pz, a, b):
+        dx, dz = b[0] - a[0], b[1] - a[1]
+        L = dx * dx + dz * dz
+        t = 0.0 if L == 0 else max(0.0, min(1.0, ((px - a[0]) * dx + (pz - a[1]) * dz) / L))
+        return math.hypot(px - a[0] - t * dx, pz - a[1] - t * dz)
+
+    boxes = [(o, (min(p[0] for p in o["pts"]), min(p[1] for p in o["pts"]),
+                  max(p[0] for p in o["pts"]), max(p[1] for p in o["pts"]))) for o in roads]
+    # car parks: the parking shader paints asphalt over the whole OSM polygon, so a service road running through
+    # one has no kerb there
+    lots = [(lu["poly"], (min(p[0] for p in lu["poly"]), min(p[1] for p in lu["poly"]),
+                          max(p[0] for p in lu["poly"]), max(p[1] for p in lu["poly"])))
+            for lu in world["landuse"] if lu["kind"] == "parking"]
+
+    def in_poly(x, z, poly):
+        c = False
+        for i in range(len(poly)):
+            (x1, z1), (x2, z2) = poly[i], poly[i - 1]
+            if (z1 > z) != (z2 > z) and x < (x2 - x1) * (z - z1) / (z2 - z1) + x1:
+                c = not c
+        return c
+
+    # turning kerb returns (world.kerbReturns: centre, R, unit vectors to both tangent points): a public-road station
+    # on the radius between a tangent point and the square corner is in the mouth
+    kr_flat = world.get("kerbReturns", [])
+    rets = []
+    for k in range(0, len(kr_flat), 9):
+        ox, oz, rad, ax, az, bx, bz = kr_flat[k:k + 7]
+        vx, vz = ax + bx, az + bz
+        vl = math.hypot(vx, vz) or 1.0
+        vx, vz = vx / vl, vz / vl  # from the centre toward the square corner
+        delta = math.pi - math.acos(max(-1.0, min(1.0, ax * bx + az * bz)))
+        tl = rad / math.tan(delta / 2) if delta > 1e-3 else 0.0
+        for nx, nz in ((ax, az), (bx, bz)):
+            wx, wz = vx - (vx * nx + vz * nz) * nx, vz - (vx * nx + vz * nz) * nz
+            wl = math.hypot(wx, wz) or 1.0
+            rets.append((ox + nx * rad, oz + nz * rad, nx, nz, wx / wl, wz / wl, tl))
+    n_pub = n_pub_cut = 0
+
+    def public_mouth(r, pts, cum, d, sg):
+        """True if the grating at d (side sg) would sit in a junction / access mouth: the ground 0.8 m past the kerb
+        line at either end of the grating (+ gapMargin) or at its middle is another drivable way's asphalt or a car
+        park, or it lies on a turning kerb return's radius (between its tangent point and the square corner)."""
+        half = r["width"] / 2
+        tot = cum[-1]
+        for dd in (d - gl / 2 - m_gap, d, d + gl / 2 + m_gap):
+            cx, cz, dx, dz = at_d(pts, cum, min(max(dd, 0.0), tot))
+            kx, kz = cx + dz * (half + 0.8) * sg, cz - dx * (half + 0.8) * sg
+            if any(o is not r and seg_dist(kx, kz, a, b) < o["width"] / 2
+                   for o, (x0, z0, x1, z1) in boxes if x0 - 20 < kx < x1 + 20 and z0 - 20 < kz < z1 + 20
+                   for a, b in zip(o["pts"], o["pts"][1:])) or any(
+                    x0 < kx < x1 and z0 < kz < z1 and in_poly(kx, kz, poly) for poly, (x0, z0, x1, z1) in lots):
+                return True
+            px, pz = cx + dz * half * sg, cz - dx * half * sg  # on the kerb line
+            for tx, tz, nx, nz, wx, wz, tl in rets:
+                ex, ez = px - tx, pz - tz
+                if abs(ex) > tl + 3 or abs(ez) > tl + 3:
+                    continue
+                if abs(ex * nx + ez * nz) < 1.0 and -m_gap < ex * wx + ez * wz < tl + 1.0:
+                    return True
+        return False
+
     for r in world["roads"]:
-        if r["kind"] not in kinds or r.get("tunnel") or r.get("bridge") or r.get("landmark") or len(r["pts"]) < 2:
+        if r["id"] in mouth_only and not r.get("bridge") and not r.get("landmark"):
+            pts, cum = r["pts"], cums[r["id"]]
+            off = r["width"] / 2 - gw / 2 - kerb_gap
+            for side, d, _ in inlets.get(r["id"], []):
+                sg = 1.0 if side == 0 else -1.0
+                cx, cz, dx, dz = at_d(pts, cum, d)
+                x, z = cx + dz * off * sg, cz - dx * off * sg
+                if any(math.hypot(x - px, z - pz) < 10.0 for px, pz in photo):
+                    continue
+                # no kerb here if another carriageway's asphalt carries on just past the kerb line
+                ko = off + gw / 2 + 0.8
+                kx, kz = cx + dz * ko * sg, cz - dx * ko * sg
+                if any(o is not r and seg_dist(kx, kz, a, b) < o["width"] / 2
+                       for o, (x0, z0, x1, z1) in boxes if x0 - 20 < kx < x1 + 20 and z0 - 20 < kz < z1 + 20
+                       for a, b in zip(o["pts"], o["pts"][1:])) or any(
+                        x0 < kx < x1 and z0 < kz < z1 and in_poly(kx, kz, poly) for poly, (x0, z0, x1, z1) in lots):
+                    n_open += 1
+                    continue
+                out += [round(x, 2), round(z, 2), round(math.atan2(dx, dz), 3)]
+                n_svc += 1
             continue
+        if r["kind"] not in all_kinds or r.get("tunnel") or r.get("bridge") or r.get("landmark") or len(r["pts"]) < 2:
+            continue
+        public = r["kind"] in pub_kinds
+        pitch = pub_pitch if public else float(spec["pitch"])
         pts = r["pts"]
         cum = cums.get(r["id"]) or chain(pts)
         total = cum[-1]
@@ -1831,16 +2051,21 @@ def apply_gutter_gratings(world: dict) -> None:
             for d in stations:
                 if d not in tp and any(g[0] == side and g[1] - m_gap <= d <= g[2] + m_gap for g in gaps):
                     continue
+                if public and d not in tp and public_mouth(r, pts, cum, d, sg):
+                    n_pub_cut += 1
+                    continue
                 cx, cz, dx, dz = at_d(pts, cum, d)
                 x, z = cx + dz * off * sg, cz - dx * off * sg
                 if any(math.hypot(x - px, z - pz) < 10.0 for px, pz in photo):
                     continue
                 out += [round(x, 2), round(z, 2), round(math.atan2(dx, dz), 3)]
                 n_inlet += d in tp
+                n_pub += public
     world["gutterGratings"] = {"l": gl, "w": gw, "at": out}
-    print(f"[roads] {len(out) // 3} gutter gratings on campus kerbs ({n_bend} bends, {n_t} falling T-junctions "
+    print(f"[roads] {len(out) // 3} gutter gratings on campus + public kerbs ({n_pub} on public roads at {pub_pitch:g} m, "
+          f"{n_pub_cut} public stations culled in mouths; {n_bend} bends, {n_t} falling T-junctions "
           f"at {dense:g} m: {n_dense} dense stations before gap / photo culls; {n_inlet} driveway tangent-point inlets "
-          f"at {n_mouth} driveway / car-park mouths)")
+          f"at {n_mouth} driveway / car-park mouths, {n_svc} of them on plain service roads, {n_open} dropped where asphalt (a carriageway or car park) runs on past the kerb)")
 
 
 def apply_landuse_overrides(world: dict) -> None:
@@ -2002,6 +2227,50 @@ def clear_bus_stop_planting(world: dict) -> None:
         if not near(sh[i], sh[i + 1], 4.8):
             kept.extend(sh[i:i + 4])
     print(f"[isb] cleared {len(world['trees']) - len(trees)} trees, {(len(sh) - len(kept)) // 4} shrubs at stop shelters")
+    world["trees"], world["shrubs"] = trees, kept
+
+
+def clear_kerb_return_planting(world: dict) -> None:
+    """Drop trees / shrubs standing on the asphalt corner fills of the turning kerb returns (world.kerbReturns: the
+    area between the circular return and the square kerb corner, drawn as road by bake/streets/outline.ts kerbFills).
+    Planting runs before the returns exist and only clears the straight ribbons, so ~2 m2 of each filled corner could
+    keep a hedge block or a tree trunk. A tree is dropped if its trunk is within 0.5 m of the fill, a shrub if any of
+    its block (half its size) is. Filtered after placement so every other tree and shrub keeps its position."""
+    k = world.get("kerbReturns", [])
+    fills = []
+    for i in range(0, len(k) - 8, 9):
+        ox, oz, rad, ax, az, bx, bz = k[i:i + 7]
+        det = ax * bz - az * bx
+        if abs(det) < 0.05:
+            continue
+        c = 1 + ax * bx + az * bz
+        px_, pz_ = ox + (ax + bx) * rad / c, oz + (az + bz) * rad / c
+        reach = math.hypot(px_ - ox, pz_ - oz) + 1.0
+        fills.append((ox, oz, rad, ax, az, bx, bz, det, reach))
+    cell: dict[tuple[int, int], list] = {}
+    for f in fills:
+        for gx in range(int((f[0] - f[8]) // 10), int((f[0] + f[8]) // 10) + 1):
+            for gz in range(int((f[1] - f[8]) // 10), int((f[1] + f[8]) // 10) + 1):
+                cell.setdefault((gx, gz), []).append(f)
+
+    def on_fill(x: float, z: float, m: float) -> bool:
+        for ox, oz, rad, ax, az, bx, bz, det, _ in cell.get((int(x // 10), int(z // 10)), ()):
+            dx, dz = x - ox, z - oz
+            # inside the corner's sector (between the two tangent rays, widened by m), outside the arc, inside both kerb lines
+            if (dx * bz - dz * bx) / det < -m or (ax * dz - az * dx) / det < -m:
+                continue
+            if math.hypot(dx, dz) > rad - m and dx * ax + dz * az < rad + m and dx * bx + dz * bz < rad + m:
+                return True
+        return False
+
+    trees = [t for t in world["trees"] if not on_fill(t[0], t[1], 0.5)]
+    sh = world["shrubs"]
+    kept = []
+    for i in range(0, len(sh), 4):
+        if not on_fill(sh[i], sh[i + 1], sh[i + 2] * 0.5):
+            kept.extend(sh[i:i + 4])
+    print(f"[roads] cleared {len(world['trees']) - len(trees)} trees, {(len(sh) - len(kept)) // 4} shrubs on "
+          f"{len(fills)} kerb-return corner fills")
     world["trees"], world["shrubs"] = trees, kept
 
 
@@ -2224,6 +2493,7 @@ def main():
     apply_dtm(world)
     fix_implausible_heights(world)
     apply_building_heights(world)
+    apply_added_buildings(world)
     apply_building_overrides(world)
     apply_open_roofs(world)
     apply_building_parts(world)
@@ -2254,6 +2524,7 @@ def main():
     apply_kerbside_footpaths(world)  # after planting: no hedge runs along it, rng stream unchanged
     apply_landuse_overrides(world)  # after planting too: rng stream unchanged
     clear_bus_stop_planting(world)
+    clear_kerb_return_planting(world)
     enrich_signs(world)
     world["v"] = 2
     js = json.dumps(world, separators=(",", ":"))

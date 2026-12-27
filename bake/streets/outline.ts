@@ -1,6 +1,7 @@
 import { bbox, clean, inside, lerp, segDist, signedDist, type P2, type Ring } from '../geom.ts';
 import type { RoadDef, WorldData } from '../world.ts';
 import { WORLD } from '../../shared/format.ts';
+import { Track } from './path.ts';
 
 /** Asphalt as signed distances, metres, positive inside: the shapes bake/ground.ts paints, so kerbs land on its edge. */
 export interface RoadShape {
@@ -86,14 +87,106 @@ function capsule(a: P2, b: P2, half: number) {
   };
 }
 
+/**
+ * Where two at-grade carriageways of different widths meet end to end (a lane drop / gain along a ramp, OSM splitting the
+ * way where its lanes tag changes), the wider way's round end would bulge past the narrower one's kerbs. Instead the
+ * wider way narrows linearly to the other's width over its last TAPER_PER_M x (half-width difference) metres, the
+ * asphalt there drawn as `rings`. LTA SDRE14/8 RMS6 / RMS7 show tapers at expressway lane gains / drops but give no
+ * ratio, so the 1:10 per side is a guess (low confidence). `taper` lists [from, to, half at from, half at to] per way,
+ * metres along pts.
+ */
+const TAPER_PER_M = 10;
+export interface Narrowing {
+  /** What is left of the way at full width. */
+  pts: P2[];
+  rings: P2[][];
+  taper: [number, number, number, number][];
+}
+const narrowCache = new WeakMap<WorldData, Map<RoadDef, Narrowing>>();
+export function narrowings(world: WorldData): Map<RoadDef, Narrowing> {
+  const hit = narrowCache.get(world);
+  if (hit) return hit;
+  const drive = world.roads.filter((r) => DRIVE.has(r.kind) && atGrade(r) && r.pts.length >= 2),
+    key = (p: P2) => `${p[0]},${p[1]}`,
+    ends = new Map<string, { r: RoadDef; start: boolean }[]>(),
+    mids = new Set<string>();
+  for (const r of drive) {
+    r.pts.forEach((p, i) => i > 0 && i < r.pts.length - 1 && mids.add(key(p)));
+    for (const start of [true, false]) {
+      const k = key(start ? r.pts[0] : r.pts[r.pts.length - 1]);
+      ends.set(k, [...(ends.get(k) ?? []), { r, start }]);
+    }
+  }
+  // Heading away from the node, over the first ~5 m.
+  const away = (r: RoadDef, start: boolean): P2 => {
+    const pts = start ? r.pts : [...r.pts].reverse(),
+      o = pts[0];
+    let q = pts[1];
+    for (const p of pts.slice(1)) {
+      q = p;
+      if (Math.hypot(p[0] - o[0], p[1] - o[1]) > 5) break;
+    }
+    const L = Math.hypot(q[0] - o[0], q[1] - o[1]) || 1;
+    return [(q[0] - o[0]) / L, (q[1] - o[1]) / L];
+  };
+  const cuts = new Map<RoadDef, { start: boolean; len: number; half: number }[]>();
+  for (const [k, list] of ends) {
+    if (list.length !== 2 || mids.has(k) || list[0].r === list[1].r) continue;
+    const [a, b] = list,
+      da = away(a.r, a.start),
+      db = away(b.r, b.start);
+    // Roughly one road carrying on (within 30 deg of straight).
+    if (da[0] * db[0] + da[1] * db[1] > -Math.cos(Math.PI / 6) || Math.abs(a.r.width - b.r.width) < 0.3) continue;
+    const [wide, narrow] = a.r.width > b.r.width ? [a, b] : [b, a],
+      dh = (wide.r.width - narrow.r.width) / 2,
+      len = Math.min(TAPER_PER_M * dh, 0.6 * new Track(wide.r.pts).length);
+    if (len < 1) continue;
+    cuts.set(wide.r, [...(cuts.get(wide.r) ?? []), { start: wide.start, len, half: narrow.r.width / 2 }]);
+  }
+  const out = new Map<RoadDef, Narrowing>();
+  for (const [r, cs] of cuts) {
+    const tr = new Track(r.pts),
+      L = tr.length,
+      hw = r.width / 2;
+    let from = 0,
+      to = L;
+    const rings: P2[][] = [],
+      taper: [number, number, number, number][] = [];
+    for (const c of cs) {
+      // s0 at full width, s1 at the node.
+      const [s0, s1] = c.start ? [c.len, 0] : [L - c.len, L];
+      if (c.start) from = Math.max(from, c.len);
+      else to = Math.min(to, L - c.len);
+      taper.push(c.start ? [0, c.len, c.half, hw] : [L - c.len, L, hw, c.half]);
+      const n = Math.max(2, Math.ceil(c.len)),
+        ss = Array.from({ length: n + 1 }, (_, i) => s0 + ((s1 - s0) * i) / n),
+        half = (i: number) => hw + ((c.half - hw) * i) / n,
+        left = ss.map((s, i) => tr.at(s, half(i))),
+        right = ss.map((s, i) => tr.at(s, -half(i)));
+      rings.push([...left, ...right.reverse()]);
+    }
+    if (to - from < 0.5) continue;
+    out.set(r, { pts: tr.run(from, to), rings, taper });
+  }
+  narrowCache.set(world, out);
+  return out;
+}
+
 export function carriageway(world: WorldData): RoadShape[] {
-  const out: RoadShape[] = [];
+  const out: RoadShape[] = [],
+    narrow = narrowings(world);
   for (const r of world.roads) {
     if (!DRIVE.has(r.kind) || !atGrade(r)) continue;
-    const half = r.width / 2;
-    for (let i = 0; i < r.pts.length - 1; i++) {
-      const a = r.pts[i],
-        b = r.pts[i + 1],
+    const half = r.width / 2,
+      nw = narrow.get(r),
+      pts = nw?.pts ?? r.pts;
+    for (const q of nw?.rings ?? []) {
+      const ring = clean(q);
+      if (ring.length >= 3) out.push({ box: bbox(ring), road: r, dist: (x, z) => signedDist(ring, x, z) });
+    }
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i],
+        b = pts[i + 1],
         [x0, z0, x1, z1] = bbox([a, b]);
       out.push({
         box: [x0 - half, z0 - half, x1 + half, z1 + half],

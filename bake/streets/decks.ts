@@ -87,7 +87,9 @@ export function planDecks(world: WorldData, ground: (x: number, z: number) => nu
   for (const b of world.buildings) if (b.poly.length > 2) walls.add(bbox(b.poly), b.poly as P2[], 6);
   const atBuilding = (p: P2, reach = 2) => walls.at(p[0], p[1]).some((r) => inside(r, p[0], p[1]) || ringDist(r, p[0], p[1]) < reach);
   const flights = world.roads.filter((r) => r.kind === 'steps' && !r.tunnel && !r.conveying && !r.underground && !r.indoor),
-    atSteps = (p: P2) => flights.some((f) => near(f.pts[0], p) || near(last(f.pts), p));
+    atSteps = (p: P2) => flights.some((f) => near(f.pts[0], p) || near(last(f.pts), p)),
+    /** OSM highway=elevator at a deck end (road_overrides.json liftEnd): the deck stays up there. */
+    atLift = (d: Deck, k: number) => !!d.road.liftEnd && near(d.road.liftEnd, d.pts[k]);
 
   // A path beside a road bridge is that bridge's footway.
   const roads = decks.filter((d) => d.vehicle),
@@ -161,6 +163,8 @@ export function planDecks(world: WorldData, ground: (x: number, z: number) => nu
     heights = new Map(free.map((d) => [d, d.y]));
   spread(new Map([...heights].filter(([d]) => !d.vehicle)), true, RAMP);
   spread(new Map([...heights].filter(([d]) => d.vehicle)), true, RAMP);
+  // A link to a lift is one level deck at the height it leaves the bridge.
+  for (const d of free) if (d.road.liftEnd && !d.vehicle) d.y = d.y.map(() => Math.max(...d.y));
 
   // An end that meets neither steps, a building nor another deck lands on the ground.
   const comp = new Map<Deck, Deck[]>();
@@ -187,7 +191,7 @@ export function planDecks(world: WorldData, ground: (x: number, z: number) => nu
       const cap = new Map(list.map((d) => [d, d.y.map(() => Infinity)]));
       for (const d of list)
         for (const k of [0, d.pts.length - 1])
-          if (!joined(d, k).length && (d.vehicle || !(atSteps(d.pts[k]) || atBuilding(d.pts[k], want.get(d)![k] - floor.get(d)![k] < 3 ? 1 : 6)))) cap.get(d)![k] = floor.get(d)![k];
+          if (!joined(d, k).length && !atLift(d, k) && (d.vehicle || !(atSteps(d.pts[k]) || atBuilding(d.pts[k], want.get(d)![k] - floor.get(d)![k] < 3 ? 1 : 6)))) cap.get(d)![k] = floor.get(d)![k];
       spread(cap, false, slope);
       for (const d of list) d.y = d.y.map((_, k) => Math.max(floor.get(d)![k], Math.min(want.get(d)![k], cap.get(d)![k])));
       if ((ok = list.every((d) => clears(d, 0.05)))) break;

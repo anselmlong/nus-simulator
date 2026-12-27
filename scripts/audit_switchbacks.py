@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""List footway / steps / covered / cycleway ways in public/data/world.json that fold back on themselves:
+"""List footway / steps / covered / cycleway ways in data/world.json that fold back on themselves:
 antiparallel segments (within 4 segments of each other) lying side by side, closer than the width the way is
 drawn at (footpath ribbons floor at 2.2 m unless the way is a switchback), overlapping >= 1.5 m along their length.
 Those draw as stacked / z-fighting ribbons or tread slabs; give them a road_overrides.json ids.<way>.switchback
@@ -29,7 +29,7 @@ def overlap(p, q, a, b):
 
 
 def main() -> None:
-    world = json.loads((ROOT / "public" / "data" / "world.json").read_text())
+    world = json.loads((ROOT / "data" / "world.json").read_text())
     n_hit = 0
     for r in world["roads"]:
         if r["kind"] not in KINDS or len(r["pts"]) < 3:

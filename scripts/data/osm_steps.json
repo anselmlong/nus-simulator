@@ -630,401 +630,496 @@
   }
  },
  "_audit": {
-  "_note": "Written by scripts/audit_osm_steps.py: outdoor steps ways whose OSM incline / step_count disagree with the 96 x 96 DTM (rise along node order, m). osmRise = step_count x 0.15 m (low confidence).",
-  "_generated": "2026-12-15",
-  "outdoorWays": 194,
+  "_note": "Written by scripts/audit_osm_steps.py: outdoor steps ways whose OSM incline / step_count disagree with the game's ground (baked Terrain incl. ground patches, 'ground' / 'groundRise'; the raw 96 x 96 DTM is in 'dtm' / 'dtmRise'), rise along node order in m. osmRise = step_count x 0.15 m (low confidence).",
+  "_generated": "2026-12-25",
+  "heights": "game ground",
+  "outdoorWays": 193,
   "opposite": [
    {
-    "id": "w1150428568",
-    "len": 10.9,
+    "id": "w1087894374",
+    "len": 6.9,
     "dtm": [
-     15.43,
-     15.97
+     16.81,
+     15.75
     ],
-    "dtmRise": 0.55,
-    "incline": "down"
-   },
-   {
-    "id": "w1162462973",
-    "len": 4.5,
-    "dtm": [
-     10.26,
-     10.69
+    "dtmRise": -1.06,
+    "ground": [
+     16.88,
+     15.19
     ],
-    "dtmRise": 0.43,
-    "incline": "down",
-    "stepCount": 7,
-    "osmRise": 1.05
-   },
-   {
-    "id": "w1180608907",
-    "len": 29.6,
-    "dtm": [
-     20.92,
-     20.6
-    ],
-    "dtmRise": -0.32,
+    "groundRise": -1.69,
     "incline": "up"
    },
    {
-    "id": "w1181979590",
-    "len": 15.1,
+    "id": "w1118506762",
+    "len": 16.7,
     "dtm": [
-     11.84,
-     12.76
+     22.13,
+     19.89
     ],
-    "dtmRise": 0.92,
-    "incline": "down"
+    "dtmRise": -2.24,
+    "ground": [
+     22.16,
+     19.69
+    ],
+    "groundRise": -2.47,
+    "incline": "up"
    },
    {
-    "id": "w1217103988",
-    "len": 13.9,
+    "id": "w1158481786",
+    "len": 13.3,
     "dtm": [
-     39.81,
-     40.84
-    ],
-    "dtmRise": 1.03,
-    "incline": "down"
-   },
-   {
-    "id": "w1238323698",
-    "len": 8.3,
-    "dtm": [
-     16.96,
-     17.92
-    ],
-    "dtmRise": 0.96,
-    "incline": "down"
-   },
-   {
-    "id": "w1238323706",
-    "len": 4.9,
-    "dtm": [
-     18.25,
-     17.75
+     20.04,
+     19.55
     ],
     "dtmRise": -0.5,
+    "ground": [
+     20.11,
+     19.34
+    ],
+    "groundRise": -0.77,
     "incline": "up"
+   },
+   {
+    "id": "w1238323695",
+    "len": 8.6,
+    "dtm": [
+     7.61,
+     8.05
+    ],
+    "dtmRise": 0.44,
+    "ground": [
+     7.62,
+     8.09
+    ],
+    "groundRise": 0.47,
+    "incline": "down"
    },
    {
     "id": "w142089937",
     "len": 17.9,
     "dtm": [
-     12.65,
-     13.09
+     8.27,
+     8.75
     ],
-    "dtmRise": 0.44,
+    "dtmRise": 0.48,
+    "ground": [
+     8.3,
+     8.76
+    ],
+    "groundRise": 0.46,
     "incline": "down"
    },
    {
-    "id": "w1561302497",
-    "len": 5.7,
+    "id": "w174886245",
+    "len": 13.0,
     "dtm": [
-     23.57,
-     24.17
+     4.55,
+     4.82
     ],
-    "dtmRise": 0.61,
-    "incline": "down"
-   },
-   {
-    "id": "w241265452",
-    "len": 9.0,
-    "dtm": [
-     15.39,
-     16.6
+    "dtmRise": 0.27,
+    "ground": [
+     4.42,
+     4.8
     ],
-    "dtmRise": 1.22,
+    "groundRise": 0.38,
     "incline": "down"
    },
    {
     "id": "w493693212",
     "len": 15.3,
     "dtm": [
-     25.57,
-     26.26
+     20.72,
+     20.93
     ],
-    "dtmRise": 0.68,
-    "incline": "down"
-   },
-   {
-    "id": "w597137342",
-    "len": 15.4,
-    "dtm": [
-     20.33,
-     22.6
+    "dtmRise": 0.21,
+    "ground": [
+     20.58,
+     21.04
     ],
-    "dtmRise": 2.27,
-    "incline": "down"
-   },
-   {
-    "id": "w628773905",
-    "len": 25.4,
-    "dtm": [
-     45.26,
-     43.97
-    ],
-    "dtmRise": -1.29,
-    "incline": "up"
-   },
-   {
-    "id": "w685556123",
-    "len": 29.6,
-    "dtm": [
-     27.81,
-     30.37
-    ],
-    "dtmRise": 2.56,
+    "groundRise": 0.46,
     "incline": "down"
    },
    {
     "id": "w933277800",
     "len": 13.8,
     "dtm": [
-     26.66,
-     27.26
+     17.81,
+     18.85
     ],
-    "dtmRise": 0.6,
+    "dtmRise": 1.04,
+    "ground": [
+     17.98,
+     19.02
+    ],
+    "groundRise": 1.04,
     "incline": "down"
    }
   ],
   "flat": [
    {
-    "id": "w1087894374",
-    "len": 6.9,
+    "id": "w1150428568",
+    "len": 10.9,
     "dtm": [
-     30.58,
-     30.62
+     7.47,
+     7.55
     ],
-    "dtmRise": 0.03,
-    "incline": "up"
+    "dtmRise": 0.07,
+    "ground": [
+     7.62,
+     7.71
+    ],
+    "groundRise": 0.09,
+    "incline": "down"
    },
    {
     "id": "w1180608908",
     "len": 5.3,
     "dtm": [
-     19.92,
-     19.79
+     19.85,
+     19.95
     ],
-    "dtmRise": -0.13,
+    "dtmRise": 0.1,
+    "ground": [
+     19.93,
+     19.98
+    ],
+    "groundRise": 0.05,
     "incline": "down"
-   },
-   {
-    "id": "w1181979592",
-    "len": 8.9,
-    "dtm": [
-     17.5,
-     17.51
-    ],
-    "dtmRise": 0.01,
-    "incline": "up",
-    "stepCount": 24,
-    "osmRise": 3.6
    },
    {
     "id": "w1201226100",
     "len": 9.7,
     "dtm": [
-     52.34,
-     52.5
+     50.15,
+     50.59
     ],
-    "dtmRise": 0.16,
+    "dtmRise": 0.44,
+    "ground": [
+     50.55,
+     50.77
+    ],
+    "groundRise": 0.22,
     "incline": "up"
    },
    {
     "id": "w1203132428",
     "len": 2.3,
     "dtm": [
-     21.66,
-     21.82
+     12.56,
+     12.75
     ],
-    "dtmRise": 0.16,
+    "dtmRise": 0.19,
+    "ground": [
+     12.4,
+     12.59
+    ],
+    "groundRise": 0.19,
     "incline": "up"
-   },
-   {
-    "id": "w1203478925",
-    "len": 6.3,
-    "dtm": [
-     6.26,
-     6.24
-    ],
-    "dtmRise": -0.01,
-    "incline": "down"
    },
    {
     "id": "w1238323691",
     "len": 6.8,
     "dtm": [
-     25.23,
-     25.3
+     11.73,
+     11.82
     ],
     "dtmRise": 0.08,
+    "ground": [
+     11.72,
+     11.77
+    ],
+    "groundRise": 0.05,
     "incline": "down"
    },
    {
-    "id": "w1238323693",
-    "len": 28.6,
+    "id": "w1238323698",
+    "len": 8.3,
     "dtm": [
-     9.33,
-     9.55
+     12.88,
+     12.92
     ],
-    "dtmRise": 0.22,
+    "dtmRise": 0.04,
+    "ground": [
+     12.82,
+     12.8
+    ],
+    "groundRise": -0.02,
     "incline": "down"
    },
    {
-    "id": "w1238323695",
-    "len": 8.6,
+    "id": "w1238323706",
+    "len": 4.9,
     "dtm": [
-     9.49,
-     9.71
+     9.37,
+     9.42
     ],
-    "dtmRise": 0.22,
+    "dtmRise": 0.05,
+    "ground": [
+     8.96,
+     9.19
+    ],
+    "groundRise": 0.23,
+    "incline": "up"
+   },
+   {
+    "id": "w1429049928",
+    "len": 2.9,
+    "dtm": [
+     31.07,
+     30.95
+    ],
+    "dtmRise": -0.11,
+    "ground": [
+     31.08,
+     31.01
+    ],
+    "groundRise": -0.07,
     "incline": "down"
    },
    {
     "id": "w1488826876",
     "len": 4.7,
     "dtm": [
-     25.41,
-     25.57
+     20.68,
+     20.72
     ],
-    "dtmRise": 0.17,
+    "dtmRise": 0.04,
+    "ground": [
+     20.51,
+     20.58
+    ],
+    "groundRise": 0.07,
     "incline": "down"
-   },
-   {
-    "id": "w152598685",
-    "len": 16.2,
-    "dtm": [
-     23.62,
-     23.81
-    ],
-    "dtmRise": 0.19,
-    "incline": "down"
-   },
-   {
-    "id": "w152598688",
-    "len": 16.4,
-    "dtm": [
-     23.57,
-     23.5
-    ],
-    "dtmRise": -0.07,
-    "incline": "down"
-   },
-   {
-    "id": "w1561302418",
-    "len": 10.1,
-    "dtm": [
-     41.54,
-     41.35
-    ],
-    "dtmRise": -0.19,
-    "incline": "down"
-   },
-   {
-    "id": "w1561302427",
-    "len": 5.0,
-    "dtm": [
-     25.03,
-     24.88
-    ],
-    "dtmRise": -0.15,
-    "incline": "up"
    },
    {
     "id": "w1561302429",
-    "len": 4.6,
+    "len": 8.6,
     "dtm": [
-     25.07,
-     25.03
+     19.6,
+     19.5
     ],
-    "dtmRise": -0.04,
+    "dtmRise": -0.1,
+    "ground": [
+     19.55,
+     19.39
+    ],
+    "groundRise": -0.16,
     "incline": "up"
    },
    {
-    "id": "w173552230",
-    "len": 11.5,
+    "id": "w1561302492",
+    "len": 10.7,
     "dtm": [
-     5.06,
-     4.81
+     19.43,
+     19.65
     ],
-    "dtmRise": -0.25,
+    "dtmRise": 0.22,
+    "ground": [
+     19.42,
+     19.68
+    ],
+    "groundRise": 0.26,
+    "incline": "up"
+   },
+   {
+    "id": "w1561302495",
+    "len": 5.1,
+    "dtm": [
+     16.65,
+     16.61
+    ],
+    "dtmRise": -0.04,
+    "ground": [
+     16.62,
+     16.51
+    ],
+    "groundRise": -0.11,
+    "incline": "down"
+   },
+   {
+    "id": "w1561302497",
+    "len": 5.7,
+    "dtm": [
+     16.57,
+     16.61
+    ],
+    "dtmRise": 0.04,
+    "ground": [
+     16.51,
+     16.64
+    ],
+    "groundRise": 0.13,
     "incline": "down"
    },
    {
     "id": "w173552259",
     "len": 24.9,
     "dtm": [
-     6.1,
-     5.98
+     2.01,
+     2.19
     ],
-    "dtmRise": -0.12,
+    "dtmRise": 0.18,
+    "ground": [
+     2.06,
+     2.09
+    ],
+    "groundRise": 0.03,
     "incline": "up"
    },
    {
-    "id": "w174886245",
-    "len": 13.0,
+    "id": "w34898496",
+    "len": 11.8,
     "dtm": [
-     5.98,
-     6.11
+     7.55,
+     7.47
     ],
-    "dtmRise": 0.12,
+    "dtmRise": -0.07,
+    "ground": [
+     7.65,
+     7.62
+    ],
+    "groundRise": -0.03,
+    "incline": "up"
+   },
+   {
+    "id": "w438519961",
+    "len": 3.0,
+    "dtm": [
+     16.3,
+     16.24
+    ],
+    "dtmRise": -0.05,
+    "ground": [
+     16.44,
+     16.3
+    ],
+    "groundRise": -0.14,
     "incline": "down"
+   },
+   {
+    "id": "w438739759",
+    "len": 5.8,
+    "dtm": [
+     14.93,
+     14.83
+    ],
+    "dtmRise": -0.09,
+    "ground": [
+     9,
+     9
+    ],
+    "groundRise": 0,
+    "incline": "up"
    },
    {
     "id": "w439015410",
     "len": 6.6,
     "dtm": [
-     18.52,
-     18.79
+     19.14,
+     19.12
     ],
-    "dtmRise": 0.26,
+    "dtmRise": -0.02,
+    "ground": [
+     19.2,
+     19.2
+    ],
+    "groundRise": 0.0,
     "incline": "up"
    },
    {
-    "id": "w439740105",
-    "len": 5.2,
+    "id": "w439740111",
+    "len": 4.8,
     "dtm": [
-     12.29,
-     12.51
+     16.59,
+     16.04
     ],
-    "dtmRise": 0.22,
+    "dtmRise": -0.55,
+    "ground": [
+     9.1,
+     9.11
+    ],
+    "groundRise": 0.01,
     "incline": "up"
+   },
+   {
+    "id": "w440207144",
+    "len": 20.8,
+    "dtm": [
+     23.39,
+     26.26
+    ],
+    "dtmRise": 2.87,
+    "ground": [
+     14.25,
+     14.25
+    ],
+    "groundRise": 0.0,
+    "incline": "down"
    },
    {
     "id": "w512870309",
     "len": 24.9,
     "dtm": [
-     11.77,
-     11.47
+     11.14,
+     11.01
     ],
-    "dtmRise": -0.29,
+    "dtmRise": -0.14,
+    "ground": [
+     11.43,
+     11.21
+    ],
+    "groundRise": -0.22,
+    "incline": "down"
+   },
+   {
+    "id": "w546209519",
+    "len": 3.2,
+    "dtm": [
+     7.6,
+     7.87
+    ],
+    "dtmRise": 0.28,
+    "ground": [
+     7.56,
+     7.67
+    ],
+    "groundRise": 0.11,
+    "incline": "down"
+   },
+   {
+    "id": "w597137342",
+    "len": 15.4,
+    "dtm": [
+     19.73,
+     20.06
+    ],
+    "dtmRise": 0.33,
+    "ground": [
+     19.83,
+     20.12
+    ],
+    "groundRise": 0.29,
     "incline": "down"
    }
   ],
   "countMismatch": [
    {
-    "id": "w1301023319",
-    "len": 48.9,
+    "id": "w1310581360",
+    "len": 22.6,
     "dtm": [
-     26.72,
-     33.34
+     12.37,
+     12.89
     ],
-    "dtmRise": 6.61,
+    "dtmRise": 0.52,
+    "ground": [
+     13.51,
+     14.85
+    ],
+    "groundRise": 1.34,
     "incline": "up",
-    "stepCount": 22,
-    "osmRise": 3.3
-   },
-   {
-    "id": "w438518209",
-    "len": 13.9,
-    "dtm": [
-     27.38,
-     26.64
-    ],
-    "dtmRise": -0.74,
-    "incline": "down",
-    "stepCount": 46,
-    "osmRise": 6.9
+    "stepCount": 47,
+    "osmRise": 7.05
    }
   ]
  }

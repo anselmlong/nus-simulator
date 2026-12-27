@@ -13,7 +13,7 @@ import {
 } from '../shared/format.ts';
 import { bbox, clamp, clean, dist2, edgeNormal, segDist, type P2, type Ring } from './geom.ts';
 import type { Occluders } from './occluders.ts';
-import { kerbFills } from './streets/outline.ts';
+import { kerbFills, narrowings } from './streets/outline.ts';
 import type { Terrain } from './terrain.ts';
 
 /**
@@ -172,11 +172,14 @@ export class GroundShapes {
         q: P2 = r.pts.length > 2 ? m : [(r.pts[0][0] + m[0]) / 2, (r.pts[0][1] + m[1]) / 2];
       return lined.some((l) => l.pts.some((p, i) => i > 0 && segDist(q[0], q[1], l.pts[i - 1], p) < l.width / 2 + 7));
     };
+    const narrow = narrowings(world);
     for (const r of world.roads) {
       if (r.bridge || r.tunnel || r.underground || r.indoor) continue;
       if (DRIVE.has(r.kind)) {
-        const isRed = (a: P2) => RED.some(([n, x, z, d]) => n === r.name && dist2(a, [x, z]) < d);
-        line(0, (a) => (isRed(a) ? red : asphalt), r.pts, r.width / 2);
+        const isRed = (a: P2) => RED.some(([n, x, z, d]) => n === r.name && dist2(a, [x, z]) < d),
+          nw = narrow.get(r);
+        line(0, (a) => (isRed(a) ? red : asphalt), nw?.pts ?? r.pts, r.width / 2);
+        for (const q of nw?.rings ?? []) poly(0, isRed(q[0]) ? red : asphalt, q);
       } else {
         const k = r.surface === 'brick' || (!r.surface && r.kind !== 'steps' && byBrick(r)) ? brick : concrete;
         line(1, () => k, r.pts, r.width / 2);

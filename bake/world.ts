@@ -70,6 +70,8 @@ export interface RoadDef {
   surface?: 'brick' | 'concrete';
   /** OSM maxheight (m) on a road under a bridge (scripts/data/road_overrides.json): deck soffit clearance */
   maxheight?: number;
+  /** An end node that is an OSM highway=elevator (scripts/data/road_overrides.json liftEnd): the deck stays level to it */
+  liftEnd?: [number, number];
   /** highway=steps only, from OSM (scripts/data/osm_steps.json): direction along pts */
   incline?: 'up' | 'down';
   /** highway=steps only: OSM step_count (risers) */
@@ -117,8 +119,13 @@ export interface BusStopDef {
   planter?: { h: number; d: number };
   /** Open concrete U-drain behind the kerbside footpath (photo-sourced, low confidence): centreline, overall width (m) */
   uDrain?: { pts: [number, number][]; w: number };
-  /** Steel gully gratings in the gutter at the kerb (photo-sourced, low confidence): [x, z, yaw]*, length, width (m) */
-  gratings?: { at: [number, number, number][]; l: number; w: number };
+  /** Steel gully gratings in the gutter at the kerb (photo-sourced, low confidence): [x, z, yaw]*, length, width (m),
+   *  bar direction ('along' = flats running with the kerb; default across) */
+  gratings?: { at: [number, number, number][]; l: number; w: number; bars?: 'along' | 'across' };
+  /** Inspection-chamber cover in the kerbside footpath (photo-sourced, low confidence): centre, kerb heading, length
+   *  along the kerb, width (m), joint across it at `seam` m from the centre along the heading, foot of the centre on
+   *  the carriageway edge (where the kerb stands) */
+  cover?: { x: number; z: number; yaw: number; l: number; w: number; seam: number; kerb: [number, number] };
   routes: string[];
 }
 

@@ -38,6 +38,18 @@
       "anchorNote": "mid: both ends join plain footways (w1308256608 top, w1162462972 bottom) south-west of the Institute of Microelectronics (Science Park edge), no building entrance or level on either end"
     },
     {
+      "way": "w1315971827",
+      "rise": 1.65,
+      "riseSource": "OSM step_count=11 x 0.15 m assumed riser (no survey level); incline=down along the way (first node, north, is the top); handrail=yes, ramp=no, surface=concrete (fresh OSM API pull 2026-12-25). The game ground fell only 0.54 m over the 9.6 m flight (riser 0.05 m), so the stair builder dropped the count.",
+      "confidence": "low",
+      "anchor": "mid",
+      "plateau": 1.5,
+      "falloff": 6,
+      "side": 2.4,
+      "sideFalloff": 4,
+      "anchorNote": "mid: both ends join plain layer=0 footways (w1308256616 north toward the PGP blocks, w1315971826 south toward the round building w238932795), no entrance, level or ele on either end. Same PGP terrace as the switchback item (w1308256617 / the 47-step w1310581360): this flight steps down from the PGP side to that terrace."
+    },
+    {
       "id": "aye-sbv-cutting",
       "mode": "grade",
       "a": [
@@ -213,6 +225,28 @@
       "_why": "AYE / Clementi Road interchange loop ramps draped over steep DTM knolls with no bridge over them. 2026-12-17: real ramp levels unsourced (fresh OSM pull has no ele / incline / embankment tags; web search found no LTA / SLA levels), so each is flattened to a straight grade between its end heights by a polyline 'grade' patch with fill (low confidence)",
       "w314353946": "loop ramp between bridges w22945257 and w314353942 next to UCC: 18.3 m at (-540, -688) vs 6.3 m at its east end 75 m away (~17%) -> patch 'aye-clementi-se-loop'",
       "w35536644": "loop ramp west of Clementi Road at (-633, -1000): 11.6 m crest vs 4.8 m at its north end ~90 m away -> patch 'aye-clementi-nw-loop' (with w439740108)"
+    }
+  },
+  "_auditReview20261225": {
+    "_note": "2026-12-25 review of the osm_steps.json \"_audit\" re-run (now on the game ground: baked Terrain incl. ground patches and road / path levelling, via tools/steps-ground.ts) for ways not covered by \"_oppositeReview\" / \"_flatReview\". Fresh OSM API pull of each way and its nodes; only step_count gives a rise, so only w1315971827 is patched.",
+    "patched": {
+      "w1315971827": "step_count=11 -> 1.65 m (patch above)"
+    },
+    "noSource": {
+      "_why": "no step_count, ele or level on the way or its nodes: left on the game ground",
+      "w1118506762": "opposite (ground falls 2.5 m along incline=up, 16.7 m, handrail): east of the campus at (1165, 279)",
+      "w1158481786": "opposite (ground falls 0.8 m along incline=up, 13.3 m, handrail) at (-184, 380)",
+      "w1429049928": "flat, 2.9 m by the Central Library forum at (-306, 154); its end node n13136654590 has level:ref 1 (building-relative, no height)",
+      "w1561302492": "flat, 10.7 m by NUH at (643, 149)",
+      "w1561302495": "flat, covered=yes, 5.1 m by NUH at (842, 149)",
+      "w438519961": "flat, 3.0 m at UTown (-314, -916)",
+      "w438739759": "flat, 5.8 m at UTown (-385, -978), handrail, concrete",
+      "w439740111": "flat on the game ground (the raw DTM had it 0.55 m the wrong way), 4.8 m at UTown (-340, -989)",
+      "w440207144": "flat on the game ground (the raw DTM rose 2.9 m against incline=down; levelling of the UTown ground there takes that out), 20.8 m at (-207, -837)",
+      "w546209519": "flat, 3.2 m by a main entrance (n5278616160 entrance=main) and taxi stand n1748955732 at (-250, 475), note 'steps longish'"
+    },
+    "known": {
+      "w1310581360": "countMismatch: the PGP 47-step flight, see the backlog switchback item (terrace level unsourced)"
     }
   }
 }

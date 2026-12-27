@@ -87,6 +87,10 @@ export function bridges(b: Builder, plan: DeckPlan, t: Terrain, o: Outline, road
     }
     if (d.lifted) abutments(b, d, L, R);
     edges(b, d, (off) => beside(d, off), shared, o, ways);
+    // The lift's doors close a deck that ends at an elevator (the shaft itself has no footprint to draw).
+    if (d.lifted && d.road.liftEnd)
+      for (const k of [0, d.pts.length - 1])
+        if (dist2(d.pts[k], d.road.liftEnd) < 1) b.barrier([L[k], R[k]], d.y[k] - 0.3, d.y[k] + 2.2);
     if (d.vehicle && d.road.kind !== 'service') lanes(b, d);
     let since = Infinity;
     for (let i = 0; i < path.length; i++) {
