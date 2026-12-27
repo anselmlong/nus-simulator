@@ -576,7 +576,7 @@ function buildEntranceAndGrounds(b: Builder, site: { ground(x: number, z: number
   b.railing([[-354.5, -552.5], [-348.5, -554.5]], gStreet + 0.5, 0.95, PAL.railDark);
 
   // Dark horizontally-ribbed concrete wall flanking the left side of the entrance stair (lkcnhm-16)
-  const ribA: P2 = [-361.5, -557.5];
+  const ribA: P2 = [-358.2, -559.6];
   const ribB: P2 = [-353.5, -562.5];
   wallBox(b, ribA, ribB, 0, dist2(ribA, ribB), gStreet - 0.4, PLAZA + 0.6, -1.8, 0.1, PAL.ribWall, 'mid', true);
 

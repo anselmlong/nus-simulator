@@ -250,12 +250,12 @@ function buildCommunalAndDiningHall(b: Builder, site: Site) {
     toWorld(diningC, -halfU - 3, -halfV - 1.2),
   ];
   const fcYs: [number, number, number, number] = [
-    site.ground(fcPts[0][0], fcPts[0][1]) + 0.16,
-    site.ground(fcPts[1][0], fcPts[1][1]) + 0.16,
-    site.ground(fcPts[2][0], fcPts[2][1]) + 0.16,
-    site.ground(fcPts[3][0], fcPts[3][1]) + 0.16,
+    site.ground(fcPts[0][0], fcPts[0][1]) + 0.07,
+    site.ground(fcPts[1][0], fcPts[1][1]) + 0.07,
+    site.ground(fcPts[2][0], fcPts[2][1]) + 0.07,
+    site.ground(fcPts[3][0], fcPts[3][1]) + 0.07,
   ];
-  slopedSlab(b, fcPts, fcYs, 0.45, PAL.redPaver, PAL.plinthConcrete, PAL.curbWhite, 'mid');
+  slopedSlab(b, fcPts, fcYs, 0.45, PAL.redPaver, PAL.plinthConcrete, PAL.redPaver, 'mid');
   const rampA = toWorld(diningC, -halfU + 1.5, -halfV - 3.6);
   const rampB = toWorld(diningC, -halfU + 10.5, -halfV - 3.6);
   const gRamp = Math.max(site.ground(rampA[0], rampA[1]), site.ground(rampB[0], rampB[1])) + 0.25;

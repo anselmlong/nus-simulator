@@ -16,7 +16,6 @@ import {
   frameRect,
   groundRange,
   seatPlinth,
-  slopedSlab,
   strut,
   wallBox,
   wallText,
@@ -43,20 +42,18 @@ const RES_BLOCKS: readonly { id: string; label: string; floors: number }[] = [
   { id: 'w455250295', label: 'KR-E', floors: 7 },
 ];
 
-function buildEntranceAndMph(b: Builder, site: Site) {
-  // Align local frame with front edge e2: [-204.7, 522.6] -> [-173.8, 536.1] facing NNE toward Heng Mui Keng Terrace
-  const pW: P2 = [-204.7, 522.6];
-  const pE: P2 = [-173.8, 536.1];
-  const uRaw: P2 = [pE[0] - pW[0], pE[1] - pW[1]];
-  const uL = Math.hypot(uRaw[0], uRaw[1]); // 33.7 m
-  const u: P2 = [uRaw[0] / uL, uRaw[1] / uL]; // ~ (0.916, 0.400) ESE along front toward Blk A
-  const v: P2 = [u[1], -u[0]]; // ~ (0.400, -0.916) NNE outward toward driveway
+// Local frame on the front edge of w627395978, facing NNE toward Heng Mui Keng Terrace; origin at the ochre cube's outer corner
+const pW: P2 = [-204.7, 522.6];
+const pE: P2 = [-173.8, 536.1];
+const uL = Math.hypot(pE[0] - pW[0], pE[1] - pW[1]);
+const u: P2 = [(pE[0] - pW[0]) / uL, (pE[1] - pW[1]) / uL];
+const v: P2 = [u[1], -u[0]];
+const toWorld = (du: number, dv: number): P2 => [pE[0] + u[0] * du + v[0] * dv, pE[1] + u[1] * du + v[1] * dv];
+/** The drop-off bay in front of the lobby, and its level. */
+const DROP = 15.6;
+const APRON: P2[] = [toWorld(-34, 0), toWorld(-4, 0), toWorld(-4, 9.5), toWorld(-34, 9.5)];
 
-  // Anchor origin at the east-north corner of the ochre cube (pE = [-173.8, 536.1])
-  const toWorld = (du: number, dv: number): P2 => [
-    pE[0] + u[0] * du + v[0] * dv,
-    pE[1] + u[1] * du + v[1] * dv,
-  ];
+function buildEntranceAndMph(b: Builder, site: Site) {
   const P3at = (du: number, dv: number, y: number): P3 => {
     const p = toWorld(du, dv);
     return [p[0], y, p[1]];
@@ -69,7 +66,7 @@ function buildEntranceAndMph(b: Builder, site: Site) {
   const cubeC = toWorld(-cubeW / 2, -cubeD / 2);
   const cubeRing = frameRect(cubeC, u, v, -cubeW / 2, cubeW / 2, -cubeD / 2, cubeD / 2);
   const gCube = groundRange(site, cubeRing);
-  const y0 = 15.6; // driveway/lobby datum (~15.6-16.5 m)
+  const y0 = DROP;
   const cubeH = 15.4; // 4 generous institutional storeys (~3.85 m each)
   const yTop = y0 + cubeH;
   const yPar = yTop + 0.65;
@@ -250,23 +247,9 @@ function buildEntranceAndMph(b: Builder, site: Site) {
     reach: 'mid',
   });
 
-  // Terrain-following red-terracotta brick-paved entrance drop-off apron (krh-01.jpg foreground)
-  const apPts: [P2, P2, P2, P2] = [
-    toWorld(-34, -9.0),
-    toWorld(-4, -9.0),
-    toWorld(-4, 9.5),
-    toWorld(-34, 9.5),
-  ];
-  const midBump = site.ground(toWorld(-19, 0.2)[0], toWorld(-19, 0.2)[1]);
-  const apLift = (p: P2) => Math.max(site.ground(p[0], p[1]), midBump - 0.15) + 0.35;
-  const apYs: [number, number, number, number] = [
-    apLift(apPts[0]),
-    apLift(apPts[1]),
-    apLift(apPts[2]),
-    apLift(apPts[3]),
-  ];
-  slopedSlab(b, apPts, apYs, 0.65, PAL.redPaver, PAL.plinthConcrete, PAL.curbWhite, 'mid');
-  const gApr = apLift(toWorld(-12, 7.2));
+  // Red brick drop-off bay, flush with the lawn (krh-01.jpg foreground); the ground under it is graded level
+  b.prism(APRON, DROP - 0.4, DROP + 0.04, PAL.redPaver, { reach: 'mid', collide: false, occlude: false });
+  const gApr = DROP + 0.04;
 
   // Twin orange drop-arm security barriers across the brick driveway (krh-01.jpg foreground)
   for (const su of [-6.0, -17.5]) {
@@ -415,6 +398,7 @@ export default defineBuilding({
     'West wing of w627395978 (MPH/dining hall) and residential Blocks B-E window faces extrapolate the cream-grey + ochre concrete vocabulary from krh-01.jpg',
     '2006 mustard-ochre and pale cream-grey paint scheme retained as documented',
   ],
+  grades: [{ ring: APRON, y: DROP, falloff: 7 }],
   clearTrees: [
     // Keep KRH entrance driveway & porte-cochère clear for krh-01.jpg camera
     [

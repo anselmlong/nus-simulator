@@ -101,18 +101,13 @@ export default defineBuilding({
         const isSouth = facing(a, c, 0, 1, 0.45);
         if (!isNorth && !isSouth) continue;
 
-        // Horizontal ribbed metal sunshade bands on Levels 2..5 (as1-as2-kv-02.jpg)
+        // Ribbed screens hung from the slab above each floor, ceiling-height rods between them (as1-as2-kv-02.jpg)
         for (let fl = 1; fl < 5; fl++) {
           const yFl = yL1 + fl * floorH;
-          sunshadeBand(b, a, c, 1.2, L - 1.2, yFl + 1.45, yFl + 2.7, {
-            out: 0.52,
-            depth: 0.16,
-            slats: 4,
-            surface: PAL.louvreGrey,
-            bracketSurface: PAL.metalDark,
-            reach: fl >= 2 ? 'mid' : 'near',
-          });
+          wallBox(b, a, c, 0.6, L - 0.6, yFl + floorH - 1.35, yFl + floorH - 0.12, 0.6, 0.78, PAL.as2Screen, 'mid');
+          wallBox(b, a, c, 0.6, L - 0.6, yFl + 1.75, yFl + 1.8, 0.3, 0.36, PAL.steelGalv, 'near');
         }
+        for (let u = 3; u < L; u += 4.8) wallBox(b, a, c, u, u + 0.06, yL1 + floorH, yRoofW, 0.78, 0.84, PAL.metalDark, 'near');
         // Continuous pale white-grey metal rain canopy over L1 walkway & dark carpark piers on north facade
         if (isNorth) {
           const gMid = site.ground((a[0] + c[0]) / 2, (a[1] + c[1]) / 2);

@@ -551,7 +551,8 @@ export function yaleNusFace(
 /** Grounded concrete plinth below lowest ground on every side so sloped sites never float. */
 export function plinth(b: Builder, ring: Ring, lowY: number, topY: number, s: Surface = PAL.plinth) {
   if (topY <= lowY + 0.05) return;
-  b.prism(ring, lowY, topY, s, { top: false, reach: 'always', collide: true, occlude: true });
+  // Proud of the wall, whose own base runs down behind it
+  b.prism(offset(ring, 0.06), lowY, topY, s, { top: s, reach: 'always', collide: true, occlude: true });
 }
 
 /** Ensure a clean OBB-based inset ring for stepped shoulders / rooftop plant boxes. */

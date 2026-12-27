@@ -149,7 +149,7 @@ export default defineBuilding({
     };
 
     // Grounded basement plinth below road datum down to lowest ground on NE slope
-    b.prism(s1aPoly, y1aBase, y1aRoad + 0.1, PAL.concrete, { top: false, reach: 'always' });
+    b.prism(offset(s1aPoly, 0.06), y1aBase, y1aRoad + 0.1, PAL.concrete, { top: PAL.concrete, reach: 'always' });
 
     b.storeys(
       s1aPoly,
