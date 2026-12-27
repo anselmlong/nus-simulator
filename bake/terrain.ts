@@ -75,7 +75,7 @@ export class Terrain {
       const stepPatches = patches.filter((p) => p.mode !== 'grade');
       // Grade cuttings/embankments run before road levelling so cut roads inherit the cut profile.
       if (gradePatches.length) this.applyPatches(gradePatches);
-      const roadProtect = this.shapeRoads(world.roads, world.busStops);
+      const roadProtect = this.shapeRoads(world.roads, world.busStops, world.landuse);
       this.shapeFlatLanduse(world.landuse, world.buildings, roadProtect);
       // Steps patches run after path levelling so adjoining footpaths never wash out a sourced flight rise.
       if (stepPatches.length) this.applyPatches(stepPatches);
@@ -203,7 +203,7 @@ export class Terrain {
    * Level road beds, bus bays and paths across their width with smooth cut-and-fill side banks.
    * Keeps road-bed cells separate from side-bank cells so a hillside road's cut/fill never tilts a neighbouring road.
    */
-  private shapeRoads(roads: RoadDef[], busStops: BusStopDef[]): Float32Array {
+  private shapeRoads(roads: RoadDef[], busStops: BusStopDef[], landuse: LanduseDef[]): Float32Array {
     const drive = roads.filter(
       (r) => DRIVE_PRIO[r.kind] !== undefined && !r.bridge && !r.tunnel && !r.underground && !r.indoor && r.pts.length >= 2,
     );
@@ -211,13 +211,16 @@ export class Terrain {
       drive,
       (r) => ({
         prio: DRIVE_PRIO[r.kind]!,
-        flatHalf: Math.max(1.5, r.width / 2) + (r.kind === 'service' ? 0.8 : 1.3),
+        // A kerb is drawn on the ground triangle under it, so all three corners of that triangle must be road bed.
+        // With less than a cell of margin some corners sit on the bank and the kerb climbs and drops every cell.
+        flatHalf: Math.max(1.5, r.width / 2) + GROUND_CELL,
         bankW: DRIVE_BANK[r.kind]!,
         smoothIters: 4,
       }),
       null,
       busStops,
     );
+    const paved = this.easePaved(roadProtect, landuse);
 
     const paths = roads.filter(
       (r) => PATH_KINDS.has(r.kind) && !r.bridge && !r.tunnel && !r.underground && !r.indoor && r.pts.length >= 2,
@@ -230,7 +233,7 @@ export class Terrain {
         bankW: 3.5,
         smoothIters: 3,
       }),
-      roadProtect,
+      paved,
     );
     return roadProtect;
   }
@@ -305,8 +308,8 @@ export class Terrain {
             const ty = ya + (yb - ya) * t;
             const k = j * N + i;
             if (d <= flatHalf) {
-              // Closer to centreline wins cleanly if two parallel carriageways are tight against each other.
-              const w = prio * (1.2 - 0.5 * (d / flatHalf));
+              // The weight runs out at the edge, so where a side road or a parallel one joins in, the ground has no step.
+              const w = prio * (1.02 - d / flatHalf);
               bedW[k] += w;
               bedY[k] += w * ty;
             } else {
@@ -369,6 +372,44 @@ export class Terrain {
       }
     }
     return protect;
+  }
+
+  /**
+   * Take the bumps out of paved ground: road beds and open car parks. Each vertex moves towards the middle of the
+   * paved pairs on either side of it, so an even slope or crossfall stays exactly as it is and no bank bleeds in.
+   * Returns the road protect mask with the car parks added, which keeps footpaths from cutting into either.
+   */
+  private easePaved(protect: Float32Array, landuse: LanduseDef[]): Float32Array {
+    const paved = protect.slice();
+    for (const l of landuse) {
+      if (l.kind !== 'parking') continue;
+      const ring = clean(l.poly);
+      if (ring.length < 3) continue;
+      const [x0, z0, x1, z1] = bbox(ring);
+      for (let j = cellLo(z0 - GROUND_CELL, WORLD.minZ); j <= cellHi(z1 + GROUND_CELL, WORLD.minZ); j++)
+        for (let i = cellLo(x0 - GROUND_CELL, WORLD.minX); i <= cellHi(x1 + GROUND_CELL, WORLD.minX); i++) {
+          const x = WORLD.minX + i * GROUND_CELL,
+            z = WORLD.minZ + j * GROUND_CELL;
+          if (inside(ring, x, z) || ringDist(ring, x, z) < GROUND_CELL) paved[j * N + i] = 1;
+        }
+    }
+    const cells: number[] = [];
+    for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) if (paved[j * N + i] === 1) cells.push(j * N + i);
+    const next = new Float32Array(cells.length);
+    for (let pass = 0; pass < 10; pass++) {
+      cells.forEach((k, c) => {
+        let sum = 0,
+          n = 0;
+        for (const d of [1, N, N + 1, N - 1])
+          if (paved[k - d] === 1 && paved[k + d] === 1) {
+            sum += this.h[k - d] + this.h[k + d];
+            n += 2;
+          }
+        next[c] = n ? (this.h[k] + sum / n) / 2 : this.h[k];
+      });
+      cells.forEach((k, c) => (this.h[k] = next[c]));
+    }
+    return paved;
   }
 
   /** Flatten outdoor sports courts, pitches, tracks, pools and small ponds so terrain never pokes through them. */
