@@ -167,7 +167,7 @@ export function wallBox(
   collide = false,
 ) {
   const L = dist2(a, bPt);
-  if (L < 1e-3 || u1 - u0 < 0.05 || y1 - y0 < 0.05 || Math.abs(out1 - out0) < 0.05) return;
+  if (L < 1e-3 || u1 - u0 < 0.02 || y1 - y0 < 0.02 || Math.abs(out1 - out0) < 0.02) return;
   const t: P2 = [(bPt[0] - a[0]) / L, (bPt[1] - a[1]) / L];
   const n = edgeNormal(a, bPt);
   const oMin = Math.min(out0, out1);

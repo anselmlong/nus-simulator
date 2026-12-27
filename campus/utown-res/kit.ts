@@ -116,7 +116,7 @@ export function wallBox(
   collide = false,
 ) {
   const L = dist2(a, bPt);
-  if (L < 1e-3 || u1 - u0 < 0.05 || y1 - y0 < 0.05 || out1 - out0 < 0.05) return;
+  if (L < 1e-3 || u1 - u0 < 0.02 || y1 - y0 < 0.02 || out1 - out0 < 0.02) return;
   const f = wallFrame(a, bPt);
   b.prism([f.at(u0, out0), f.at(u1, out0), f.at(u1, out1), f.at(u0, out1)], y0, y1, s, {
     reach,
@@ -141,7 +141,7 @@ export function wallShelf(
   reach: Reach = 'mid',
 ) {
   const L = dist2(a, bPt);
-  if (L < 1e-3 || u1 - u0 < 0.04 || y1 - y0 < 0.04 || out1 - out0 < 0.04) return;
+  if (L < 1e-3 || u1 - u0 < 0.02 || y1 - y0 < 0.02 || out1 - out0 < 0.02) return;
   const f = wallFrame(a, bPt);
   const i0 = f.at(u0, out0),
     i1 = f.at(u1, out0),
