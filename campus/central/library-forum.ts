@@ -1,5 +1,5 @@
 import { surf, type Builder, type P2, type Surface } from '../../bake/builder.ts';
-import { Draft, clearFront } from './kit.ts';
+import { Draft, clearFront, strut } from './kit.ts';
 import { BLACK, BRONZE, GLASS_V, GRID_U, GRID_V, L1, LIB, MOSAIC, RAIL, SHADE, SOFFIT, STEEL, TILE, WHITE, WING } from './library-plan.ts';
 
 const LIGHT = surf('paver', '#a8a6a1'),
@@ -7,10 +7,11 @@ const LIGHT = surf('paver', '#a8a6a1'),
   STAIR = surf('concrete', '#a9a59b'),
   LAMP = surf('sign', '#fbfbf6');
 const { u0, u1, v1 } = WING;
-/** Seating tiers rise south to a terrace; the aisle and second flight are mapped beside them. */
+/** Seating tiers rise south to a terrace; the red-paved garden-side aisle steps climb ~3.4 m under the double-height garden opening. */
 const TERRACE = L1 + 2,
   TIER0 = 157,
   AISLE: P2 = [-332.2, -329.2],
+  GARDEN_AISLE: P2 = [-329.2, -323.7],
   EXIT = 36.9;
 
 export function forum(b: Builder, d: Draft) {
@@ -55,7 +56,7 @@ export function forum(b: Builder, d: Draft) {
   for (const u of GRID_U) d.box(u - 0.65, GLASS_V - 0.7, u + 0.65, GLASS_V + 0.45, L1, SOFFIT, WHITE, { reach: 'far', collide: true });
   d.text('CENTRAL LIBRARY', GRID_U[4] + 2.65, GLASS_V + 0.16, L1 + 2.9, [1, 0], 0.2, LAMP, { depth: 0.03, spacing: 1.12 });
 
-  // Red-tiled seating, top terrace and the two flights beside it.
+  // Red-tiled seating tiers, top terrace, and open red-paved garden-side aisle steps with sloped stainless rails (cl-forum-01).
   const slant = (v: number) => u0 + 0.6 + Math.max(0, (v - 158) * 0.02);
   for (let k = 0; k < 4; k++) {
     const v = TIER0 + k * 1.5,
@@ -63,14 +64,37 @@ export function forum(b: Builder, d: Draft) {
     d.box(slant(v), v, AISLE[0], v1, L1 - 0.5, y, TILE, { reach: 'mid', collide: true });
     d.bit(slant(v), v - 0.02, AISLE[0], v + 0.08, y - 0.05, y + 0.006, STAIR);
   }
-  d.box(AISLE[1], TIER0 + 5, u1, v1, L1 - 0.5, SOFFIT, WHITE, { reach: 'mid', collide: true }); // plant room behind the lift lobby
+  // Keep the garden side east of the aisle OPEN to the double-height garden edge (cl-forum-01 left!) instead of walling it off.
+  // Inner aisle flight (terrace access) + wide red-paved garden-side aisle steps climbing ~3.4 m (L1 -> EXIT) with sloped stainless steel rails.
   const mid = (AISLE[0] + AISLE[1]) / 2;
-  b.stairs(LIB.at(mid, TIER0 - 0.5), LIB.at(mid, TIER0 + 4.5), AISLE[1] - AISLE[0], L1, TERRACE, STAIR);
+  b.stairs(LIB.at(mid, TIER0 - 0.5), LIB.at(mid, TIER0 + 4.5), AISLE[1] - AISLE[0], L1, TERRACE, TILE);
   d.box(AISLE[0], TIER0 + 4.5, AISLE[1], 175.2, L1, TERRACE, TILE, { reach: 'mid', collide: true });
-  b.stairs(LIB.at(mid, 175.1), LIB.at(mid, 180.5), AISLE[1] - AISLE[0], TERRACE, EXIT, STAIR);
-  d.box(AISLE[0], 180.4, AISLE[1], 183, L1, EXIT, STAIR, { reach: 'mid', collide: true });
-  d.rail([[AISLE[0], 176], [AISLE[0], 180.4]], TERRACE + 0.7, 1.1, STEEL);
-  d.rail([[AISLE[0], TIER0], [AISLE[0], 165]], L1 + 1.4, 1.5, STEEL);
+  b.stairs(LIB.at(mid, 175.1), LIB.at(mid, 180.5), AISLE[1] - AISLE[0], TERRACE, EXIT, TILE);
+  d.box(AISLE[0], 180.4, GARDEN_AISLE[1], 183, L1, EXIT, TILE, { reach: 'mid', collide: true });
+
+  // Garden-side continuous red-paved aisle steps (u = -329.2 .. -323.7, climbing L1 = 33.5 -> EXIT = 36.9 under the open double-height garden edge!)
+  const gMid = (GARDEN_AISLE[0] + GARDEN_AISLE[1]) / 2;
+  const gV0 = TIER0 + 0.5,
+    gV1 = 176.5;
+  b.stairs(LIB.at(gMid, gV0), LIB.at(gMid, gV1), GARDEN_AISLE[1] - GARDEN_AISLE[0], L1, EXIT, TILE);
+  // Sloped 3-bar stainless steel handrails along the garden edge and aisle divider (cl-forum-01 left)
+  const slopedRail = (u: number, v0: number, v1: number, y0: number, y1: number) => {
+    for (const h of [0.35, 0.7, 1.05]) {
+      strut(b, LIB.p3(u, v0, y0 + h), LIB.p3(u, v1, y1 + h), 0.045, 0.045, STEEL, 'mid');
+    }
+    const posts = Math.max(2, Math.round((v1 - v0) / 2.2));
+    for (let i = 0; i <= posts; i++) {
+      const t = i / posts;
+      const pv = v0 + (v1 - v0) * t;
+      const py = y0 + (y1 - y0) * t;
+      const p = LIB.at(u, pv);
+      b.column(p[0], p[1], 0.03, py, py + 1.08, STEEL, 'near');
+    }
+  };
+  slopedRail(GARDEN_AISLE[1] - 0.12, gV0, gV1, L1, EXIT);
+  slopedRail(AISLE[0] + 0.08, TIER0 - 0.5, TIER0 + 4.5, L1, TERRACE);
+  slopedRail(AISLE[0] + 0.08, 175.1, 180.5, TERRACE, EXIT);
+  d.rail([[GARDEN_AISLE[1] - 0.12, gV1], [GARDEN_AISLE[1] - 0.12, 182.8]], EXIT, 1.05, STEEL);
   d.box(u0, v1, AISLE[0], v1 + 0.35, L1, TERRACE + 1.2, WHITE, { reach: 'far', collide: true });
   d.box(u0 - 0.2, TIER0 + 4.5, u0 + 0.15, v1, L1, TERRACE + 1, WHITE, { reach: 'far', collide: true });
   // White picnic tables on the terrace (cl-forum-01).

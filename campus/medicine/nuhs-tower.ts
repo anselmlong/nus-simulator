@@ -55,6 +55,15 @@ export default defineBuilding({
     'north elevation facing Kent Ridge Wing repeats the blue-grey curtain wall',
     'exact recessed depth of the podium drop-off porch under w1560211600',
   ],
+  clearTrees: [
+    // Keep the South Buona Vista Rd embankment lettering "National University Health System" visible (nuhs-tower-01.jpg)
+    [
+      [764, 505],
+      [822, 505],
+      [822, 520],
+      [764, 520],
+    ],
+  ],
   build(b, site) {
     const slab = clean(site.def('w1560211601').poly);
     const porch = clean(site.def('w1560211600').poly);

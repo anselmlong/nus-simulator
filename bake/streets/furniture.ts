@@ -104,6 +104,7 @@ function streetLamp(b: Builder, x: number, y: number, z: number, d: P2) {
 /** e2-02, lt27-02: a white globe about 0.4 m across on a slim pole, 3.3 m high (est.). */
 function pathLamp(b: Builder, x: number, y: number, z: number) {
   pole([b.lods[0]], x, z, 0.05, 0.04, y - 0.3, y + 3, grey, 6);
+  pole([b.lods[0]], x, z, 0.07, 0.085, y + 2.94, y + 3.02, black, 6);
   pole([b.lods[1]], x, z, 0.05, 0.05, y - 0.3, y + 3, grey, 3);
   globe([b.lods[0]], x, y + 3.18, z, 0.2, glass, 10);
   globe([b.lods[1]], x, y + 3.18, z, 0.2, glass, 4);
@@ -208,10 +209,11 @@ export function bollards(b: Builder, p: Place) {
       if (!p.near(x, z) || p.outline.dist(x, z) > -0.3) continue;
       const y = p.terrain.at(x, z);
       pole(b.lods.slice(0, 2), x, z, 0.08, 0.08, y - 0.2, y + 0.95, surf('render', '#dcdcd6'), 8, true);
+      pole([b.lods[0]], x, z, 0.1, 0.095, y - 0.05, y + 0.06, black, 8, true);
       for (const [h, c] of [[0.62, '#d96c2b'], [0.72, '#24262a'], [0.82, '#d96c2b']] as const) pole([b.lods[0]], x, z, 0.086, 0.086, y + h, y + h + 0.06, surf('render', c), 8);
       b.barrier([[x - 0.08, z], [x + 0.08, z]], y, y + 0.95);
     }
-  // Seven posts about 2.3 m apart (est.) on the lawn edge north of the zebra in road-05.
+  // Six ball-top posts about 2.3 m apart (est.) on the lawn edge north of the zebra in road-05.
   const r = p.byId.get('w652569816');
   if (!r || !p.near(r.pts[0][0], r.pts[0][1])) return;
   const tr = new Track(r.pts),
@@ -222,14 +224,17 @@ export function bollards(b: Builder, p: Place) {
     if (!p.free(x, z, 0.1) || p.outline.dist(x, z) > -1) continue;
     const y = p.terrain.at(x, z);
     pole(b.lods.slice(0, 2), x, z, 0.05, 0.05, y - 0.2, y + 0.9, steel, 8, true);
-    b.barrier([[x - 0.05, z], [x + 0.05, z]], y, y + 0.9);
-    const last = posts[posts.length - 1];
-    if (last && dist2([last[0], last[2]], [x, z]) < 3)
+    globe([b.lods[0]], x, y + 0.94, z, 0.068, steel, 8);
+    b.barrier([[x - 0.05, z], [x + 0.05, z]], y, y + 0.95);
+    const last = posts[posts.length - 1],
+      span = last ? dist2([last[0], last[2]], [x, z]) : 0;
+    if (last && span > 0.1 && span < 3)
       for (let k = 0; k < 6; k++) {
         const at = (q: number): P3 => [lerp(last[0], x, q), lerp(last[1], y, q) + 0.82 - 0.9 * q * (1 - q), lerp(last[2], z, q)],
           [u, v] = [at(k / 6), at((k + 1) / 6)],
-          n: P3 = [(z - last[2]) / 2.3, 0, (last[0] - x) / 2.3];
+          n: P3 = [(z - last[2]) / span, 0, (last[0] - x) / span];
         for (const s of [1, -1]) b.lods[0].quad(u, v, [v[0], v[1] + 0.03, v[2]], [u[0], u[1] + 0.03, u[2]], [n[0] * s, 0, n[2] * s], c);
+        b.lods[0].quad([u[0] - n[0] * 0.014, u[1] + 0.03, u[2] - n[2] * 0.014], [v[0] - n[0] * 0.014, v[1] + 0.03, v[2] - n[2] * 0.014], [v[0] + n[0] * 0.014, v[1] + 0.03, v[2] + n[2] * 0.014], [u[0] + n[0] * 0.014, u[1] + 0.03, u[2] + n[2] * 0.014], [0, 1, 0], c);
       }
     posts.push([x, y, z]);
   }

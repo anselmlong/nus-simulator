@@ -24,6 +24,17 @@ export function raiseApproaches(world: WorldData, short: DeckPlan['short'], grou
         let s = 0;
         const at = (q: number) => tr.at(back ? tr.length - q : q);
         while (s < tr.length && y - RAMP * s > ground(...at(s)) + 0.05) s += 0.5;
+        if (s > 0 && s < tr.length) {
+          // Refine the touchdown point so the approach meets the grade road cleanly without a step lip.
+          let lo = Math.max(0, s - 0.5),
+            hi = Math.min(tr.length, s);
+          for (let k = 0; k < 5; k++) {
+            const m = (lo + hi) / 2;
+            if (y - RAMP * m > ground(...at(m)) + 0.02) lo = m;
+            else hi = m;
+          }
+          s = hi;
+        }
         s = Math.min(s, tr.length);
         const old = spans.get(r) ?? [];
         if (s < 1 || old.some(([a, b]) => b - a >= tr.length - 0.01)) continue;
@@ -34,9 +45,16 @@ export function raiseApproaches(world: WorldData, short: DeckPlan['short'], grou
   return { ...world, roads: world.roads.flatMap((r) => (spans.has(r) ? split(r, spans.get(r)!) : [r])) };
 }
 
-function split(r: RoadDef, spans: [number, number][]): RoadDef[] {
+function split(r: RoadDef, rawSpans: [number, number][]): RoadDef[] {
   const tr = new Track(r.pts),
-    marks = [...new Set([0, ...spans.flat(), tr.length])].sort((a, b) => a - b).filter((s, i, all) => !i || s - all[i - 1] > 0.5 || s === tr.length);
+    sorted = [...rawSpans].sort((a, b) => a[0] - b[0]),
+    spans: [number, number][] = [];
+  for (const [a, b] of sorted) {
+    const prev = spans[spans.length - 1];
+    if (prev && a <= prev[1] + 0.5) prev[1] = Math.max(prev[1], b);
+    else spans.push([a, b]);
+  }
+  const marks = [...new Set([0, ...spans.flat(), tr.length])].sort((a, b) => a - b).filter((s, i, all) => !i || s - all[i - 1] > 0.5 || s === tr.length);
   return marks.slice(1).map((to, i) => {
     const from = marks[i],
       mid = (from + to) / 2,

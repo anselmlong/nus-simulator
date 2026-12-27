@@ -23,7 +23,7 @@ export class Passages {
       if (PATHS.has(r.kind) && r.kind !== 'steps' && atGrade(r))
         for (let i = 1; i < r.pts.length; i++) {
           const [a, b] = [r.pts[i - 1], r.pts[i]];
-          if (ends.some((e) => segDist(e.p[0], e.p[1], a, b) < e.half)) add(r.id, a, b, r.width / 2, (x, z) => t.at(x, z));
+          if (ends.some((e) => segDist(e.p[0], e.p[1], a, b) < e.half + 0.35)) add(r.id, a, b, r.width / 2, (x, z) => t.at(x, z));
         }
   }
   /**

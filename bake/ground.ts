@@ -11,9 +11,9 @@ import {
   tileSize,
   WORLD,
 } from '../shared/format.ts';
-import { bbox, clamp, clean, dist2, edgeNormal, segDist, type P2, type Ring } from './geom.ts';
+import { bbox, clamp, clean, dist2, edgeNormal, inside, lerp, segDist, type P2, type Ring } from './geom.ts';
 import type { Occluders } from './occluders.ts';
-import { kerbFills, narrowings } from './streets/outline.ts';
+import { Grid, kerbFills, narrowings } from './streets/outline.ts';
 import type { Terrain } from './terrain.ts';
 
 /**
@@ -172,6 +172,73 @@ export class GroundShapes {
         q: P2 = r.pts.length > 2 ? m : [(r.pts[0][0] + m[0]) / 2, (r.pts[0][1] + m[1]) / 2];
       return lined.some((l) => l.pts.some((p, i) => i > 0 && segDist(q[0], q[1], l.pts[i - 1], p) < l.width / 2 + 7));
     };
+    const solidB = new Grid<{ poly: Ring; holes: Ring[] }>(32);
+    for (const b of world.buildings) {
+      if (b.openRoof || b.minHeight || b.partsOnly || b.pilotis) continue;
+      const r = clean(b.poly);
+      if (r.length < 3) continue;
+      solidB.add(bbox(r), { poly: r, holes: (b.holes ?? []).map((h) => clean(h)).filter((h) => h.length > 2) });
+    }
+    const inSolid = (x: number, z: number) =>
+      solidB.at(x, z).some((b) => inside(b.poly, x, z) && !b.holes.some((h) => inside(h, x, z)));
+    const clipOutdoor = (pts: Ring): Ring[] => {
+      let inN = 0,
+        tot = 0;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i],
+          b = pts[i + 1],
+          steps = Math.max(1, Math.ceil(dist2(a, b)));
+        for (let k = 0; k <= steps; k++) {
+          tot++;
+          if (inSolid(lerp(a[0], b[0], k / steps), lerp(a[1], b[1], k / steps))) inN++;
+        }
+      }
+      if (!inN) return [pts];
+      // Indoor corridor (e.g. OSM footways mapped inside buildings without indoor=yes): skip painting outdoor ribbon.
+      if (inSolid(pts[0][0], pts[0][1]) && inSolid(pts[pts.length - 1][0], pts[pts.length - 1][1]) && inN / tot >= 0.7)
+        return [];
+      const runs: P2[][] = [[]];
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i],
+          b = pts[i + 1],
+          L = dist2(a, b),
+          steps = Math.max(1, Math.ceil(L / 0.5));
+        let segIn = 0;
+        for (let k = 0; k <= steps; k++)
+          if (inSolid(lerp(a[0], b[0], k / steps), lerp(a[1], b[1], k / steps))) segIn++;
+        if (!segIn) {
+          const cur = runs[runs.length - 1];
+          if (!cur.length) cur.push(a);
+          cur.push(b);
+          continue;
+        }
+        if (segIn === steps + 1) {
+          if (runs[runs.length - 1].length) runs.push([]);
+          continue;
+        }
+        let openStart: P2 | null = null,
+          lastOut: P2 | null = null;
+        for (let k = 0; k <= steps; k++) {
+          const p: P2 = [lerp(a[0], b[0], k / steps), lerp(a[1], b[1], k / steps)];
+          if (!inSolid(p[0], p[1])) {
+            if (!openStart) openStart = p;
+            lastOut = p;
+          } else if (openStart && lastOut) {
+            const cur = runs[runs.length - 1];
+            if (!cur.length || dist2(cur[cur.length - 1], openStart) > 0.05) cur.push(openStart);
+            if (dist2(openStart, lastOut) > 0.05) cur.push(lastOut);
+            runs.push([]);
+            openStart = lastOut = null;
+          }
+        }
+        if (openStart && lastOut) {
+          const cur = runs[runs.length - 1];
+          if (!cur.length || dist2(cur[cur.length - 1], openStart) > 0.05) cur.push(openStart);
+          if (dist2(openStart, lastOut) > 0.05) cur.push(lastOut);
+        }
+      }
+      return runs.filter((run) => run.length > 1 && dist2(run[0], run[run.length - 1]) > 0.25);
+    };
     const narrow = narrowings(world);
     for (const r of world.roads) {
       if (r.bridge || r.tunnel || r.underground || r.indoor) continue;
@@ -182,7 +249,8 @@ export class GroundShapes {
         for (const q of nw?.rings ?? []) poly(0, isRed(q[0]) ? red : asphalt, q);
       } else {
         const k = r.surface === 'brick' || (!r.surface && r.kind !== 'steps' && byBrick(r)) ? brick : concrete;
-        line(1, () => k, r.pts, r.width / 2);
+        const outdoor = r.kind === 'steps' ? [r.pts] : clipOutdoor(r.pts);
+        for (const seg of outdoor) line(1, () => k, seg, r.width / 2);
       }
       if (KERBSIDE.roads.includes(r.id)) {
         const off = r.width / 2 + KERBSIDE.from + KERBSIDE.half;

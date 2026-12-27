@@ -334,12 +334,11 @@ export default defineBuilding({
       // White top parapet fascia
       wallBox(b, a, c, 0, L, yCeil - 0.05, yRoof + 0.3, -0.45, 0.45, PAL.whiteWall, 'always', false);
     }
-    // Ornamental slender palms planted directly along the curved white SW service wall (the-deck-as4-01.jpg)
+    // Ornamental slender palms planted cleanly in the grass verge along the curved white SW service wall (the-deck-as4-01.jpg), clear of the asphalt service lane
     for (const [px, pz, r] of [
-      [-464.5, 224.2, 2.2],
-      [-466.8, 226.8, 2.4],
-      [-467.8, 230.2, 2.1],
-      [-461.5, 220.8, 2.0],
+      [-463.8, 233.4, 2.2],
+      [-460.8, 235.8, 2.3],
+      [-458.0, 237.6, 2.1],
     ] as const) {
       b.tree({ x: px, z: pz, radius: r, species: 'palm' });
     }

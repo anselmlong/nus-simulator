@@ -98,11 +98,11 @@ export function line(b: Builder, t: Terrain, path: Ring, width: number, s: Surfa
   if (path.length < 2) return;
   for (let l = 0; l < levels; l++) {
     const p = drape(t, path, l);
-    strip(b.lods[l], p, width / 2, LIFT * (1 + l), packSurface(s));
+    strip(b.lods[l], p, width / 2, LIFT * (1 + l), packSurface(s), (x, z) => groundAt(t, l, x, z));
   }
 }
-/** A flat strip along a path in space. */
-export function strip(m: Mesh, p: P3[], half: number, lift: number, c: number) {
+/** A flat strip along a path in space. Optional `groundY` seats each edge on its own terrain height across slopes. */
+export function strip(m: Mesh, p: P3[], half: number, lift: number, c: number, groundY?: (x: number, z: number) => number) {
   const n = p.length,
     side: [number, number][] = [];
   for (let i = 0; i < n; i++) {
@@ -118,8 +118,14 @@ export function strip(m: Mesh, p: P3[], half: number, lift: number, c: number) {
   }
   let prev = -1;
   p.forEach((q, i) => {
-    const base = m.vert([q[0] + side[i][0], q[1] + lift, q[2] + side[i][1]], [0, 1, 0], c);
-    m.vert([q[0] - side[i][0], q[1] + lift, q[2] - side[i][1]], [0, 1, 0], c);
+    const lx = q[0] + side[i][0],
+      lz = q[2] + side[i][1],
+      rx = q[0] - side[i][0],
+      rz = q[2] - side[i][1];
+    const ly = groundY ? groundY(lx, lz) : q[1],
+      ry = groundY ? groundY(rx, rz) : q[1];
+    const base = m.vert([lx, ly + lift, lz], [0, 1, 0], c);
+    m.vert([rx, ry + lift, rz], [0, 1, 0], c);
     if (prev >= 0) {
       m.tri(prev, base, base + 1);
       m.tri(prev, base + 1, prev + 1);

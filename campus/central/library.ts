@@ -158,8 +158,8 @@ function wallAll(b: Builder, p: P2, q: P2) {
 }
 
 function forumWing(b: Builder, d: Draft) {
-  // Sky shading for the undercroft only, so the glazed hall behind it stays bright.
-  b.prism(LIB.rect(-377, 129, -323, 178), 38.5, TOP, WHITE, { sides: false, top: false, bottom: false, collide: false });
+  // Sky shading for the undercroft only, leaving the east garden-side aisle opening bright (cl-forum-01).
+  b.prism(LIB.rect(-377, 129, -329, 178), 38.5, TOP, WHITE, { sides: false, top: false, bottom: false, collide: false });
 
   const perimeter: P2[] = [
     ...GRID_V.flatMap((v): P2[] => [[WING.u0, v], [WING.u1, v]]),
@@ -232,7 +232,7 @@ function forumWing(b: Builder, d: Draft) {
   d.box(-352, 119.5, -346, 122.5, L6, L6 + 1.7, surf('louvre', '#c9cbca'), { reach: 'far' });
 
   const BRONZE_LETTERS = surf('render', '#3a332c');
-  d.text('CENTRAL LIBRARY', -373.05, 139.2, 38.95, [0, 1], 0.31, BRONZE_LETTERS, { depth: 0.1, spacing: 1.12, reach: 'far' });
+  d.text('CENTRAL LIBRARY', -373.05, 140.9, 38.95, [0, 1], 0.31, BRONZE_LETTERS, { depth: 0.1, spacing: 1.12, reach: 'far' });
   d.text('CENTRAL LIBRARY', -371.2, WING.v0 - 3.02, L6 - 0.5, [-1, 0], 0.4, BRONZE_LETTERS, { depth: 0.08, spacing: 1.1 });
 
   // Glazed lift tower on the garden front with ochre flanks.

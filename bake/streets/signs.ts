@@ -27,8 +27,9 @@ function blade(b: Builder, f: Frame, name: string) {
     H = 1.45,
     CAP = 0.24,
     D = 0.09;
-  cuboid(b.lods.slice(0, 2), f, [-W, W], [-0.4, H - CAP], [-D, D], cream);
-  cuboid(b.lods.slice(0, 2), f, [-W - 0.01, W + 0.01], [H - CAP, H], [-D - 0.01, D + 0.01], orange);
+  cuboid([b.lods[0]], f, [-W + 0.04, W - 0.04], [-0.4, 0.08], [-D + 0.01, D - 0.01], ink);
+  cuboid(b.lods.slice(0, 2), f, [-W, W], [0.08, H - CAP], [-D, D], cream, true);
+  cuboid(b.lods.slice(0, 2), f, [-W - 0.01, W + 0.01], [H - CAP, H], [-D - 0.01, D + 0.01], orange, true);
   const { code, sub } = splitName(name),
     m = b.lods[0];
   for (const side of [1, -1]) {
@@ -87,8 +88,13 @@ function universityTown(b: Builder, f: Frame) {
 export function signs(b: Builder, world: WorldData, t: Terrain, free: (x: number, z: number) => boolean, near: (x: number, z: number) => boolean) {
   for (const s of world.signs ?? []) {
     if (!near(s.x, s.z)) continue;
-    // The survey point may lie on a path or a kerb: step aside, back from the road first, by up to 4 m.
-    const spot = [0, 1, 2, 3, 4].flatMap((r) => (r ? [Math.PI, Math.PI / 2, -Math.PI / 2, 0.75 * Math.PI, -0.75 * Math.PI, 0].map((a): P2 => [s.x + Math.sin(s.rot + a) * r, s.z + Math.cos(s.rot + a) * r]) : [[s.x, s.z] as P2])).find((p) => free(p[0], p[1]));
+    // The survey point may lie on a path or a kerb: step aside, back from the road first, by up to 4 m, keeping both ends of the blade clear.
+    const rx = Math.cos(s.rot),
+      rz = -Math.sin(s.rot),
+      clearBlade = (p: P2) => free(p[0], p[1]) && free(p[0] + rx * 0.55, p[1] + rz * 0.55) && free(p[0] - rx * 0.55, p[1] - rz * 0.55);
+    const spot = [0, 1, 2, 3, 4]
+      .flatMap((r) => (r ? [Math.PI, Math.PI / 2, -Math.PI / 2, 0.75 * Math.PI, -0.75 * Math.PI, 0].map((a): P2 => [s.x + Math.sin(s.rot + a) * r, s.z + Math.cos(s.rot + a) * r]) : [[s.x, s.z] as P2]))
+      .find(clearBlade);
     if (!spot) continue;
     const f = frame(spot[0], t.at(spot[0], spot[1]), spot[1], s.rot);
     blade(b, f, s.name);

@@ -78,6 +78,9 @@ class Paved {
       this.each([b[0] - half, b[1] - half, b[2] + half, b[3] + half], (x, z) => segDist(x, z, pts[i], pts[i + 1]) < half);
     }
   }
+  disk(cx: number, cz: number, r: number) {
+    this.each([cx - r, cz - r, cx + r, cz + r], (x, z) => (x - cx) ** 2 + (z - cz) ** 2 < r * r);
+  }
   has(x: number, z: number) {
     return this.at[Math.floor(z - WORLD.minZ) * WORLD.size + Math.floor(x - WORLD.minX)] === 1;
   }
@@ -98,7 +101,19 @@ export function plant(
     const [x0, z0, x1, z1] = bbox(r);
     for (let x = x0; x < x1 + 40; x += 40) for (let z = z0; z < z1 + 40; z += 40) walls.add(Math.min(x, x1), Math.min(z, z1), r);
   }
-  for (const r of world.roads) if (!r.tunnel && !r.underground) paved.path(r.pts, r.width / 2 + 0.3);
+  for (const r of world.roads) {
+    if (r.tunnel || r.underground || r.indoor) continue;
+    const pad =
+      r.kind === 'steps'
+        ? (r.switchback ? r.width : Math.max(r.width, 2.2)) / 2 + 0.55
+        : r.kind === 'covered' || r.covered
+          ? Math.max(r.roofWidth ?? r.width, 2.4) / 2 + 0.5
+          : r.kind === 'footway' || r.kind === 'cycleway'
+            ? r.width / 2 + 0.45
+            : r.width / 2 + 0.3;
+    paved.path(r.pts, pad);
+  }
+  for (const s of world.busStops) paved.disk(s.shelterX ?? s.x, s.shelterZ ?? s.z, 4.6);
   for (const l of world.landuse)
     if (l.kind !== 'forest' && l.kind !== 'grass' && l.kind !== 'park') paved.ring(clean(l.poly));
 
@@ -160,7 +175,14 @@ export function plant(
       if (!covered(x, z, 0.72)) add({ x, z, radius: Math.min(lerp(3.4, 5.2, h), room(x, z)), species: 'forest' });
     });
     scan(3.2, 111, (x, z, d, h) => {
-      if (d < 7 && !crowns.near(x, z, 3).some((c) => Math.hypot(c.x - x, c.z - z) < 1.4))
+      if (
+        d < 7 &&
+        !paved.has(x + 0.9, z) &&
+        !paved.has(x - 0.9, z) &&
+        !paved.has(x, z + 0.9) &&
+        !paved.has(x, z - 0.9) &&
+        !crowns.near(x, z, 3).some((c) => Math.hypot(c.x - x, c.z - z) < 1.4)
+      )
         b.tree({ x, z, radius: Math.min(lerp(2.1, 3.7, h), room(x, z)), species: 'shrub' });
     });
     scan(1.9, 121, (x, z, d, h) => {
@@ -170,7 +192,7 @@ export function plant(
     });
   }
 
-  const strips = runs(world.shrubs ?? [], b, terrain, near, put);
+  const strips = runs(world.shrubs ?? [], b, terrain, near, paved, put);
   for (let i = 0; i < b.shrubs.length; i += 4) {
     const [x, y, z, s] = b.shrubs.slice(i, i + 4);
     put(hash(x, z, 8) < 0.5 ? 'fern' : 'mound', x, z, s * 1.35, hash(z, x) * 6.283, hash(x, z, 9), y);
@@ -187,21 +209,33 @@ function runs(
   b: Builder,
   terrain: Terrain,
   near: (x: number, z: number) => boolean,
+  paved: Paved,
   put: (kind: Plant, x: number, z: number, size: number, yaw: number, tint: number) => void,
 ): [P2, P2, number][] {
   const REACH = 2.5,
     grid = new Grid<number>(REACH),
     s: { x: number; z: number; size: number; box: boolean; links: number[]; run: number }[] = [];
   for (let i = 0; i < flat.length; i += 4) {
-    if (!near(flat[i], flat[i + 1])) continue;
-    grid.add(flat[i], flat[i + 1], s.length);
-    s.push({ x: flat[i], z: flat[i + 1], size: flat[i + 2], box: flat[i + 3] === 1, links: [], run: -1 });
+    const x = flat[i],
+      z = flat[i + 1];
+    if (!near(x, z) || paved.has(x, z)) continue;
+    grid.add(x, z, s.length);
+    s.push({ x, z, size: flat[i + 2], box: flat[i + 3] === 1, links: [], run: -1 });
   }
   const pairs: { a: number; c: number; d: number }[] = [];
   s.forEach((p, a) => {
     for (const c of grid.near(p.x, p.z, REACH)) {
-      const d = Math.hypot(s[c].x - p.x, s[c].z - p.z);
-      if (c > a && d < REACH && d > 0.4) pairs.push({ a, c, d });
+      const q = s[c],
+        d = Math.hypot(q.x - p.x, q.z - p.z);
+      if (
+        c > a &&
+        d < REACH &&
+        d > 0.4 &&
+        !paved.has((p.x + q.x) / 2, (p.z + q.z) / 2) &&
+        !paved.has(lerp(p.x, q.x, 0.25), lerp(p.z, q.z, 0.25)) &&
+        !paved.has(lerp(p.x, q.x, 0.75), lerp(p.z, q.z, 0.75))
+      )
+        pairs.push({ a, c, d });
     }
   });
   pairs.sort((p, q) => p.d - q.d || p.a - q.a || p.c - q.c);

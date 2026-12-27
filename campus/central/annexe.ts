@@ -1,10 +1,11 @@
 import { clean, defineBuilding, surf, type FacadeRecipe, type P2 } from '../../bake/builder.ts';
 import { Draft, wall } from './kit.ts';
-import { DARK, FRAME, LIB, RAIL, WHITE } from './library-plan.ts';
+import { DARK, FRAME, L1, LIB, RAIL, WHITE } from './library-plan.ts';
 
 const PLAN: P2[] = [[-302.5, 30], [-271.3, 30.6], [-271.5, 43.9], [-268, 43.9], [-268.9, 92.3], [-303.7, 91.7]];
+// Aligned floor-for-floor with main Central Library (L1 = 33.5, 5 x 3.78 m = 52.4 m matching CLB TOP = 52.6 m; clb-01.jpg).
 const FLOOR = 3.78,
-  Y0 = 37.28,
+  Y0 = L1,
   FLOORS = 5,
   TOP = Y0 + FLOORS * FLOOR;
 const BASE = surf('render', '#c4c2bd'),

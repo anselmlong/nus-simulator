@@ -125,13 +125,17 @@ export function linkways(b: Builder, occ: Occluders, t: Terrain, c: Shelter) {
     const line = r.roofPts ?? r.pts,
       pts = line.filter((p, i) => !i || dist2(p, line[i - 1]) >= 0.3);
     if (pts.length < 2 || !pts.some((p) => c.near(p[0], p[1]))) continue;
-    const deck = c.plan.decks.get(r.id);
+    const deck = c.plan.decks.get(r.id),
+      width = clamp(r.roofWidth ?? r.width, 2.3, 3.8),
+      mid = pts[Math.floor(pts.length / 2)],
+      outer = width + styleAt(r, mid).overhang * 2;
     defs.set(r.id, r);
-    ways.push({ id: r.id, pts, width: clamp(r.roofWidth ?? r.width, 2.3, 3.8), at: (x, z) => (deck ? Math.max(deckAt(deck, x, z), t.at(x, z)) : t.at(x, z)) });
+    ways.push({ id: r.id, pts, width, outer, at: (x, z) => (deck ? Math.max(deckAt(deck, x, z), t.at(x, z)) : t.at(x, z)) });
   }
   const { covers: all, halves } = splitCovers(ways),
     covers = dropDoubles(all),
-    joins = planJoins(covers, halves),
+    flightRuns = coveredFlights(c),
+    joins = planJoins([...covers, ...flightRuns.map((f) => f.cover)], halves),
     bays: Bay[] = [],
     openings: { w: Cover; p: P2; d: P2; half: number }[] = [];
   for (const w of covers) {
@@ -149,9 +153,9 @@ export function linkways(b: Builder, occ: Occluders, t: Terrain, c: Shelter) {
       from = new Array<number>(n + 1).fill(0);
     for (let i = 1; i < n; i++) {
       const u = dir(i - 1),
-        v = dir(i);
-      if (u[0] * v[0] + u[1] * v[1] < SHARPEST) continue;
-      const m: P2 = [-(u[1] + v[1]), u[0] + v[0]];
+        v = dir(i),
+        // Sharp hairpin (> 135 deg): bevel both arms flush on the flat nose instead of leaving overlapping square tips.
+        m: P2 = u[0] * v[0] + u[1] * v[1] < SHARPEST ? [-(u[1] - v[1]), u[0] - v[0]] : [-(u[1] + v[1]), u[0] + v[0]];
       into[i] = slant(m, u);
       from[i] = slant(m, v);
     }
@@ -166,7 +170,7 @@ export function linkways(b: Builder, occ: Occluders, t: Terrain, c: Shelter) {
       const [p, q] = [pts[i], pts[i + 1]],
         L = dist2(p, q),
         style = styleAt(r, [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]),
-        h = w.width / 2,
+        h = (w.width + style.overhang * 2) / 2,
         cuts = bayCuts(L, style.bay, (Math.abs(from[i]) * h) / 0.45, (Math.abs(into[i + 1]) * h) / 0.45),
         k = cuts.length - 1;
       for (let m = 0; m < k; m++) {
@@ -190,12 +194,78 @@ export function linkways(b: Builder, occ: Occluders, t: Terrain, c: Shelter) {
       }
     }
   }
-  bays.push(...coveredFlights(c));
+  for (const { cover, bays: run } of flightRuns) {
+    const j = joins.get(cover);
+    if (j?.start && run.length) {
+      const bay = run[0],
+        L = dist2(bay.a, bay.b) || 1,
+        u: P2 = [(bay.b[0] - bay.a[0]) / L, (bay.b[1] - bay.a[1]) / L],
+        cut = clamp(j.start.trim, -Math.min(1.5, L * 0.4), L * 0.45);
+      bay.a = [bay.a[0] + u[0] * cut, bay.a[1] + u[1] * cut];
+      const nL = dist2(bay.a, bay.b) || 1,
+        h = (bay.width + bay.style.overhang * 2) / 2;
+      bay.ka = clamp(slant(j.start.edge, u), (-0.45 * nL) / h, (0.45 * nL) / h);
+      if (j.start.branch) {
+        bay.branch = true;
+        openings.push({ w: cover, p: bay.a, d: [-u[0], -u[1]], half: cover.width / 2 });
+      }
+    }
+    if (j?.end && run.length) {
+      const bay = run[run.length - 1],
+        L = dist2(bay.a, bay.b) || 1,
+        u: P2 = [(bay.b[0] - bay.a[0]) / L, (bay.b[1] - bay.a[1]) / L],
+        cut = clamp(j.end.trim, -Math.min(1.5, L * 0.4), L * 0.45);
+      bay.b = [bay.b[0] - u[0] * cut, bay.b[1] - u[1] * cut];
+      const nL = dist2(bay.a, bay.b) || 1,
+        h = (bay.width + bay.style.overhang * 2) / 2;
+      bay.kb = clamp(slant(j.end.edge, u), (-0.45 * nL) / h, (0.45 * nL) / h);
+      if (j.end.branch) {
+        bay.branch = true;
+        openings.push({ w: cover, p: bay.b, d: u, half: cover.width / 2 });
+      }
+    }
+    bays.push(...run);
+  }
+  // Smooth small height steps where different roofs meet at a joint (e.g. a linkway meeting covered steps or a ramp).
+  // Raising the lower end preserves full headroom over steps and slopes.
+  for (let i = 0; i < bays.length; i++) {
+    const A = bays[i];
+    for (let k = i + 1; k < bays.length; k++) {
+      const B = bays[k];
+      if (A.cover === B.cover || Math.abs(A.style.clear - B.style.clear) > 0.35) continue;
+      for (const aEnd of [false, true]) {
+        const pa = aEnd ? A.b : A.a;
+        for (const bEnd of [false, true]) {
+          const pb = bEnd ? B.b : B.a;
+          if (dist2(pa, pb) > 0.35) continue;
+          const ya = aEnd ? A.yb : A.ya,
+            yb = bEnd ? B.yb : B.ya;
+          if (Math.abs(ya - yb) < 0.02 || Math.abs(ya - yb) > 0.7) continue;
+          const top = Math.max(ya, yb);
+          if (aEnd) A.yb = top;
+          else A.ya = top;
+          if (bEnd) B.yb = top;
+          else B.ya = top;
+        }
+      }
+    }
+  }
 
-  const posts: { p: P2; y0: number; y1: number; bay: Bay }[] = [];
+  const allCovers = [...covers, ...flightRuns.map((f) => f.cover)];
+  const inOpening = (p: P2, own: Cover) =>
+    openings.find((o) => {
+      if (o.w === own) return false;
+      const x = p[0] - o.p[0],
+        z = p[1] - o.p[1],
+        along = x * o.d[0] + z * o.d[1];
+      return along > -0.4 && along < 1.2 && Math.abs(-x * o.d[1] + z * o.d[0]) < o.half - 0.1;
+    });
+  const posts: { p: P2; y0: number; y1: number; bay: Bay; flank?: boolean }[] = [];
   for (const y of bays) {
     roof(b, y);
     const n = edgeNormal(y.a, y.b),
+      L = dist2(y.a, y.b) || 1,
+      u: P2 = [(y.b[0] - y.a[0]) / L, (y.b[1] - y.a[1]) / L],
       h = y.width / 2;
     occ.add(
       [
@@ -208,33 +278,52 @@ export function linkways(b: Builder, occ: Occluders, t: Terrain, c: Shelter) {
       Math.max(y.ya, y.yb) + y.style.clear + 0.3,
     );
     if (!y.posts) continue;
-    const wide = y.style === STYLES.link ? h + 0.35 : h - 0.12;
+    const wide = y.style === STYLES.link ? h + 0.35 : h - 0.12,
+      reach = Math.max(y.style.post.size / 2 + 0.18, (y.style.post.pad ?? 0) * 0.75 + 0.12),
+      kerbPad = Math.max(0.25, y.style.post.size / 2 + 0.12);
     for (const s of y.style.post.sides) {
       const at = (f: number): P2 => [lerp(y.a[0], y.b[0], f) + n[0] * wide * s, lerp(y.a[1], y.b[1], f) + n[1] * wide * s],
-        // Mid-bay, or wherever along the bay there is no road under it.
-        f = [0.5, 0.05, 0.95].find((q) => y.deck || c.outline.dist(...(at(q) as [number, number])) < -0.25);
+        offRoad = (p: P2) => y.deck || c.outline.dist(p[0], p[1]) < -kerbPad,
+        // A way along a building wall leans on it: check both outward reach and along-wall footing corners.
+        hitsWall = (p: P2) =>
+          [0, reach * 0.5, reach].some((o) => c.inBuilding(p[0] + n[0] * s * o, p[1] + n[1] * s * o)) ||
+          [-reach * 0.65, reach * 0.65].some((o) => c.inBuilding(p[0] + u[0] * o + n[0] * s * 0.12, p[1] + u[1] * o + n[1] * s * 0.12)),
+        pushAt = (f: number, flank = false) => {
+          const p = at(f);
+          if (!offRoad(p) || hitsWall(p)) return;
+          const base = y.deck ? lerp(y.ya, y.yb, f) - 0.3 : t.at(p[0], p[1]) - 0.3;
+          posts.push({ p, y0: base, y1: lerp(y.ya, y.yb, f) + y.style.clear + 0.02, bay: y, flank });
+        };
+      // Mid-bay, or wherever along the bay there is no road under it.
+      const f = [0.5, 0.05, 0.95].find((q) => offRoad(at(q)));
       if (f === undefined) continue;
-      const p = at(f);
-      // A way along a wall leans on it.
-      if ([0, 0.3].some((o) => c.inBuilding(p[0] + n[0] * s * o, p[1] + n[1] * s * o))) continue;
-      const base = y.deck ? lerp(y.ya, y.yb, f) - 0.3 : t.at(...(p as [number, number])) - 0.3;
-      posts.push({ p, y0: base, y1: lerp(y.ya, y.yb, f) + y.style.clear + 0.02, bay: y });
+      const hit = inOpening(at(f), y.cover);
+      if (hit) {
+        // Shift dropped in-opening column to flanking corner positions outside the branch mouth so the bay doesn't float.
+        const e0 = at(0),
+          fOpen = ((hit.p[0] - e0[0]) * u[0] + (hit.p[1] - e0[1]) * u[1]) / L,
+          span = (hit.half + 0.18) / L;
+        for (const side of [-1, 1]) {
+          const q = clamp(fOpen + side * span, 0.04, 0.96);
+          if (!inOpening(at(q), y.cover)) pushAt(q, true);
+        }
+      } else pushAt(f);
     }
   }
   // At a T, the through roof carries the branch, and nothing stands in the opening.
   const under = (p: P2, own: Cover) =>
-    covers.some((w) => w !== own && Math.abs(w.at(...(p as [number, number])) - own.at(...(p as [number, number]))) < 1 && w.pts.some((q, i) => i && segDist(p[0], p[1], w.pts[i - 1], q) < w.width / 2 - 0.02));
+    allCovers.some((w) => w !== own && Math.abs(w.at(p[0], p[1]) - own.at(p[0], p[1])) < 1 && w.pts.some((q, i) => i && segDist(p[0], p[1], w.pts[i - 1], q) < w.width / 2 - 0.02));
   const kept = posts.filter(({ p, bay }) => {
     if ((bay.branch && under(p, bay.cover)) || c.ways.through(bay.cover.id.split('/')[0], [p[0], bay.ya, p[1]])) return false;
-    return !openings.some((o) => {
-      if (o.w === bay.cover) return false;
-      const x = p[0] - o.p[0],
-        z = p[1] - o.p[1],
-        along = x * o.d[0] + z * o.d[1];
-      return along > -0.4 && along < 1.2 && Math.abs(-x * o.d[1] + z * o.d[0]) < o.half - 0.1;
-    });
+    return !inOpening(p, bay.cover);
   });
-  for (const { p, y0, y1, bay } of kept) if (!kept.some((o) => o.bay.cover !== bay.cover && bay.branch && dist2(o.p, p) < 0.9)) post(b, p, y0, y1, bay.style);
+  const placed: P2[] = [];
+  for (const { p, y0, y1, bay, flank } of kept) {
+    if (kept.some((o) => o.bay.cover !== bay.cover && bay.branch && dist2(o.p, p) < 0.9)) continue;
+    if (flank && placed.some((q) => dist2(q, p) < 0.9)) continue;
+    placed.push(p);
+    post(b, p, y0, y1, bay.style);
+  }
 }
 
 /** Shift along `u` per metre to the left so an end lies on a line with direction `m`. */
@@ -255,18 +344,43 @@ function mitreRun(run: Bay[]) {
     const lp = dist2(p.a, p.b),
       lq = dist2(q.a, q.b),
       u: P2 = [(p.b[0] - p.a[0]) / lp, (p.b[1] - p.a[1]) / lp],
-      v: P2 = [(q.b[0] - q.a[0]) / lq, (q.b[1] - q.a[1]) / lq];
-    if (u[0] * v[0] + u[1] * v[1] < SHARPEST) continue;
-    const m: P2 = [-(u[1] + v[1]), u[0] + v[0]],
-      h = p.width / 2;
+      v: P2 = [(q.b[0] - q.a[0]) / lq, (q.b[1] - q.a[1]) / lq],
+      m: P2 = u[0] * v[0] + u[1] * v[1] < SHARPEST ? [-(u[1] - v[1]), u[0] - v[0]] : [-(u[1] + v[1]), u[0] + v[0]],
+      h = (p.width + p.style.overhang * 2) / 2;
     p.kb = clamp(slant(m, u), (-0.45 * lp) / h, (0.45 * lp) / h);
     q.ka = clamp(slant(m, v), (-0.45 * lq) / h, (0.45 * lq) / h);
   }
 }
 
-/** Covered steps: short level bays that climb with the treads. */
-function coveredFlights(c: Shelter): Bay[] {
-  const out: Bay[] = [];
+/** Covered steps: short level bays that climb with the treads, returned with a Cover so planJoins can mitre their ends to linkways. */
+function coveredFlights(c: Shelter): { cover: Cover; bays: Bay[] }[] {
+  const out: { cover: Cover; bays: Bay[] }[] = [];
+  const finish = (id: string, width: number, run: Bay[]) => {
+    if (!run.length) return;
+    mitreRun(run);
+    const pts: P2[] = [run[0].a, ...run.map((b) => b.b)],
+      outer = width + run[0].style.overhang * 2,
+      cover: Cover = {
+        id,
+        pts,
+        width,
+        outer,
+        at: (x, z) => {
+          let best = Infinity,
+            y = run[0].ya;
+          for (const bay of run) {
+            const d = segDist(x, z, bay.a, bay.b);
+            if (d < best) {
+              best = d;
+              y = bay.ya;
+            }
+          }
+          return y;
+        },
+      };
+    for (const bay of run) bay.cover = cover;
+    out.push({ cover, bays: run });
+  };
   for (const f of c.flights) {
     if (!f.road.covered) continue;
     const width = clamp(f.road.roofWidth ?? f.half * 2, 2.3, 3.8),
@@ -282,8 +396,7 @@ function coveredFlights(c: Shelter): Bay[] {
           cover: { id: f.road.id, pts: [a, b], width, at: () => y },
         });
       }
-      mitreRun(run);
-      out.push(...run);
+      finish(f.road.id, width, run);
       continue;
     }
     let i = 0,
@@ -306,8 +419,7 @@ function coveredFlights(c: Shelter): Bay[] {
       }
       i = e + 1;
     }
-    mitreRun(run);
-    out.push(...run);
+    finish(f.road.id, width, run);
   }
   return out;
 }

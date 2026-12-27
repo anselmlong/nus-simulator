@@ -316,28 +316,53 @@ export function buildGeneric(b: Builder, d: BuildingDef, terrain: Terrain, spec?
   const ring = clean(d.poly),
     A = Math.abs(area(ring));
   if (ring.length < 3 || A < 4) return;
-  const g = terrain.range(ring);
-  if (d.openRoof) {
-    // Open canopy headroom: ~3.1 m small, ~4.6 m over 300 m2 (docs/BACKLOG.md guess until photo-measured).
-    const clearH = A > 300 ? 4.6 : 3.2;
-    return canopy(b, ring, g.max + clearH, terrain, parseOsmColour(d.roofColour)?.hex);
+  const g = terrain.range(ring),
+    o = obb(ring),
+    minW = Math.min(o.hu, o.hv) * 2,
+    maxL = Math.max(o.hu, o.hv) * 2,
+    isWalkwayCanopy =
+      d.levels === 1 && !d.name && !d.holes?.length && !d.minHeight && minW <= 3.6 && maxL / Math.max(0.5, minW) >= 6;
+  if (d.openRoof || isWalkwayCanopy) {
+    // Open canopy headroom: ~3.2 m small/walkways, ~4.6 m over wide >300 m2 roofs (docs/BACKLOG.md guess until photo-measured).
+    const clearH = A > 300 && minW > 6 ? 4.6 : 3.2;
+    return canopy(b, ring, g.max + clearH, terrain, parseOsmColour(d.roofColour)?.hex, clearH);
   }
 
   const typo = classifyTypology(d, ring, A);
   const minH = d.minHeight ?? 0;
   const y0 = g.min + minH + 0.15; // storeys and height are counted from the lowest ground, as surveyed
   const fullHeight = spec?.height ?? d.height;
-  const drawnHeight = Math.max(fullHeight - minH, minH ? 2.8 : g.max + 3.0 - y0);
+  const baseFloors = Math.max(1, spec?.floors ?? d.levels);
+  const nomFloorH = clamp(fullHeight / baseFloors, 2.6, 4.5);
+  const drawnHeight = Math.max(fullHeight - minH, minH ? 2.8 : g.max + Math.min(3.2, nomFloorH) - y0);
+  const top = y0 + drawnHeight;
   // Scale storey count to the drawn span when minHeight is set (OSM levels counts from ground, not minHeight).
+  let yStoreys = y0;
   let floors =
     spec?.floors ??
     (minH > 0
       ? Math.max(1, Math.round(d.levels * (drawnHeight / Math.max(fullHeight, drawnHeight))))
-      : Math.max(1, d.levels));
+      : baseFloors);
   let floorH = drawnHeight / floors;
+  if (!minH && !spec?.floors && drawnHeight > fullHeight + 0.35 && floorH > 4.6) {
+    // Steep hillside: absorb excess below-grade height into a concrete retaining plinth (and lower-slope
+    // storeys for multi-storey blocks) so ground-floor windows never stretch across the slope.
+    const excess = drawnHeight - fullHeight;
+    if (baseFloors === 1) {
+      floorH = clamp(fullHeight, 3.0, 4.6);
+      floors = 1;
+      yStoreys = top - floorH;
+    } else {
+      const extraFloors = Math.max(0, Math.floor((excess - 1.2) / nomFloorH));
+      floors = baseFloors + extraFloors;
+      const storeySpan = Math.min(drawnHeight, floors * nomFloorH);
+      yStoreys = top - storeySpan;
+      floorH = storeySpan / floors;
+    }
+  }
   if (floorH < 2.2) {
-    floors = Math.max(1, Math.floor(drawnHeight / 3.0));
-    floorH = drawnHeight / floors;
+    floors = Math.max(1, Math.floor((top - yStoreys) / 3.0));
+    floorH = (top - yStoreys) / floors;
   }
 
   const base = { ...recipeFor(d, floorH, typo), ...spec?.recipe };
@@ -360,7 +385,6 @@ export function buildGeneric(b: Builder, d: BuildingDef, terrain: Terrain, spec?
           : '#a4a6a2';
   const deck = spec?.roofDeck ?? surf(roofMat, parsedRoof?.hex ?? defaultDeckHex);
   const holes = (d.holes ?? []).map((h) => clean(h)).filter((h) => h.length >= 3);
-  const top = y0 + drawnHeight;
 
   // Decide roof form: explicit OSM/override roof tag first; landed houses (generic guess) get tiled pitched roofs.
   const hRoof = idHash(d.id, 11);
@@ -381,11 +405,12 @@ export function buildGeneric(b: Builder, d: BuildingDef, terrain: Terrain, spec?
   // Avoid pilotis when the terrain climbs higher than the first floor (otherwise slope pokes through the void).
   const wantOpen = (spec?.pilotis ?? d.pilotis) || (typo === 'hdb' && !minH && floors >= 9 && A > 300);
   const open = wantOpen && !minH && floors > 1 && A > 250 && slopeSpan < floorH * 0.6;
+  const hasPlinth = !open && !minH && (yStoreys > y0 + 0.15 || slopeSpan > 1.8 || extraSlopeH > 0);
   if (open) {
     const core = offset(ring, -2.6);
     b.storeys(
       core,
-      { y0, floors: 1, floorH, base: low, holes: holes.map((h) => offset(h, 2.6)) },
+      { y0: yStoreys, floors: 1, floorH, base: low, holes: holes.map((h) => offset(h, 2.6)) },
       {
         ...base,
         kind: typo === 'hdb' ? 'blank' : 'curtain',
@@ -397,12 +422,22 @@ export function buildGeneric(b: Builder, d: BuildingDef, terrain: Terrain, spec?
         fins: undefined,
       },
     );
-    b.prism(ring, y0 + floorH - 0.45, y0 + floorH, base.wall, { collide: false, holes, bottom: surf('render', '#c5c4be') });
+    b.prism(ring, yStoreys + floorH - 0.45, yStoreys + floorH, base.wall, { collide: false, holes, bottom: surf('render', '#c5c4be') });
     for (const p of resample(offset(ring, -0.6), 7, true))
-      b.column(p[0], p[1], 0.32, terrain.at(p[0], p[1]) - 0.6, y0 + floorH - 0.45, base.wall);
-  } else if (!minH && (slopeSpan > 1.8 || extraSlopeH > 0)) {
-    // Grounded concrete plinth below y0 so hillside buildings never drop white render directly into a slope.
-    b.prism(ring, low, y0 + 0.05, surf('concrete', '#9e9c96'), { top: false, holes, collide: false, occlude: false });
+      b.column(p[0], p[1], 0.32, terrain.at(p[0], p[1]) - 0.6, yStoreys + floorH - 0.45, base.wall);
+  } else if (hasPlinth) {
+    // Grounded concrete plinth below yStoreys so hillside buildings never drop white render into a slope or z-fight.
+    b.prism(ring, low, yStoreys, surf('concrete', '#9e9c96'), { top: false, holes });
+    if (yStoreys - g.min > 0.6 && !holes.length) {
+      const cap = safeEave(ring, 0.05);
+      b.prism(cap, yStoreys - 0.14, yStoreys, surf('concrete', '#b2afa8'), {
+        top: surf('concrete', '#b2afa8'),
+        bottom: surf('concrete', '#8d8b85'),
+        reach: 'mid',
+        collide: false,
+        occlude: false,
+      });
+    }
   }
 
   // Close the underside of raised building:parts (minHeight > 0) so skybridges / cantilevers aren't hollow below.
@@ -420,7 +455,7 @@ export function buildGeneric(b: Builder, d: BuildingDef, terrain: Terrain, spec?
   const parapet = isPitched || isCurved || isDome ? 0 : typo === 'industrial' ? 0.6 : 1.0;
   b.storeys(
     ring,
-    { y0: y0 + f0 * floorH, floors: floors - f0, floorH, parapet, base: open || minH > 0 ? undefined : low, holes },
+    { y0: yStoreys + f0 * floorH, floors: floors - f0, floorH, parapet, base: open || minH > 0 || hasPlinth ? undefined : low, holes },
     pick,
   );
 
@@ -474,10 +509,131 @@ export function buildGeneric(b: Builder, d: BuildingDef, terrain: Terrain, spec?
   b.floor(ring, top, holes);
 }
 
-export function canopy(b: Builder, ring: Ring, y: number, terrain: Terrain, roofHex?: string) {
-  b.prism(ring, y, y + 0.35, surf('metal', roofHex ?? '#b6bab8'), { bottom: surf('render', '#d5d5d0') });
-  for (const p of resample(offset(ring, -0.5), 6, true))
-    b.column(p[0], p[1], 0.14, terrain.at(p[0], p[1]) - 0.5, y, surf('metal', '#a8acab'));
+export function canopy(b: Builder, ring: Ring, y: number, terrain: Terrain, roofHex?: string, clearH?: number) {
+  const o = obb(ring),
+    A = Math.abs(area(ring)),
+    g = terrain.range(ring),
+    slope = g.max - g.min,
+    minW = Math.min(o.hu, o.hv) * 2,
+    maxL = Math.max(o.hu, o.hv) * 2,
+    head = clearH ?? clamp(y - g.max, 2.8, 4.6),
+    roofSurf = surf('metal', roofHex ?? '#a8aeb0'),
+    soffitSurf = surf('render', '#d6d6d0'),
+    fasciaSurf = surf('metal', '#4e5458'),
+    postSurf = surf('metal', '#8e9396'),
+    padSurf = surf('concrete', '#b4aea2');
+
+  let roofY = (_x: number, _z: number) => y;
+  if (slope > 2.2 && maxL / Math.max(1, minW) > 2.5) {
+    // Long canopy on a slope: fit a smooth tilted roof plane along the long axis so the downhill end never floats 10+ m up.
+    let su = 0,
+      sy = 0,
+      suu = 0,
+      suy = 0;
+    const n = ring.length;
+    for (const p of ring) {
+      const u = (p[0] - o.c[0]) * o.u[0] + (p[1] - o.c[1]) * o.u[1],
+        gy = terrain.at(p[0], p[1]);
+      su += u;
+      sy += gy;
+      suu += u * u;
+      suy += u * gy;
+    }
+    const denom = n * suu - su * su,
+      k = Math.abs(denom) > 1e-4 ? (n * suy - su * sy) / denom : 0;
+    let base = (sy - k * su) / n + head;
+    for (const p of ring) {
+      const u = (p[0] - o.c[0]) * o.u[0] + (p[1] - o.c[1]) * o.u[1];
+      base = Math.max(base, terrain.at(p[0], p[1]) + head - k * u);
+    }
+    roofY = (x: number, z: number) => base + k * ((x - o.c[0]) * o.u[0] + (z - o.c[1]) * o.u[1]);
+    const thick = 0.24,
+      { pts, tris } = triangulate(ring);
+    const l = Math.hypot(k, 1),
+      topN: P3 = [(-o.u[0] * k) / l, 1 / l, (-o.u[1] * k) / l],
+      botN: P3 = [-topN[0], -topN[1], -topN[2]];
+    for (const [i0, i1, i2] of tris) {
+      const a = pts[i0],
+        c = pts[i1],
+        d = pts[i2];
+      b.face(
+        [
+          [a[0], roofY(a[0], a[1]) + thick, a[1]],
+          [c[0], roofY(c[0], c[1]) + thick, c[1]],
+          [d[0], roofY(d[0], d[1]) + thick, d[1]],
+        ],
+        topN,
+        roofSurf,
+      );
+      b.face(
+        [
+          [a[0], roofY(a[0], a[1]), a[1]],
+          [d[0], roofY(d[0], d[1]), d[1]],
+          [c[0], roofY(c[0], c[1]), c[1]],
+        ],
+        botN,
+        soffitSurf,
+        'mid',
+      );
+    }
+    for (let i = 0; i < ring.length; i++) {
+      const a = ring[i],
+        c = ring[(i + 1) % ring.length],
+        en = edgeNormal(a, c),
+        ya = roofY(a[0], a[1]),
+        yc = roofY(c[0], c[1]);
+      b.face(
+        [
+          [a[0], ya - 0.02, a[1]],
+          [c[0], yc - 0.02, c[1]],
+          [c[0], yc + thick, c[1]],
+          [a[0], ya + thick, a[1]],
+        ],
+        [en[0], 0, en[1]],
+        fasciaSurf,
+        'far',
+      );
+    }
+  } else {
+    b.prism(ring, y, y + 0.24, fasciaSurf, { top: roofSurf, bottom: soffitSurf, collide: false });
+    b.floor(ring, y + 0.24);
+    const trimRing = safeEave(ring, 0.05);
+    if (trimRing.length >= 3)
+      b.prism(trimRing, y - 0.04, y + 0.26, fasciaSurf, {
+        top: false,
+        bottom: fasciaSurf,
+        reach: 'mid',
+        collide: false,
+        occlude: false,
+      });
+  }
+
+  // Place columns tightly inside the outer eave edge along long sides only, leaving short walkway entry ends open.
+  const inset = clamp(minW * 0.08, 0.14, 0.35),
+    rawIn = clean(offset(ring, -inset, 1.5), 0.1),
+    colRing = rawIn.length >= 3 && Math.abs(area(rawIn)) > A * 0.3 && !isSelfIntersecting(rawIn) ? rawIn : ring;
+  const cols: P2[] = [];
+  const pushCol = (p: P2) => {
+    if (!cols.some((q) => dist2(q, p) < 2.2)) cols.push(p);
+  };
+  for (let i = 0; i < colRing.length; i++) {
+    const a = colRing[i],
+      c = colRing[(i + 1) % colRing.length],
+      L = dist2(a, c);
+    pushCol(a);
+    if (L >= 5.5) {
+      const segs = Math.max(2, Math.round(L / 6.5));
+      for (let k = 1; k < segs; k++) pushCol([a[0] + ((c[0] - a[0]) * k) / segs, a[1] + ((c[1] - a[1]) * k) / segs]);
+    }
+  }
+  const r = A > 300 && minW > 6 ? 0.18 : 0.12,
+    padW = (r + 0.08) * 2;
+  for (const [px, pz] of cols) {
+    const gy = terrain.at(px, pz),
+      topY = roofY(px, pz);
+    b.column(px, pz, r, gy - 0.5, topY, postSurf, 'far');
+    b.box([px, gy - 0.35, pz], [padW, 0.63, padW], padSurf, { reach: 'near', collide: false });
+  }
 }
 
 const isBoxy = (r: Ring) => {

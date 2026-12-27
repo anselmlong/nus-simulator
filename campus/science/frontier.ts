@@ -5,6 +5,8 @@ import {
   inside,
   lerp,
   offset,
+  resample,
+  surf,
   type Builder,
   type P2,
   type P3,
@@ -45,6 +47,7 @@ import {
  */
 
 const HALL_ID = 'w141910213';
+const PHASE1_ID = 'w1186359926';
 const BRIDGE_ROOF_ID = 'w874067395';
 const NE_ANNEX_ID = 'w141910524';
 const SOUTH_LINK_ID = 'w1086101788';
@@ -63,20 +66,21 @@ const STALLS = [
 
 export default defineBuilding({
   id: 'science-frontier',
-  replaces: [HALL_ID, BRIDGE_ROOF_ID, NE_ANNEX_ID, SOUTH_LINK_ID],
+  replaces: [HALL_ID, PHASE1_ID, BRIDGE_ROOF_ID, NE_ANNEX_ID, SOUTH_LINK_ID],
   sources: [
     '.audit/dossiers/science/frontier-01.jpg: 2024 open-sided dining hall interior, oak timber stall bulkhead, white raised stall signs, dark green ceiling, HVLS fans, orange/white columns, timber tables',
     '.audit/dossiers/science/frontier-02.jpg: 2024 dining hall looking across curved dark floor strip, green-banded white round columns, Indian/Noodles/Japanese stalls, open sunlit side',
-    '.audit/dossiers/science/frontier-03.jpg: 2022 Science Drive 2 view of sweeping undulating dark-grey ribbed-fascia bridge & canopy over the road, trailing vines, white columns',
+    '.audit/dossiers/science/frontier-03.jpg: 2022 Science Drive 2 view of sweeping undulating dark-grey ribbed-fascia bridge & canopy over the road, 4.5m height-limit sign, recessed Phase 1 glass hall behind white round columns, trailing green vines, white east abutment with paired grey service doors',
     '.audit/dossiers/science/s16-frontier-03.jpg: 2006 blue-grey pitched/hipped roof of the original west Frontier pavilion',
     '.audit/old-src/src/landmarks/canteens.ts: Frontier walk-in canteen stall types and open-sided layout',
-    'docs/sources/science.md: Frontier canteen L1 & PitStop@FoS L2, colour samples',
-    'OSM w141910213, w874067395, w141910524, w1086101788: footprints',
+    'docs/sources/science.md: Frontier canteen L1, Phase 1 air-con hall w1186359926, KartaView 8315593/1178 (4.5 m sign & yellow-black height bar, railed L2 terrace, vines), PitStop@FoS L2, colour samples',
+    'OSM w141910213, w1186359926, w874067395, w141910524, w1086101788: footprints',
   ],
   guesses: [
     'exact placement of the curved dark-grey floor strip and dining table grid inside w141910213',
     'Level 2 PitStop@FoS glazed pavilion footprint and curved roof profile above the dining hall',
     'stairs connecting Level 1 dining hall to Level 2 PitStop@FoS and to the Science Drive 2 bridge deck',
+    'south side of Phase 1 air-con hall w1186359926 repeats the glazed shopfront and white column colonnade',
     'plain white utility/linkway treatment for adjacent annexes w141910524 and w1086101788',
   ],
   grades: [
@@ -334,12 +338,12 @@ export default defineBuilding({
       reach: 'far',
     });
 
-    // --- 7. Sweeping Undulating Wave-Fascia Bridge & Canopy over Science Drive 2 (w874067395, frontier-03.jpg) ---
-    // Spans Science Drive 2 from Frontier/S16 east side (x≈435) westwards to S9/S10 (x≈382),
-    // keeping Science Drive 2 completely open underneath (~5.0 m clear drive-through headroom).
-    const brU: P2 = [0.92, -0.39]; // roughly WSW->ENE across the road
-    const brV: P2 = [0.39, 0.92]; // roughly NNW->SSE along the road
-    const brC: P2 = [417.0, 26.5]; // centre right above Science Drive 2
+    // --- 7. Frontier Phase 1 Air-Con Glass Hall (w1186359926) & Science Drive 2 Bridge Passage (w874067395) ---
+    // Centered cleanly on the actual Science Drive 2 carriageway under the bridge ([427.04, 23.05] -> [433.18, 37.47]).
+    // brU runs WSW->ENE across the road; brV runs NNW->SSE along Science Drive 2.
+    const brU: P2 = [0.922, -0.387];
+    const brV: P2 = [0.387, 0.922];
+    const brC: P2 = [429.5, 29.0]; // road centreline right under the bridge
     const bPt = (du: number, dv: number, y: number): P3 => [
       brC[0] + brU[0] * du + brV[0] * dv,
       y,
@@ -350,87 +354,245 @@ export default defineBuilding({
       brC[1] + brU[1] * du + brV[1] * dv,
     ];
 
-    const yBrDeck = 21.4; // Level 2 bridge deck matching Frontier yL2 (~5.2 m above Science Drive 2!)
-    // Bridge deck slab spanning from east abutment (u = +18) across road (u = 0) to west landing (u = -22)
-    const brDeck = localRect(brC, brU, -24.0, 19.0, -5.5, 8.5);
-    b.prism(brDeck, yBrDeck - 0.55, yBrDeck, PAL.whiteWall, {
-      top: PAL.frontierFloor,
-      bottom: PAL.concrete,
-      reach: 'always',
-    });
-    // Stainless steel balustrades along north and south edges of the Level 2 bridge deck
-    b.railing([bP2(-23.5, -5.2), bP2(18.5, -5.2)], yBrDeck, 1.08, PAL.steelLight, null, false);
-    b.railing([bP2(-23.5, 8.2), bP2(18.5, 8.2)], yBrDeck, 1.08, PAL.steelLight, null, false);
+    const yBrSoffit = 21.2; // ~4.65 m clear headroom over Science Drive 2 (16.55 m), matching 4.5 m height limit!
+    const yBrDeck = 21.78; // Level 2 bridge & planted terrace deck (0.58 m thick white concrete slab)
 
-    // East abutment white service/stair pavilion beside Science Drive 2 (frontier-03.jpg left side, clear of road!)
-    const eastAbut = localRect(brC, brU, 10.6, 20.5, -5.5, 7.5);
-    b.prism(eastAbut, site.ground(428, 22) - 1.5, yBrDeck - 0.5, PAL.whiteWall, { reach: 'always' });
-    // Dark service doors on east abutment facing Science Drive 2
-    const [eaA, eaB] = outwardEdge(bP2(10.6, -5.5), bP2(20.0, -5.5), -brV[0], -brV[1]);
-    wallBox(b, eaA, eaB, 1.5, 6.5, site.ground(428, 18) + 0.1, site.ground(428, 18) + 2.4, 0.01, 0.12, PAL.louvreGrey, 'near');
-
-    // West side trailing green planter vines & recessed dark glass under-croft (frontier-03.jpg right side)
-    const westPlanter = localRect(brC, brU, -24.0, -6.5, -6.2, -4.6);
-    b.prism(westPlanter, yBrDeck - 0.9, yBrDeck + 0.55, PAL.hedgeGreen, {
-      top: PAL.hedgeGreen,
-      bottom: PAL.hedgeGreen,
-      collide: false,
-      occlude: false,
+    // 7a. Frontier Phase 1 (air-con) single-storey glass hall on its surveyed footprint w1186359926 (frontier-03.jpg right)
+    const p1Poly = clean(site.def(PHASE1_ID).poly);
+    const gP1 = groundRange(site, p1Poly);
+    const yP1Floor = gP1.mid + 0.15; // ~17.0 m single-storey floor seated cleanly on ground
+    // Base floor slab & recessed dark-glazed shopfront hall (full-height glass behind white round colonnade!)
+    b.prism(p1Poly, gP1.min - 1.6, yP1Floor, PAL.plinth, { top: PAL.frontierFloor, reach: 'always' });
+    const p1GlassRing = offset(p1Poly, -1.65);
+    // Dark interior backing & dark green ceiling inside the air-con hall so it reads deep & glazed, never a flat solid box
+    b.prism(offset(p1Poly, -2.1), yP1Floor, yBrSoffit - 0.05, PAL.frontierCeil, {
+      top: false,
+      bottom: false,
       reach: 'mid',
+      collide: true,
     });
-    const westUnder = localRect(brC, brU, -24.0, -8.5, -3.0, 8.0);
-    b.glazing(westUnder, {
-      y0: site.ground(400, 30) - 1.0,
-      y1: yBrDeck - 0.5,
-      bay: 2.0,
+    b.glazing(p1GlassRing, {
+      y0: yP1Floor,
+      y1: yBrSoffit,
+      bay: 1.85,
       closed: true,
       glass: PAL.glassDark,
-      mullion: { width: 0.07, depth: 0.07, surface: PAL.steelDark },
+      mullion: { width: 0.06, depth: 0.08, surface: PAL.steelDark },
+      transoms: [yP1Floor + 2.65],
+      reach: 'far',
+    });
+    // White round structural columns standing along the overhanging perimeter colonnade of w1186359926 (frontier-03.jpg)
+    const p1ColRing = offset(p1Poly, -0.55);
+    for (const p of resample(p1ColRing, 5.4, true)) {
+      const gy = Math.min(yP1Floor, site.ground(p[0], p[1]));
+      b.column(p[0], p[1], 0.25, gy - 0.5, yBrSoffit + 0.05, PAL.whiteWall, 'mid');
+      // Subtle dark-green lower sleeve matching Frontier's column family (frontier-01/02)
+      b.column(p[0], p[1], 0.262, yP1Floor, yP1Floor + 1.15, PAL.frontierGreen, 'near');
+    }
+    // Overhanging Level 2 concrete terrace slab capping w1186359926 (joins seamlessly into bridge deck)
+    b.prism(offset(p1Poly, 0.45), yBrSoffit, yBrDeck, PAL.whiteWall, {
+      top: PAL.frontierFloor,
+      bottom: PAL.whiteWall,
+      reach: 'always',
+    });
+    // Stainless steel railing around Phase 1 Level 2 terrace
+    b.railing(offset(p1Poly, 0.2), yBrDeck, 1.08, PAL.steelLight, null, true);
+
+    // Planted green terrace lip & dense overhanging trailing vines along the north/NNW edge of w1186359926 (frontier-03.jpg!)
+    const vineGreenDark = surf('hedge', '#375A28');
+    const vineGreenLight = surf('hedge', '#4E7634');
+    const p1NorthEdge: P2[] = [
+      [385.67, 21.6],
+      [401.27, 26.56],
+      [402.19, 23.67],
+      [418.24, 28.58],
+      [422.99, 25.24],
+    ];
+    for (let i = 0; i < p1NorthEdge.length - 1; i++) {
+      const a = p1NorthEdge[i];
+      const c = p1NorthEdge[i + 1];
+      const segL = dist2(a, c);
+      if (segL < 1.0) continue;
+      // Continuous planter hedge sitting along the Level 2 slab edge
+      const [ea, eb] = outwardEdge(a, c, 0.28, -0.96);
+      wallBox(b, ea, eb, 0, segL, yBrDeck - 0.1, yBrDeck + 0.72, -0.25, 0.85, PAL.hedgeGreen, 'mid');
+      // Organic staggered hanging vine curtains draping 0.3..0.78 m below the white slab fascia (frontier-03.jpg)
+      const nDrape = Math.max(4, Math.round(segL / 0.78));
+      for (let k = 0; k < nDrape; k++) {
+        const u0 = (k / nDrape) * segL;
+        const u1 = ((k + 1) / nDrape) * segL;
+        const drop = 0.28 + 0.48 * (0.5 + 0.5 * Math.sin(k * 1.9 + i * 1.3));
+        const depth = 0.22 + 0.14 * ((k + i) % 2);
+        const leafSurf = (k + i) % 2 === 0 ? vineGreenDark : vineGreenLight;
+        wallBox(b, ea, eb, u0 + 0.03, u1 - 0.03, yBrSoffit - drop, yBrDeck + 0.42, 0.4, 0.4 + depth, leafSurf, 'mid');
+      }
+    }
+
+    // 7b. Level 2 Bridge Deck spanning cleanly over Science Drive 2 (clear opening u = -5.2..+5.2!)
+    const brDeck = localRect(brC, brU, -6.0, 16.0, -6.5, 8.5);
+    b.prism(brDeck, yBrSoffit, yBrDeck, PAL.whiteWall, {
+      top: PAL.frontierFloor,
+      bottom: PAL.whiteWall,
+      reach: 'always',
+    });
+    // Stainless steel vertical-bar balustrades along north (NNW) and south (SSE) edges of the bridge deck
+    b.railing([bP2(-5.8, -6.2), bP2(15.5, -6.2)], yBrDeck, 1.1, PAL.steelLight, null, false);
+    b.railing([bP2(-5.8, 8.2), bP2(15.5, 8.2)], yBrDeck, 1.1, PAL.steelLight, null, false);
+
+    // Recessed Level 2 dark-glazed lounge/corridor box behind the bridge railing above the road (frontier-03.jpg upper center)
+    const brLounge = localRect(brC, brU, -5.8, 5.2, 0.2, 7.6);
+    b.prism(offset(brLounge, -0.35), yBrDeck, yBrDeck + 3.55, PAL.frontierCeil, {
+      top: PAL.roofDeck,
       reach: 'mid',
+      collide: false,
+    });
+    b.glazing(brLounge, {
+      y0: yBrDeck,
+      y1: yBrDeck + 3.5,
+      bay: 1.9,
+      closed: true,
+      glass: PAL.glassDark,
+      mullion: { width: 0.07, depth: 0.08, surface: PAL.steelDark },
+      reach: 'mid',
+      collide: false,
     });
 
-    // Clear road portal support columns flanking both lanes of Science Drive 2
-    for (const cu of [-7.5, 9.6]) {
-      for (const cv of [-4.6, 1.5, 7.2]) {
+    // 7c. Bridge NNW Fascia Signage: 4.5m Circular Height-Limit Sign + Yellow-Black Height Bar (frontier-03.jpg & KV 8315593)
+    const [brFaceA, brFaceB] = outwardEdge(bP2(-6.0, -6.5), bP2(6.0, -6.5), -brV[0], -brV[1]);
+    const brFaceL = dist2(brFaceA, brFaceB); // 12.0 m, centre at u = 6.0 m
+    const signRed = surf('sign', '#C82828');
+    const hazardYellow = surf('sign', '#E5B818');
+    const hazardBlack = surf('sign', '#1E2022');
+    // Circular red-bordered white 4.5m sign mounted dead-centre on the white concrete bridge fascia
+    const signMid = brFaceL / 2;
+    const signYMid = (yBrSoffit + yBrDeck) / 2 + 0.02;
+    wallBox(b, brFaceA, brFaceB, signMid - 0.48, signMid + 0.48, signYMid - 0.45, signYMid + 0.45, 0.01, 0.08, signRed, 'mid');
+    wallBox(b, brFaceA, brFaceB, signMid - 0.38, signMid + 0.38, signYMid - 0.35, signYMid + 0.35, 0.06, 0.11, PAL.signWhite, 'mid');
+    wallText(b, brFaceA, brFaceB, '4.5m', {
+      fromLeft: signMid - 0.35,
+      y: signYMid - 0.09,
+      height: 0.18,
+      out: 0.13,
+      surface: PAL.signDark,
+      depth: 0.03,
+      reach: 'mid',
+    });
+    // Yellow-black striped height clearance bar suspended cleanly below the NNW fascia across the carriageway
+    const barU0 = signMid - 3.6;
+    const barU1 = signMid + 3.6;
+    const barSegs = 12;
+    const barY0 = yBrSoffit - 0.28;
+    const barY1 = yBrSoffit - 0.08;
+    for (let k = 0; k < barSegs; k++) {
+      const su0 = lerp(barU0, barU1, k / barSegs);
+      const su1 = lerp(barU0, barU1, (k + 1) / barSegs);
+      wallBox(
+        b,
+        brFaceA,
+        brFaceB,
+        su0,
+        su1,
+        barY0,
+        barY1,
+        -0.12,
+        0.06,
+        k % 2 === 0 ? hazardYellow : hazardBlack,
+        'mid',
+      );
+    }
+    // Thin hanger rods suspending the height bar from the soffit
+    for (const hu of [barU0 + 0.4, barU1 - 0.4]) {
+      wallBox(b, brFaceA, brFaceB, hu - 0.04, hu + 0.04, barY1, yBrSoffit + 0.04, -0.06, 0.02, PAL.steelDark, 'near');
+    }
+
+    // 7d. East Abutment White Pavilion beside Science Drive 2 (frontier-03.jpg left side — clear of roadway & sidewalk!)
+    const eastAbut = localRect(brC, brU, 6.2, 16.5, -5.8, 8.0);
+    b.prism(eastAbut, site.ground(436, 25) - 1.5, yBrSoffit + 0.05, PAL.whiteWall, { reach: 'always' });
+    // Paired narrow vertical grey-blue metal service doors on NNW face of east abutment (frontier-03.jpg left)
+    const [eaA, eaB] = outwardEdge(bP2(6.2, -5.8), bP2(16.5, -5.8), -brV[0], -brV[1]);
+    const gEA = site.ground(434, 21);
+    for (const [du0, du1] of [
+      [1.4, 2.55],
+      [3.15, 4.3],
+    ] as const) {
+      wallBox(b, eaA, eaB, du0 - 0.08, du1 + 0.08, gEA - 0.1, gEA + 2.55, 0.0, 0.09, PAL.steelDark, 'near');
+      wallBox(b, eaA, eaB, du0, du1, gEA - 0.05, gEA + 2.48, 0.04, 0.13, PAL.louvreGrey, 'mid');
+    }
+    // White round portal columns flanking both lanes + sidewalks of Science Drive 2 (frontier-03.jpg)
+    for (const cu of [-5.2, 5.4]) {
+      for (const cv of [-5.4, 1.0, 7.2]) {
         const p = bP2(cu, cv);
         const gy = site.ground(p[0], p[1]);
-        b.column(p[0], p[1], 0.3, gy - 0.6, yBrDeck - 0.5, PAL.concrete, 'mid');
+        b.column(p[0], p[1], 0.26, gy - 0.6, yBrSoffit + 0.05, PAL.whiteWall, 'mid');
       }
     }
-    // Slender white round columns on Level 2 deck supporting the undulating wave roof
-    for (const cu of [-20, -12, -4, 4, 12, 18]) {
-      for (const cv of [-4.6, 6.8]) {
+    // Slender white round columns on Level 2 deck supporting the sweeping wave roof
+    for (const cu of [-32, -22, -12, -5.2, 5.2, 12.5]) {
+      for (const cv of [-5.4, 6.8]) {
         const p = bP2(cu, cv);
-        b.column(p[0], p[1], 0.22, yBrDeck, yBrDeck + 4.3, PAL.whiteWall, 'mid');
+        b.column(p[0], p[1], 0.22, yBrDeck, yBrDeck + 4.35, PAL.whiteWall, 'mid');
       }
     }
 
-    // Undulating sweeping wave-curved dark-grey ribbed-fascia roof canopy (frontier-03.jpg!)
-    const segs = 16;
-    const waveY = (t: number) => yBrDeck + 3.95 + 1.05 * Math.sin(t * Math.PI * 1.65 - 0.35);
-    const vN = -6.6;
+    // 7e. Sweeping Undulating Wave-Curved Dark-Grey Ribbed-Fascia Roof Canopy (frontier-03.jpg!)
+    // Spans from Phase 1 west end (u = -40) over Science Drive 2 (u = 0) and curves gracefully down at the east abutment (u = +17)
+    const segs = 22;
+    const waveY = (t: number) => {
+      // Gentle double-wave over Phase 1 & road, rising slightly at the left-of-road arch and sweeping down smoothly at the east end (t -> 1)
+      const arch = 0.72 * Math.sin(t * Math.PI * 2.1 - 0.45);
+      const eastDrop = t > 0.78 ? -2.4 * ((t - 0.78) / 0.22) ** 2 : 0;
+      return yBrDeck + 3.85 + arch + eastDrop;
+    };
+    const vN = -6.8;
     const vS = 9.4;
-    const fasciaH = 0.82;
+    const fasciaH = 0.88;
     for (let i = 0; i < segs; i++) {
       const f0 = i / segs;
       const f1 = (i + 1) / segs;
-      const u0 = lerp(-26.0, 21.0, f0);
-      const u1 = lerp(-26.0, 21.0, f1);
+      const u0 = lerp(-42.0, 17.5, f0);
+      const u1 = lerp(-42.0, 17.5, f1);
       const y0 = waveY(f0);
       const y1 = waveY(f1);
-      // Top dark metal roof surface & white soffit underside
-      b.face([bPt(u0, vN, y0 + fasciaH), bPt(u1, vN, y1 + fasciaH), bPt(u1, vS, y1 + fasciaH), bPt(u0, vS, y0 + fasciaH)], [0, 1, 0], PAL.roofDarkMetal, 'always');
-      b.face([bPt(u0, vS, y0), bPt(u1, vS, y1), bPt(u1, vN, y1), bPt(u0, vN, y0)], [0, -1, 0], PAL.whiteWall, 'mid');
-      // Crisp dark-grey ribbed front (NNW) and rear (SSE) wave fascia bands
-      b.face([bPt(u0, vN, y0), bPt(u1, vN, y1), bPt(u1, vN, y1 + fasciaH), bPt(u0, vN, y0 + fasciaH)], [-brV[0], 0, -brV[1]], PAL.roofDarkMetal, 'always');
-      b.face([bPt(u1, vS, y1), bPt(u0, vS, y0), bPt(u0, vS, y0 + fasciaH), bPt(u1, vS, y1 + fasciaH)], [brV[0], 0, brV[1]], PAL.roofDarkMetal, 'always');
-      // Horizontal silver-grey accent ribs along the NNW fascia edge (frontier-03.jpg)
+      // Top dark metal standing-seam roof surface & crisp white soffit underside
       b.face(
-        [bPt(u0, vN - 0.08, y0 + 0.25), bPt(u1, vN - 0.08, y1 + 0.25), bPt(u1, vN - 0.08, y1 + 0.42), bPt(u0, vN - 0.08, y0 + 0.42)],
-        [-brV[0], 0, -brV[1]],
-        PAL.ltFascia,
+        [bPt(u0, vN, y0 + fasciaH), bPt(u1, vN, y1 + fasciaH), bPt(u1, vS, y1 + fasciaH), bPt(u0, vS, y0 + fasciaH)],
+        [0, 1, 0],
+        PAL.roofDarkMetal,
+        'always',
+      );
+      b.face(
+        [bPt(u0, vS, y0), bPt(u1, vS, y1), bPt(u1, vN, y1), bPt(u0, vN, y0)],
+        [0, -1, 0],
+        PAL.whiteWall,
         'mid',
       );
+      // Crisp dark-grey wave fascia bands on NNW and SSE edges
+      b.face(
+        [bPt(u0, vN, y0), bPt(u1, vN, y1), bPt(u1, vN, y1 + fasciaH), bPt(u0, vN, y0 + fasciaH)],
+        [-brV[0], 0, -brV[1]],
+        PAL.roofDarkMetal,
+        'always',
+      );
+      b.face(
+        [bPt(u1, vS, y1), bPt(u0, vS, y0), bPt(u0, vS, y0 + fasciaH), bPt(u1, vS, y1 + fasciaH)],
+        [brV[0], 0, brV[1]],
+        PAL.roofDarkMetal,
+        'always',
+      );
+      // Three crisp horizontal corrugated silver-grey accent ribs along the NNW fascia edge (frontier-03.jpg)
+      for (const dy of [0.18, 0.42, 0.66]) {
+        b.face(
+          [
+            bPt(u0, vN - 0.06, y0 + dy),
+            bPt(u1, vN - 0.06, y1 + dy),
+            bPt(u1, vN - 0.06, y1 + dy + 0.08),
+            bPt(u0, vN - 0.06, y0 + dy + 0.08),
+          ],
+          [-brV[0], 0, -brV[1]],
+          PAL.ltFascia,
+          'mid',
+        );
+      }
     }
 
     // --- 8. Adjacent Frontier NE Annex (w141910524) & South 2-Storey Covered Linkway (w1086101788) ---

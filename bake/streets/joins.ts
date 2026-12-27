@@ -5,6 +5,8 @@ export interface Cover {
   id: string;
   pts: P2[];
   width: number;
+  /** Full roof width including eaves overhang, for exact unequal-width mitres. */
+  outer?: number;
   at(x: number, z: number): number;
 }
 /** How one end meets another roof. */
@@ -169,6 +171,38 @@ export function planJoins(ways: readonly Cover[], halves: ReadonlySet<string>): 
       return { w, end, p, q, o: [(p[0] - q[0]) / l, (p[1] - q[1]) / l] as P2 };
     }),
   );
+  /**
+   * Direction of the join edge where `a` (incoming `a.o`) meets `b` (incoming `b.o`).
+   * Uses the exact unequal-width eave intersection when both roofs turn by <= 135 deg,
+   * and a flat nose bevel perpendicular to the apex bisector on sharper hairpins (> 135 deg)
+   * so square ends never poke past each other.
+   */
+  const joinEdge = (a: End, b: End): P2 => {
+    const u = a.o,
+      v: P2 = [-b.o[0], -b.o[1]],
+      cos = u[0] * v[0] + u[1] * v[1];
+    if (cos < SHARPEST) {
+      // Hairpin (> 135 deg): cut both arms flush on the flat nose perpendicular to the apex vector (a.o + b.o).
+      const sx = a.o[0] + b.o[0],
+        sz = a.o[1] + b.o[1],
+        l = Math.hypot(sx, sz) || 1;
+      return [-sz / l, sx / l];
+    }
+    const det = v[0] * u[1] - v[1] * u[0];
+    if (Math.abs(det) < 0.12) {
+      // Nearly collinear: stay perpendicular to the mean direction (no long diagonal sliver).
+      const x = u[0] + v[0],
+        z = u[1] + v[1],
+        l = Math.hypot(x, z) || 1;
+      return [-z / l, x / l];
+    }
+    const ha = (a.w.outer ?? a.w.width) / 2,
+      hb = (b.w.outer ?? b.w.width) / 2,
+      mx = ha * v[0] - hb * u[0],
+      mz = ha * v[1] - hb * u[1],
+      l = Math.hypot(mx, mz) || 1;
+    return [mx / l, mz / l];
+  };
   /** Ends already joined to an L corner, so their own node is skipped. */
   const cornered = new Set<End>();
   /** Mitre a branch with the free end of the roof it would run past, both cut back or carried on to where their centrelines cross. */
@@ -180,12 +214,7 @@ export function planJoins(ways: readonly Cover[], halves: ReadonlySet<string>): 
     const l = dist2(s.a, s.b),
       mainTrim = atEnd ? l - sigma : sigma;
     if (mainTrim > l * 0.8 || -tau > lengthOf(e.w.pts) - 1) return false;
-    const cos = -(e.o[0] * f.o[0] + e.o[1] * f.o[1]);
-    if (cos < SHARPEST) return false;
-    const x = e.o[0] - f.o[0],
-      z = e.o[1] - f.o[1],
-      n = Math.hypot(x, z) || 1,
-      edge: P2 = [-z / n, x / n];
+    const edge = joinEdge(e, f);
     set(e, { trim: -tau, edge, branch: false });
     set(f, { trim: mainTrim, edge, branch: false });
     cornered.add(f);
@@ -231,12 +260,8 @@ export function planJoins(ways: readonly Cover[], halves: ReadonlySet<string>): 
       segDist(p[0], p[1], w.pts[i], b) <= w.width / 2 + 0.3 ? [{ a: w.pts[i], b, w: w.width, aEnd: i === 0, bEnd: i + 2 === w.pts.length }] : [],
     );
   const mitre = (a: End, b: End) => {
-    const cos = -(a.o[0] * b.o[0] + a.o[1] * b.o[1]);
-    if (cos < SHARPEST || !level(a.w, b.w, a.p)) return;
-    const x = a.o[0] - b.o[0],
-      z = a.o[1] - b.o[1],
-      l = Math.hypot(x, z) || 1,
-      j: Join = { trim: 0, edge: [-z / l, x / l], branch: false };
+    if (!level(a.w, b.w, a.p)) return;
+    const j: Join = { trim: 0, edge: joinEdge(a, b), branch: false };
     set(a, j);
     set(b, j);
   };

@@ -119,10 +119,19 @@ export default defineBuilding({
     halls(b);
     lectureBlocks(b);
     southWestEntry(b);
-    // Porch roof on College Avenue West.
+    // Porch roof & covered drop-off bay on College Avenue West (OSM w1136122283 + taxi stand, bench, map board).
     const porch = clean(site.def('w1136122283').poly);
-    b.prism(porch, 9.6, 9.95, WHITE, { bottom: SOFFIT });
-    for (const p of offset(porch, -0.5)) b.column(p[0], p[1], 0.14, site.ground(p[0], p[1]) - 0.4, 9.6, WHITE);
+    const pg = Math.max(...porch.map((p) => site.ground(p[0], p[1])));
+    const pFloor = pg + 0.16;
+    const pCeil = Math.max(9.6, pFloor + 3.15);
+    b.prism(porch, pg - 0.9, pFloor, PAL.kerb, { top: PAL.granite, occlude: false, reach: 'mid' });
+    b.prism(porch, pCeil, pCeil + 0.36, WHITE, { bottom: SOFFIT, top: PAL.deck, reach: 'far' });
+    for (const p of offset(porch, -0.45)) b.column(p[0], p[1], 0.14, pFloor - 0.1, pCeil, WHITE, 'mid');
+    // Bench and wayfinding map board under the drop-off porch (OSM n10591242270)
+    const pf = frame(porch[0], porch[3]);
+    b.prism(cell(pf, 1.4, 3.6, 0.5, 1.05), pFloor, pFloor + 0.46, PAL.graniteDark, { reach: 'near' });
+    b.prism(cell(pf, 4.6, 6.2, 0.45, 0.65), pFloor, pFloor + 2.1, WHITE, { reach: 'near' });
+    b.prism(cell(pf, 4.6, 6.2, 0.44, 0.66), pFloor + 1.9, pFloor + 2.15, PAL.nusOrange, { reach: 'near', collide: false });
   },
 });
 

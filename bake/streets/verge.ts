@@ -12,14 +12,30 @@ type V = readonly [...P3, ...P3];
 
 /** Clip to one side of a tile edge, normals included. */
 function clip(p: V[], axis: 0 | 2, sign: 1 | -1, at: number): V[] {
-  const out: V[] = [];
+  const out: V[] = [],
+    push = (v: V) => {
+      const prev = out[out.length - 1];
+      if (!prev || Math.hypot(v[0] - prev[0], v[1] - prev[1], v[2] - prev[2]) > 1e-5) out.push(v);
+    };
   p.forEach((a, i) => {
     const b = p[(i + 1) % p.length],
       u = (a[axis] - at) * sign,
       v = (b[axis] - at) * sign;
-    if (u >= 0) out.push(a);
-    if (u >= 0 !== v >= 0) out.push(a.map((q, k) => q + ((b[k] - q) * u) / (u - v)) as unknown as V);
+    if (u >= 0) push(a);
+    if (u >= 0 !== v >= 0 && Math.abs(u - v) > 1e-9) {
+      const f = u / (u - v),
+        nx = a[3] + (b[3] - a[3]) * f,
+        ny = a[4] + (b[4] - a[4]) * f,
+        nz = a[5] + (b[5] - a[5]) * f,
+        l = Math.hypot(nx, ny, nz) || 1;
+      push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f, nx / l, ny / l, nz / l]);
+    }
   });
+  if (out.length > 1) {
+    const first = out[0],
+      last = out[out.length - 1];
+    if (Math.hypot(first[0] - last[0], first[1] - last[1], first[2] - last[2]) <= 1e-5) out.pop();
+  }
   return out;
 }
 

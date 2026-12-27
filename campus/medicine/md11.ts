@@ -48,6 +48,15 @@ export default defineBuilding({
     'west rear facade facing MD7 repeats the white composite panel ribbon windows',
     'exact interior depth of the recessed ground lobby behind the porte-cochère',
   ],
+  clearTrees: [
+    // Keep Medical Drive drop-off sightline to MD11 & DSO clear (md11-01.jpg)
+    [
+      [622, 55],
+      [668, 55],
+      [668, 92],
+      [622, 92],
+    ],
+  ],
   build(b, site) {
     const main = clean(site.def('w1559926565').poly);
     const annex = clean(site.def('w1559926564').poly);
