@@ -193,7 +193,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       accesses (RMS1 note 1 exempts only slip roads, island edges, flyovers / underpasses and their ramps); Esri z19
       at both named entrances does not resolve the 100 mm lines; Commons still answers 429. Needs a street photo.)
 - [ ] Campus-class lanes with no kerb (narrow service-like residential lanes, car-park loops) still get double
-      yellow lines; find which campus ways are un-kerbed (OSM kerb tags, imagery) and drop the lines there.
+      yellow lines; find which campus ways are un-kerbed (OSM kerb tags, imagery) and drop the lines there. (in progress 2026-12-27, scheduled run)
 - [ ] Service-kind ways with OSM lanes (700 two-way 1+1, 10 three-lane, e.g. Medical Drive w744674776, Science
       Park Drive w652283342) get no lane paint or lane-based width (apply_osm_roads skips kind "service"); check
       on imagery whether those are real marked carriageways and add them to LANED_KINDS if so.
