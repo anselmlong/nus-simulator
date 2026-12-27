@@ -481,3 +481,8 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
 - [ ] Strips cut off car parks by the 2026-12-27 aisle clip are bare grass (planting skips parking polygons and the
       clip runs after it): Esri z19 shows woodland on the Carpark 15 banks, around Carpark 16, south of Carpark 10A and
       inside the Carpark 12B hairpin. Plant them in a post-planting pass with its own rng (whole stream unchanged).
+- [ ] Street shapes that are guesses, for a photo or survey to settle: corners and island noses with no mapped kerb
+      return turn at 2 m at most and 0.3 m at least (`roundCorners`, bake/streets/outline.ts); black and white kerb paint
+      carries round the corner of a painted road (kerbs.ts); a 0.9 m drain runs behind the verge only where the ground is
+      even (`drains`, gutters.ts); road beds are levelled one 2.5 m grid cell past the asphalt (bake/terrain.ts).
+      Shelter lamps, the downpipe and post base plates in busstops.ts name no photo for their size or place.

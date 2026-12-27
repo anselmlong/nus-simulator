@@ -255,14 +255,14 @@ export class GroundShapes {
       }
       return runs.filter((run) => run.length > 1 && dist2(run[0], run[run.length - 1]) > 0.25);
     };
+    const isRed = (r: RoadDef, a: P2) => RED.some(([n, x, z, d]) => n === r.name && dist2(a, [x, z]) < d);
     const narrow = narrowings(world);
     for (const r of world.roads) {
       if (r.bridge || r.tunnel || r.underground || r.indoor) continue;
       if (DRIVE.has(r.kind)) {
-        const isRed = (a: P2) => RED.some(([n, x, z, d]) => n === r.name && dist2(a, [x, z]) < d),
-          nw = narrow.get(r);
-        line(0, (a) => (isRed(a) ? red : asphalt), nw?.pts ?? r.pts, r.width / 2);
-        for (const q of nw?.rings ?? []) poly(0, isRed(q[0]) ? red : asphalt, q);
+        const nw = narrow.get(r);
+        line(0, (a) => (isRed(r, a) ? red : asphalt), nw?.pts ?? r.pts, r.width / 2);
+        for (const q of nw?.rings ?? []) poly(0, isRed(r, q[0]) ? red : asphalt, q);
       } else {
         const k = r.surface === 'brick' || (!r.surface && r.kind !== 'steps' && byBrick(r)) ? brick : concrete;
         const outdoor = r.kind === 'steps' ? [r.pts] : clipOutdoor(r.pts);
@@ -278,7 +278,7 @@ export class GroundShapes {
         line(1, () => brick, pts, KERBSIDE.half);
       }
     }
-    for (const f of kerbFills(world)) poly(0, asphalt, f.ring);
+    for (const f of kerbFills(world)) poly(0, f.joins?.some((r) => isRed(r, f.ring[0])) ? red : asphalt, f.ring);
     for (const l of world.landuse) {
       if (l.kind === 'parking') poly(0, carpark, l.poly);
       else if (l.kind === 'plaza') poly(1, stone, l.poly);
