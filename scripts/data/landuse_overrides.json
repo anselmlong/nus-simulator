@@ -1,15 +1,128 @@
 {
- "_comment": "Edits to OSM landuse polygons that are mapped coarser than the ground they cover. Each entry matches one polygon by kind + name and replaces one vertex (matched within 0.5 m, world x/z metres) with a list of vertices. Applied by enrich_world.py apply_landuse_overrides after tree/shrub planting, so the planting stream is unchanged.",
+ "_comment": "Edits to OSM landuse polygons that are mapped coarser than the ground they cover. Each entry matches one polygon by kind + name and replaces one vertex (matched within 0.5 m, world x/z metres) with a list of vertices. Applied by enrich_world.py apply_landuse_overrides after tree/shrub planting, so the planting stream is unchanged. An entry may instead carry \"polys\" (whole replacement rings, one landuse polygon each) and be matched by \"at\" (a vertex of the OSM ring, within 0.5 m) when the polygon has no unique name; \"clip\": \"aisles\" entries get their \"polys\" from scripts/clip_parking.py.",
  "overrides": [
   {
    "kind": "parking",
    "name": "Carpark 14",
-   "replace": [
-    {"old": [-488.55, 342.62], "new": [[-487.6, 336.8], [-495.34, 335.5], [-522.41, 330.5]]},
-    {"old": [-539.64, 334.16], "new": [[-544.45, 323.3], [-560.78, 315.8]]}
-   ],
+   "replace": [{"old": [-488.55, 342.62], "new": [[-487.6, 336.8], [-495.34, 335.5], [-522.41, 330.5]]}, {"old": [-539.64, 334.16], "new": [[-544.45, 323.3], [-560.78, 315.8]]}],
    "source": "OSM w161640790 (Carpark 14) draws its south edge along Kent Ridge Drive right up to the back of the AS 5 shelter, so the parking shader filled the bank with asphalt and bay lines. The lot's own OSM parts end at the Arts Link aisle (w728103123 / w728103124 / w728103125, 5.2 m) with the bays (w1316059795-809) north of it; OSM steps w849670879 climb from the Kent Ridge Drive sidewalk to the aisle's west end, and the AS 5 photo (references/isb-stops/ref_01.jpg) shows a grassy bank behind the shelter. South edge moved to the aisle's south edge + 0.5 m kerb (east of x -561)",
    "confidence": "medium"
+  },
+  {
+   "kind": "parking",
+   "name": "Carpark 15",
+   "osm": "w161640792",
+   "clip": "aisles",
+   "source": "OSM w161640792 (Carpark 15) is drawn around the lot and the wooded banks between its aisles and along Kent Ridge Drive / the hall service road; Esri World Imagery z19 (checked 2026-12-27) shows trees on the banks and cars only along the aisles. Clipped by scripts/clip_parking.py to the lot's own OSM parking_aisle carriageways + one 5.0 m bay row each side (LTA 4.8 m lot; the real bay side is not mapped, so both are kept), its other service ways and mapped parking_space bays",
+   "confidence": "low",
+   "polys": [[[-679.38, 178.79], [-681.0, 187.94], [-678.68, 184.68], [-679.23, 191.45], [-679.09, 209.06], [-677.16, 225.51], [-673.07, 246.63], [-668.0, 262.9], [-661.85, 276.73], [-648.95, 299.57], [-634.82, 316.81], [-617.41, 333.78], [-594.37, 352.47], [-594.49, 352.93], [-595.76, 354.36], [-612.57, 340.7], [-623.31, 329.9], [-636.9, 317.72], [-655.02, 299.95], [-659.36, 294.68], [-666.11, 283.09], [-672.51, 267.96], [-680.7, 239.59], [-685.32, 211.9], [-685.57, 201.77], [-685.21, 200.22], [-700.52, 198.97], [-700.59, 199.27], [-693.19, 200.99], [-700.79, 201.18], [-700.4, 213.87], [-697.26, 232.65], [-696.51, 235.66], [-677.36, 285.7], [-694.37, 293.86], [-692.34, 298.71], [-689.26, 296.87], [-687.99, 299.26], [-677.16, 294.33], [-676.49, 295.48], [-690.14, 302.17], [-687.6, 307.7], [-688.42, 308.05], [-686.41, 312.84], [-682.67, 311.23], [-670.86, 304.63], [-665.62, 310.84], [-647.42, 328.7], [-633.93, 340.78], [-623.06, 351.71], [-600.31, 370.26], [-595.51, 364.37], [-600.28, 370.28], [-591.45, 377.41], [-558.65, 388.53], [-547.2, 391.63], [-545.21, 384.3], [-547.13, 391.65], [-523.24, 397.9], [-524.07, 399.15], [-529.23, 402.56], [-556.01, 394.91], [-559.92, 394.6], [-565.55, 396.21], [-566.8, 393.77], [-571.1, 396.54], [-570.27, 398.39], [-580.62, 403.17], [-581.8, 404.27], [-579.7, 408.12], [-578.77, 408.01], [-576.68, 412.25], [-562.72, 405.66], [-564.49, 401.45], [-559.44, 399.81], [-556.94, 400.04], [-550.5, 401.79], [-551.39, 404.58], [-546.45, 406.21], [-545.49, 403.21], [-533.84, 406.63], [-536.69, 409.42], [-531.44, 411.14], [-527.26, 407.45], [-519.89, 402.27], [-517.91, 399.25], [-496.03, 404.54], [-434.79, 423.37], [-404.96, 431.78], [-402.53, 431.01], [-401.5, 431.82], [-391.5, 430.71], [-390.27, 421.3], [-392.87, 419.26], [-391.95, 416.65], [-391.05, 408.56], [-392.68, 401.09], [-395.87, 397.15], [-403.47, 393.28], [-406.93, 399.94], [-404.58, 392.84], [-406.52, 392.07], [-459.68, 374.17], [-519.73, 360.03], [-549.64, 351.87], [-556.92, 350.62], [-560.21, 350.78], [-570.92, 353.88], [-572.82, 355.26], [-580.02, 362.49], [-581.63, 365.81], [-583.94, 363.94], [-580.75, 359.88], [-578.68, 352.11], [-579.22, 348.68], [-582.03, 343.29], [-583.72, 341.48], [-593.17, 334.24], [-607.45, 322.3], [-623.35, 306.84], [-636.39, 290.96], [-644.89, 275.92], [-650.82, 266.71], [-651.89, 261.8], [-653.62, 257.95], [-658.43, 242.52], [-662.18, 222.92], [-663.89, 208.52], [-664.03, 191.69], [-663.35, 183.9], [-664.14, 176.25]]]
+  },
+  {
+   "kind": "parking",
+   "name": "Carpark 12B",
+   "osm": "w161640788",
+   "clip": "aisles",
+   "source": "OSM w161640788 (Carpark 12B) is drawn around the lot and the wooded slope inside its hairpin access aisle; Esri World Imagery z19 (checked 2026-12-27) shows a single aisle with trees and grass on both sides. Clipped by scripts/clip_parking.py to the lot's own OSM parking_aisle carriageways + one 5.0 m bay row each side (LTA 4.8 m lot; the real bay side is not mapped, so both are kept), its other service ways and mapped parking_space bays",
+   "confidence": "low",
+   "polys": [[[-107.96, 486.55], [-125.67, 450.38], [-131.02, 445.25], [-136.99, 443.72], [-144.05, 445.43], [-151.89, 451.51], [-153.0, 454.38], [-152.83, 457.38], [-135.5, 496.18], [-124.55, 507.09], [-108.77, 516.24], [-38.17, 540.82], [-36.64, 535.85], [-106.82, 511.41], [-121.32, 502.99], [-130.96, 493.6], [-147.79, 455.95], [-147.59, 454.61], [-142.24, 450.34], [-136.85, 449.0], [-133.76, 449.74], [-130.82, 452.31], [-127.53, 456.28], [-114.91, 484.21], [-109.54, 491.02], [-97.7, 495.79], [-31.3, 518.43], [-29.78, 513.46]]]
+  },
+  {
+   "kind": "parking",
+   "name": "Carpark 10 (Season)",
+   "osm": "w161640784",
+   "clip": "aisles",
+   "source": "OSM w161640784 (Carpark 10 (Season)) is drawn around the lot and the woodland between Lower Kent Ridge Road and the AYE; Esri World Imagery z19 (checked 2026-12-27) shows cars along the mapped aisles under the canopy, woodland between them. Clipped by scripts/clip_parking.py to the lot's own OSM parking_aisle carriageways + one 5.0 m bay row each side (LTA 4.8 m lot; the real bay side is not mapped, so both are kept), its other service ways and mapped parking_space bays",
+   "confidence": "low",
+   "polys": [[[433.98, -135.31], [483.36, -155.51], [504.53, -151.42], [503.93, -159.16], [522.79, -151.34], [522.57, -150.55], [513.37, -149.71], [522.86, -147.88], [522.63, -127.09], [529.21, -127.38], [522.63, -127.08], [522.41, -106.59], [524.09, -106.17], [530.2, -106.78], [547.75, -106.89], [559.34, -105.93], [564.02, -102.04], [565.39, -95.93], [581.04, -91.84], [582.5, -96.04], [587.79, -93.74], [619.5, -74.45], [623.53, -80.89], [619.5, -74.44], [626.83, -69.86], [630.86, -76.31], [626.92, -69.81], [641.42, -61.03], [641.77, -59.47], [650.24, -54.95], [651.47, -57.34], [649.71, -67.24], [583.32, -109.18], [593.34, -124.86], [592.2, -125.62], [588.45, -120.09], [591.77, -125.88], [588.83, -127.83], [584.25, -121.77], [588.39, -128.14], [552.08, -151.55], [548.02, -145.31], [552.08, -151.56], [535.59, -161.45], [531.91, -155.78], [534.53, -162.09], [534.12, -162.33], [499.42, -177.48], [488.5, -182.79], [485.18, -175.96], [488.36, -182.86], [458.97, -196.33], [455.85, -189.79], [458.95, -196.34], [434.96, -207.19], [428.81, -194.19], [448.47, -184.88], [449.85, -154.04], [457.44, -154.38], [449.85, -154.03], [450.24, -145.33], [445.44, -143.34], [443.17, -159.71], [431.17, -158.04]]]
+  },
+  {
+   "kind": "parking",
+   "name": "Carpark 16",
+   "osm": "w161640793",
+   "clip": "aisles",
+   "source": "OSM w161640793 (Carpark 16) is drawn around the lot and the woodland 6-10 m around its mapped bays; Esri World Imagery z19 (checked 2026-12-27) shows the bays under canopy with woodland around them. Clipped by scripts/clip_parking.py to the lot's own OSM parking_aisle carriageways + one 5.0 m bay row each side (LTA 4.8 m lot; the real bay side is not mapped, so both are kept), its other service ways and mapped parking_space bays",
+   "confidence": "low",
+   "polys": [[[-623.0, 121.24], [-591.13, 132.47], [-589.46, 127.64], [-591.93, 126.8], [-591.78, 125.7], [-594.7, 124.63], [-594.53, 124.16], [-593.54, 124.19], [-586.56, 104.16], [-587.33, 103.57], [-586.53, 101.27], [-585.56, 101.29], [-583.55, 95.54], [-584.33, 94.98], [-583.52, 92.69], [-582.56, 92.71], [-577.63, 78.1], [-593.48, 72.75], [-605.54, 107.21], [-604.9, 107.75], [-609.43, 120.71], [-621.33, 116.51]]]
+  },
+  {
+   "kind": "parking",
+   "name": "Carpark 12",
+   "osm": "w140087189",
+   "clip": "aisles",
+   "source": "OSM w140087189 (Carpark 12) is drawn around the lot and the verge and planting between its two bay groups; Esri World Imagery z19 (checked 2026-12-27) shows paving only at the bays and their aisle. Clipped by scripts/clip_parking.py to the lot's own OSM parking_aisle carriageways + one 5.0 m bay row each side (LTA 4.8 m lot; the real bay side is not mapped, so both are kept), its other service ways and mapped parking_space bays",
+   "confidence": "low",
+   "polys": [[[-207.73, 433.66], [-200.16, 449.64], [-196.53, 455.82], [-193.06, 451.38], [-200.61, 436.6], [-201.01, 434.96], [-200.66, 434.37], [-180.6, 414.37], [-169.98, 421.16], [-167.48, 416.59], [-168.36, 416.03], [-167.26, 416.2], [-166.04, 413.96], [-165.12, 406.47], [-168.09, 406.22], [-169.52, 415.28], [-176.81, 410.62], [-174.72, 408.33], [-172.18, 403.28], [-171.17, 406.77], [-164.92, 405.12], [-171.6, 377.98], [-176.0, 378.98], [-176.34, 378.37], [-180.89, 379.16], [-180.98, 379.55], [-176.65, 397.98], [-176.45, 400.19], [-177.12, 401.54], [-176.17, 405.61], [-182.8, 409.26], [-204.59, 430.94], [-206.33, 434.01]], [[-189.86, 447.28], [-171.45, 423.02], [-177.52, 418.19], [-196.07, 442.55]]]
+  },
+  {
+   "kind": "parking",
+   "name": "Sheares carpark",
+   "osm": "w635486895",
+   "clip": "aisles",
+   "source": "OSM w635486895 (Sheares carpark) is drawn around the lot and the verge along Heng Mui Keng Terrace; Esri World Imagery z19 (checked 2026-12-27) shows the bays along one aisle. Clipped by scripts/clip_parking.py to the lot's own OSM parking_aisle carriageways + one 5.0 m bay row each side (LTA 4.8 m lot; the real bay side is not mapped, so both are kept), its other service ways and mapped parking_space bays",
+   "confidence": "low",
+   "polys": [[[-67.22, 568.13], [-54.01, 570.89], [-50.67, 559.13], [-61.62, 556.71], [-83.33, 550.81], [-86.77, 562.08], [-82.75, 563.28], [-84.05, 565.2], [-70.04, 569.43]]]
+  },
+  {
+   "kind": "parking",
+   "name": "Carpark 10A",
+   "at": [633.98, 534.78],
+   "clip": "aisles",
+   "source": "OSM polygon (Carpark 10A) is drawn around the lot and the wooded slope to its south; Esri World Imagery z19 (checked 2026-12-27) shows trees south of the lot's loop aisle. Clipped by scripts/clip_parking.py to the lot's own OSM parking_aisle carriageways + one 5.0 m bay row each side (LTA 4.8 m lot; the real bay side is not mapped, so both are kept), its other service ways and mapped parking_space bays",
+   "confidence": "low",
+   "polys": [[[658.13, 491.92], [615.96, 468.16], [612.54, 470.62], [617.4, 476.46], [610.78, 472.72], [610.01, 474.09], [607.29, 472.64], [599.83, 485.89], [613.86, 493.44], [611.25, 498.31], [612.79, 499.18], [611.73, 501.06], [616.92, 503.83], [610.89, 502.55], [608.81, 506.24], [609.47, 509.34], [611.76, 513.68], [613.42, 515.12], [619.61, 518.33], [623.08, 511.57], [619.75, 518.4], [627.25, 522.0], [631.52, 522.73], [637.88, 521.72], [640.95, 520.11], [643.54, 517.82]]]
+  },
+  {
+   "kind": "parking",
+   "at": [939.96, -419.41],
+   "clip": "aisles",
+   "source": "OSM polygon (unnamed) is drawn around the lot and the planted bank to its south-west; Esri World Imagery z19 (checked 2026-12-27) shows trees south-west of the aisle and drop-off. Clipped by scripts/clip_parking.py to the lot's own OSM parking_aisle carriageways + one 5.0 m bay row each side (LTA 4.8 m lot; the real bay side is not mapped, so both are kept), its other service ways and mapped parking_space bays",
+   "confidence": "low",
+   "polys": [[[972.06, -385.09], [976.89, -390.52], [972.06, -385.09], [978.27, -380.45], [982.66, -385.39], [980.0, -379.15], [982.52, -377.26], [983.96, -377.0], [990.08, -377.9], [993.07, -379.48], [994.68, -380.9], [995.82, -382.71], [997.25, -386.75], [990.06, -389.22], [997.25, -386.76], [1000.35, -395.8], [986.18, -401.34], [983.84, -394.51], [968.81, -408.13], [946.24, -416.96], [944.11, -415.32], [957.8, -397.52], [963.82, -402.15], [958.77, -396.47]]]
+  },
+  {
+   "kind": "parking",
+   "at": [259.65, -505.68],
+   "osm": "w1167289477",
+   "clip": "aisles",
+   "source": "OSM w1167289477 (unnamed) is drawn around the lot and the verge west of its aisle; Esri World Imagery z19 (checked 2026-12-27) shows grass and trees west of the aisle. Clipped by scripts/clip_parking.py to the lot's own OSM parking_aisle carriageways + one 5.0 m bay row each side (LTA 4.8 m lot; the real bay side is not mapped, so both are kept), its other service ways and mapped parking_space bays",
+   "confidence": "low",
+   "polys": [[[273.81, -461.31], [270.92, -467.57], [275.15, -463.64], [309.22, -522.9], [268.01, -508.58], [272.72, -505.37], [268.0, -508.58], [265.0, -507.54], [247.86, -482.31], [246.4, -477.46]]]
+  },
+  {
+   "kind": "parking",
+   "name": "Carpark 10 (Visitor)",
+   "osm": "w195847371",
+   "clip": "aisles",
+   "source": "OSM w195847371 (Carpark 10 (Visitor)) is drawn around the lot and the woodland to its north-east; Esri World Imagery z19 (checked 2026-12-27) shows trees beyond the north-east bay row. Clipped by scripts/clip_parking.py to the lot's own OSM parking_aisle carriageways + one 5.0 m bay row each side (LTA 4.8 m lot; the real bay side is not mapped, so both are kept), its other service ways and mapped parking_space bays",
+   "confidence": "low",
+   "polys": [[[594.32, -124.21], [585.53, -109.94], [650.64, -68.95], [652.44, -53.73], [658.23, -52.6], [658.41, -53.03], [656.03, -54.0], [658.53, -53.34], [658.88, -54.32], [667.52, -51.65], [672.12, -52.0], [676.7, -66.0], [673.58, -65.76], [677.18, -72.45], [648.47, -88.23], [611.57, -112.75], [607.36, -106.42], [611.57, -112.75]]]
+  },
+  {
+   "kind": "parking",
+   "at": [-981.54, -686.9],
+   "osm": "w121293452",
+   "clip": "aisles",
+   "source": "OSM w121293452 (unnamed) is drawn around the lot and the verge along its edges; Esri World Imagery z19 (checked 2026-12-27) shows planting at its ends. Clipped by scripts/clip_parking.py to the lot's own OSM parking_aisle carriageways + one 5.0 m bay row each side (LTA 4.8 m lot; the real bay side is not mapped, so both are kept), its other service ways and mapped parking_space bays",
+   "confidence": "low",
+   "polys": [[[-933.19, -679.5], [-934.18, -681.6], [-933.19, -679.5], [-888.86, -698.77], [-890.32, -701.97], [-888.86, -698.77], [-870.15, -706.91], [-871.72, -710.44], [-868.37, -709.86], [-876.64, -728.87], [-879.46, -727.31], [-878.44, -731.73], [-979.17, -687.93], [-979.81, -686.56], [-966.05, -680.1], [-965.48, -681.05], [-921.6, -700.16], [-919.89, -696.73], [-963.81, -676.06], [-965.44, -675.73], [-963.39, -675.44], [-967.99, -664.37]]]
+  },
+  {
+   "kind": "parking",
+   "name": "Carpark 2B",
+   "osm": "w161640796",
+   "clip": "aisles",
+   "source": "OSM w161640796 (Carpark 2B) is drawn around the lot and the planted strip south of its bay rows; Esri World Imagery z19 (checked 2026-12-27) shows trees beside the southern access aisle. Clipped by scripts/clip_parking.py to the lot's own OSM parking_aisle carriageways + one 5.0 m bay row each side (LTA 4.8 m lot; the real bay side is not mapped, so both are kept), its other service ways and mapped parking_space bays",
+   "confidence": "low",
+   "polys": [[[-699.32, -370.37], [-699.8, -364.9], [-695.02, -357.06], [-694.49, -366.76], [-686.78, -346.99], [-672.62, -352.51], [-677.97, -366.22], [-679.76, -369.63], [-679.78, -370.88], [-661.35, -422.69], [-674.75, -427.58], [-672.01, -434.8], [-676.94, -436.46], [-682.5, -421.83]], [[-684.94, -284.95], [-681.29, -328.55], [-679.31, -336.58], [-683.72, -329.46], [-685.22, -321.54], [-686.26, -304.98], [-686.29, -292.74]], [[-666.84, -432.68], [-669.05, -426.34], [-662.66, -424.24], [-660.57, -430.53]]]
+  },
+  {
+   "kind": "parking",
+   "at": [1077.6, 34.98],
+   "osm": "w167411560",
+   "clip": "aisles",
+   "source": "OSM w167411560 (unnamed) is drawn around the lot and the planting strip east of its aisle; Esri World Imagery z19 (checked 2026-12-27) shows a planted strip beside the aisle. Clipped by scripts/clip_parking.py to the lot's own OSM parking_aisle carriageways + one 5.0 m bay row each side (LTA 4.8 m lot; the real bay side is not mapped, so both are kept), its other service ways and mapped parking_space bays",
+   "confidence": "low",
+   "polys": [[[1093.57, 85.74], [1098.77, 84.24], [1093.69, 86.1], [1108.07, 131.81], [1121.43, 127.61], [1110.31, 93.68], [1103.09, 96.05], [1110.23, 93.44], [1106.0, 81.87], [1094.06, 40.66], [1086.76, 42.77], [1094.06, 40.65], [1091.17, 30.71], [1077.6, 34.98]]]
   }
  ]
 }

@@ -2070,19 +2070,32 @@ def apply_gutter_gratings(world: dict) -> None:
 
 def apply_landuse_overrides(world: dict) -> None:
     """Re-cut OSM landuse polygons that are mapped coarser than the ground they cover (landuse_overrides.json):
-    each override swaps one vertex of the polygon matched by kind + name for a list of vertices."""
+    an override matched by kind + name (and / or "at", a vertex of the OSM ring) either swaps single vertices
+    ("replace": old vertex -> list of vertices) or replaces the whole ring with one or more rings ("polys",
+    written for "clip": "aisles" car parks by scripts/clip_parking.py)."""
     spec = json.loads(LANDUSE_OVERRIDES.read_text())["overrides"]
     done = 0
     for ov in spec:
-        hits = [lu for lu in world["landuse"] if lu["kind"] == ov["kind"] and lu.get("name") == ov["name"]]
+        label = ov.get("name") or ov.get("osm") or ov.get("at")
+        hits = [lu for lu in world["landuse"] if lu["kind"] == ov["kind"]
+                and ("name" not in ov or lu.get("name") == ov["name"])
+                and ("at" not in ov or any(math.dist(p, ov["at"]) < 0.5 for p in lu["poly"]))]
         if len(hits) != 1:
-            print(f"[landuse] WARN {ov['name']}: {len(hits)} polygons match")
+            print(f"[landuse] WARN {label}: {len(hits)} polygons match")
+            continue
+        if "polys" in ov:
+            if not ov["polys"]:
+                print(f"[landuse] WARN {label}: no rings (run scripts/clip_parking.py)")
+                continue
+            k = world["landuse"].index(hits[0])
+            world["landuse"][k:k + 1] = [{**hits[0], "poly": [list(p) for p in ring]} for ring in ov["polys"]]
+            done += 1
             continue
         poly = hits[0]["poly"]
-        for rep in ov["replace"]:
+        for rep in ov.get("replace", []):
             k = next((i for i, p in enumerate(poly) if math.dist(p, rep["old"]) < 0.5), None)
             if k is None:
-                print(f"[landuse] WARN {ov['name']}: vertex {rep['old']} not found")
+                print(f"[landuse] WARN {label}: vertex {rep['old']} not found")
                 continue
             poly[k:k + 1] = [list(p) for p in rep["new"]]
         done += 1

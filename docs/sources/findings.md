@@ -582,6 +582,7 @@ Finished backlog items and the work log of the old, runtime-built client (tag `p
       (OSM w1186359926, amenity only, so missing from the base) added via building_overrides.json "add" (done 2026-12-25)
 
 ## Work log
+- 2026-12-27: parking polygons clipped to their mapped aisles + bay rows (new scripts/clip_parking.py -> landuse_overrides.json "polys"): 13 lots incl. Carpark 15, 12B, 10 (Season), 16, 10A lose ~14k m2 of asphalt painted over wooded banks and verges (Esri z19 checked; bay side guessed, low confidence). Left: unmapped-aisle lots, misfits, underground / multi-storey lots drawn as surface, planting the cut strips (new items).
 - 2026-12-27: AS 5 inspection-chamber cover drawn from references/isb-stops/ref_01.jpg: 1.05 x 0.85 m (pinhole estimate, not the ~1.2 x 0.8 first guessed) at +4.4 m, centre 0.62 m behind the carriageway edge, speckled grey plate in a dark rim with one joint, narrow concrete surround, flat on the verge plane (isb_network.json footpath.drains.cover -> busStops cover -> gutters.ts cover; no draw-call change). Left: the footpath's 2.4 m width reads ~1.5 m on the photo; covers elsewhere (new items).
 - 2026-12-27: gutter gratings extended to public primary / secondary roads: 5,796 at PUB COP's 6 m maximum on both kerbs, 3 m on bends / falling T-junctions, RT-COP tangent-point inlets at service accesses, mouths culled by asphalt / kerb-return geometry (no photo found, low confidence); median-side kerbs and the real pitch are new items.
 - 2026-12-27: AS 5 photo gratings re-measured on references/isb-stops/ref_01.jpg: 0.86 x 0.19 m (length from SDRE14/2/DRA5, photo 0.7-1.0 m; width from the photo, ~0.17-0.20 m) with flats along the kerb as photographed; stations kept. Left: whether the network's DRA5 gratings (0.25 m, flats across) should follow the photo (new item).
@@ -1143,3 +1144,15 @@ Finished backlog items and the work log of the old, runtime-built client (tag `p
       verge paving (kerbs.ts KERB exported). Merged into the tile mesh: no draw-call change. New spots
       streets-as5-cover (photo view) / streets-as5-cover-top. Left: footpath width vs the photo, other covers (new
       items).)
+- [x] Audit OSM amenity=parking polygons that run past their aisles / bays to a road edge (Carpark 14 did, over
+      the AS 5 bank): the parking shader paints asphalt and procedural bays over the whole polygon. Compare each
+      polygon with its OSM parking_aisle / parking_space ways and clip via landuse_overrides.json where it overreaches.
+      (done 2026-12-27: OSM API pull + scratch audit of all 85 parking polygons against their parking_aisle / parking_space
+      ways and Esri z19 crops. New scripts/clip_parking.py clips "clip": "aisles" entries in landuse_overrides.json to
+      the aisles' carriageways + a 5.0 m bay row each side (both sides kept, the bay side is not mapped; low confidence),
+      other service ways and mapped bays, written as "polys" (enrich_world.py apply_landuse_overrides now takes "polys"
+      and an "at" vertex matcher for unnamed lots). 13 lots clipped: Carpark 15, 12B, 10 (Season), 16, 12, Sheares, 10A,
+      10 (Visitor), 2B and 4 unnamed: 48.4k -> 34.6k m2 of painted asphalt. New spots parking-cp15-air / -cp12b-air /
+      -cp10-air / -cp16-air / -cp15-west; verge audit clean, no draw-call change. Left: lots with no aisles, misfits,
+      non-surface parking, planting the cut strips (new items).)
+
