@@ -180,9 +180,10 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
 - [ ] Kerbside footpaths at other ISB stops: only AS 5 has one (one photo). Check photos of other kerbside stops
       (e.g. BIZ 2, LT 27, Opp UHC, Ventus) for brick / concrete paving at the kerb and add
       isb_network.json kerbside.footpath entries where a photo shows one.
-- [ ] Bus stops in bays / loops get no box (IT, S12, Kent Ridge Bus Terminal, PGP Terminal, COM 3, University Town,
-      Kent Vale, PGP Foyer: service roads or > 8 m off a road). BUS1's bus-bay sheet marks only the 200 mm kerb band;
-      check whether these bays carry other markings.
+      (2026-12-27, blocked: the Commons API and Special:FilePath answer 429 from the sandbox again; the web
+      fetcher could not open the one stop photo a search found ("NUS Shuttle Bus PD564D at COM 2", en.wikipedia
+      File page) and wikiwand's ISB article has no stop photo; references/isb-stops/ref_02.jpg (LT 27, 2007) shows
+      only the pole plates, no paving. Needs a run with Commons access or someone to look at stop photos.)
 - [ ] Double yellow lines at driveway / car-park entrances (OSM service=driveway 720 ways, parking_aisle 481; now in
       osm_roads.json): apply_yellow_line_gaps breaks them there like a road junction (low confidence). Check photos /
       Mapillary of a few NUS entrances (e.g. Dover Rise at (850, -689), Lower Kent Ridge Road at (682, -36)) for
@@ -481,3 +482,22 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
 - [ ] Strips cut off car parks by the 2026-12-27 aisle clip are bare grass (planting skips parking polygons and the
       clip runs after it): Esri z19 shows woodland on the Carpark 15 banks, around Carpark 16, south of Carpark 10A and
       inside the Carpark 12B hairpin. Plant them in a post-planting pass with its own rng (whole stream unchanged).
+- [ ] Street shapes that are guesses, for a photo or survey to settle: corners and island noses with no mapped kerb
+      return turn at 2 m at most and 0.3 m at least (`roundCorners`, bake/streets/outline.ts); black and white kerb paint
+      carries round the corner of a painted road (kerbs.ts); a 0.9 m drain runs behind the verge only where the ground is
+      even (`drains`, gutters.ts); road beds are levelled one 2.5 m grid cell past the asphalt (bake/terrain.ts).
+      Shelter lamps, the downpipe and post base plates in busstops.ts name no photo for their size or place.
+- [ ] University Town bus bay markings (Esri z19, 2026-12-27): the stop's bay on College Link / Create Way is split from
+      the through lane by a white broken line, with a white chevron-hatched island where the bay rejoins at its east
+      end (~(-205, -775)); no yellow box shows (a bus covers part of it). The roads there are bridges / tunnels in the
+      data and the imagery leans, so read the bay's length and line positions against OSM before painting them.
+- [ ] S12 loop: Esri z19 (2026-12-27) shows a yellow-outlined rectangle with a diagonal cross (~14 x 9 m) at the mouth
+      of service way w526617898 off Lower Kent Ridge Road, right beside the S12 stop point (169.2, -93.5), plus a white
+      arrow and bay lines on the loop. Find what the box is (LTA SDRE marking sheets; keep-clear / no-parking box?)
+      before painting it.
+- [ ] PGP Terminal stop position (isb_network.json "pgpr", carried-over guess): the two yellow kerb boxes on the east
+      kerb of Prince George's Park road (Esri z19: z ~495-511 and ~519-536) mark where buses stop, so the shelter
+      probably stands on that kerb near (440, 525); check a photo / the OAM tour and move the stop.
+- [ ] IT and Kent Vale stops: IT sits on a red-paved lane with white lines (Esri z19 2026-12-27, no yellow box visible)
+      and Kent Vale is in building shadow; the KR Bus Terminal and PGP Foyer bays show no box or other paint. Recheck
+      with clearer imagery or photos.

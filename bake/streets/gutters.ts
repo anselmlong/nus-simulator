@@ -228,9 +228,15 @@ export function drains(b: Builder, world: WorldData, t: Terrain, o: Outline, roa
       let from = -1;
       for (let s = 3; s <= tr.length - 2; s += 1.5) {
         const p = tr.at(s, off),
+          y = t.at(p[0], p[1]),
+          // Where the bank tilts or breaks under the channel, grass would stand in it: no drain there.
+          rough = Math.max(
+            ...[W / 2, -W / 2].map((q) => Math.abs(t.at(...tr.at(s, off + q)) - y)),
+            ...[-1.5, 1.5].map((q) => Math.abs(t.at(...tr.at(s + q, off)) + t.at(...tr.at(s - q, off)) - 2 * y)),
+          ),
           d = o.dist(p[0], p[1]),
           up = tr.at(s, off + 5 * side),
-          ok = s < tr.length - 3.5 && d < -(BACK - 0.35) && t.at(up[0], up[1]) - t.at(p[0], p[1]) > 0.5 && free(p[0], p[1]);
+          ok = s < tr.length - 3.5 && rough < 0.12 && d < -(BACK - 0.35) && t.at(up[0], up[1]) - t.at(p[0], p[1]) > 0.5 && free(p[0], p[1]);
         if (ok && from < 0) from = s;
         if (!ok && from >= 0) {
           if (s - 1.5 - from > 9) channel(b, t, tr.run(from, s - 1.5, off), W);

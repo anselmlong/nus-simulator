@@ -12,9 +12,14 @@ export class Track {
     return this.s[this.s.length - 1];
   }
   private seg(s: number) {
-    let i = 0;
-    while (i < this.pts.length - 2 && this.s[i + 1] < s) i++;
-    return i;
+    let lo = 0,
+      hi = Math.max(0, this.pts.length - 2);
+    while (lo < hi) {
+      const m = (lo + hi) >> 1;
+      if (this.s[m + 1] < s) lo = m + 1;
+      else hi = m;
+    }
+    return lo;
   }
   /** Unit direction of travel. */
   dir(s: number): P2 {
@@ -32,6 +37,23 @@ export class Track {
       b = this.pts[i + 1],
       d = this.dir(s);
     return [lerp(a[0], b[0], t) + d[1] * left, lerp(a[1], b[1], t) - d[0] * left];
+  }
+  /** How far along the closest point of the line is, and how far to its left (x, z) lies. */
+  nearest(x: number, z: number): { s: number; left: number } {
+    let best = Infinity,
+      out = { s: 0, left: 0 };
+    for (let i = 1; i < this.pts.length; i++) {
+      const [a, b] = [this.pts[i - 1], this.pts[i]],
+        L = this.s[i] - this.s[i - 1],
+        [u, v] = [(b[0] - a[0]) / L, (b[1] - a[1]) / L],
+        t = clamp((x - a[0]) * u + (z - a[1]) * v, 0, L),
+        d = dist2([x, z], [a[0] + u * t, a[1] + v * t]);
+      if (d < best) {
+        best = d;
+        out = { s: this.s[i - 1] + t, left: (x - a[0]) * v - (z - a[1]) * u };
+      }
+    }
+    return out;
   }
   /** The mitred parallel line between two distances. */
   run(from: number, to: number, left = 0): P2[] {

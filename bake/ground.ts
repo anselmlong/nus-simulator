@@ -104,10 +104,26 @@ function shapeDist(meta: Int32Array, data: Float32Array, si: number, x: number, 
   return (inside ? 1 : -1) * Math.sqrt(minD2) + grow;
 }
 
+/** Whether at least two fifths of a ring lie inside any of the others, by a 1 m sample. */
+function mostlyIn(ring: Ring, others: Ring[]): boolean {
+  const [x0, z0, x1, z1] = bbox(ring);
+  let all = 0,
+    hit = 0;
+  for (let x = x0; x < x1; x++)
+    for (let z = z0; z < z1; z++)
+      if (inside(ring, x, z)) {
+        all++;
+        if (others.some((r) => inside(r, x, z))) hit++;
+      }
+  return hit > all * 0.4;
+}
+
 export interface GroundInput {
   paving: Ring[];
   beds: Ring[];
   strips: [P2, P2, number][];
+  /** Where modules take the trees away: a wood that is mostly cleared is lawn, not forest floor. */
+  cleared: Ring[];
   /** Building ids a module replaces: their aprons do not grow past the footprint. */
   owned: ReadonlyMap<string, unknown>;
 }
@@ -145,8 +161,7 @@ export class GroundShapes {
         dataList.push(x0 - half, z0 - half, x1 + half, z1 + half, a[0], a[1], dx, dz, l2 > 1e-9 ? 1 / l2 : 0, half);
       }
     };
-    const poly = (ch: Channel, kind: number, ring: Ring, grow = 0, holes: readonly Ring[] = []) => {
-      const r = clean(ring);
+    const poly = (ch: Channel, kind: number, ring: Ring, grow = 0, holes: readonly Ring[] = [], r: Ring = clean(ring)) => {
       if (r.length < 3) return;
       const rings = [r, ...holes.map((h) => clean(h)).filter((h) => h.length > 2)],
         [x0, z0, x1, z1] = bbox(r),
@@ -239,14 +254,14 @@ export class GroundShapes {
       }
       return runs.filter((run) => run.length > 1 && dist2(run[0], run[run.length - 1]) > 0.25);
     };
+    const isRed = (r: RoadDef, a: P2) => RED.some(([n, x, z, d]) => n === r.name && dist2(a, [x, z]) < d);
     const narrow = narrowings(world);
     for (const r of world.roads) {
       if (r.bridge || r.tunnel || r.underground || r.indoor) continue;
       if (DRIVE.has(r.kind)) {
-        const isRed = (a: P2) => RED.some(([n, x, z, d]) => n === r.name && dist2(a, [x, z]) < d),
-          nw = narrow.get(r);
-        line(0, (a) => (isRed(a) ? red : asphalt), nw?.pts ?? r.pts, r.width / 2);
-        for (const q of nw?.rings ?? []) poly(0, isRed(q[0]) ? red : asphalt, q);
+        const nw = narrow.get(r);
+        line(0, (a) => (isRed(r, a) ? red : asphalt), nw?.pts ?? r.pts, r.width / 2);
+        for (const q of nw?.rings ?? []) poly(0, isRed(r, q[0]) ? red : asphalt, q);
       } else {
         const k = r.surface === 'brick' || (!r.surface && r.kind !== 'steps' && byBrick(r)) ? brick : concrete;
         const outdoor = r.kind === 'steps' ? [r.pts] : clipOutdoor(r.pts);
@@ -262,11 +277,16 @@ export class GroundShapes {
         line(1, () => brick, pts, KERBSIDE.half);
       }
     }
-    for (const f of kerbFills(world)) poly(0, asphalt, f.ring);
+    for (const f of kerbFills(world)) {
+      // `clean` sees each point of a small arc as nearly in line with the next two and drops them all, which leaves a
+      // sliver of asphalt behind the kerb. On the blunt tip of an island that is right: the traced kerb cuts across too.
+      const tip = !!f.road && f.road.id.startsWith('corner-') && dist2(f.ring[0], f.road.pts[0]) < 0.6;
+      poly(0, f.joins?.length && f.joins.every((r) => isRed(r, f.ring[0])) ? red : asphalt, f.ring, 0, [], tip ? clean(f.ring) : f.ring);
+    }
     for (const l of world.landuse) {
       if (l.kind === 'parking') poly(0, carpark, l.poly);
       else if (l.kind === 'plaza') poly(1, stone, l.poly);
-      else if (l.kind === 'forest') poly(2, forest, l.poly, 0, l.holes);
+      else if (l.kind === 'forest' && !mostlyIn(l.poly, o.cleared)) poly(2, forest, l.poly, 0, l.holes);
       else if (l.kind === 'pitch') poly(2, turf, l.poly, 0, l.holes);
     }
     for (const b of world.buildings)

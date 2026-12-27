@@ -66,7 +66,6 @@ function split(r: RoadDef, rawSpans: [number, number][]): RoadDef[] {
       id: i ? `${r.id}~${i}` : r.id,
       pts: tr.run(from, to).map(([x, z]) => [x, z]),
       ...(up && { bridge: true }),
-      ...(r.yellowGaps && { yellowGaps: runs(r.yellowGaps, 1) }),
       ...(r.busBoxes && { busBoxes: runs(r.busBoxes, 1) }),
       ...(r.centreLineRuns && { centreLineRuns: runs(r.centreLineRuns, 0) }),
     };
