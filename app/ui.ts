@@ -95,7 +95,7 @@ export class UI {
     } else {
       this.hintEl.textContent = phone
         ? 'Left moves, right looks'
-        : 'Drag to look, WASD to move, Space to jump, V for view';
+        : 'Click to look around, WASD to move, Shift to run, Space to jump';
       window.setTimeout(() => this.dismissHint(), 6500);
     }
   }
@@ -146,11 +146,8 @@ export class UI {
   }
 
   setCamMode(camMode: CamMode) {
-    this.viewBtn.textContent = camMode === 'third' ? '3P' : '1P';
-    this.viewBtn.setAttribute(
-      'aria-label',
-      camMode === 'third' ? 'Third-person view, switch to first-person' : 'First-person view, switch to third-person',
-    );
+    this.viewBtn.dataset.view = camMode;
+    this.viewBtn.setAttribute('aria-label', camMode === 'third' ? 'Switch to first-person view' : 'Switch to third-person view');
   }
 
   private syncWalkControls() {

@@ -189,7 +189,7 @@ canvas {
   color: var(--accent);
 }
 
-/* Bottom-right controls (3P/1P view switch + Walk/Fly switch) */
+/* Bottom-right controls (view switch, then Walk and Fly) */
 #controls-bar {
   position: fixed;
   right: max(12px, env(safe-area-inset-right));
@@ -207,6 +207,9 @@ canvas {
 }
 
 #view-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-width: 44px;
   min-height: 44px;
   padding: 0 12px;
@@ -216,6 +219,11 @@ canvas {
   color: var(--ink);
   font: inherit;
   cursor: pointer;
+}
+
+#view-btn[data-view='first'] .third,
+#view-btn:not([data-view='first']) .first {
+  display: none;
 }
 
 #view-btn:hover {

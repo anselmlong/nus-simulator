@@ -41,8 +41,8 @@ const GRAVITY = 15.5;
 const COYOTE_TIME = 0.1;
 
 /**
- * Desktop: drag or double-click pointer lock to look, WASD/arrows to move, Shift to sprint,
- * Space to jump (Walk) or rise (Fly), wheel to zoom (Walk) or dolly (Fly), V to switch 3P/1P view.
+ * Desktop: click for mouse look (Esc ends it) or drag, WASD/arrows to move, Shift to sprint,
+ * Space to jump (Walk) or rise (Fly), wheel to zoom (Walk) or dolly (Fly), V to switch view.
  * Phone: left thumb virtual stick (shown only while touched), right thumb look, Jump button in Walk,
  * two-finger pinch in Fly.
  */
@@ -53,7 +53,7 @@ export class Controls {
   pitch = 0;
   /** Player eye position in Walk mode, camera position in Fly mode. */
   readonly pos = new THREE.Vector3();
-  /** Resolved camera world position (equals pos in Fly / 1P, damped & collision-clipped in 3P). */
+  /** Resolved camera world position (equals pos in Fly and first person, damped and collision-clipped in third person). */
   readonly camPos = new THREE.Vector3();
   /** Resolved camera look target. */
   readonly camLook = new THREE.Vector3();
@@ -88,6 +88,7 @@ export class Controls {
   private walk: Walk;
   private el: HTMLElement;
   private locked = false;
+  private dragged = false;
 
   onActivity?: () => void;
   onModeChange?: (m: Mode) => void;
@@ -135,14 +136,13 @@ export class Controls {
       if (document.hidden) clearKeys();
     });
 
-    // Pointer lock (desktop): double-click canvas to toggle mouselook, Esc exits automatically.
-    el.addEventListener('dblclick', (e) => {
-      if (e.button !== 0) return;
+    // A click takes the mouse for looking around, as games do. A drag still looks without taking it. Esc gives it back.
+    el.addEventListener('click', (e) => {
+      if (e.button !== 0 || this.locked || this.dragged || (e as PointerEvent).pointerType === 'touch') return;
       try {
-        if (document.pointerLockElement === el) document.exitPointerLock?.();
-        else el.requestPointerLock?.();
+        void Promise.resolve(el.requestPointerLock?.()).catch(() => {});
       } catch {
-        // pointer lock may be unavailable in some environments
+        // Not every browser can lock the pointer. Dragging still works.
       }
     });
     document.addEventListener('pointerlockchange', () => {
@@ -150,7 +150,8 @@ export class Controls {
       this.onActivity?.();
     });
     document.addEventListener('mousemove', (e) => {
-      if (!this.locked) return;
+      // Some browsers report one huge jump just after locking.
+      if (!this.locked || Math.abs(e.movementX) > innerWidth / 3) return;
       const sens = 0.0022;
       this.yaw += e.movementX * sens;
       this.pitch = this.clampPitch(this.pitch - e.movementY * sens);
@@ -169,6 +170,7 @@ export class Controls {
         this.touchDown(e);
       } else {
         this.mouse = { id: e.pointerId, x: e.clientX, y: e.clientY };
+        this.dragged = false;
       }
       this.onActivity?.();
     });
@@ -192,6 +194,7 @@ export class Controls {
       const dx = e.clientX - this.mouse.x,
         dy = e.clientY - this.mouse.y,
         k = 2.4 / Math.max(300, el.clientHeight);
+      if (Math.abs(dx) + Math.abs(dy) > 3) this.dragged = true;
       this.yaw -= dx * k;
       this.pitch = this.clampPitch(this.pitch + dy * k);
       this.mouse.x = e.clientX;
@@ -206,7 +209,7 @@ export class Controls {
         if (this.mode === 'fly') {
           this.vel.addScaledVector(this.forward(), -e.deltaY * 0.012 * Math.min(6, this.reach() / 12));
         } else {
-          // Smoothly zoom third-person camera distance; scrolling all the way in enters 1P, scrolling out returns to 3P.
+          // Smoothly zoom third-person camera distance; scrolling all the way in enters first person, scrolling out returns to third person.
           const step = THREE.MathUtils.clamp(e.deltaY * 0.0045, -1.2, 1.2);
           if (this.camMode === 'first') {
             if (step > 0.02) {
