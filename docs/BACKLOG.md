@@ -177,7 +177,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       sourced, needs a photo of a campus T joint, e.g. UTown (757, 155) or Town Plaza (-254.7, -785.2)).
       (2026-12-26, blocked: web search for NUS / UTown covered linkway T-junction photos finds only campus map PDFs,
       the OAM 360 tour and architecture write-ups; no photo of a joint's columns. Needs a photo.)
-- [ ] AS 5 photo gratings (isb_network.json footpath.drains.gratings) are still 1.0 x 0.3 m from the pinhole estimate
+- [ ] (in progress 2026-12-27, scheduled run) AS 5 photo gratings (isb_network.json footpath.drains.gratings) are still 1.0 x 0.3 m from the pinhole estimate
       while the campus kerbs now use SDRE14/2/DRA5's ~0.86 x 0.25 m; re-measure them on references/isb-stops/ref_01.jpg
       against the SDRE size and align if the photo allows (keep the photo stations).
 - [ ] Gutter gratings on public roads (secondary / primary: Clementi Road, South Buona Vista Road, Kent Ridge Road...)
