@@ -189,18 +189,22 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       osm_roads.json): apply_yellow_line_gaps breaks them there like a road junction (low confidence). Check photos /
       Mapillary of a few NUS entrances (e.g. Dover Rise at (850, -689), Lower Kent Ridge Road at (682, -36)) for
       whether the lines turn in or run across the dropped kerb, and exempt driveways if they run across.
+      (2026-12-27, blocked: LTA SDRE14/8 RMS1-14 (May 2019) drawings and notes say nothing about yellow lines at
+      accesses (RMS1 note 1 exempts only slip roads, island edges, flyovers / underpasses and their ramps); Esri z19
+      at both named entrances does not resolve the 100 mm lines; Commons still answers 429. Needs a street photo.)
 - [ ] Campus-class lanes with no kerb (narrow service-like residential lanes, car-park loops) still get double
       yellow lines; find which campus ways are un-kerbed (OSM kerb tags, imagery) and drop the lines there.
 - [ ] Service-kind ways with OSM lanes (700 two-way 1+1, 10 three-lane, e.g. Medical Drive w744674776, Science
       Park Drive w652283342) get no lane paint or lane-based width (apply_osm_roads skips kind "service"); check
       on imagery whether those are real marked carriageways and add them to LANED_KINDS if so.
+      (2026-12-27: Esri z19 spot checks with the ways overlaid: Science Drive 4 w140087597 and Stockport Road
+      w634151305 show no lane or centre paint; Medical Drive w109044020 and Architecture Drive w639723373 sit under
+      canopy / building lean, and the marked deck near Engineering Drive 1 (-544, -435) is a different way. So OSM
+      lanes=2 on a service way does not mean painted lanes; a per-way opt-in (road_overrides.json) is the fix once a
+      way is seen marked.)
 - [ ] 2-lane oneway carriageways (175 tertiary ways, e.g. Kent Ridge Crescent / Lower Kent Ridge Road halves)
       shrank 10.5 -> 7.0 m (LTA one-way 2-lane carriageway) and the medians between paired carriageways now show as grass; check the median
       landscaping (shrubs / trees avoid the road mask, but some medians may be paved or kerbed islands).
-- [ ] Expressway shoulder / edge-strip widths and the AYE's real lane widths are unsourced (the AYE predates the
-      2018 3.5 / 3.2 m standard, so it may have 3.7 / 3.5 m lanes): find LTA "Standard Details of Road Elements"
-      or "Civil Design Criteria" (named by the LTA work-zone COP as the reference) and update
-      enrich_world.py KERB_LANE / INNER_LANE / SHOULDER.
 - [ ] Road bridge decks (Clementi Road over the AYE) draw as the plain grey footbridge deck with railings and
       0.8 m piers every 14 m at the centreline: give road bridges lane markings / kerbs and wider pier pairs or
       a box girder, and check the real approach gradient (1:12 is the footbridge ramp limit, low confidence).
@@ -515,3 +519,11 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       w469292025, w876477000, w1186360123, w1453511312, w438519962, w440207144, w1187324333, w1322638621, w1084062769,
       w141906083, w146929718, w1238323691, w847403066. Another 214 stop at a building with no doorway or passage. Find the wall in
       the way, and open it where a source shows the path running through.
+- [ ] Trunk (West Coast Highway) edge strips are still the guessed 0.5 m a side with LTA 2018 3.5 / 3.2 m
+      lanes; CDC E/GD/09/106/A1 table 10.15 gives 3.7 / 3.4 m for other roads of two or more lanes. Check which one
+      the highway was built to (imagery ruler crops like the AYE one at (-990, -1122)) before changing it.
+- [ ] Expressway shoulders are drawn from CDC table 10.17 (2.75 m left / 0.9 m right, ramps 2.0 / 0.6 m), but the
+      z19 ruler crop at (-990, -1122) shows ~15.8 m between the edge lines of a 4-lane AYE carriageway and only a
+      thin margin outside them. Read a few more AYE stretches (and the ramps) to see whether the shoulders are
+      really that wide here; set per-way widths in road_overrides.json if not.
+

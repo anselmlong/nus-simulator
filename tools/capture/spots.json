@@ -69,5 +69,6 @@
 {"id":"access-oneway-clementi","kind":"ref","area":"all","pos":[-735,56.2,-305],"look":[-740,24.2,-332]},
 {"id":"corner-onenorth","kind":"ref","area":"all","pos":[1262,60,-768],"look":[1258,10.7,-776]},
 {"id":"corner-dover","kind":"ref","area":"all","pos":[745,68,-1322],"look":[740,19.2,-1332]},
-{"id":"nose-onenorth","kind":"ref","area":"all","pos":[1256,24,-773],"look":[1255.5,9,-775.9]}
+{"id":"nose-onenorth","kind":"ref","area":"all","pos":[1256,24,-773],"look":[1255.5,9,-775.9]},
+{"id":"aye-lanes","kind":"ref","area":"all","pos":[-990,60,-1100],"look":[-990,10,-1124]}
 ]

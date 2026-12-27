@@ -64,8 +64,11 @@ export interface RoadDef {
    *  [from, to] metres along pts; may run past the way's ends (continues on the next way), the shader clips
    *  (scripts/enrich_world.py apply_bus_stop_boxes) */
   busBoxes?: [number, number, number][];
-  /** highway=motorway mainline: the width includes a left hard shoulder (low confidence 2.5 m) */
-  hardShoulder?: boolean;
+  /** expressway mainline / ramp (OSM motorway / motorway_link): every lane's width (LTA Civil Design Criteria
+   *  E/GD/09/106/A1 table 10.15, 3.7 m) and the left (slow-lane) paved shoulder inside `width` (table 10.17:
+   *  2.75 m mainline, 2.0 m ramp); the right shoulder is the rest (scripts/enrich_world.py apply_osm_roads) */
+  laneWidth?: number;
+  shoulderLeft?: number;
   /** footway paving (scripts/enrich_world.py apply_kerbside_footpaths): 'brick' = red clay pavers, else concrete slabs */
   surface?: 'brick' | 'concrete';
   /** OSM maxheight (m) on a road under a bridge (scripts/data/road_overrides.json): deck soffit clearance */
