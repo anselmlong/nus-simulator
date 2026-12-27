@@ -1,4 +1,4 @@
-import { MAT, type Surface } from '../shared/materials.ts';
+import { albedo, MAT, type Surface } from '../shared/materials.ts';
 import type { P3 } from './geom.ts';
 
 class Grow<T extends Float32Array | Uint32Array> {
@@ -26,8 +26,8 @@ export function packSurface(s: Surface): number {
   let v = cache.get(key);
   if (v === undefined) {
     if (!/^#[0-9a-f]{6}$/i.test(s.hex)) throw new Error(`bad colour ${s.hex}`);
-    const h = parseInt(s.hex.slice(1), 16);
-    v = (((h >> 16) & 255) | (((h >> 8) & 255) << 8) | ((h & 255) << 16) | (MAT[s.mat] << 24)) >>> 0;
+    const [r, g, b] = albedo(s);
+    v = (r | (g << 8) | (b << 16) | (MAT[s.mat] << 24)) >>> 0;
     cache.set(key, v);
   }
   return v;
