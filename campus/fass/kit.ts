@@ -23,7 +23,7 @@ export const PAL = {
   as7Panel: surf('render', '#dce0e2'),
   as7GridLine: surf('concrete', '#7c8288'),
   piloWhite: surf('render', '#f0f0ee'),
-  as2Screen: surf('louvre', '#8f877c'),
+  as2Screen: surf('louvre', '#87817d'),
   charcoalWall: surf('render', '#57555e'), // Repainted AS1/AS2 dark charcoal
   slateAccent: surf('render', '#3a4250'), // AS4/AS5 dark slate fascia/stripe
   plinthDark: surf('concrete', '#383c42'), // AS8 west stepped retaining plinth

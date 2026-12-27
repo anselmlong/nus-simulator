@@ -51,6 +51,8 @@ export default defineBuilding({
       [-295.5, 269.0],
     ]),
   ],
+  // The ground under the building climbs through the passage floor without this.
+  grades: [{ ring: clean([[-279.4, 271.5], [-264.8, 277.6], [-258.9, 263.2], [-273.5, 257.2]]), y: 26.0, falloff: 3 }],
   clearTrees: [
     // Keep the immediate drop-off apron in front of the COM2 portal unobstructed for the camera
     clean([
