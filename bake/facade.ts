@@ -21,6 +21,8 @@ export interface FacadeRecipe {
   fins?: { every: number; depth: number; width: number; surface: Surface };
   /** Projecting slab edge or sunshade at each floor line. */
   ledge?: { depth: number; thick: number; at: number; surface: Surface };
+  /** Punched only: a separate shelf over each window, where `ledge` would run the whole wall. */
+  hood?: { depth: number; thick: number; surface: Surface };
   /** Colour of the spandrel band; defaults to the wall. */
   spandrel?: Surface;
   /** Solid pier left at each end of a wall. */
@@ -136,6 +138,8 @@ export function wallFacade(lods: Mesh[], w: WallSpan, r: FacadeRecipe) {
           const u0 = pier + i * bw + gap,
             u1 = u0 + ww;
           f.rect(m, u0, u1, s, h, -d, paneCol(r.glass, w.a[0], w.a[1], i, k));
+          if (r.hood && l < 2)
+            f.bar(m, u0 - 0.1, u1 + 0.1, h, h + r.hood.thick, 0, r.hood.depth, packSurface(r.hood.surface));
           if (l === 0) {
             f.recess(m, u0, u1, s, h, d, wall);
             if (r.mullion)

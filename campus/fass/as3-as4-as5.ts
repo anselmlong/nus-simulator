@@ -189,7 +189,7 @@ export default defineBuilding({
           head: 2.55,
           reveal: 0.28,
           // Slim dark-grey projecting eyebrow hood above every punched window (the-deck-as4-01.jpg)
-          ledge: { depth: 0.36, thick: 0.11, at: 2.62, surface: PAL.slateAccent },
+          hood: { depth: 0.36, thick: 0.11, surface: PAL.slateAccent },
           mullion: { width: 0.06, depth: 0.06, surface: PAL.metalDark },
         },
       );

@@ -1,8 +1,8 @@
 [
   {
     "id": "fass-as8",
-    "pos": [-446.0, 35.4, 8.5],
-    "look": [-462.0, 47.0, 46.0],
+    "pos": [-458.6, 34.2, 15.5],
+    "look": [-468.0, 38.6, 33.0],
     "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/fass/as8-02.jpg"
   },
   {
@@ -19,8 +19,8 @@
   },
   {
     "id": "fass-deck-as4",
-    "pos": [-474.5, 41.4, 241.5],
-    "look": [-464.5, 44.5, 221.0],
+    "pos": [-468.0, 41.4, 243.0],
+    "look": [-468.0, 44.5, 222.0],
     "photo": "/home/ubuntu/nus-simulator-app/.audit/dossiers/fass/the-deck-as4-01.jpg"
   },
   {

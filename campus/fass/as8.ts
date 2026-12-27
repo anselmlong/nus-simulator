@@ -10,7 +10,7 @@ import {
   type P2,
   type Ring,
 } from '../../bake/builder.ts';
-import { groundRange, localRect, PAL, wallBox } from './kit.ts';
+import { groundRange, PAL, wallBox } from './kit.ts';
 
 /**
  * AS8 — FASS Administration Building (w54583485, Architects 61, c. 2017).
@@ -20,13 +20,32 @@ import { groundRange, localRect, PAL, wallBox } from './kit.ts';
  *   wrapped tightly by slim horizontal dark-grey metal sunshade fins (~0.9 m vertical pitch).
  * - Dramatic double-height open-air white sky terrace carved out of L4–L5 on the west-central bays,
  *   with slender white cylindrical columns and glass balustrades.
- * - Monumental cantilevered rectangular drop-off porte-cochere canopy projecting ~13 m NW at L1,
- *   framed in crisp white steel/concrete with a deep translucent pale-green-tinted glass fascia box.
+ * - Drop-off canopy 14.5 m long beside the road, open at its east end, with a pale-green glass box as its fascia.
  * - Stepped dark charcoal-grey concrete retaining plinth with galvanized steel railings and tall
  *   white cylindrical pilotis along the west Arts Link slope (as8-kv-02.jpg).
  */
 
 const ID = 'w54583485';
+const L1 = 33.6;
+/** Kerb end of the canopy nearest the Arts Link corner, the way it runs along the road, and the way back to the building. */
+const KERB: P2 = [-474, 33.4],
+  ALONG: P2 = [0.933, -0.36],
+  BACK: P2 = [0.36, 0.933];
+/** The forecourt rises from the kerb, which itself climbs eastwards, to the foyer floor. */
+const forecourt = (x: number, z: number) => {
+  const kerb = 30.8 + (x + 478) * 0.07,
+    d = (x - KERB[0]) * BACK[0] + (z - KERB[1]) * BACK[1];
+  return lerp(kerb, L1 - 0.05, Math.max(0, Math.min(1, d / 8)));
+};
+const APRON: Ring = [
+  [-474.3, 33.1],
+  [-460.2, 27.6],
+  [-452, 22.8],
+  [-444, 27],
+  [-444, 43.5],
+  [-460.5, 39],
+  [-474, 35.7],
+];
 
 export default defineBuilding({
   id: 'fass-as8',
@@ -45,6 +64,8 @@ export default defineBuilding({
     'exact depth of the L4-L5 sky terrace cutout (~5.5 m) and interior planting',
     'rooftop plant enclosure layout behind the louvred parapet',
   ],
+  grades: [{ ring: APRON, y: forecourt, falloff: 2.5 }],
+  paving: [APRON],
   build(b, site) {
     const def = site.def(ID);
     const raw = clean(def.poly);
@@ -76,10 +97,10 @@ export default defineBuilding({
     ]);
 
     // Ground rises from 27.5 m (SW corner) & 30.2 m (NW corner) to 34.5 m (dropoff) & 40.0 m (E/S).
-    // Level 1 drop-off lobby sits at y = 34.4 m; west stepped plinth bridges down to y = 27.0 m.
+    // Level 1 drop-off lobby sits at y = 33.6 m; west stepped plinth bridges down to y = 27.0 m.
     const yPlinthBase = g.min - 1.5;
-    const yL1 = 34.4; // Main NW Kent Ridge Crescent foyer & drop-off apron level
-    const yL2 = yL1 + 5.6; // Double-volume L1 foyer + mezzanine (40.0 m — matches uphill E/S ground!)
+    const yL1 = L1; // Main NW Kent Ridge Crescent foyer & drop-off apron level
+    const yL2 = 40; // Double-volume L1 foyer + mezzanine (40.0 m — matches uphill E/S ground!)
     const floorH = 3.9; // 6 upper floors (L2..L7): 40.0 -> 63.4 m (+1.5 m parapet = 64.9 m)
     const yL4 = yL2 + 2 * floorH; // 47.8 m: floor of the carved double-height sky terrace (L4-L5)
     const yL6 = yL2 + 4 * floorH; // 55.6 m: soffit above the sky terrace
@@ -150,80 +171,48 @@ export default defineBuilding({
       reach: 'near',
     });
 
-    // Light-grey granite drop-off apron & brushed-steel yellow-banded bollards along NW Kent Ridge Crescent frontage
-    const dropDir: P2 = [0.295, -0.955]; // Outward NNE normal of NW facade around (-462, 39)
-    const dropAlong: P2 = [0.955, 0.295]; // East-south-east tangent along NW facade
-    const canopyAnchor: P2 = [-465.0, 38.2];
-    const apronRing = localRect(
-      [canopyAnchor[0] + dropDir[0] * 6.5, canopyAnchor[1] + dropDir[1] * 6.5],
-      dropAlong,
-      -15,
-      15,
-      -7.5,
-      7.5,
-    );
-    b.prism(apronRing, yPlinthBase, yL1 - 0.05, PAL.paverGrey, {
-      collide: true,
-      occlude: false,
-      reach: 'mid',
-    });
-    // Brushed steel bollards with yellow band along drop-off road edge
-    for (let u = -12; u <= 12; u += 3.0) {
-      const bx = canopyAnchor[0] + dropAlong[0] * u + dropDir[0] * 12.8;
-      const bz = canopyAnchor[1] + dropAlong[1] * u + dropDir[1] * 12.8;
-      const by = Math.max(site.ground(bx, bz), yL1 - 0.15);
+    // Drop-off canopy (as8-02.jpg): size from a 1.7 m pedestrian at its near leg, 14.5 m long and 5 m to the top.
+    // It runs beside the road, its far end tucked under the building, its long glass face to the kerb.
+    const at = (u: number, v: number): P2 => [
+      KERB[0] + ALONG[0] * u + BACK[0] * v,
+      KERB[1] + ALONG[1] * u + BACK[1] * v,
+    ];
+    const outer = clean([at(0, 0), at(14.5, 0), at(14.5, 5), at(0, 5)]);
+    const y0 = yL1 + 3.4,
+      y1 = y0 + 2.2;
+    b.prism(outer, y0, y0 + 0.25, PAL.whiteWall, { bottom: PAL.soffitLight, reach: 'always', collide: false });
+    b.prism(outer, y1 - 0.25, y1, PAL.whiteWall, { top: PAL.roofDeck, bottom: PAL.soffitLight, collide: false });
+    // Green glass on the long sides; the east end is an open white frame
+    for (const v of [0.05, 4.95])
+      b.glazing(v < 1 ? [at(14.3, v), at(0.2, v)] : [at(0.2, v), at(14.3, v)], {
+        y0: y0 + 0.25,
+        y1: y1 - 0.25,
+        bay: 1.5,
+        glass: PAL.glassCanopyGreen,
+        mullion: { width: 0.07, depth: 0.08, surface: PAL.metalLight },
+        reach: 'always',
+        collide: false,
+      });
+    b.prism([at(0, 0), at(0.2, 0), at(0.2, 5), at(0, 5)], y0, y1, PAL.whiteWall, { collide: false });
+    for (const [u, v] of [
+      [14.2, 0.3],
+      [14.2, 4.7],
+      [9.6, 0.3],
+      [5, 0.3],
+      [0.4, 0.3],
+    ] as const) {
+      const p = at(u, v);
+      b.box([p[0], site.ground(p[0], p[1]) - 0.5, p[1]], [0.4, y1 - site.ground(p[0], p[1]) + 0.4, 0.4], PAL.whiteWall, {
+        yaw: Math.atan2(ALONG[1], ALONG[0]),
+        reach: 'always',
+      });
+    }
+    // Steel bollards with a yellow band on the kerb line, clear of the canopy legs
+    for (const u of [11.5, 14.8, 17.4, 20, 22.6]) {
+      const [bx, bz] = at(u, -0.5);
+      const by = site.ground(bx, bz);
       b.column(bx, bz, 0.1, by - 0.2, by + 0.95, PAL.steelGalv, 'near');
       b.column(bx, bz, 0.105, by + 0.72, by + 0.84, PAL.bollardYellow, 'near');
-    }
-
-    // Monumental cantilevered rectangular porte-cochere canopy (as8-02.jpg)
-    // Projects ~13 m out toward Kent Ridge Crescent; ~7.5 m wide, ~5.5 m clear headroom, topped by 2.7 m pale-green glass fascia box
-    const cCenter: P2 = [canopyAnchor[0] + dropDir[0] * 5.8, canopyAnchor[1] + dropDir[1] * 5.8];
-    const cOuter = localRect(cCenter, dropAlong, -4.4, 4.4, -7.2, 6.8);
-    const cInner = localRect(cCenter, dropAlong, -3.7, 3.7, -6.6, 6.2);
-    const yCanopyBot = yL1 + 5.1;
-    const yCanopyTop = yCanopyBot + 2.7;
-
-    // White concrete/steel structural frame bottom & top lips of the canopy
-    b.prism(cOuter, yCanopyBot, yCanopyBot + 0.35, PAL.whiteWall, {
-      bottom: PAL.soffitLight,
-      reach: 'always',
-      collide: false,
-    });
-    b.prism(cOuter, yCanopyTop - 0.28, yCanopyTop, PAL.whiteWall, {
-      top: PAL.roofDeck,
-      bottom: PAL.soffitLight,
-      reach: 'always',
-      collide: false,
-    });
-    // Signature deep translucent pale-green-tinted glass fascia cladding the canopy box
-    b.glazing(offset(cOuter, 0.04), {
-      y0: yCanopyBot + 0.32,
-      y1: yCanopyTop - 0.25,
-      bay: 1.5,
-      glass: PAL.glassCanopyGreen,
-      mullion: { width: 0.07, depth: 0.08, surface: PAL.metalLight },
-      closed: true,
-      reach: 'always',
-      collide: false,
-    });
-    // Solid inner core behind the translucent fascia so it doesn't appear hollow
-    b.prism(cInner, yCanopyBot + 0.32, yCanopyTop - 0.25, PAL.soffitLight, {
-      collide: false,
-      occlude: false,
-      reach: 'mid',
-    });
-    // Tall white portal leg piers supporting the outer corners & lobby side of the porte-cochere
-    for (const [lu, lv] of [
-      [-4.0, 6.1],
-      [4.0, 6.1],
-      [-4.0, -4.8],
-      [4.0, -4.8],
-    ] as const) {
-      const px = cCenter[0] + dropAlong[0] * lu + dropDir[0] * lv;
-      const pz = cCenter[1] + dropAlong[1] * lu + dropDir[1] * lv;
-      const legRing = localRect([px, pz], dropAlong, -0.45, 0.45, -0.55, 0.55);
-      b.prism(legRing, yPlinthBase, yCanopyBot + 0.1, PAL.whiteWall, { reach: 'always', occlude: false });
     }
 
     // --- 3. Upper 6 floors (L2..L7): sweeping dark blue-grey curtain glass + tight horizontal pinstripe fins ---
@@ -235,9 +224,9 @@ export default defineBuilding({
 
     // Identify the carved L4–L5 white open-air sky terrace span on the west-central NW curve (as8-02.jpg)
     // nwArc has 16 points (indices 0..15) going from west (-485.7,33.9) to east (-418.4,54.9).
-    // The carved sky terrace sits on the west-central bays (indices 2..7, roughly 18 m wide) at L4–L5 (yL4..yL6).
-    const cutStart = 2;
-    const cutEnd = 7;
+    // In as8-02 it opens beside the west corner: only a sliver of glass is left between it and the west corner.
+    const cutStart = 1;
+    const cutEnd = 5;
 
     // Build upperRing WITH the sky terrace recess for L4–L5, and full upperRing for L2–L3 and L6–L7
     const recessDepth = 5.4;
@@ -319,12 +308,12 @@ export default defineBuilding({
 
     // Crisp white back wall, cheek walls, floor deck, and soffit of the carved double-height L4–L5 sky terrace!
     const terraceRing = clean([...nwArc.slice(cutStart, cutEnd + 1), ...terracePts.slice().reverse()]);
-    b.prism(terraceRing, yL4 - 0.35, yL4 + 0.05, PAL.whiteWall, {
+    b.prism(terraceRing, yL4, yL4 + 0.05, PAL.whiteWall, {
       top: PAL.paverGrey,
       bottom: PAL.soffitLight,
       reach: 'always',
     });
-    b.prism(terraceRing, yL6 - 0.35, yL6 + 0.05, PAL.whiteWall, {
+    b.prism(terraceRing, yL6 - 0.35, yL6, PAL.whiteWall, {
       top: false,
       bottom: PAL.whiteWall,
       reach: 'always',
@@ -353,7 +342,7 @@ export default defineBuilding({
     }
     // Slender round white columns along the outer lip of the carved sky terrace + glass balustrade
     const terraceEdge = nwArc.slice(cutStart, cutEnd + 1);
-    for (const p of resample(terraceEdge, 5.5, false)) {
+    for (const p of resample(terraceEdge, 8, false)) {
       b.column(p[0], p[1], 0.24, yL4, yL6, PAL.piloWhite, 'far');
     }
     b.railing(terraceEdge, yL4 + 0.05, 1.15, PAL.metalLight, PAL.glassBalustrade, false);
