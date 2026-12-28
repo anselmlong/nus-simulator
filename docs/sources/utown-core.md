@@ -57,6 +57,7 @@ Between the volumes are naturally ventilated streets, open at the ends, not corr
 - **Ground**: tan exposed-aggregate promenade #BEA38A with crazed joint lines; pale granite kerb #DEC9AB, about 0.45 m high and wide enough to sit on; interior streets are crazy-paved grey stone with white planters (view-only).
 - **Best photo**: src-01. Geotag (-393,-951) is wrong for the view; it was taken from an upper ERC floor, about (-400,-985), eye about 9 to 11 m above the lawn, looking south-south-west. Not surveyed.
 - **Confidence**: Town Green side high; south-west high on form, no saved photo; roof plan medium.
+- *College Avenue West drop-off (KartaView 1872629177, 2023-03-09, CC BY-SA 4.0, 360 panorama from (-443.4, -837.3), view-only).* Road-level drive-in bay under a deep eave with a brown metal soffit and downlights on dark steel struts, open on the road side; curved tan tiled wall about 1.2-1.5 m high with round white columns behind; dark double door at drive level; dark blue board with an orange top beside it. Round the north-east corner a curved white upstand wall about 3 m high over a services bay (louvres, steel doors, bike rack, hydrant) on a kerbed apron with black-and-orange chevron bollards, and a straight stair up the wall. Walls white render, roofs champagne standing seam.
 - **Unknown**: north and west faces of the halls, exact canopy heights, stall names today, food court ceiling and furniture. No open photo of the pool deck itself.
 
 ## 2. Education Resource Centre (ERC) and Ngee Ann Kongsi Auditorium
