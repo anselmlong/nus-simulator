@@ -103,11 +103,6 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       (2026-12-19, blocked: the Commons API answers 429 (rate limit on the sandbox's shared egress) and the web
       fetch of Commons search pages needs a permission no one was there to grant; Mapillary needs a token. Needs
       a run with Commons access or someone to look at stop photos.)
-- [ ] (in progress 2026-12-28, scheduled run) Kent Ridge Drive north sidewalk (-580, 326) -> (-629, 278) (OSM w741897246 sidewalk=left) still undrawn: canopy
-      hides it on every Esri / Wayback release (a darker band in shade may carry the brick to x ~ -586). Needs a
-      street-level photo (Mapillary token, Commons when not 429, or someone walking past). (blocked: needs a photo)
-      (2026-12-27: KartaView 1872831529 (2023-03-09, at (-594, 314), heading 310) shows a red brick footpath between
-      the black-and-white kerb and the grass bank on that side: unblocked, read its width and run from that drive.)
 - [ ] AS 5 U-drain run beyond the photo: it is drawn only from the pad's east corner to the frame edge (~5.5 m); the
       photo shows it running on east toward Computing Drive and Esri z19 imagery is canopy-covered there. Extend it
       (and check whether it also runs west of the pad, behind the planter) once a street-level photo shows its run.
@@ -550,3 +545,18 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       the marked ways to serviceLanes. Engineering Drive 2 w140075865 has a double continuous white centre line on its
       bend (1872673689) and none by the parked cars: needs a per-run double line in markings.ts laneLines. Engineering
       Drive 1 and Medical Drive also show white edge lines (see the white edge line item).
+- [ ] Kent Ridge Drive north kerb footpath, LT 13 end: the brick strip (isb_network.json AS 5 kerbside.footpath)
+      now starts at the south end of w741897245 (-640.4, 251.7); KartaView 1872831737 (2023-03-09, at (-643, 248),
+      heading 342) shows it running on past a grey concrete retaining wall to the LT 13 shelter (-645.8, 206.5), with
+      yellow tactile tiles at a crossing ("Pedestrian Crossing" sign) before the stop. Chain the next way(s) north,
+      end it at the shelter pad, and check the crossing / wall against 1875462537 / 1875587305.
+- [ ] Kent Ridge Drive bend (-640, 250) -> (-580, 326): the 2023 KartaView panoramas (1872831833, 1872831801,
+      1875587225, 1872831641) show a double continuous white centre line with white transverse / chevron hatching
+      in the lanes round the bend, and a red-paved approach to LT 13 lettered "SLOW" / "X-ING AHEAD" (1872831737);
+      the game paints a broken centre line on plain asphalt. Needs per-run double lines (see the Engineering Drive 2
+      note) and a hatching / red-surface treatment; read the stripe pitch off the photos.
+- [ ] Kent Ridge Drive north bank: the same photos show a steep grassed bank (planted with small trees, a railed
+      concrete stair up it about (-635, 262)) rising ~2-3 m from the back of the brick footpath to the Shaw
+      Foundation Building car park; the game draws the car-park asphalt nearly level, ~3-5 m behind the kerb. Check
+      the car-park polygon edge (as for Carpark 14 in landuse_overrides.json) and grade the bank (ground_patches.json)
+      once a level source exists (photo scale: kerb blocks).

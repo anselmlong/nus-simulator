@@ -40,6 +40,7 @@
      "confidence": "low",
      "along": {
       "ways": [
+       "w741897245",
        "w741897246",
        "w634279265",
        "w669051544"
@@ -47,8 +48,8 @@
       "ends": [
        {
         "at": [
-         -580.0,
-         325.81
+         -640.39,
+         251.65
         ],
         "trim": 0.0
        },
@@ -60,7 +61,7 @@
         "trim": 4.1
        }
       ],
-      "source": "extent: OSM Kent Ridge Drive w741897246 / w634279265 (sidewalk=left) and w669051544 (sidewalk=both) map a sidewalk on the stop's (north) kerb from (-629, 278) to the Computing Drive junction (-477, 353); the photo shows the brick running on past both ends of the shelter. Strip runs from ~10 m west of the foot of OSM steps w849670879 (which land on that kerb at (-570, 332)) east to the Computing Drive kerb return (junction minus Computing Drive's 2.6 m half width and ~1.5 m corner radius). Brick surface beyond the ~40 m seen in the photo is assumed (low confidence); west end: Esri World Imagery z19 (server.arcgisonline.com, checked 2026-12-21, brightened crop with a 10 m world grid) shows the pink brick band on the north kerb continuing ~10 m west of the steps' foot to x ~ -580, a darker band in tree shade possibly to x ~ -586, then full canopy; Esri Wayback releases 2015-03 / 2017-05 / 2018-03 / 2019-12 / 2021-07 / 2023-02 are canopy-covered or too coarse there. So the strip ends at (-580, 325.8); the OSM sidewalk from there to (-629, 278) stays undrawn (surface unseen)",
+      "source": "extent: OSM Kent Ridge Drive w741897246 / w634279265 (sidewalk=left) and w669051544 (sidewalk=both) map a sidewalk on the stop's (north) kerb from (-629, 278) to the Computing Drive junction (-477, 353); the photo shows the brick running on past both ends of the shelter. Strip runs from ~10 m west of the foot of OSM steps w849670879 (which land on that kerb at (-570, 332)) east to the Computing Drive kerb return (junction minus Computing Drive's 2.6 m half width and ~1.5 m corner radius). Brick surface beyond the ~40 m seen in the photo is assumed (low confidence); west end: Esri World Imagery z19 (server.arcgisonline.com, checked 2026-12-21, brightened crop with a 10 m world grid) shows the pink brick band on the north kerb continuing ~10 m west of the steps' foot to x ~ -580, a darker band in tree shade possibly to x ~ -586, then full canopy; Esri Wayback releases 2015-03 / 2017-05 / 2018-03 / 2019-12 / 2021-07 / 2023-02 are canopy-covered or too coarse there. Beyond the canopy, KartaView panoramas (CC BY-SA) 1872831833 (2023-03-09, at (-603, 307)), 1872831801 (2023-03-09, (-620, 290)), 1875587225 (2023-03-22, (-626, 280)), 1872831641 (2023-03-09, (-633, 270)) and 1872831737 (2023-03-09, (-643, 248)) show the same red brick footpath with grey concrete edging between the black-and-white kerb and the grass bank on the north / east kerb all the way round the bend, past a railed stair up the bank, onto w741897245 and on toward the LT 13 stop. So the strip now starts at the south end of w741897245 (-640.4, 251.7), the last photo's position; its continuation north to LT 13 (retaining wall, crossing) is not drawn yet. Width kept at the AS 5 reading (not re-measured on these photos)",
       "confidence": "low"
      },
      "drains": {
