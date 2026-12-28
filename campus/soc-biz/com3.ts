@@ -10,6 +10,8 @@ import {
   type FacadeRecipe,
   type P2,
 } from '../../bake/builder.ts';
+import { ceiling } from '../rooms/kit.ts';
+import { TO_TERRACE } from './com2-hall.ts';
 import { circleRing, clipHalfPlane, groundRange, PAL, slopedRailing, wallBox, wallText } from './kit.ts';
 
 /**
@@ -98,6 +100,11 @@ export default defineBuilding({
 
     // Split footprint at z = TERRACE_Z so north main block is solid on the ground while south wing hosts walk-in The Terrace
     const northPart = clipHalfPlane(fp, [0, TERRACE_Z], [0, -1]);
+    // The way in from COM2's hall takes the corner beside the shared wall (footway w1284613061).
+    const corner = northPart.findIndex((p) => Math.abs(p[1] - TERRACE_Z) < 1e-6 && p[0] < -245),
+      [join, , inner] = TO_TERRACE;
+    northPart.splice(corner, 1, [inner[0], TERRACE_Z], TO_TERRACE[1], join);
+    const inJoin = (p: P2) => TO_TERRACE.slice(0, 3).some((q) => dist2(p, q) < 0.01);
     const southPart = clipHalfPlane(fp, [0, TERRACE_Z], [0, 1]);
 
     // --- 1. Ground Podium Level (yBase .. yPodiumTop) ---
@@ -118,9 +125,9 @@ export default defineBuilding({
       b.storeys(
         northPart,
         { y0: yPodiumTop, floors: 1, floorH: yL3 - yPodiumTop },
-        {
-          kind: 'ribbon',
-          wall: PAL.com3Metal,
+        (a, c) => ({
+          kind: inJoin(a) && inJoin(c) ? 'blank' : 'ribbon',
+          wall: inJoin(a) && inJoin(c) ? PAL.whiteWall : PAL.com3Metal,
           glass: PAL.com3Glass,
           spandrel: PAL.com3Metal,
           bay: 2.0,
@@ -128,8 +135,11 @@ export default defineBuilding({
           head: 3.6,
           reveal: 0.35,
           mullion: { width: 0.06, depth: 0.08, surface: PAL.metalDark },
-        },
+        }),
       );
+      b.prism(TO_TERRACE, yTerrace - 0.4, yTerrace, PAL.tileCanteen, { reach: 'mid', collide: false, occlude: false });
+      b.floor(TO_TERRACE, yTerrace);
+      ceiling(b, TO_TERRACE, yL3 - 0.15, PAL.whiteWall);
     }
 
     // --- 2. Cascading Green Ivy Planter Trough & Silver Picket Railings along Curved East/SE Valley Face (com3-01.jpg) ---
