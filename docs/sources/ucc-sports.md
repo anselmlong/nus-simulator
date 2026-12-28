@@ -7,7 +7,7 @@ Conventions as in ../utown-core/DOSSIER.md. "View-only" = copyrighted page looke
 
 | Item | world.json | Evidence | Confidence |
 |---|---|---|---|
-| Lee Kong Chian Natural History Museum w54619794 | h 12, L 3, box | faceted rock, seven storeys (Jakarta Post), about 33 to 34 m above its plaza (scaled from lkcnhm-03 and lkcnhm-04) | shape high; metres medium |
+| Lee Kong Chian Natural History Museum w54619794 | h 12, L 3, box | faceted rock, seven storeys (Jakarta Post), about 24.5 m above its plaza (see section 4) | shape high; metres medium |
 | University Sports Centre w730956214 | h 8, L 2 | three storeys with a triple-height atrium and an indoor hall on the third floor (NUS News) | storeys high; metres unknown |
 | Main Pool, OSM w54583486 | world pool polygon at (-89,-351), 21 x 46 m, sits inside the USC footprint; OSM puts the outdoor 50 m Main Pool at (-51,-357) and a Training Pool at (-48,-321) | NUS News lists two Olympic pools, one outdoor and one indoor, plus an outdoor training pool. The world pool is probably the indoor one. | medium |
 | MPSH name | w142090371 "MPSH 1 - 4" | porch lettering reads "MULTI-PURPOSE SPORTS HALL"; the Commons uploader calls it "Sports and Recreation Centre" | high |
@@ -60,7 +60,8 @@ Conventions as in ../utown-core/DOSSIER.md. "View-only" = copyrighted page looke
 
 ## 4. Lee Kong Chian Natural History Museum (LKCNHM)
 - **World**: w54619794. Footprint corners (-336,-586) (-265,-560) (-284,-510) (-355,-533); matches the photos well. Architect Mok Wei Wei, W Architects, 2015. Seven storeys (Jakarta Post). The section model shows more, counting levels below the plaza (view-only).
-- **Height**: 34.0 m from lkcnhm-03 and 32.6 m from lkcnhm-04, apex above plaza. Resected cameras (-201,-601) and (-224,-634), 76 to 85 m from the north-east corner. Error about +-4 m. lkcnhm-05 agrees: at least 29 m shows above the annexe roof.
+- **Plan**: the OSM outline is the podium, not the rock. Esri World Imagery z19 (viewed 2026-12-28) shows the rock as a quad of about 53 by 32 to 40 m inside it, a white block north of it and a white canopy strip 9 to 15 m wide down the whole west side.
+- **Height**: about 24.5 m above the plaza. An earlier 33 to 34 m was scaled from lkcnhm-03 and -04 as if the rock filled the podium outline; with the true width the same photos give about 24.5 m, error about 1.5 m. The plaza is about 6.4 m over the north car park (person in lkcnhm-04) and 2.3 m over the eye in lkcnhm-16.
 
 **Massing**: one solid dark rock on a low podium.
 - Highest edge is near the east end of the roof. The roof line falls gently to the west in one long slope, then steps down at a facet.
@@ -83,7 +84,7 @@ Conventions as in ../utown-core/DOSSIER.md. "View-only" = copyrighted page looke
 **Podium and entrance**
 - White slab edge with an undulating planter wall of brown banded, board-marked concrete on the north-east side, over an open car park deck with black ribbed walls (lkcnhm-03, -04).
 - Grey flat-roofed annexe with smooth panels between rock and car park, north side.
-- South-west entrance (lkcnhm-16, yst-05): white folded canopy, a tilted plane that starts low at the left and rises to a peak, then folds down into a white wall with a slanted window slot. Two slim round white columns. Broad grey stair rises under it to the plaza. Walls beside are grey concrete with horizontal ribs. Probably world building w1169280349, now a 16 m block at (-354,-557), which would be wrong.
+- South-west entrance (lkcnhm-16, yst-05): white folded canopy, a tilted plane that starts low at the left and rises to a peak, then folds down into a white wall with a slanted window slot. Two slim round white columns. Broad grey stair rises under it to the plaza. Walls beside are grey concrete with horizontal ribs. World building w1169280349 at (-354,-557) is the bridge deck beside it, not a block.
 - Black vertical-bar railing round the plaza.
 
 - **Colours**: north and east faces #545253, #504E4F (overcast); smooth facet #6B6967; south face #716C69 (bright shade). In low sun it turns warm brown (lkcnhm-06). Planters: terracotta, sampled #906A6E in shade and visibly redder in sun. Canopy wall #9B988E in shade, white in sun.
@@ -120,6 +121,7 @@ Conventions as in ../utown-core/DOSSIER.md. "View-only" = copyrighted page looke
 - **Confidence**: that corner high; the rest unknown.
 
 ## 7. University Sports Centre (USC) and pools
+- **Roof**: four solar fields, two by two, cover the main hall roof (Esri World Imagery z19, viewed 2026-12-28). No source found for a name sign (searched 2026-12-28).
 - **World**: w730956214, plus small w1173229006.
 - **Facts (NUS News, 2017)**: Forum Architects; 9,104 m2; three storeys; opened October 2017; triple-height atrium and through-route; indoor hall of 1,920 m2 with about 350 seats on level 3; two Olympic pools, one outdoor and one indoor; outdoor training pool; four squash courts.
 - **Seen (view-only, one news photo of the indoor pool)**: pool hall open to the air at the side; large yellow-orange columns; pale blue ribbed ceiling; beige tile deck; white starting blocks; red-roofed buildings beyond.

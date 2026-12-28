@@ -9,7 +9,7 @@ import {
   type Builder,
   type P2,
 } from '../../bake/builder.ts';
-import { PAL, groundRange, wallBox, wallText } from './kit.ts';
+import { PAL, groundRange, wallBox } from './kit.ts';
 
 /**
  * University Sports Centre (USC, w730956214), its adjacent east poolside block (w1173229006),
@@ -25,6 +25,13 @@ import { PAL, groundRange, wallBox, wallText } from './kit.ts';
  */
 const USC_DATUM = 13.65; // East pool-side ground level matching outdoor pool deck (13.7 m)
 const L3_Y = USC_DATUM + 9.4; // 23.05 m (L3 indoor sports hall floor)
+/** Corners traced off the satellite image, shifted for building lean: good to about 1 m. */
+const SOLAR_FIELDS: P2[][] = [
+  [[-111.4, -381.0], [-97.6, -381.0], [-95.6, -354.8], [-109.2, -352.4]],
+  [[-96.4, -379.0], [-81.8, -379.0], [-79.8, -356.2], [-94.6, -354.8]],
+  [[-108.8, -350.0], [-95.0, -352.6], [-92.8, -325.0], [-106.6, -321.2]],
+  [[-93.8, -353.3], [-79.6, -354.2], [-77.6, -326.0], [-91.6, -325.0]],
+];
 const USC_TOP = USC_DATUM + 17.6; // 31.25 m (tall L3 sports hall roof)
 
 const POOL_DECK = 13.7; // Graded concrete deck around the outdoor 50 m Main Pool & Training Pool
@@ -52,9 +59,10 @@ export default defineBuilding({
     'NUS News (Oct 2017, https://news.nus.edu.sg/new-sporting-arena-on-campus/): 3 storeys, triple-height atrium, L3 1,920 m2 indoor hall, 2 Olympic pools (indoor + outdoor) + outdoor training pool, indoor pool open to the air with large yellow-orange columns, pale blue ribbed ceiling, beige tile deck and white starting blocks',
     'Forum Architects project description: single-cast off-form pale concrete elongated portals and shifting cladding rhythm',
     'OSM w730956214 (USC), w1173229006 (east block), w54583486 (outdoor 50 m Main Pool at -51,-357 and Training Pool at -48,-321)',
+    'Esri World Imagery z19 (viewed 2026-12-28): four solar fields on the hall roof',
   ],
   guesses: [
-    'no open exterior photo exists: USC exterior bay rhythm, portal spacing, dark upper cladding contrast, rooftop solar layout, and east-facing UNIVERSITY SPORTS CENTRE sign are restrained architectural guesses',
+    'no open exterior photo exists: USC exterior bay rhythm, portal spacing, and dark upper cladding contrast are restrained architectural guesses; no source shows a name sign, so none is drawn',
     'total height 17.6 m above east pool datum (30.4 m elevation) based on 3 storeys with a tall L3 hall',
     'w1173229006 modelled as a 2-storey matching poolside pavilion/stair block rather than the erroneous 16 m OSM height',
     'outdoor pool deck elevation (13.7 m), 8 Olympic lanes, and starting block dimensions',
@@ -109,8 +117,8 @@ export default defineBuilding({
       const a = uscRing[i];
       const c = uscRing[(i + 1) % uscRing.length];
       const len = dist2(a, c);
-      const en = edgeNormal(a, c);
       if (len < 10) continue;
+      const en = edgeNormal(a, c);
 
       if (en[0] > 0.75) {
         // East open-air poolside colonnade: tall yellow-orange round columns + elongated off-form concrete portal piers
@@ -146,7 +154,6 @@ export default defineBuilding({
       const a = uscRing[i];
       const c = uscRing[(i + 1) % uscRing.length];
       const len = dist2(a, c);
-      const en = edgeNormal(a, c);
       if (len < 12) continue;
       // High horizontal clerestory ribbon window under overhanging fascia
       wallBox(b, a, c, 1.5, len - 1.5, USC_TOP - 2.3, USC_TOP - 0.7, -0.05, 0.12, PAL.uscGlass, 'mid');
@@ -159,35 +166,10 @@ export default defineBuilding({
         const surfTone = k % 3 === 0 ? PAL.uscDark : PAL.uscConcrete;
         wallBox(b, a, c, u0, u1, yBot, USC_TOP - 2.5, 0.02, 0.22, surfTone, 'mid');
       }
-      // East poolside facade sign overlooking the Olympic pool
-      if (en[0] > 0.85 && len > 35) {
-        wallText(b, a, c, 'UNIVERSITY SPORTS CENTRE', {
-          fromLeft: Math.max(4, (len - 18) / 2),
-          y: USC_TOP - 1.8,
-          height: 0.85,
-          out: 0.28,
-          depth: 0.08,
-          surface: PAL.signWhite,
-          font: 'helvetiker_bold',
-          reach: 'far',
-        });
-      }
     }
 
-    // Rooftop solar PV panel rows on USC sports hall roof
-    const o = obb(uscRing);
-    const ux = o.u[0],
-      uz = o.u[1],
-      vx = -uz,
-      vz = ux;
-    const yaw = Math.atan2(uz, ux);
-    for (let u = -o.hu + 12; u <= o.hu - 12; u += 10) {
-      for (let v = -o.hv + 12; v <= o.hv - 12; v += 8) {
-        const sx = o.c[0] + ux * u + vx * v;
-        const sz = o.c[1] + uz * u + vz * v;
-        b.box([sx, USC_TOP + 0.05, sz], [6.8, 0.25, 4.2], PAL.solar, { yaw, reach: 'far' });
-      }
-    }
+    // Four solar fields fill the hall roof, two by two (Esri World Imagery, z19)
+    for (const field of SOLAR_FIELDS) b.prism(field, USC_TOP, USC_TOP + 0.3, PAL.solar, { reach: 'far', collide: false });
 
     // --- 2. Adjacent East Poolside Block (w1173229006) ---
     // 2-storey concrete & glass pavilion/stair block matching USC (not 16 m generic block)
