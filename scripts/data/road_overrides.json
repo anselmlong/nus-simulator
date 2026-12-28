@@ -884,5 +884,87 @@
       ],
       "source": "KartaView 2022-07 / 2023-03 panoramas on each way: no centre line (car-park aisles, arrows, red staff-lot lines, yellow kerb lines only; Science Park Drive w46640111 is kerbed-island divided), or mixed: Engineering Drive 2 w140075865 has a double white line on its bend (1872673689) and none by the parked cars (1872673833); Engineering Drive 1 w635339798 continuous one way and dashed the other (1872671593); Research Link w638966143 / Medical Drive w647086580 unreadable at junctions."
     }
+  },
+  "passages": {
+    "w1317522268": {
+      "clear": 4.3,
+      "source": "KartaView 1872629769 / 1872629881 (2023-03-09): Create Way runs under the College Link junction between round columns, both ends open to daylight"
+    },
+    "w161889659": {
+      "clear": 4.3,
+      "source": "KartaView 1872629769 / 1872629881 (2023-03-09): Create Way runs under the College Link junction between round columns, both ends open to daylight"
+    },
+    "w1317522267": {
+      "clear": 4.3,
+      "source": "KartaView 1872629769 / 1872629881 (2023-03-09): Create Way runs under the College Link junction between round columns, both ends open to daylight"
+    },
+    "w1317522266": {
+      "clear": 4.3,
+      "source": "KartaView 1872629769 / 1872629881 (2023-03-09): Create Way runs under the College Link junction between round columns, both ends open to daylight"
+    },
+    "w1317516799": {
+      "clear": 4.3,
+      "source": "KartaView 1872629769 / 1872629881 (2023-03-09): Create Way runs under the College Link junction between round columns, both ends open to daylight"
+    },
+    "w1317516798": {
+      "clear": 4.3,
+      "source": "KartaView 1872629769 / 1872629881 (2023-03-09): Create Way runs under the College Link junction between round columns, both ends open to daylight"
+    },
+    "w646978243": {
+      "clear": 4.5,
+      "source": "KartaView 1872633385 / 1872643385 (2023-03-09): Conservatory Drive passes at grade under the white block, paved in setts"
+    },
+    "w644246500": {
+      "clear": 4.6,
+      "source": "KartaView 1872803365 / 1872803785 (2023-03-09): Research Link passes at grade under COM3, 4.5 m limit signed on the fascia"
+    },
+    "w1167145244": {
+      "clear": 4.6,
+      "source": "KartaView 1872803365 / 1872803785 (2023-03-09): Research Link passes at grade under COM3, 4.5 m limit signed on the fascia"
+    },
+    "w1084197821": {
+      "clear": 4.7,
+      "source": "OSM maxheight=4.5; KartaView 1875950953 / 1875950665 (2023-03-29): the service road passes at grade under Prince George's Park blocks"
+    },
+    "w1084197823": {
+      "clear": 4.7,
+      "source": "OSM maxheight=4.5; KartaView 1875950953 / 1875950665 (2023-03-29): the service road passes at grade under Prince George's Park blocks"
+    },
+    "w1084197825": {
+      "clear": 4.7,
+      "source": "OSM maxheight=4.5; KartaView 1875950953 / 1875950665 (2023-03-29): the service road passes at grade under Prince George's Park blocks"
+    },
+    "w1317068062": {
+      "clear": 4.5,
+      "source": "KartaView 1875928777 (2023-03-29): the drive enters at grade under the forecourt, beside the round-about"
+    },
+    "w1317068063": {
+      "clear": 4.5,
+      "source": "KartaView 1875928777 (2023-03-29): the drive enters at grade under the forecourt, beside the round-about"
+    },
+    "w1317068065": {
+      "clear": 4.5,
+      "source": "KartaView 1875928777 (2023-03-29): the drive enters at grade under the forecourt, beside the round-about"
+    },
+    "w1564343667": {
+      "clear": 4.5,
+      "source": "OSM: a service road at grade under the Clementi Road flyover"
+    },
+    "w859503830": {
+      "built": true,
+      "source": "campus/soc-biz/biz2.ts draws the two arches and the pier between them (KartaView 1872812633)"
+    },
+    "w543548335": {
+      "built": true,
+      "source": "campus/central/yih.ts draws the drive's columns and side walls"
+    },
+    "w1317097128": {
+      "clear": 4.5,
+      "source": "KartaView 1872848067 / 1872650057 (2023-03-09): the drive climbs into the car park under the block at its south-west corner"
+    },
+    "w1316808631": {
+      "clear": 3,
+      "source": "KartaView 1872665353 (2023-03-09): IN / OUT mouth of the E6 basement car park"
+    }
   }
 }

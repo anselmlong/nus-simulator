@@ -45,7 +45,11 @@ export interface RoadDef {
   pts: [number, number][];
   width: number;
   bridge?: boolean;
+  /** Underground: not drawn. */
   tunnel?: boolean;
+  /** Headroom, m, of a road at grade that runs through or under buildings (scripts/data/passages.json): bake/carve.ts
+   *  opens them. */
+  passage?: number;
   /** Drawn by a hand-built landmark (scripts/data/road_overrides.json): no generic linkway. */
   landmark?: boolean;
   /** OSM lanes on driveable ways (scripts/data/osm_roads.json); width is sized from it. Service ways carry it only where a

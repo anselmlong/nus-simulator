@@ -1,0 +1,375 @@
+{
+ "_source": "Overpass API, (c) OpenStreetMap contributors, ODbL",
+ "_fetched": "2026-12-28",
+ "_note": "Written by scripts/fetch_osm_passages.py. road_overrides.json passages adds to it and corrects it.",
+ "ways": {
+  "w1084197821": {
+   "tunnel": "yes",
+   "maxheight": "4.5"
+  },
+  "w1084197823": {
+   "tunnel": "yes",
+   "maxheight": "4.5"
+  },
+  "w1084197825": {
+   "tunnel": "yes",
+   "maxheight": "4.5"
+  },
+  "w1127708799": {
+   "tunnel": "yes",
+   "layer": "-1"
+  },
+  "w1127708800": {
+   "tunnel": "yes",
+   "layer": "-1"
+  },
+  "w1127708801": {
+   "tunnel": "yes",
+   "layer": "-1"
+  },
+  "w1146513644": {
+   "covered": "building_passage"
+  },
+  "w1156566137": {
+   "covered": "yes"
+  },
+  "w1167145244": {
+   "tunnel": "yes",
+   "layer": "-1"
+  },
+  "w1167289505": {
+   "tunnel": "yes",
+   "layer": "-1"
+  },
+  "w1207742836": {
+   "covered": "yes"
+  },
+  "w121762755": {
+   "covered": "yes"
+  },
+  "w1301970616": {
+   "tunnel": "building_passage"
+  },
+  "w1311975810": {
+   "tunnel": "yes",
+   "layer": "-1"
+  },
+  "w1314567906": {
+   "tunnel": "yes",
+   "covered": "yes",
+   "layer": "-1"
+  },
+  "w1314567907": {
+   "tunnel": "yes",
+   "covered": "yes",
+   "layer": "-1"
+  },
+  "w1314567908": {
+   "tunnel": "yes",
+   "covered": "yes",
+   "layer": "-1"
+  },
+  "w1314567909": {
+   "tunnel": "yes",
+   "covered": "yes",
+   "layer": "-1"
+  },
+  "w1314567910": {
+   "tunnel": "yes",
+   "covered": "yes",
+   "layer": "-1"
+  },
+  "w1314567911": {
+   "tunnel": "yes",
+   "covered": "yes",
+   "layer": "-1"
+  },
+  "w1314567912": {
+   "tunnel": "yes",
+   "covered": "yes",
+   "layer": "-1"
+  },
+  "w1314567913": {
+   "tunnel": "yes",
+   "covered": "yes",
+   "layer": "-1"
+  },
+  "w1314567914": {
+   "tunnel": "yes",
+   "covered": "yes",
+   "layer": "-1"
+  },
+  "w1314567915": {
+   "tunnel": "yes",
+   "covered": "yes",
+   "layer": "-1"
+  },
+  "w1314567916": {
+   "tunnel": "yes",
+   "covered": "yes",
+   "layer": "-1"
+  },
+  "w1314567917": {
+   "tunnel": "yes",
+   "covered": "yes",
+   "layer": "-1"
+  },
+  "w1314567918": {
+   "tunnel": "yes",
+   "covered": "yes",
+   "layer": "-1"
+  },
+  "w1314567919": {
+   "tunnel": "yes",
+   "covered": "yes",
+   "layer": "-1"
+  },
+  "w1314567920": {
+   "tunnel": "yes",
+   "covered": "yes",
+   "layer": "-1"
+  },
+  "w1317068062": {
+   "tunnel": "yes",
+   "layer": "-1"
+  },
+  "w1317068063": {
+   "tunnel": "yes",
+   "layer": "-1"
+  },
+  "w1317068065": {
+   "tunnel": "yes",
+   "layer": "-1"
+  },
+  "w1317380250": {
+   "tunnel": "yes",
+   "layer": "-1"
+  },
+  "w1317516798": {
+   "tunnel": "yes",
+   "layer": "-1"
+  },
+  "w1317516799": {
+   "tunnel": "yes",
+   "layer": "-1"
+  },
+  "w1317522266": {
+   "tunnel": "yes",
+   "layer": "-1"
+  },
+  "w1317522267": {
+   "tunnel": "yes",
+   "layer": "-1"
+  },
+  "w1317522268": {
+   "tunnel": "yes",
+   "layer": "-1"
+  },
+  "w1378001371": {
+   "tunnel": "building_passage"
+  },
+  "w1477361228": {
+   "covered": "building_passage"
+  },
+  "w1477361230": {
+   "covered": "building_passage"
+  },
+  "w1560211599": {
+   "covered": "yes"
+  },
+  "w1561302404": {
+   "covered": "yes"
+  },
+  "w1561302435": {
+   "covered": "yes"
+  },
+  "w1561302485": {
+   "tunnel": "building_passage"
+  },
+  "w1564343667": {
+   "tunnel": "yes",
+   "layer": "-1"
+  },
+  "w161889659": {
+   "tunnel": "yes",
+   "layer": "-1"
+  },
+  "w255502805": {
+   "covered": "yes"
+  },
+  "w438927638": {
+   "covered": "yes",
+   "maxheight": "4.5"
+  },
+  "w526617890": {
+   "covered": "yes",
+   "layer": "1"
+  },
+  "w526617892": {
+   "covered": "yes"
+  },
+  "w526617893": {
+   "covered": "yes"
+  },
+  "w526617896": {
+   "covered": "yes"
+  },
+  "w540773125": {
+   "covered": "yes"
+  },
+  "w540775876": {
+   "tunnel": "building_passage",
+   "layer": "-2"
+  },
+  "w540790025": {
+   "covered": "yes"
+  },
+  "w540797159": {
+   "covered": "yes"
+  },
+  "w540851932": {
+   "covered": "yes"
+  },
+  "w541973321": {
+   "tunnel": "building_passage"
+  },
+  "w541973324": {
+   "tunnel": "building_passage"
+  },
+  "w541973325": {
+   "tunnel": "building_passage"
+  },
+  "w541976211": {
+   "tunnel": "building_passage"
+  },
+  "w541977169": {
+   "covered": "yes",
+   "layer": "1"
+  },
+  "w543186641": {
+   "covered": "yes"
+  },
+  "w543208319": {
+   "tunnel": "building_passage",
+   "layer": "-2"
+  },
+  "w543208321": {
+   "tunnel": "building_passage",
+   "layer": "-2"
+  },
+  "w543208323": {
+   "tunnel": "building_passage",
+   "layer": "-2"
+  },
+  "w543411711": {
+   "tunnel": "yes",
+   "covered": "yes",
+   "layer": "-1"
+  },
+  "w543548335": {
+   "tunnel": "building_passage"
+  },
+  "w546178384": {
+   "covered": "yes"
+  },
+  "w546382553": {
+   "covered": "yes"
+  },
+  "w546382554": {
+   "covered": "yes"
+  },
+  "w546404540": {
+   "tunnel": "building_passage"
+  },
+  "w546711449": {
+   "tunnel": "building_passage"
+  },
+  "w597141520": {
+   "covered": "yes"
+  },
+  "w644246500": {
+   "tunnel": "yes",
+   "layer": "-1"
+  },
+  "w646978243": {
+   "tunnel": "yes",
+   "layer": "-1"
+  },
+  "w680427362": {
+   "tunnel": "building_passage"
+  },
+  "w690651315": {
+   "covered": "yes"
+  },
+  "w743348193": {
+   "covered": "yes"
+  },
+  "w744601570": {
+   "covered": "yes"
+  },
+  "w744601571": {
+   "covered": "yes"
+  },
+  "w744633320": {
+   "covered": "yes"
+  },
+  "w744657449": {
+   "covered": "yes",
+   "maxheight": "4.5"
+  },
+  "w745655698": {
+   "tunnel": "yes",
+   "layer": "-1"
+  },
+  "w747563376": {
+   "covered": "yes",
+   "maxheight": "4.5"
+  },
+  "w747563378": {
+   "covered": "yes",
+   "maxheight": "4.5"
+  },
+  "w763051495": {
+   "covered": "yes"
+  },
+  "w767312265": {
+   "covered": "yes"
+  },
+  "w789255812": {
+   "tunnel": "yes"
+  },
+  "w792847942": {
+   "covered": "yes"
+  },
+  "w799230157": {
+   "tunnel": "yes",
+   "layer": "-1",
+   "maxheight": "4.2"
+  },
+  "w845245945": {
+   "covered": "yes"
+  },
+  "w859503830": {
+   "covered": "yes",
+   "maxheight": "5"
+  },
+  "w876466552": {
+   "covered": "yes"
+  },
+  "w883097352": {
+   "covered": "yes"
+  },
+  "w883108097": {
+   "covered": "yes"
+  },
+  "w884570178": {
+   "covered": "yes"
+  },
+  "w884570184": {
+   "covered": "yes"
+  },
+  "w886634837": {
+   "covered": "yes"
+  }
+ }
+}

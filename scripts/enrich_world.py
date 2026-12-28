@@ -686,6 +686,41 @@ def apply_road_overrides(world: dict) -> None:
     print(f"[roads] {hit} overrides")
 
 
+PASSAGES = ROOT / "scripts" / "data" / "passages.json"
+PASSAGE_CLEAR = 4.5  # m, the height limit signed at most campus passages; a guess where OSM has no maxheight
+
+
+def apply_passages(world: dict) -> None:
+    """Roads at grade that run through or under a building: OSM tunnel=building_passage or covered=yes
+    (scripts/data/passages.json), plus the tunnel=yes ways that road_overrides.json "passages" lists with a photo.
+    They get "passage": headroom in metres instead of "tunnel", so the baker paves them and opens the building.
+    road_overrides.json passages.<way>: {"clear": m, "source": ...} adds or corrects one, {"skip": why} leaves it, and {"built": true} says that the building's module already draws the
+    opening, so the road is only paved."""
+    osm = json.loads(PASSAGES.read_text())["ways"]
+    ours = json.loads(ROAD_OVERRIDES.read_text()).get("passages", {})
+    n = 0
+    for r in world["roads"]:
+        if r["kind"] not in ("expressway", "primary", "secondary", "campus", "service") or r.get("bridge"):
+            continue
+        tags, own = osm.get(r["id"], {}), ours.get(r["id"])
+        if own and own.get("skip"):
+            continue
+        if not own and not (tags.get("tunnel") == "building_passage" or (not tags.get("tunnel") and tags.get("covered"))):
+            continue
+        try:
+            signed = float(tags.get("maxheight", ""))
+        except ValueError:
+            signed = 0
+        if not (own or {}).get("built"):
+            r["passage"] = (own or {}).get("clear") or (signed + 0.2 if signed else PASSAGE_CLEAR)
+        r.pop("tunnel", None)
+        n += 1
+    missing = set(ours) - {r["id"] for r in world["roads"]}
+    if missing:
+        raise SystemExit(f"road_overrides passages: not in the world: {sorted(missing)}")
+    print(f"[roads] {n} passages through or under buildings")
+
+
 def apply_road_merges(world: dict) -> None:
     """road_overrides.json "nodeMerges" + ids.<way>.drop / .kind: imagery-checked clean-ups of OSM ways that map one
     structure twice (two near-parallel covered ways side by side, a junction split into two nodes ~1 m apart).
@@ -2812,6 +2847,7 @@ def main():
     clear_bus_stop_planting(world)
     clear_kerb_return_planting(world)
     apply_medians(world)  # after planting too: rng stream unchanged
+    apply_passages(world)
     enrich_signs(world)
     world["v"] = 2
     js = json.dumps(world, separators=(",", ":"))
