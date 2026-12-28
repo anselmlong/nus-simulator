@@ -166,7 +166,8 @@ export function kerbFills(world: WorldData): Fill[] {
             .at(x, z)
             .map((e) => ({ r: e.r, d: Math.abs(segDist(x, z, e.a, e.b) - e.r.width / 2) }))
             .sort((p, q) => p.d - q.d);
-          return best && best.d < 0.5 ? [best.r] : [];
+          // A corner left sharp is rounded from the traced kerb, which can stand most of a metre off the mapped edge.
+          return best && best.d < 1.2 ? [best.r] : [];
         }),
       ),
     ];
