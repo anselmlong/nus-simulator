@@ -1,5 +1,5 @@
 {
-  "_doc": "Area (zone banner / map label) corrections applied by scripts/enrich_world.py. Position = centroid of the member buildings (OSM ways tagged with 'hall' in building_overrides.json ids, or OSM names by prefix); radius = farthest member + radiusPad. 'replaces' drops an older hand-placed area from build_world.py.",
+  "_doc": "Area (zone banner / map label) corrections applied by scripts/enrich_world.py. Position = centroid of the member buildings (OSM ways tagged with 'hall' in building_overrides.json ids, exact OSM names ('names') or OSM names by prefix); radius = farthest member + radiusPad. 'replaces' drops an older hand-placed area from build_world.py.",
   "areas": [
     {
       "id": "eusoff-temasek",
@@ -61,6 +61,308 @@
       "priority": 10,
       "confidence": "medium",
       "source": "OSM King Edward VII Hall dormitory area. Previously unlabelled (fell inside the PGPR zone). 'Kent Ridge Road' from the hall's position beside that road in OSM; medium confidence. Priority equals PGPR's so the nearer zone centre wins where they overlap."
+    },
+    {
+      "id": "utown",
+      "name": "University Town",
+      "subtitle": "Town Green · Opened 2011",
+      "members": {
+        "names": [
+          "Create",
+          "Create Tower",
+          "Education Resource Centre",
+          "Stephen Riady Centre",
+          "Town Plaza",
+          "UTown Residence North Tower",
+          "UTown Residence South Tower"
+        ]
+      },
+      "radiusPad": 35,
+      "priority": 10,
+      "confidence": "high",
+      "source": "OSM names of the UTown core: Stephen Riady Centre, Town Plaza, Create and Create Tower, Education Resource Centre and the two UTown Residence towers. The residential colleges have their own area (rc-north). Replaces the hand-placed lat/lon label from build_world.py NUS_AREAS (2026-12-28 audit)."
+    },
+    {
+      "id": "clb",
+      "name": "Central Library & Forum",
+      "subtitle": "The heart of Kent Ridge · Est. 1981",
+      "members": {
+        "names": [
+          "Central Library",
+          "Central Library Annexe",
+          "Chinese Library"
+        ]
+      },
+      "radiusPad": 35,
+      "priority": 12,
+      "confidence": "high",
+      "source": "OSM names: Central Library, its Annexe and the Chinese Library block. Replaces the hand-placed lat/lon label from build_world.py NUS_AREAS (2026-12-28 audit)."
+    },
+    {
+      "id": "soc",
+      "name": "School of Computing",
+      "subtitle": "COM1 · COM2 · COM3 · Computing Drive",
+      "members": {
+        "names": [
+          "COM1",
+          "COM2",
+          "COM3",
+          "COM4"
+        ]
+      },
+      "radiusPad": 35,
+      "priority": 12,
+      "confidence": "high",
+      "source": "OSM names COM1-COM4 (School of Computing buildings). Replaces the hand-placed lat/lon label from build_world.py NUS_AREAS (2026-12-28 audit)."
+    },
+    {
+      "id": "sde",
+      "name": "Design & Engineering (SDE)",
+      "subtitle": "SDE4 Net-Zero Building · Architecture & Design",
+      "members": {
+        "names": [
+          "SDE1",
+          "SDE2",
+          "SDE3",
+          "SDE4"
+        ]
+      },
+      "radiusPad": 35,
+      "priority": 11,
+      "confidence": "high",
+      "source": "OSM names SDE1-SDE4 (College of Design and Engineering, design blocks). Replaces the hand-placed lat/lon label from build_world.py NUS_AREAS (2026-12-28 audit)."
+    },
+    {
+      "id": "engineering",
+      "name": "Faculty of Engineering",
+      "subtitle": "EA · E1–E6 · Techno Edge",
+      "members": {
+        "names": [
+          "E1",
+          "E1A",
+          "E2",
+          "E2A",
+          "E3",
+          "E3A",
+          "E4",
+          "E4A",
+          "E5",
+          "E6",
+          "E7",
+          "E8",
+          "EA",
+          "EW1",
+          "EW1A",
+          "Engineering Auditorium",
+          "T-Lab/E5A",
+          "Techno Edge"
+        ]
+      },
+      "radiusPad": 35,
+      "priority": 9,
+      "confidence": "high",
+      "source": "OSM names of the E-blocks (E1-E8 with their A wings, EA, EW1 / EW1A, T-Lab / E5A), the Engineering Auditorium and Techno Edge. Replaces the hand-placed lat/lon label from build_world.py NUS_AREAS (2026-12-28 audit)."
+    },
+    {
+      "id": "fass",
+      "name": "Faculty of Arts & Social Sciences",
+      "subtitle": "AS1–AS8 · The Deck · Arts Link",
+      "members": {
+        "names": [
+          "AS1",
+          "AS2",
+          "AS3",
+          "AS4",
+          "AS5",
+          "AS6",
+          "AS7 - Shaw Foundation Building",
+          "AS8"
+        ]
+      },
+      "radiusPad": 35,
+      "priority": 10,
+      "confidence": "high",
+      "source": "OSM names AS1-AS8 (Faculty of Arts and Social Sciences blocks). Replaces the hand-placed lat/lon label from build_world.py NUS_AREAS (2026-12-28 audit)."
+    },
+    {
+      "id": "biz",
+      "name": "NUS Business School",
+      "subtitle": "Mochtar Riady Building · BIZ1 & BIZ2",
+      "members": {
+        "names": [
+          "BIZ1 - Mochtar Riady Building",
+          "BIZ2",
+          "Hon Sui Sen Memorial Library"
+        ]
+      },
+      "radiusPad": 35,
+      "priority": 10,
+      "confidence": "high",
+      "source": "OSM names BIZ1 (Mochtar Riady Building), BIZ2 and the Hon Sui Sen Memorial Library (the Business School's library). Replaces the hand-placed lat/lon label from build_world.py NUS_AREAS (2026-12-28 audit)."
+    },
+    {
+      "id": "science",
+      "name": "Faculty of Science",
+      "subtitle": "S1–S17 · Frontier · Science Drive",
+      "members": {
+        "names": [
+          "Centre for Life Sciences",
+          "Frontier Phase 1 (air-con)",
+          "Frontier Phase 2",
+          "Lee Wee Kheng Building (S1A)",
+          "S1",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14",
+          "S15",
+          "S16",
+          "S17",
+          "S2",
+          "S3",
+          "S4",
+          "S4A",
+          "S5",
+          "S6",
+          "S7",
+          "S8",
+          "S9 - Wet Science Building",
+          "Science Auditorium (LT 31)"
+        ]
+      },
+      "radiusPad": 35,
+      "priority": 10,
+      "confidence": "high",
+      "source": "OSM names S1-S17 (with S1A, S4A), Frontier Phases 1 and 2, the Science Auditorium (LT 31) and the Centre for Life Sciences. Replaces the hand-placed lat/lon label from build_world.py NUS_AREAS (2026-12-28 audit)."
+    },
+    {
+      "id": "uhall",
+      "name": "University Hall",
+      "subtitle": "Administration & Kent Ridge Crest",
+      "members": {
+        "names": [
+          "University Hall (Lee Kong Chian Wing)",
+          "University Hall (Tan Chin Tuan Wing)"
+        ]
+      },
+      "radiusPad": 35,
+      "priority": 11,
+      "confidence": "high",
+      "source": "OSM names: University Hall, Lee Kong Chian and Tan Chin Tuan wings. Replaces the hand-placed lat/lon label from build_world.py NUS_AREAS (2026-12-28 audit)."
+    },
+    {
+      "id": "yih",
+      "name": "Yusof Ishak House",
+      "subtitle": "Student life hub along Lower Kent Ridge",
+      "members": {
+        "names": [
+          "Yusof Ishak House"
+        ]
+      },
+      "radiusPad": 35,
+      "priority": 11,
+      "confidence": "high",
+      "source": "OSM name Yusof Ishak House. Replaces the hand-placed lat/lon label from build_world.py NUS_AREAS (2026-12-28 audit)."
+    },
+    {
+      "id": "ucc",
+      "name": "University Cultural Centre",
+      "subtitle": "NUS Museum & Commencement Hall",
+      "members": {
+        "names": [
+          "University Cultural Centre",
+          "Yong Siew Toh Conservatory of Music"
+        ]
+      },
+      "radiusPad": 35,
+      "priority": 11,
+      "confidence": "high",
+      "source": "OSM names University Cultural Centre and Yong Siew Toh Conservatory of Music. Replaces the hand-placed lat/lon label from build_world.py NUS_AREAS (2026-12-28 audit)."
+    },
+    {
+      "id": "src-usc",
+      "name": "University Sports Centre",
+      "subtitle": "SRC Track · Olympic Pool · Climb Wall",
+      "members": {
+        "names": [
+          "MPSH 1 - 4",
+          "MPSH 5",
+          "MPSH 6",
+          "University Sports Centre"
+        ]
+      },
+      "radiusPad": 35,
+      "priority": 10,
+      "confidence": "high",
+      "source": "OSM names University Sports Centre and the Multi-Purpose Sports Halls (MPSH 1-4, 5, 6). Replaces the hand-placed lat/lon label from build_world.py NUS_AREAS (2026-12-28 audit)."
+    },
+    {
+      "id": "kr-mrt",
+      "name": "Kent Ridge MRT & NUH",
+      "subtitle": "Circle Line CC24 · Gateway to Campus",
+      "members": {
+        "names": [
+          "Kent Ridge Wing",
+          "Khoo Teck Puat National University Children's Medical Institute",
+          "Medical Centre",
+          "NUHS Tower Block"
+        ]
+      },
+      "radiusPad": 35,
+      "priority": 10,
+      "confidence": "high",
+      "source": "OSM names of the NUH blocks by the station: Medical Centre (over Kent Ridge MRT), Kent Ridge Wing, NUHS Tower Block and the Khoo Teck Puat NUCMI. The station itself is not a mapped building. Replaces the hand-placed lat/lon label from build_world.py NUS_AREAS (2026-12-28 audit)."
+    },
+    {
+      "id": "pgpr",
+      "name": "Prince George's Park Residences",
+      "subtitle": "PGPR · Mind the wild boars at dusk",
+      "members": {
+        "halls": [
+          "Prince George's Park Residences"
+        ]
+      },
+      "radiusPad": 35,
+      "priority": 10,
+      "confidence": "high",
+      "source": "OSM Prince George's Park Residences dormitory areas (building_overrides.json hall tags). Replaces the hand-placed lat/lon label from build_world.py NUS_AREAS (2026-12-28 audit)."
+    },
+    {
+      "id": "rc-north",
+      "name": "UTown Residential Colleges",
+      "subtitle": "Tembusu · CAPT · RC4 · Cinnamon",
+      "members": {
+        "names": [
+          "Acacia South Learn Lobe",
+          "Acacia Tower",
+          "Alice & Peter Tan Multi-Purpose Hall",
+          "College of Alice & Peter Tan",
+          "RC4 Multi-Purpose Hall",
+          "RC4 Tower",
+          "Tembusu Multi-Purpose Hall",
+          "Tembusu Tower",
+          "Tembusu West Learn Lobe"
+        ]
+      },
+      "radiusPad": 35,
+      "priority": 11,
+      "confidence": "high",
+      "source": "OSM names of the residential colleges north of the UTown core: Tembusu, Acacia, College of Alice & Peter Tan and RC4 towers, learn lobes and multi-purpose halls. Replaces the hand-placed lat/lon label from build_world.py NUS_AREAS (2026-12-28 audit)."
+    },
+    {
+      "id": "rvrc",
+      "name": "Ridge View Residential College",
+      "subtitle": "Nestled along the Kent Ridge slope",
+      "members": {
+        "halls": [
+          "Ridge View Residential College"
+        ]
+      },
+      "radiusPad": 35,
+      "priority": 10,
+      "confidence": "high",
+      "source": "OSM Ridge View Residential College dormitory area (building_overrides.json hall tags). Replaces the hand-placed lat/lon label from build_world.py NUS_AREAS (2026-12-28 audit)."
     }
   ]
 }

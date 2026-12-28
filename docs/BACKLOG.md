@@ -238,9 +238,10 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
 - [x] MD6 footprint (OSM w141912974) renders as one wide block; the real CTM is a slab tower with a
       lower podium. Check OSM building:part / photos and split heights if sourced.
   Already solved by the rebuild (checked 2026-12-28): `campus/medicine/md6.ts` steps the 9-storey wing down from the 15-storey tower (spot medicine-md6-plaza).
-- [ ] (in progress 2026-12-28, scheduled run) Audit the remaining hand-placed areas in build_world.py (engineering, fass, science, kr-mrt,
+- [x] Audit the remaining hand-placed areas in build_world.py (engineering, fass, science, kr-mrt,
       pgpr, rc-north…) the same way: move them into scripts/data/area_overrides.json with member
       buildings so labels sit on real footprints.
+  Done 2026-12-28: all 16 left now take their centre from named OSM buildings or hall tags (new exact `names` members); they had sat 14-110 m off. The new client draws no labels and arrives from data/areas.json, whose walk views all frame their place; the UTown, YIH, UHall and Science fly views were blocked by towers or trees and now aim at the centres.
 - [ ] (blocked: the mapped way of the link in references/fass-as/ref_01.jpg; the only covered way there, w1284673665, runs indoors through The Deck and AS4, so nothing would be drawn) Covered linkways: older concrete flat-roof linkways (e.g. FASS AS-block bridges, references/
       fass-as/ref_01.jpg, with a service pipe on top) are all rendered in the metal style; tag
       them per OSM way/area if a source distinguishes them.
@@ -644,4 +645,12 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       arrows in the lanes before the north junction and a continuous yellow line along the left parapet; the game
       draws only the broken lane lines on the deck. Read the arrow positions off the panoramas (bake/streets/markings.ts
       has the at-grade arrows).
-
+- [ ] Area fly views are unused: data/areas.json gives most areas a `fly` pos / look, but app/main.ts jumpToArea always
+      lands at the walk arrival and switches to Walk. Decide whether picking an area while flying should keep Fly
+      and use the fly view (DESIGN.md says nothing), then wire it up or drop the field.
+- [ ] NUS College (the former Yale-NUS campus, 19 buildings with that hall tag in building_overrides.json) has no
+      entry in the area list. Add one (area_overrides.json member halls + a data/areas.json arrival) once its name
+      in the list is settled (OSM / NUS College pages).
+- [ ] Area subtitles in world.json are unsourced flavour text ("Mind the wild boars at dusk", "Cinnamon" under the
+      colleges north of UTown, which has no member there) and the client no longer shows them. Drop them from
+      area_overrides.json / build_world.py or replace them with sourced facts.

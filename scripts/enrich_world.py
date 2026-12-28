@@ -2254,8 +2254,13 @@ def apply_area_overrides(world: dict) -> None:
         m = a.get("members", {})
         halls = set(m.get("halls", []))
         prefixes = tuple(m.get("namePrefixes", []))
+        names = set(m.get("names", []))
         pts = [(b["cx"], b["cz"]) for b in world["buildings"]
-               if (ids.get(b["id"], {}).get("hall") in halls) or (prefixes and (b.get("name") or "").startswith(prefixes))]
+               if (ids.get(b["id"], {}).get("hall") in halls) or (b.get("name") in names)
+               or (prefixes and (b.get("name") or "").startswith(prefixes))]
+        missing = names - {b.get("name") for b in world["buildings"]}
+        if missing:
+            print(f"[areas] {a['id']}: no building named {sorted(missing)}")
         if not pts:
             print(f"[areas] {a['id']}: no member buildings, skipped")
             continue
