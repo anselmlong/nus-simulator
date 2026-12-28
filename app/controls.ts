@@ -71,6 +71,8 @@ export class Controls {
   vy = 0;
   grounded = true;
   sprinting = false;
+  paused = false;
+  riding = false;
   camDist = CAM_DIST_DEFAULT;
   actualCamDist = CAM_DIST_DEFAULT;
 
@@ -101,10 +103,15 @@ export class Controls {
     this.el = el;
     this.walk = walk;
     const typing = (e: KeyboardEvent) => e.ctrlKey || e.metaKey || e.altKey;
-    const inUi = (t: EventTarget | null) => t instanceof HTMLElement && !!t.closest('[data-ui]');
+    const inUi = (t: EventTarget | null) =>
+      t instanceof HTMLElement &&
+      (!!t.closest('[data-ui]') ||
+        t instanceof HTMLInputElement ||
+        t instanceof HTMLTextAreaElement ||
+        t.isContentEditable);
 
     window.addEventListener('keydown', (e) => {
-      if (typing(e) || inUi(e.target)) return;
+      if (this.paused || typing(e) || inUi(e.target)) return;
       if (
         ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(
           e.code,
@@ -112,11 +119,11 @@ export class Controls {
       ) {
         e.preventDefault();
       }
-      if (e.code === 'KeyV' && !e.repeat && this.mode === 'walk') {
+      if (e.code === 'KeyV' && !e.repeat && this.mode === 'walk' && !this.riding) {
         this.toggleCamMode();
         return;
       }
-      if (e.code === 'Space' && !e.repeat && this.mode === 'walk') {
+      if (e.code === 'Space' && !e.repeat && this.mode === 'walk' && !this.riding) {
         this.jump();
       }
       if (!this.keys.has(e.code)) {
@@ -138,7 +145,7 @@ export class Controls {
 
     // A click takes the mouse for looking around, as games do. A drag still looks without taking it. Esc gives it back.
     el.addEventListener('click', (e) => {
-      if (e.button !== 0 || this.locked || this.dragged || (e as PointerEvent).pointerType === 'touch') return;
+      if (this.paused || e.button !== 0 || this.locked || this.dragged || (e as PointerEvent).pointerType === 'touch') return;
       try {
         void Promise.resolve(el.requestPointerLock?.()).catch(() => {});
       } catch {
@@ -161,6 +168,7 @@ export class Controls {
     el.addEventListener('pointerdown', (e) => {
       if (e.pointerType !== 'touch' && e.button !== 0) return;
       this.onCanvasTap?.();
+      if (this.paused) return;
       try {
         el.setPointerCapture(e.pointerId);
       } catch {
@@ -347,6 +355,20 @@ export class Controls {
       this.stickVec.set(0, 0);
       this.onStick?.({ active: false, ox: 0, oy: 0, dx: 0, dy: 0 });
     }
+  }
+
+  clearInput() {
+    this.keys.clear();
+    this.vel.set(0, 0, 0);
+    this.actualVel.set(0, 0);
+    this.moveDir.set(0, 0);
+    this.resetTouches();
+  }
+
+  isLooking(): boolean {
+    if (this.locked || this.mouse !== null) return true;
+    for (const t of this.touches.values()) if (t.role === 'look') return true;
+    return false;
   }
 
   forward() {

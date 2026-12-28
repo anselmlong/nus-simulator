@@ -9,9 +9,8 @@ Students, alumni, incoming students and anyone curious about the campus. They op
 ## What it does
 
 - Shows the whole campus: terrain, buildings, landmarks, walk-in interiors, roads, paths, covered linkways, bridges, stairs, bus stops, signs, trees and planting, in daylight.
-- Lets you explore as a third-person student avatar (or switch to first-person), walk, sprint, jump, fly, and teleport between areas.
-
-Nothing else. There are no NPC crowds, vehicles, games, weather, accounts or multiplayer.
+- Lets you explore as a third-person student avatar (or switch to first-person), walk, sprint, jump, fly, teleport between areas, pet the 8 campus cats (`E`), and hop on rideable D1/D2/A1/A2 ISB shuttle buses (`E`).
+- Connects players live over WebSockets (`wss://ws.nus.anselmlong.com`) with real-time avatars, filtered campus chat (`/`), overhead speech bubbles, and display names.
 
 ## What matters most
 

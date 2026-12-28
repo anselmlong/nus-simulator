@@ -282,6 +282,68 @@ canvas {
   color: var(--bg);
 }
 
+/* Context action button (pet cat / board or alight bus) */
+#action-btn {
+  position: fixed;
+  left: 50%;
+  bottom: max(18px, calc(env(safe-area-inset-bottom) + 12px));
+  transform: translateX(-50%);
+  z-index: 18;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--accent);
+  border-radius: 3px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  max-width: calc(100vw - 24px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#action-btn:hover {
+  background: var(--surface-hover);
+}
+
+#action-btn:active {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+/* Brief gameplay feedback toast (cat petted, bus boarded) */
+#toast {
+  position: fixed;
+  left: 50%;
+  top: max(12px, env(safe-area-inset-top));
+  transform: translateX(-50%);
+  z-index: 25;
+  padding: 10px 16px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 13px;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 0.25s ease-out;
+  white-space: nowrap;
+  max-width: calc(100vw - 24px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#toast.gone {
+  opacity: 0;
+}
+
+@media (max-width: 640px) {
+  #action-btn {
+    bottom: max(74px, calc(env(safe-area-inset-bottom) + 68px));
+  }
+}
+
 /* One-time hint (bottom-left) */
 #hint {
   position: fixed;
