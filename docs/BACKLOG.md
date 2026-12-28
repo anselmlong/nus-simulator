@@ -267,9 +267,12 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       (2026-12-28: already solved by the rebuild. busstops.ts slides each pad clear: none of the 29 pads drawn
       touches a footprint. Kent Ridge Bus Terminal and Opp YIH now sit under their own mapped roofs, w1128417182
       and w1151101066, instead of drawing a second shelter.)
-- [ ] (in progress 2026-12-28, scheduled run) Bus stops on public roads with LTA codes (LT 27, YIH, CLB, Museum, KR MRT…) also serve public
+- [x] Bus stops on public roads with LTA codes (LT 27, YIH, CLB, Museum, KR MRT…) also serve public
       buses (e.g. SBS 95 at LT 27, ref photo references/isb-stops/ref_02.jpg) and use LTA shelters; add
       the public services' plates (LTA DataMall / sgbusdata services per stop) and an LTA shelter style.
+  Plates done 2026-12-28: the 17 coded stops get the current LTA pole (KartaView 1872658201 / 1872659145, IT and Opp
+  YIH, 2023-03-09) with their boarding services from sgbusdata (new scripts/fetch_lta_services.py ->
+  isb_network.json publicServices; IT reads "95 96 151" in the photo, matching). The shelter style is split off below.
 - [x] Frontier floor still follows the slope (DTM falls ~6.4 m across the hall, with a strong
       cross-slope: straight terrace bands would need 4 m fills). Find a source for its real floor
       levels (NUS OED/Science pages, photos) or terrace it in 2-D (bands along both axes).
@@ -687,3 +690,15 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       verge, but KartaView 1872629177 shows a road-level drive-in bay; this needs a flat ground cut (new ground_patches
       kind, or a landuse asphalt patch) between College Avenue West and the porch, and the lay-by outline (Esri z19 or
       the panorama) before the floor can drop.
+- [ ] LTA shelter style at public stops: the coded stops on Kent Ridge Crescent / Lower Kent Ridge Road / Clementi
+      Road still get the AS 5 slim shelter (or their mapped OSM roof). KartaView 1872658201 (IT, 2023) shows a
+      grey curved-vault roof on dark posts; read each coded stop's shelter off its nearest 2022-23 panorama
+      (`scripts/kartaview.py near`) before giving them a shared LTA style (some are NUS-built, e.g. LT 27's blue one).
+- [ ] ISB plates at public stops: in KartaView 1872658201 / 1872659145 (2023) the LTA pole at IT and Opp YIH carries
+      no orange NUS INTERNAL SHUTTLE BUS plate (the 2007 photo references/isb-stops/ref_02.jpg had them on the same
+      pole), so ltaSign draws none and those stops no longer show their ISB routes. Find where the ISB plates are now
+      (a second pole? the code plate's plain lower panel?) on closer photos and draw them.
+- [ ] LTA pole plates, details to read off a closer photo: plate size (0.55 m wide is a guess scaled to the
+      photos), which plate faces the road, what the code plate's plain lower panel and the services panel's small
+      rows say, and whether Kent Ridge Terminal (16009, an end-of-line terminal) and the Clementi Road stops use the
+      same pole (only IT and Opp YIH are seen).

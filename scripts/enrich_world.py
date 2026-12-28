@@ -2606,6 +2606,10 @@ def apply_isb_network(world: dict) -> None:
             stop["code"] = s["code"]
         if s.get("ltaCode"):
             stop["ltaCode"] = s["ltaCode"]
+        if s.get("publicServices"):  # LTA DataMall via sgbusdata (scripts/fetch_lta_services.py) -> pole plates
+            stop["publicServices"] = s["publicServices"]
+        if s.get("ltaName"):
+            stop["ltaName"] = s["ltaName"]
         bus_stops.append(stop)
 
     def route_legs(seq: list[str], svc: str, pts: list, markers: list) -> None:
