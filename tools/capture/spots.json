@@ -79,5 +79,7 @@
 {"id":"street-svc-eng1","kind":"ref","area":"all","pos":[-688.7,27.2,-397.9],"look":[-673.1,23.3,-439.3]},
 {"id":"street-svc-conservatory","kind":"ref","area":"all","pos":[-340.7,9.2,-657.3],"look":[-389.0,9.4,-674.0]},
 {"id":"street-svc-architecture","kind":"ref","area":"all","pos":[-695.0,25.2,-165.4],"look":[-709.8,27.6,-215.3]},
-{"id":"street-svc-medical","kind":"ref","area":"all","pos":[645.0,15.8,30.5],"look":[640.8,17.0,68.7]}
+{"id":"street-svc-medical","kind":"ref","area":"all","pos":[645.0,15.8,30.5],"look":[640.8,17.0,68.7]},
+{"id":"clementi-bridge-deck","kind":"ref","area":"all","pos":[-583.4,14.4,-826.9],"look":[-584.5,13.6,-760.0]},
+{"id":"sbv-flyover-side","kind":"ref","area":"all","pos":[940.0,60.0,330.0],"look":[1055.0,22.0,220.0]}
 ]

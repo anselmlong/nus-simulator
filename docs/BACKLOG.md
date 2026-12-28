@@ -192,9 +192,12 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       (2026-12-27, blocked: LTA SDRE14/8 RMS1-14 (May 2019) drawings and notes say nothing about yellow lines at
       accesses (RMS1 note 1 exempts only slip roads, island edges, flyovers / underpasses and their ramps); Esri z19
       at both named entrances does not resolve the 100 mm lines; Commons still answers 429. Needs a street photo.)
-- [ ] (in progress 2026-12-28, scheduled run) Road bridge decks (Clementi Road over the AYE) draw as the plain grey footbridge deck with railings and
+- [x] Road bridge decks (Clementi Road over the AYE) draw as the plain grey footbridge deck with railings and
       0.8 m piers every 14 m at the centreline: give road bridges lane markings / kerbs and wider pier pairs or
       a box girder, and check the real approach gradient (1:12 is the footbridge ramp limit, low confidence).
+  Done 2026-12-28: lane lines, box girder, twin piers + crosshead and the stepped parapet were already in (2026-12-27);
+  LTA roads now get the 1.5 m P1 parapet (2-rail railing, CDC cl. 9.9.1, KartaView 1872335625) and decks try the
+  LTA table 10.8 / 10.9 grades first. No mapped chain fits them (new item below), so profiles are unchanged.
 - [ ] (blocked: photos per bridge for switchbacks, soffits and lifts, and the level of deck w174886381) Footbridge stairs: the flights up to lifted decks are straight solid plinths along each OSM steps way
       (src/engine/stairs.ts targets), riser count from the rise; real stair towers usually switch back with
       landings and open soffits, and some POBs have lifts (w174886364 has an LTA lift). Check photos per bridge.
@@ -628,3 +631,17 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       Green, Dover Road, Pasir Panjang Road, Commonwealth Avenue West, Clementi Road. Read them the same way (KartaView
       panoramas cropped towards the strip) and add medians.json entries; islands at junctions are mixed (grass, shrub
       beds, ornamental beds, paved).
+- [ ] Road-bridge approach gradients vs LTA: decks.ts now tries CDC table 10.8 / 10.9 grades first (primary 5 / 6 %,
+      expressway 4 / 5 %, ramps 6 / 8 %), but on the survey DTM no Clementi Road or SBV chain clears the road below at
+      those grades within its mapped length. They still climb at 1:12 and land at up to 1:10 (w44628859 / w75414320
+      at the AYE slip junction (-568, -949), w632249503 at (-587, -958), SBV w121762747 / w633827050 / w634223620). Lifting
+      the approach roads at 5 % (tried) raised the North Buona Vista Road / AYE junction (1040-1090, 120-150) 2-3 m onto
+      walled embankments that the survey holds at grade, so the real fix is the level of the road below: the AYE under
+      Clementi Road probably sits in a cutting the DTM smooths (deck needs ~6.5 m over the DTM's 5.5 m). Find the AYE
+      level there (LTA drawing, survey, or KartaView photos of the AYE under the bridge, kerb blocks for scale) and
+      add a cutting to ground_patches.json like "aye-sbv-cutting", then re-check the gradients.
+- [ ] Clementi Road bridge markings: KartaView 1872335625 (2023, on the northbound deck) shows straight-ahead / turn
+      arrows in the lanes before the north junction and a continuous yellow line along the left parapet; the game
+      draws only the broken lane lines on the deck. Read the arrow positions off the panoramas (bake/streets/markings.ts
+      has the at-grade arrows).
+

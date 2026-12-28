@@ -34,6 +34,20 @@ export interface DeckPlan {
 }
 
 export const RAMP = 1 / 12;
+/**
+ * Road gradients [desirable, absolute maximum], LTA Civil Design Criteria E/GD/09/106/A1 table 10.8 (expressway 4 / 5 %,
+ * major arterial 5 / 6 %, minor arterial 6 / 8 %) and table 10.9 (ramps and loops 6 / 8 %); cl. 10.1 asks the desirable
+ * value. OSM motorway -> expressway (a ramp has the 2.0 m ramp shoulder), primary -> major arterial and secondary ->
+ * minor arterial is a guess (low confidence). Campus and service roads are not LTA roads: they keep the 1:12 ramp (guess).
+ */
+export function roadGrade(r: RoadDef): readonly [number, number] {
+  if (r.kind === 'expressway') return r.shoulderLeft === 2 ? [0.06, 0.08] : [0.04, 0.05];
+  if (r.kind === 'primary') return [0.05, 0.06];
+  if (r.kind === 'secondary') return [0.06, 0.08];
+  return [RAMP, RAMP];
+}
+/** How steeply a deck may climb at each try. Roads: the desirable grade, the absolute one, 1:12, then 1:10 to land short mapped approaches. */
+const tries = (d: Deck) => (d.vehicle ? [...new Set([...roadGrade(d.road), Math.max(RAMP, roadGrade(d.road)[1]), 0.1])] : [RAMP, 1 / 10, 1 / 8, 1 / 5]);
 const PUBLIC = 5.4,
   /** ucc-sports.md section 5: the height limit where College Link crosses a service road. A guess for other such crossings. */
   CAMPUS = 4.5,
@@ -133,9 +147,9 @@ export function planDecks(world: WorldData, ground: (x: number, z: number) => nu
     }
     if (list.length) needs.set(d, list);
   }
-  const lift = (d: Deck, list: readonly Need[]) => {
+  const lift = (d: Deck, list: readonly Need[], g = tries(d)[0]) => {
     for (let k = 0; k < d.s.length; k++)
-      for (const n of list) d.y[k] = Math.max(d.y[k], n.y - RAMP * Math.max(0, n.s0 - d.s[k], d.s[k] - n.s1));
+      for (const n of list) d.y[k] = Math.max(d.y[k], n.y - g * Math.max(0, n.s0 - d.s[k], d.s[k] - n.s1));
   };
   /** Bridges between buildings or stair towers are one level deck. */
   const level = new Set<Deck>();
@@ -150,12 +164,13 @@ export function planDecks(world: WorldData, ground: (x: number, z: number) => nu
   // Chains of ways share heights where they meet.
   const joined = (d: Deck, k: number) =>
     decks.filter((o) => o !== d && o.vehicle === d.vehicle && side.has(o) === side.has(d)).flatMap((o) => [0, o.pts.length - 1].filter((j) => near(o.pts[j], d.pts[k])).map((j) => ({ o, j })));
-  const spread = (v: Map<Deck, number[]>, up: boolean, slope: number) => {
-    const set = up ? Math.max : Math.min,
-      sg = up ? -slope : slope;
+  const spread = (v: Map<Deck, number[]>, up: boolean, slope: number | ((d: Deck) => number)) => {
+    const set = up ? Math.max : Math.min;
     for (let pass = 0, moved = true; moved && pass < 12; pass++) {
       moved = false;
       for (const [d, y] of v) {
+        const g = typeof slope === 'number' ? slope : slope(d),
+          sg = up ? -g : g;
         const put = (k: number, h: number) => {
           const q = set(y[k], h);
           if (Math.abs(q - y[k]) > 1e-3) {
@@ -172,7 +187,7 @@ export function planDecks(world: WorldData, ground: (x: number, z: number) => nu
   const free = decks.filter((d) => !side.has(d)),
     heights = new Map(free.map((d) => [d, d.y]));
   spread(new Map([...heights].filter(([d]) => !d.vehicle)), true, RAMP);
-  spread(new Map([...heights].filter(([d]) => d.vehicle)), true, RAMP);
+  spread(new Map([...heights].filter(([d]) => d.vehicle)), true, (d) => tries(d)[0]);
   // A link to a lift is one level deck at the height it leaves the bridge.
   for (const d of free) if (d.road.liftEnd && !d.vehicle) d.y = d.y.map(() => Math.max(...d.y));
 
@@ -196,8 +211,20 @@ export function planDecks(world: WorldData, ground: (x: number, z: number) => nu
     const want = new Map(list.map((d) => [d, d.y.slice()])),
       clears = (d: Deck, room: number) => (needs.get(d) ?? []).every((n) => d.y.every((y, k) => d.s[k] < n.s0 || d.s[k] > n.s1 || y > n.y - room));
     let ok = false;
-    // Short mapped approaches need steeper ramps; past 1:5 the bridge stays at grade.
-    for (const slope of list[0].vehicle ? [RAMP, 0.1] : [RAMP, 1 / 10, 1 / 8, 1 / 5]) {
+    // Short mapped approaches need steeper ramps; past 1:5 the bridge stays at grade. A road deck climbs and falls at
+    // one grade per try, so its approaches never kink.
+    for (let step = 0; step < tries(list[0]).length; step++) {
+      const slope = (d: Deck) => tries(d)[Math.min(step, tries(d).length - 1)];
+      // The last, steepest try only lands the ends: the deck still climbs at 1:12 (or the road's absolute grade).
+      const climb = (d: Deck) => Math.min(slope(d), Math.max(RAMP, roadGrade(d.road)[1]));
+      if (list[0].vehicle && step) {
+        for (const d of list) {
+          d.y = floor.get(d)!.slice();
+          lift(d, needs.get(d) ?? [], climb(d));
+        }
+        spread(new Map(list.map((d) => [d, d.y])), true, climb);
+        for (const d of list) want.set(d, d.y.slice());
+      }
       const cap = new Map(list.map((d) => [d, d.y.map(() => Infinity)]));
       for (const d of list)
         for (const k of [0, d.pts.length - 1])

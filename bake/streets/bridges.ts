@@ -269,7 +269,8 @@ function edges(
             [toe, 0.14],
           ];
         extrude(lods, run, profile, girder);
-        railing(b, run.map((p): P3 => [p[0], p[1] + 0.85, p[2]]), RAIL.parapet, false);
+        // Campus bridges keep the low rail of collegelink-02; LTA roads have the 1.5 m P1 parapet.
+        railing(b, run.map((p): P3 => [p[0], p[1] + 0.86, p[2]]), d.road.kind === 'campus' || d.road.kind === 'service' ? RAIL.parapet : RAIL.lta, false);
       } else {
         extrude([b.lods[0]], run, rect(0, -0.02, 0.2, 0.17), slab);
         railing(b, run.map((p): P3 => [p[0], p[1] + 0.15, p[2]]), RAIL.bridge, false);
