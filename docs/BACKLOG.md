@@ -267,7 +267,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       (2026-12-28: already solved by the rebuild. busstops.ts slides each pad clear: none of the 29 pads drawn
       touches a footprint. Kent Ridge Bus Terminal and Opp YIH now sit under their own mapped roofs, w1128417182
       and w1151101066, instead of drawing a second shelter.)
-- [ ] Bus stops on public roads with LTA codes (LT 27, YIH, CLB, Museum, KR MRT…) also serve public
+- [ ] (in progress 2026-12-28, scheduled run) Bus stops on public roads with LTA codes (LT 27, YIH, CLB, Museum, KR MRT…) also serve public
       buses (e.g. SBS 95 at LT 27, ref photo references/isb-stops/ref_02.jpg) and use LTA shelters; add
       the public services' plates (LTA DataMall / sgbusdata services per stop) and an LTA shelter style.
 - [x] Frontier floor still follows the slope (DTM falls ~6.4 m across the hall, with a strong
