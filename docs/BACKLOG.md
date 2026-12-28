@@ -238,7 +238,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
 - [x] MD6 footprint (OSM w141912974) renders as one wide block; the real CTM is a slab tower with a
       lower podium. Check OSM building:part / photos and split heights if sourced.
   Already solved by the rebuild (checked 2026-12-28): `campus/medicine/md6.ts` steps the 9-storey wing down from the 15-storey tower (spot medicine-md6-plaza).
-- [ ] Audit the remaining hand-placed areas in build_world.py (engineering, fass, science, kr-mrt,
+- [ ] (in progress 2026-12-28, scheduled run) Audit the remaining hand-placed areas in build_world.py (engineering, fass, science, kr-mrt,
       pgpr, rc-north…) the same way: move them into scripts/data/area_overrides.json with member
       buildings so labels sit on real footprints.
 - [ ] (blocked: the mapped way of the link in references/fass-as/ref_01.jpg; the only covered way there, w1284673665, runs indoors through The Deck and AS4, so nothing would be drawn) Covered linkways: older concrete flat-roof linkways (e.g. FASS AS-block bridges, references/
