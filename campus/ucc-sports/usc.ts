@@ -12,7 +12,7 @@ import {
 import { PAL, groundRange, wallBox } from './kit.ts';
 
 /**
- * University Sports Centre (USC, w730956214), its adjacent east poolside block (w1173229006),
+ * University Sports Centre (USC, w730956214) with the grandstand mapped under its roof (w1173229006),
  * and the outdoor 50 m Olympic Main Pool + Training Pool immediately to the east.
  *
  * Facts from NUS News (Oct 2017) & Forum Architects:
@@ -58,13 +58,13 @@ export default defineBuilding({
   sources: [
     'NUS News (Oct 2017, https://news.nus.edu.sg/new-sporting-arena-on-campus/): 3 storeys, triple-height atrium, L3 1,920 m2 indoor hall, 2 Olympic pools (indoor + outdoor) + outdoor training pool, indoor pool open to the air with large yellow-orange columns, pale blue ribbed ceiling, beige tile deck and white starting blocks',
     'Forum Architects project description: single-cast off-form pale concrete elongated portals and shifting cladding rhythm',
-    'OSM w730956214 (USC), w1173229006 (east block), w54583486 (outdoor 50 m Main Pool at -51,-357 and Training Pool at -48,-321)',
+    'OSM w730956214 (USC), w1173229006 (grandstand), w54583486 (outdoor 50 m Main Pool at -51,-357 and Training Pool at -48,-321)',
     'Esri World Imagery z19 (viewed 2026-12-28): four solar fields on the hall roof',
   ],
   guesses: [
     'no open exterior photo exists: USC exterior bay rhythm, portal spacing, and dark upper cladding contrast are restrained architectural guesses; no source shows a name sign, so none is drawn',
     'total height 17.6 m above east pool datum (30.4 m elevation) based on 3 storeys with a tall L3 hall',
-    'w1173229006 modelled as a 2-storey matching poolside pavilion/stair block rather than the erroneous 16 m OSM height',
+    'w1173229006 is a grandstand in OSM and lies under the main roof on satellite, so no block is drawn for it; its tiers are left out',
     'outdoor pool deck elevation (13.7 m), 8 Olympic lanes, and starting block dimensions',
   ],
   grades: [
@@ -90,7 +90,6 @@ export default defineBuilding({
   ],
   build(b, site) {
     const uscRing = clean(site.def('w730956214').poly);
-    const auxRing = clean(site.def('w1173229006').poly);
     const g = groundRange(site, uscRing);
     const low = g.min - 2.0;
 
@@ -171,23 +170,7 @@ export default defineBuilding({
     // Four solar fields fill the hall roof, two by two (Esri World Imagery, z19)
     for (const field of SOLAR_FIELDS) b.prism(field, USC_TOP, USC_TOP + 0.3, PAL.solar, { reach: 'far', collide: false });
 
-    // --- 2. Adjacent East Poolside Block (w1173229006) ---
-    // 2-storey concrete & glass pavilion/stair block matching USC (not 16 m generic block)
-    b.prism(auxRing, low, USC_DATUM + 7.4, PAL.uscConcrete, {
-      top: PAL.roofDeck,
-      reach: 'always',
-      collide: true,
-    });
-    b.roof(auxRing, USC_DATUM + 7.4, 0.45, PAL.roofDeck, PAL.uscConcrete);
-    for (let i = 0; i < auxRing.length; i++) {
-      const a = auxRing[i],
-        c = auxRing[(i + 1) % auxRing.length];
-      if (dist2(a, c) > 8) {
-        wallBox(b, a, c, 1.0, dist2(a, c) - 1.0, USC_DATUM + 1.2, USC_DATUM + 6.2, 0.02, 0.14, PAL.uscGlass, 'mid');
-      }
-    }
-
-    // --- 3. Outdoor 50 m Olympic Main Pool & Training Pool ---
+    // --- 2. Outdoor 50 m Olympic Main Pool & Training Pool ---
     buildOutdoorPools(b);
   },
 });
