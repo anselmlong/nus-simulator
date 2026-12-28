@@ -74,6 +74,38 @@ export interface AlightPose {
   yaw: number;
 }
 
+export interface HijackedBusPose {
+  x: number;
+  y: number;
+  z: number;
+  /** Forward heading in Controls.yaw convention: fwd = (sin(yaw), 0, -cos(yaw)). */
+  yaw: number;
+  pitch: number;
+  roll: number;
+  speed: number;
+  wheelAngle: number;
+  stopIdx: number;
+  stopLabel: string;
+  doorsOpen: boolean;
+}
+
+export interface HijackedBusHandle {
+  readonly id: string;
+  readonly route: BusRouteDef;
+  readonly root: THREE.Group;
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly yaw: number;
+  readonly pitch: number;
+  readonly roll: number;
+  readonly speed: number;
+  readonly stopIdx: number;
+  readonly atStop: boolean;
+  /** Update the hijacked bus transform, wheels, LED sign, and internal pose. */
+  syncPose(pose: HijackedBusPose): void;
+}
+
 export interface CampusBusesOptions {
   /** Synchronise all buses to Date.now() / 1000 so multiplayer clients see identical arrivals (default: true). */
   syncClock?: boolean;
@@ -807,6 +839,7 @@ export class CampusBuses {
   private visible = true;
   private localTime = 0;
   private _ridingBusId: string | null = null;
+  private _hijackedBusId: string | null = null;
 
   constructor(walk: Walk, options: CampusBusesOptions = {}) {
     this.walk = walk;
@@ -927,6 +960,10 @@ export class CampusBuses {
     return this._ridingBusId;
   }
 
+  get hijackedBusId(): string | null {
+    return this._hijackedBusId;
+  }
+
   /** Hide or show all buses and LED signs (used during automated window.__nus.setCamera captures). */
   setVisible(visible: boolean): void {
     this.visible = visible;
@@ -991,6 +1028,10 @@ export class CampusBuses {
 
     for (let i = 0; i < this.buses.length; i++) {
       const bus = this.buses[i];
+      if (bus.id === this._hijackedBusId) {
+        bus.group.visible = true;
+        continue;
+      }
       const { route } = bus;
       const sch = route.schedule;
       const cycle = sch.cycleDuration;
@@ -1131,6 +1172,7 @@ export class CampusBuses {
 
     for (let i = 0; i < this.buses.length; i++) {
       const bus = this.buses[i];
+      if (bus.id === this._hijackedBusId) continue;
       // Quick coarse reject before trig
       const dx = playerPos.x - bus.x;
       const dz = playerPos.z - bus.z;
@@ -1198,16 +1240,7 @@ export class CampusBuses {
     return this.board(near.id);
   }
 
-  /**
-   * Alight from the currently ridden bus 2.6 m to the left (Singapore kerbside),
-   * grounded cleanly onto the walkable kerb/pavement and nudged clear of walls/buildings.
-   */
-  alight(): AlightPose | null {
-    if (!this._ridingBusId) return null;
-    const bus = this.busById.get(this._ridingBusId);
-    this._ridingBusId = null;
-    if (!bus) return null;
-
+  private computeAlightPose(bus: BusEntity): AlightPose {
     const fwdX = Math.sin(bus.yaw);
     const fwdZ = -Math.cos(bus.yaw);
     const leftX = -Math.cos(bus.yaw);
@@ -1245,6 +1278,142 @@ export class CampusBuses {
     return { x: rx, y: fy, z: rz, yaw: bus.yaw };
   }
 
+  /**
+   * Alight from the currently ridden bus 2.6 m to the left (Singapore kerbside),
+   * grounded cleanly onto the walkable kerb/pavement and nudged clear of walls/buildings.
+   */
+  alight(): AlightPose | null {
+    if (!this._ridingBusId) return null;
+    const bus = this.busById.get(this._ridingBusId);
+    this._ridingBusId = null;
+    if (!bus) return null;
+    return this.computeAlightPose(bus);
+  }
+
+  /**
+   * Take manual driver control of the currently ridden bus, or the nearest bus within maxDist (default 10 m).
+   * Pauses AI schedule updates for that bus while keeping its live Group in the scene without duplicating meshes.
+   */
+  hijackBus(playerPos: THREE.Vector3Like, maxDist = 10): HijackedBusHandle | null {
+    if (this._hijackedBusId !== null) return null;
+
+    let bus: BusEntity | undefined;
+    if (this._ridingBusId) {
+      bus = this.busById.get(this._ridingBusId);
+      this._ridingBusId = null;
+    } else {
+      const near = this.getNearest(playerPos, maxDist);
+      if (near) bus = this.busById.get(near.id);
+    }
+    if (!bus) return null;
+
+    if (!bus.groundInit) {
+      bus.y = this.sampleGround(bus.x, bus.z, bus.y);
+      bus.groundInit = true;
+    }
+    this._hijackedBusId = bus.id;
+    bus.group.visible = true;
+
+    const target = bus;
+    return {
+      id: target.id,
+      route: target.route.def,
+      root: target.group,
+      x: target.x,
+      y: target.y,
+      z: target.z,
+      yaw: target.yaw,
+      pitch: target.pitch,
+      roll: target.roll,
+      speed: target.speed,
+      stopIdx: target.stopIdx,
+      atStop: target.atStop,
+      syncPose: (pose: HijackedBusPose) => {
+        if (this._hijackedBusId !== target.id) return;
+        target.x = pose.x;
+        target.y = pose.y;
+        target.z = pose.z;
+        target.yaw = pose.yaw;
+        target.pitch = pose.pitch;
+        target.roll = pose.roll;
+        target.speed = pose.speed;
+        target.wheelAngle = pose.wheelAngle;
+        target.stopIdx = pose.stopIdx;
+        target.atStop = pose.doorsOpen;
+        target.dwellRemaining = 0;
+
+        target.frontAxle.rotation.x = pose.wheelAngle;
+        target.rearAxle.rotation.x = pose.wheelAngle;
+
+        const ledKey = `drv:${pose.doorsOpen ? 1 : 0}:${pose.stopLabel}`;
+        if (target.led.lastKey !== ledKey) {
+          target.led.lastKey = ledKey;
+          target.led.draw(pose.stopLabel, pose.doorsOpen);
+        }
+
+        target.group.position.set(pose.x, pose.y, pose.z);
+        target.group.rotation.set(pose.pitch, -pose.yaw, pose.roll, 'YXZ');
+      },
+    };
+  }
+
+  /**
+   * Release a hijacked bus back to AI autopilot and return a safe kerbside exit pose for the driver.
+   */
+  releaseBus(busId?: string): AlightPose | null {
+    const id = busId ?? this._hijackedBusId;
+    if (!id || id !== this._hijackedBusId) return null;
+    const bus = this.busById.get(id);
+    this._hijackedBusId = null;
+    if (!bus) return null;
+
+    const exitPose = this.computeAlightPose(bus);
+    bus.led.lastKey = '';
+
+    // If parked near its route polyline, re-phase smoothly so autopilot continues from nearby.
+    const { route } = bus;
+    const pts = route.def.pts;
+    let bestSq = Infinity;
+    let bestDist = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const dx = bus.x - pts[i][0];
+      const dz = bus.z - pts[i][1];
+      const sq = dx * dx + dz * dz;
+      if (sq < bestSq) {
+        bestSq = sq;
+        bestDist = route.cumDist[i];
+      }
+    }
+
+    if (bestSq <= 25 * 25) {
+      const sch = route.schedule;
+      const cycle = sch.cycleDuration;
+      let bestIdx = 0;
+      let bestDiff = Infinity;
+      for (let i = 0; i < sch.count; i++) {
+        let diff = Math.abs(sch.dists[i] - bestDist);
+        if (diff > route.totalLen * 0.5) diff = route.totalLen - diff;
+        if (sch.dwellRem[i] > 0) diff += 5;
+        if (diff < bestDiff) {
+          bestDiff = diff;
+          bestIdx = i;
+        }
+      }
+      const nowSec = this.syncClock ? Date.now() / 1000 : this.localTime;
+      const targetPhase = (bestIdx * sch.sampleDt - nowSec) % cycle;
+      bus.phaseSec = targetPhase < 0 ? targetPhase + cycle : targetPhase;
+      if (bestSq > 8 * 8) {
+        bus.groundInit = false;
+        bus.yawInit = false;
+      }
+    } else {
+      bus.groundInit = false;
+      bus.yawInit = false;
+    }
+
+    return exitPose;
+  }
+
   /** Current pose and stop status of the bus being ridden (null if on foot). */
   getRidePose(): RidePose | null {
     if (!this._ridingBusId) return null;
@@ -1280,6 +1449,7 @@ export class CampusBuses {
 
   dispose(): void {
     this._ridingBusId = null;
+    this._hijackedBusId = null;
     for (const g of this.ownedGeos) g.dispose();
     for (const m of this.ownedMats) m.dispose();
     for (const t of this.ownedTexs) t.dispose();
