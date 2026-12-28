@@ -43,6 +43,12 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       and "turn right into the Stephen Riady building ... take the stairs down ... Octobox" (L0). nus.edu.sg
       PDFs sit behind Incapsula for curl; the OAM UTown virtual tour (nus.edu.sg/oam/virtual-tour/utown) is
       the best remaining source.)
+      (2026-12-28: KartaView 1872629177 (2023-03-09, 360 panorama from (-443.4, -837.3) on College Avenue West)
+      shows the drop-off: a road-level drive-in bay under a deep canopy with a brown metal soffit, open on the road
+      side; behind it a curved ~1.2-1.5 m tan tiled wall with round white columns above it (a raised terrace?) and a
+      dark double door at drive level, no steps visible; a white blade wall and a straight stair climbing the
+      north-east wall further east. Porch now has a brown soffit, no road-side posts and a blue map board. Still
+      unknown: what lies behind the tan wall and how the doors reach the Flavours L1 floor.)
 - [ ] Flavours east passage: confirm or move it. No OSM entrance node / photo backs the opening (only bridges
       w1317516794 + w1136122284 ending at both corners of the SRC east face, n4369032386 / n10591242272); check
       the OAM UTown virtual tour (nus.edu.sg/oam/virtual-tour/utown) or Mapillary for the real doors and width.
@@ -671,3 +677,13 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
 - [ ] PGP Terminal canopy form: the photos show a pitched white steel-truss roof on round white columns, ~3.5-4 m to the
       eaves (no scale read yet), and a separate blue-framed curved canopy over the covered steps w1084192574 east of it;
       the game draws a flat 3.2 m open roof. Measure from the panoramas (bus height for scale) before changing.
+- [ ] SRC College Avenue West face from KartaView 1872629177 (2023-03-09, (-443.4, -837.3)): the photo shows white
+      rendered walls, champagne standing-seam roofs curving down to a deep brown-soffit eave on dark steel struts, a
+      curved ~3 m white upstand wall round the north-east corner over a services bay (louvres, steel doors, bike rack,
+      hydrant) on a kerbed apron with chevron bollards, and a stair along the wall; the game draws beige stone blocks
+      with rows of windows there (lectureBlocks). Measure the eave height and apron from the panorama (kerb / door
+      heights for scale) and rebuild that face; also check the 2022 drives along w440048517 for the other end.
+- [ ] Drop-off bay at grade: the SRC porch w1136122283 floor sits on its highest corner as a ~0.9 m plinth over the
+      verge, but KartaView 1872629177 shows a road-level drive-in bay; this needs a flat ground cut (new ground_patches
+      kind, or a landuse asphalt patch) between College Avenue West and the porch, and the lay-by outline (Esri z19 or
+      the panorama) before the floor can drop.
