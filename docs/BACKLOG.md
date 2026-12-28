@@ -192,9 +192,6 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       (2026-12-27, blocked: LTA SDRE14/8 RMS1-14 (May 2019) drawings and notes say nothing about yellow lines at
       accesses (RMS1 note 1 exempts only slip roads, island edges, flyovers / underpasses and their ramps); Esri z19
       at both named entrances does not resolve the 100 mm lines; Commons still answers 429. Needs a street photo.)
-- [ ] (in progress 2026-12-28, scheduled run) 2-lane oneway carriageways (175 tertiary ways, e.g. Kent Ridge Crescent / Lower Kent Ridge Road halves)
-      shrank 10.5 -> 7.0 m (LTA one-way 2-lane carriageway) and the medians between paired carriageways now show as grass; check the median
-      landscaping (shrubs / trees avoid the road mask, but some medians may be paved or kerbed islands).
 - [ ] Road bridge decks (Clementi Road over the AYE) draw as the plain grey footbridge deck with railings and
       0.8 m piers every 14 m at the centreline: give road bridges lane markings / kerbs and wider pier pairs or
       a box girder, and check the real approach gradient (1:12 is the footbridge ramp limit, low confidence).
@@ -523,7 +520,8 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       Walk each with scripts/kartaview.py (one panorama per way, more on long ways: lines change mid-way, e.g. Maidstone
       Road w646402504) and add the unlined ways. Lines also differ per kerb: Lower Kent Ridge Road 1857687465 / Science
       Park Road 1876241977 show them on the outer kerb only, none on the median kerb; add a per-side rule
-      ({"ways", "side"}) and drop median-face lines on one-way halves where photos agree.
+      ({"ways", "side"}) and drop median-face lines on one-way halves where photos agree. Kent Ridge Crescent's
+      west dual stretch has none on its median kerbs either (KartaView 1875463033, 1875587737, 1872655337; 2023).
 - [ ] White edge lines: most campus roads without yellow kerb lines have a continuous white edge line ~0.3-0.5 m off
       the kerb instead (KartaView: Kent Ridge Road, Kent Ridge Drive, Dover Rise, Create Way, College Avenue West,
       PGP, 2022-23). Find the LTA RMS drawing for the edge line (width, offset) and paint it on the yellowLines "none"
@@ -560,3 +558,22 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       Foundation Building car park; the game draws the car-park asphalt nearly level, ~3-5 m behind the kerb. Check
       the car-park polygon edge (as for Carpark 14 in landuse_overrides.json) and grade the bank (ground_patches.json)
       once a level source exists (photo scale: kerb blocks).
+- [ ] Median railings: a green steel pedestrian railing stands on the Lower Kent Ridge Road median from ~(880, 160) to
+      (935, 230) (KartaView 1857690185, 1857582025; 2022) and round the island at ~(945, 280) (1857686521). Nothing
+      draws a railing on a kerb; add one (scripts/data/medians.json "railing", bake/streets) and read the post pitch /
+      height off the photos (kerb blocks for scale).
+- [ ] Lower Kent Ridge Road median width by NUH: the game leaves a 6-9 m grass strip between w573272643 and w634717899
+      (~(880, 150) -> (935, 230)), but KartaView 1857690185 (2022-07-26) shows a narrow (~1.5-2 m) railed strip
+      between the main carriageway and the bus-stop lane. Check the OSM way positions and carriageway widths against
+      Esri z19 / more panoramas before moving anything (road_overrides.json).
+- [ ] Paved refuge islands: the pedestrian refuge on Lower Kent Ridge Road at ~(680, -40) (w744699287 / w758260420,
+      KartaView 1857687929) and the channelising island at ~(945, 280) (1857686521) are concrete-paved, but every
+      median draws as grass. Add a "paved" planting to medians.json (concrete over the strip in bake/ground.ts).
+- [ ] Raised median planter on Kent Ridge Crescent east of ~x -540 to AS8: the shrub bed sits in a concrete-walled
+      planter ~0.5-1 m above the kerb (KartaView 1872655001, 1872855177, 1872836441; 2023); the game draws it flat.
+- [ ] Medians of the other paired carriageways are still unread (generic planter shrubs on grass): Kent Ridge Crescent
+      east of AS8 (-470 -> -190, the UHC / Kent Ridge Hall junction islands) and south (-650 -> -250, z -560 -> -440),
+      Clementi Avenue 1, Science Park Drive / Road, Ayer Rajah Crescent / Avenue, Dover Close East, Vista Exchange
+      Green, Dover Road, Pasir Panjang Road, Commonwealth Avenue West, Clementi Road. Read them the same way (KartaView
+      panoramas cropped towards the strip) and add medians.json entries; islands at junctions are mixed (grass, shrub
+      beds, ornamental beds, paved).
