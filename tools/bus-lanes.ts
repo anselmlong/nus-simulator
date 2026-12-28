@@ -13,7 +13,9 @@ import { campusWalk } from './campus-walk.ts';
 
 const walk = campusWalk(),
   world = loadWorld();
-const roads = world.roads.filter((r) => ['primary', 'secondary', 'campus', 'service'].includes(r.kind) && !r.tunnel && !r.underground);
+const roads = world.roads.filter(
+  (r) => ['primary', 'secondary', 'campus', 'service'].includes(r.kind) && !r.tunnel && !r.underground,
+);
 // At COM 3 the street passes under the one above it. The baked ground puts both on one level, so a bus can turn there.
 for (const r of roads) if (r.id === 'w638966143') r.pts[0] = [-153.08, 202.75];
 
@@ -39,7 +41,18 @@ for (const r of roads) {
       const [p, q] = back ? [r.pts[i], r.pts[i - 1]] : [r.pts[i - 1], r.pts[i]],
         len = Math.hypot(q[0] - p[0], q[1] - p[1]);
       if (len < 0.01) continue;
-      const e: Edge = { a: key(p), b: key(q), p, q, len, width: r.width, twoWay: !oneWay, wrongWay: back && oneWay, service: r.kind === 'service', bridge: !!r.bridge };
+      const e: Edge = {
+        a: key(p),
+        b: key(q),
+        p,
+        q,
+        len,
+        width: r.width,
+        twoWay: !oneWay,
+        wrongWay: back && oneWay,
+        service: r.kind === 'service',
+        bridge: !!r.bridge,
+      };
       edges.push(e);
       if (!out.has(e.a)) out.set(e.a, []);
       out.get(e.a)!.push(e);
@@ -61,7 +74,11 @@ function berths(x: number, z: number): Berth[] {
       left = (x - e.p[0]) * dz - (z - e.p[1]) * dx,
       past = Math.max(0, -t, t - e.len);
     if (past > 3 || Math.abs(left) > 17) continue;
-    found.push({ e, t: Math.max(0, Math.min(e.len, t)), cost: Math.abs(left) * 4 + past * 4 + (left < 0 ? 60 : 0) + (e.wrongWay ? 400 : 0) });
+    found.push({
+      e,
+      t: Math.max(0, Math.min(e.len, t)),
+      cost: Math.abs(left) * 4 + past * 4 + (left < 0 ? 60 : 0) + (e.wrongWay ? 400 : 0),
+    });
   }
   return found.sort((a, b) => a.cost - b.cost).slice(0, 6);
 }
@@ -74,10 +91,14 @@ for (const r of roads)
     const [a, b] = [r.pts[i - 1], r.pts[i]],
       n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 10) + 1,
       hit = new Set<string>();
-    for (let k = 0; k <= n; k++) for (const dx of [-12, 0, 12]) for (const dz of [-12, 0, 12]) hit.add(cell(a[0] + ((b[0] - a[0]) * k) / n + dx, a[1] + ((b[1] - a[1]) * k) / n + dz));
+    for (let k = 0; k <= n; k++)
+      for (const dx of [-12, 0, 12])
+        for (const dz of [-12, 0, 12])
+          hit.add(cell(a[0] + ((b[0] - a[0]) * k) / n + dx, a[1] + ((b[1] - a[1]) * k) / n + dz));
     for (const c of hit) cells.set(c, [...(cells.get(c) ?? []), [a, b, r.width / 2]]);
   }
-const inside = (x: number, z: number) => (cells.get(cell(x, z)) ?? []).reduce((m, [a, b, w]) => Math.max(m, w - segDist(x, z, a, b)), -10);
+const inside = (x: number, z: number) =>
+  (cells.get(cell(x, z)) ?? []).reduce((m, [a, b, w]) => Math.max(m, w - segDist(x, z, a, b)), -10);
 
 const L = 5.75;
 /** How far a bus on this line, with some margin, overlaps a wall. */
@@ -116,7 +137,9 @@ function isShut(e: Edge): boolean {
         z = cz - dx * o,
         a = walk.surfaceBelow(x, z, y + 1.4)!,
         b = walk.surfaceBelow(x + dx * 2.8, z + dz * 2.8, a + 1.4)!;
-      return overlap(x, z, a, dx, dz, 1.3) === 0 && (b - a < 1.05 || b < walk.ground(x + dx * 2.8, z + dz * 2.8)! + 0.1);
+      return (
+        overlap(x, z, a, dx, dz, 1.3) === 0 && (b - a < 1.05 || b < walk.ground(x + dx * 2.8, z + dz * 2.8)! + 0.1)
+      );
     });
     if (!open && k > 0 && k < n) v = true;
     y = walk.surfaceBelow(cx, cz, y + 1.4)!;
@@ -189,7 +212,8 @@ for (const route of BUS_ROUTES) {
       const x = (e.p[0] + e.q[0]) / 2,
         z = (e.p[1] + e.q[1]) / 2;
       let d = Infinity;
-      for (let i = 1; i < route.pts.length; i++) d = Math.min(d, segDist(x, z, route.pts[i - 1] as P2, route.pts[i] as P2));
+      for (let i = 1; i < route.pts.length; i++)
+        d = Math.min(d, segDist(x, z, route.pts[i - 1] as P2, route.pts[i] as P2));
       c = e.len * (1 + Math.min(d, 60) / 12) * (e.wrongWay ? 8 : 1) * (e.service ? 1.5 : 1) + (isShut(e) ? 3000 : 0);
       near.set(e, c);
     }
@@ -207,7 +231,8 @@ for (const route of BUS_ROUTES) {
         legs(s.berths[s.berths.length - 1], goals, cost).forEach((l, i) => {
           if (!l) return;
           const c = s.cost + l.cost + goals[i].cost;
-          if (!next[i] || c < next[i]!.cost) next[i] = { cost: c, berths: [...s.berths, goals[i]], paths: [...s.paths, l.path] };
+          if (!next[i] || c < next[i]!.cost)
+            next[i] = { cost: c, berths: [...s.berths, goals[i]], paths: [...s.paths, l.path] };
         });
       states = next.filter((s) => s !== null);
     }
@@ -228,7 +253,13 @@ for (const route of BUS_ROUTES) {
         t1 = i === path.length - 1 ? to.t : e.len,
         n = Math.max(1, Math.round((t1 - t0) / 1)),
         lane = e.twoWay ? Math.min(e.width / 4, e.width / 2 - 1.65) : Math.min(0.9, e.width / 2 - 1.65);
-      for (let j = 0; j < n; j++) mid.push({ x: e.p[0] + dx * (t0 + ((t1 - t0) * j) / n), z: e.p[1] + dz * (t0 + ((t1 - t0) * j) / n), lane, bridge: e.bridge });
+      for (let j = 0; j < n; j++)
+        mid.push({
+          x: e.p[0] + dx * (t0 + ((t1 - t0) * j) / n),
+          z: e.p[1] + dz * (t0 + ((t1 - t0) * j) / n),
+          lane,
+          bridge: e.bridge,
+        });
       const nx = path[i + 1];
       if (nx) {
         const [bx, bz] = dirOf(nx);
@@ -288,8 +319,25 @@ for (const route of BUS_ROUTES) {
         softly = overlap(x, z, p.y, p.dx, p.dz, 2.1),
         off = Math.max(0, 1.5 - inside(x, z)),
         // Steps in front of a building can spread over the road. Go round them.
-        on = !p.bridge && Math.max(...[-1.8, 0, 1.8].map((e) => walk.surfaceBelow(p.x + p.dz * (o + e), p.z - p.dx * (o + e), walk.ground(p.x + p.dz * (o + e), p.z - p.dx * (o + e))! + 3)! - walk.ground(p.x + p.dz * (o + e), p.z - p.dx * (o + e))!)) > 0.15;
-      return (hard > 0 ? 400 + hard * 400 : 0) + softly * 12 + off * off * 14 + (o - (stop ? p.lane + 0.15 : p.lane)) ** 2 * 1.2 + (on ? 300 : 0);
+        on =
+          !p.bridge &&
+          Math.max(
+            ...[-1.8, 0, 1.8].map(
+              (e) =>
+                walk.surfaceBelow(
+                  p.x + p.dz * (o + e),
+                  p.z - p.dx * (o + e),
+                  walk.ground(p.x + p.dz * (o + e), p.z - p.dx * (o + e))! + 3,
+                )! - walk.ground(p.x + p.dz * (o + e), p.z - p.dx * (o + e))!,
+            ),
+          ) > 0.15;
+      return (
+        (hard > 0 ? 400 + hard * 400 : 0) +
+        softly * 12 +
+        off * off * 14 +
+        (o - (stop ? p.lane + 0.15 : p.lane)) ** 2 * 1.2 +
+        (on ? 300 : 0)
+      );
     });
     const back = new Int16Array(offs.length),
       nextAcc = offs.map((_, j) => {

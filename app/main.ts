@@ -2,6 +2,7 @@ import './ui.css';
 import * as THREE from 'three';
 import type { AreaEntry, Manifest } from '../shared/format.ts';
 import { playBikeBell } from './bike.ts';
+import { BusDriver } from './bus-driver.ts';
 import { CampusBuses, type NearbyBus } from './buses.ts';
 import { CampusCats, type NearbyCat } from './cats.ts';
 import { Character } from './character.ts';
@@ -260,6 +261,7 @@ async function boot() {
 
   const mp = new Multiplayer(scene, {
     getGroundY: (x, z, y) => walk.surfaceBelow(x, z, y + 0.35) ?? walk.approxGround(x, z),
+    drawBus: (x, y, z, yaw) => buses.showDriverBus(x, y, z, yaw),
     onChat: (m) => chat.pushMessage(m),
     onOnlineChange: (n, ok) => chat.setOnlineCount(n, ok),
     onError: (msg) => chat.showError(msg),
@@ -315,7 +317,8 @@ async function boot() {
     if (!buses.isRiding) return;
     const prev = buses.getRidePose(),
       out = buses.alight();
-    ctl.riding = false;
+    driver.stop();
+    ctl.riding = ctl.driving = false;
     ui.setRiding(false);
     ctl.clearInput();
     if (out) {
@@ -325,6 +328,23 @@ async function boot() {
     dirty = true;
     wake();
   };
+
+  const driver = new BusDriver({
+    scene,
+    walk,
+    buses,
+    controls: ctl,
+    phone,
+    canDrive: () => !captureMode && ctl.mode === 'walk' && !chat.isFocused(),
+    onEnter: () => {
+      setBiking(false, true);
+      ctl.riding = ctl.driving = true;
+      ui.setRiding(true, true);
+      ctl.clearInput();
+      wake();
+    },
+    leave: () => exitBus(true),
+  });
 
   const triggerInteract = () => {
     if (captureMode || chat.isFocused() || ctl.mode !== 'walk') return;
@@ -682,8 +702,9 @@ async function boot() {
     prevRendered = false;
     const moving = ctl.riding ? false : ctl.update(dt);
     if (!captureMode) buses.update(dt, ctl.pos);
+    if (!captureMode) driver.update(dt);
     const ride = !captureMode ? buses.getRidePose() : null;
-    if (ride) {
+    if (ride && !driver.active) {
       ctl.pos.set(ride.x, ride.y + 1.8, ride.z);
       ctl.feet = ride.y;
       ctl.groundY = ride.y;
@@ -753,7 +774,8 @@ async function boot() {
       );
 
       let nextLabel = '';
-      if (ride) {
+      if (driver.active) nextLabel = phone ? 'Leave bus' : '[F] Leave bus';
+      else if (ride) {
         const stop = ride.atStop && ride.currentStop ? `At ${ride.currentStop}` : ride.nextStop ? `Next: ${ride.nextStop}` : 'In transit';
         nextLabel = phone ? `${ride.routeId} · ${stop} · Alight` : `${ride.routeId} · ${stop} · [E] Alight`;
       } else if (nearbyCat) {
@@ -773,7 +795,7 @@ async function boot() {
       }
     }
     const at = `${ctl.camPos.x.toFixed(3)},${ctl.camPos.y.toFixed(3)},${ctl.camPos.z.toFixed(3)},${ctl.pos.x.toFixed(3)},${ctl.pos.y.toFixed(3)},${ctl.pos.z.toFixed(3)},${ctl.yaw.toFixed(4)},${ctl.pitch.toFixed(4)},${ctl.camMode}`,
-      didPump = tiles.pump(moving ? 2 : 8);
+      didPump = tiles.pump(moving || driver.active ? 2 : 8);
     if (didPump) {
       dirty = true;
       frames = 0;
@@ -953,6 +975,7 @@ async function boot() {
     controls: ctl,
     cats,
     buses,
+    driver,
     mp,
     chat,
   });

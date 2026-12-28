@@ -134,7 +134,7 @@ export class BusBody {
         // Slow to get going, then a long pull. Above the top speed it only rolls down.
         if (u < top) u = Math.min(top, u + t * (input.floored ? 4.2 : 3.3) * (1 - 0.75 * (u / top) ** 2) * h);
       } else if (t > 0) u = Math.min(0, u + 5 * h);
-      else if (t < 0 && u > 0.05) u = Math.max(0, u + t * 6.2 * h);
+      else if (t < 0 && u > 0.05) u = Math.max(0, u + t * 5.2 * h);
       else if (t < 0) u = Math.max(-TOP_REVERSE, u + t * 1.9 * h);
       if (input.handbrake) u -= Math.sign(u) * Math.min(Math.abs(u), 4.6 * h);
       else if (t === 0 || Math.abs(u) > top) u -= Math.sign(u) * Math.min(Math.abs(u), (0.5 + 0.014 * u * u) * h);
@@ -259,7 +259,9 @@ export class BusBody {
       target = Math.max(mean, this.groundAt(0, 0, lift) - 0.4),
       side = clamp((this.groundAt(0, -1.05, lift) - this.groundAt(0, 1.05, lift)) / 2.1, -0.2, 0.2),
       b = BUS.halfBase;
-    this.onVerge = this.walk.verge(this.x + this.fx * b, this.z + this.fz * b) > 0.05 || this.walk.verge(this.x - this.fx * b, this.z - this.fz * b) > 0.05;
+    this.onVerge =
+      this.walk.verge(this.x + this.fx * b, this.z + this.fz * b) > 0.05 ||
+      this.walk.verge(this.x - this.fx * b, this.z - this.fz * b) > 0.05;
 
     if (snap) {
       this.y = target;
@@ -298,7 +300,8 @@ export class BusBody {
   }
 
   private sway(h: number) {
-    const spring = (x: number, v: number, goal: number, freq: number, damp: number) => v + ((goal - x) * freq * freq - 2 * damp * freq * v) * h;
+    const spring = (x: number, v: number, goal: number, freq: number, damp: number) =>
+      v + ((goal - x) * freq * freq - 2 * damp * freq * v) * h;
     this.swayPitchV = spring(this.swayPitch, this.swayPitchV, clamp(this.accel * 0.009, -0.06, 0.06), 7, 0.32);
     this.swayPitch += this.swayPitchV * h;
     this.swayRollV = spring(this.swayRoll, this.swayRollV, clamp(this.lateral * 0.0135, -0.085, 0.085), 5.6, 0.3);
@@ -367,49 +370,66 @@ export class BusBody {
         nr = kr;
       }
     }
-    this.contact(pen, na, nr, ca, cr, false);
+    this.contact(pen, na, nr, ca, cr);
   };
 
-  private contact(pen: number, na: number, nr: number, ca: number, cr: number, bus: boolean) {
+  private contact(pen: number, na: number, nr: number, ca: number, cr: number) {
     if (pen <= this.pen) return;
     this.pen = pen;
     this.nx = na * this.fx - nr * this.fz;
     this.nz = na * this.fz + nr * this.fx;
     this.cx = ca * this.fx - cr * this.fz;
     this.cz = ca * this.fz + cr * this.fx;
-    this.penBus = bus;
+    this.penBus = false;
   }
 
   private readonly edges = new Float32Array(6);
 
   /** Deepest overlap at the present pose, 0 when clear. */
-  private probe(): number {
+  probe(): number {
     this.aim();
     this.pen = 0;
     this.px = this.x;
     this.pz = this.z;
     this.walk.eachWallNear(this.x, this.z, 6, this.testWall);
-    const e = this.edges;
-    for (const o of this.others) {
-      if (Math.abs(o.y - this.y) > 3 || Math.hypot(o.x - this.x, o.z - this.z) > BUS.halfLen * 2 + 1) continue;
-      const fx = Math.sin(o.yaw),
-        fz = -Math.cos(o.yaw),
-        before = this.pen;
-      for (let k = 0; k < 4; k++) {
-        for (const end of [0, 2]) {
-          const [sa, sr] = CORNERS[(k + end / 2) % 4],
-            a = sa * BUS.halfLen,
-            r = sr * BUS.halfWid;
-          e[end] = o.x + fx * a - fz * r;
-          e[end + 1] = o.z + fz * a + fx * r;
-        }
-        e[4] = o.y;
-        e[5] = o.y + BUS.height;
-        this.testWall(e, 0);
-      }
-      if (this.pen > before) this.penBus = true;
-    }
+    const walls = this.pen;
+    for (const o of this.others) this.testBus(o);
+    if (this.pen > walls) this.penBus = true;
     return this.pen;
+  }
+
+  private testBus(o: Obstacle) {
+    if (Math.abs(o.y - this.y) > 3 || Math.hypot(o.x - this.x, o.z - this.z) > BUS.halfLen * 2 + 1) return;
+    const e = this.edges,
+      fx = Math.sin(o.yaw),
+      fz = -Math.cos(o.yaw);
+    for (let k = 0; k < 4; k++) {
+      for (let end = 0; end < 2; end++) {
+        const c = CORNERS[(k + end) % 4],
+          a = c[0] * BUS.halfLen,
+          r = c[1] * BUS.halfWid;
+        e[end * 2] = o.x + fx * a - fz * r;
+        e[end * 2 + 1] = o.z + fz * a + fx * r;
+      }
+      e[4] = o.y;
+      e[5] = o.y + BUS.height;
+      this.testWall(e, 0);
+    }
+  }
+
+  /**
+   * Forget buses that already overlap this one. The player never drives into one this deep, so it came from behind on its
+   * timetable, and it passes through rather than shoving the player into a wall.
+   */
+  letThrough() {
+    this.aim();
+    this.px = this.x;
+    this.pz = this.z;
+    for (let i = this.others.length - 1; i >= 0; i--) {
+      this.pen = 0;
+      this.testBus(this.others[i]);
+      if (this.pen > 0.05) this.others.splice(i, 1);
+    }
   }
 
   /** Steps, banks and gaps in the loaded campus at the leading end. */

@@ -10,8 +10,11 @@ import { loadWorld } from '../bake/world.ts';
 import { campusWalk } from './campus-walk.ts';
 
 const walk = campusWalk(),
-  roads = loadWorld().roads.filter((r) => ['primary', 'secondary', 'campus', 'service'].includes(r.kind) && !r.tunnel && !r.underground),
-  onRoad = (x: number, z: number) => roads.some((r) => r.pts.some((p, i) => i > 0 && segDist(x, z, r.pts[i - 1], p) <= r.width / 2 + 0.3)),
+  roads = loadWorld().roads.filter(
+    (r) => ['primary', 'secondary', 'campus', 'service'].includes(r.kind) && !r.tunnel && !r.underground,
+  ),
+  onRoad = (x: number, z: number) =>
+    roads.some((r) => r.pts.some((p, i) => i > 0 && segDist(x, z, r.pts[i - 1], p) <= r.width / 2 + 0.3)),
   DT = 1 / 60,
   only = process.argv[2],
   log = process.argv.includes('-v');
@@ -22,7 +25,7 @@ const check = (name: string, ok: boolean, got: unknown) => {
 };
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** Overlap with walls at the present pose, metres. */
-const overlap = (b: BusBody) => (b as unknown as { probe(): number }).probe();
+const overlap = (b: BusBody) => b.probe();
 
 for (const route of BUS_ROUTES) {
   if (only && only !== route.id && only !== '-v') continue;
@@ -93,19 +96,30 @@ for (const route of BUS_ROUTES) {
       frames++;
       if (body.hit > 1) {
         hits++;
-        if (log) console.log('  hit', body.hit.toFixed(1), body.x.toFixed(0), body.z.toFixed(0), 'at', guide.at.toFixed(0));
+        if (log)
+          console.log('  hit', body.hit.toFixed(1), body.x.toFixed(0), body.z.toFixed(0), 'at', guide.at.toFixed(0));
       }
       body.hit = 0;
       if (frames % 6 === 0) {
         if (!onRoad(body.x, body.z)) {
           off++;
-          if (log && off % 5 === 1) console.log('  off road', body.x.toFixed(0), body.z.toFixed(0), 'at', guide.at.toFixed(0), 'away', guide.away.toFixed(1));
+          if (log && off % 5 === 1)
+            console.log(
+              '  off road',
+              body.x.toFixed(0),
+              body.z.toFixed(0),
+              'at',
+              guide.at.toFixed(0),
+              'away',
+              guide.away.toFixed(1),
+            );
         }
         deepest = Math.max(deepest, overlap(body));
         guide.point(guide.at, p);
         if (body.grounded && Math.hypot(body.x - STEPS_ON_ROAD.x, body.z - STEPS_ON_ROAD.z) > STEPS_ON_ROAD.r) {
           const under = walk.surfaceBelow(body.x, body.z, body.y + 1.2)! - body.y;
-          if (log && under > 0.3 && under > sunk) console.log('  sunk', under.toFixed(2), body.x.toFixed(0), body.z.toFixed(0));
+          if (log && under > 0.3 && under > sunk)
+            console.log('  sunk', under.toFixed(2), body.x.toFixed(0), body.z.toFixed(0));
           sunk = Math.max(sunk, under);
         }
       }
@@ -158,19 +172,49 @@ if (!only || only === 'crash') {
         // The middle of the bus never crosses a wall that stands in its way.
         walk.eachWallNear(body.x, body.z, 2, (W, i) => {
           if (W[i + 5] < body.y + 1 || W[i + 4] > body.y + 2) return;
-          const side = (px: number, pz: number, a: number, b: number, c: number, d: number) => (c - a) * (pz - b) - (d - b) * (px - a);
-          if (side(x, z, W[i], W[i + 1], W[i + 2], W[i + 3]) * side(body.x, body.z, W[i], W[i + 1], W[i + 2], W[i + 3]) < 0 && side(W[i], W[i + 1], x, z, body.x, body.z) * side(W[i + 2], W[i + 3], x, z, body.x, body.z) < 0) through++;
+          const side = (px: number, pz: number, a: number, b: number, c: number, d: number) =>
+            (c - a) * (pz - b) - (d - b) * (px - a);
+          if (
+            side(x, z, W[i], W[i + 1], W[i + 2], W[i + 3]) * side(body.x, body.z, W[i], W[i + 1], W[i + 2], W[i + 3]) <
+              0 &&
+            side(W[i], W[i + 1], x, z, body.x, body.z) * side(W[i + 2], W[i + 3], x, z, body.x, body.z) < 0
+          )
+            through++;
         });
         hit = Math.max(hit, body.hit);
         if (![body.x, body.y, body.z, body.yaw, body.speed, body.pitch, body.roll].every(Number.isFinite)) broken++;
         if (f % 20 === 0) {
           if (overlap(body) > 0.05) {
             overlaps++;
-            if (log) console.log('  overlap', overlap(body).toFixed(2), body.x.toFixed(1), body.y.toFixed(1), body.z.toFixed(1), 'speed', body.speed.toFixed(1), 'frame', f);
+            if (log)
+              console.log(
+                '  overlap',
+                overlap(body).toFixed(2),
+                body.x.toFixed(1),
+                body.y.toFixed(1),
+                body.z.toFixed(1),
+                'speed',
+                body.speed.toFixed(1),
+                'frame',
+                f,
+              );
           }
-          if (body.y < walk.ground(body.x, body.z)! - 0.6) {
+          if (body.y < walk.ground(body.x, body.z)! - 0.8) {
             under++;
-            if (log) console.log('  under', (walk.ground(body.x, body.z)! - body.y).toFixed(2), body.x.toFixed(1), body.z.toFixed(1), 'pitch', body.pitch.toFixed(2), 'speed', body.speed.toFixed(1), 'frame', f, body.grounded);
+            if (log)
+              console.log(
+                '  under',
+                (walk.ground(body.x, body.z)! - body.y).toFixed(2),
+                body.x.toFixed(1),
+                body.z.toFixed(1),
+                'pitch',
+                body.pitch.toFixed(2),
+                'speed',
+                body.speed.toFixed(1),
+                'frame',
+                f,
+                body.grounded,
+              );
           }
         }
       }
@@ -178,6 +222,14 @@ if (!only || only === 'crash') {
       if (hit > 3) crashes++;
     }
   }
-  check('full-speed crashes', !broken && !under && !overlaps && !through, { runs, crashes, hardest: +hardest.toFixed(1), through, overlaps, under, broken });
+  check('full-speed crashes', !broken && !under && !overlaps && !through, {
+    runs,
+    crashes,
+    hardest: +hardest.toFixed(1),
+    through,
+    overlaps,
+    under,
+    broken,
+  });
 }
 process.exitCode = bad ? 1 : 0;

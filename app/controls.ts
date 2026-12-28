@@ -99,6 +99,8 @@ export class Controls {
   sprinting = false;
   paused = false;
   riding = false;
+  /** At the wheel of a bus: riding, but the joystick and keys steer. */
+  driving = false;
   biking = false;
   /** Banking lean angle (radians) when turning on a bike. */
   bikeLean = 0;
@@ -451,7 +453,7 @@ export class Controls {
     const pad = this.getJoystickPadCenter();
     const inPad = pad !== null && Math.hypot(e.clientX - pad.cx, e.clientY - pad.cy) <= pad.padRadius + 24;
     const hasMove = [...this.touches.values()].some((t) => t.role === 'move');
-    const role: TouchPoint['role'] = !this.riding && (inPad || leftHalf) && !hasMove ? 'move' : 'look';
+    const role: TouchPoint['role'] = (!this.riding || this.driving) && (inPad || leftHalf) && !hasMove ? 'move' : 'look';
     const ox = role === 'move' && inPad && pad ? pad.cx : e.clientX;
     const oy = role === 'move' && inPad && pad ? pad.cy : e.clientY;
     const pt: TouchPoint = {
@@ -545,6 +547,17 @@ export class Controls {
       Math.sin(this.pitch),
       -Math.cos(this.yaw) * Math.cos(this.pitch),
     );
+  }
+
+  /** Pedals and wheel from the keys and joystick that walk. */
+  readDrive(out: { throttle: number; steer: number; floored: boolean; handbrake: boolean }) {
+    const k = (a: string, b: string) => (this.keys.has(a) || this.keys.has(b) ? 1 : 0),
+      // A thumb pushed to the side should still hold some throttle.
+      stick = this.stickVec.y * (this.stickVec.y > 0 ? 1.6 : 1.2);
+    out.throttle = THREE.MathUtils.clamp(k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown') + stick, -1, 1);
+    out.steer = THREE.MathUtils.clamp(k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft') + this.stickVec.x * 1.15, -1, 1);
+    out.floored = k('ShiftLeft', 'ShiftRight') === 1 || this.stickSprint;
+    out.handbrake = this.keys.has('Space');
   }
 
   /** Trigger a jump in Walk mode (Space key or mobile Jump button). */
