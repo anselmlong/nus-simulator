@@ -517,6 +517,27 @@ export class Walk {
     }
     return { x: cx, z: cz, y: cy, blocked, unloaded: false };
   }
+  /** How far the kerb or verge stands above the road here, metres (0 on the carriageway). */
+  verge(x: number, z: number): number {
+    const l = this.leaf(x, z);
+    if (!l?.collision.raise) return 0;
+    const [ox, oz] = tileOrigin(0, l.ix, l.iz),
+      m = LEAF / RAISE_CELL,
+      at = (d: number) => Math.max(0, Math.min(m - 1, Math.floor(d / RAISE_CELL)));
+    return l.collision.raise[at(z - oz) * m + at(x - ox)] / 100;
+  }
+  /** Call back with every wall in the cells within r of a point. A wall can come up more than once. */
+  eachWallNear(x: number, z: number, r: number, visit: (w: Float32Array, i: number) => void): void {
+    const a1 = Math.floor((x + r) / CELL),
+      b1 = Math.floor((z + r) / CELL);
+    for (let a = Math.floor((x - r) / CELL); a <= a1; a++)
+      for (let b = Math.floor((z - r) / CELL); b <= b1; b++) {
+        // Cells are 8 m and leaves 160 m, so a cell lies in one leaf.
+        const l = this.leaf((a + 0.5) * CELL, (b + 0.5) * CELL),
+          near = l && this.index(l).walls.get(cellKey(a, b));
+        if (near) for (const i of near) visit(l.collision.walls, i);
+      }
+  }
   /** True when (x, z, y) sits inside an enclosed building mass (overhead roof + surrounding full-height walls). */
   isInsideBuilding(x: number, z: number, y: number): boolean {
     const l = this.leaf(x, z);
