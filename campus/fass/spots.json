@@ -12,6 +12,12 @@
     "photo": ".audit/dossiers/fass/as7-01.jpg"
   },
   {
+    "id": "fass-sign",
+    "pos": [-641.0, 22.0, 145.3],
+    "look": [-628.0, 25.5, 167.5],
+    "photo": ".audit/dossiers/fass/fass-sign-01.jpg"
+  },
+  {
     "id": "fass-lt13-as3",
     "pos": [-647.5, 19.8, 182.0],
     "look": [-608.0, 29.0, 184.0],
