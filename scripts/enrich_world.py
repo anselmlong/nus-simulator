@@ -39,6 +39,7 @@ OSM_ROADS = ROOT / "scripts" / "data" / "osm_roads.json"
 GROUND_PATCHES = ROOT / "scripts" / "data" / "ground_patches.json"
 GUTTER_GRATINGS = ROOT / "scripts" / "data" / "gutter_gratings.json"
 KERB_RETURNS = ROOT / "scripts" / "data" / "kerb_returns.json"
+MEDIANS = ROOT / "scripts" / "data" / "medians.json"
 OUT_DIR = ROOT / "data"
 
 RES = 2.0  # metres per mask pixel
@@ -2356,6 +2357,151 @@ def clear_bus_stop_planting(world: dict) -> None:
     world["trees"], world["shrubs"] = trees, kept
 
 
+def apply_medians(world: dict) -> None:
+    """Planting on the medians between paired one-way carriageways (medians.json, read off street panoramas). The
+    strip between two opposite carriageways of one run is found by cross-sections: every metre along each way, the
+    nearest point on another of the run's ways heading the other way (cos < -0.8, within 40 m) gives the kerb-to-kerb
+    gap. 'grass' drops the generic planter shrubs standing in the strip, 'hedge' replaces them with clipped rows
+    (and optional trees on the centre line), 'row' adds one loose row on the centre line. Runs after planting, so
+    every other tree and shrub keeps its position. Points within 0.4 m of another drive way's edge (a crossing road)
+    get no planting."""
+    if not MEDIANS.exists():
+        return
+    cfg = json.loads(MEDIANS.read_text())
+    min_gap = cfg.get("minGap", 0.8)
+    roads = {r["id"]: r for r in world["roads"]}
+    drive = [r for r in world["roads"] if r["kind"] in ("expressway", "primary", "secondary", "campus", "service")
+             and not (r.get("bridge") or r.get("tunnel") or r.get("underground"))]
+
+    def nearest(p, pts):
+        best = (1e9, None, None)
+        for a, b in zip(pts, pts[1:]):
+            dx, dz = b[0] - a[0], b[1] - a[1]
+            l2 = dx * dx + dz * dz
+            if l2 < 1e-9:
+                continue
+            t = max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / l2))
+            q = (a[0] + dx * t, a[1] + dz * t)
+            d = math.hypot(p[0] - q[0], p[1] - q[1])
+            if d < best[0]:
+                best = (d, q, (dx, dz))
+        return best
+
+    def on_road(x, z, box):
+        for r in drive:
+            for a, b in zip(r["pts"], r["pts"][1:]):
+                if max(a[0], b[0]) < box[0] - 20 or min(a[0], b[0]) > box[2] + 20 or \
+                        max(a[1], b[1]) < box[1] - 20 or min(a[1], b[1]) > box[3] + 20:
+                    continue
+                dx, dz = b[0] - a[0], b[1] - a[1]
+                l2 = dx * dx + dz * dz or 1e-9
+                t = max(0.0, min(1.0, ((x - a[0]) * dx + (z - a[1]) * dz) / l2))
+                if math.hypot(a[0] + dx * t - x, a[1] + dz * t - z) < r["width"] / 2 + 0.4:
+                    return True
+        return False
+
+    for m in cfg["medians"]:
+        box, ways = m["box"], [w for w in m["ways"] if w in roads]
+        inb = lambda x, z: box[0] <= x <= box[2] and box[1] <= z <= box[3]
+        cuts = []  # (kerb A, kerb B, gap): one cross-section of the strip
+        for wid in ways:
+            ra = roads[wid]
+            for a, b in zip(ra["pts"], ra["pts"][1:]):
+                dx, dz = b[0] - a[0], b[1] - a[1]
+                L = math.hypot(dx, dz)
+                if L < 1e-6:
+                    continue
+                n = max(1, int(L))
+                for k in range(n):
+                    p = (a[0] + dx * (k + 0.5) / n, a[1] + dz * (k + 0.5) / n)
+                    if not inb(*p):
+                        continue
+                    best = None
+                    for oid in ways:
+                        if oid == wid:
+                            continue
+                        d, q, t = nearest(p, roads[oid]["pts"])
+                        if q is None or d > 40:
+                            continue
+                        if (dx * t[0] + dz * t[1]) / (L * math.hypot(*t)) > -0.8:
+                            continue
+                        if best is None or d < best[0]:
+                            best = (d, q, roads[oid]["width"])
+                    if best is None:
+                        continue
+                    d, q, wb = best
+                    gap = d - ra["width"] / 2 - wb / 2
+                    if gap < min_gap:
+                        continue
+                    ux, uz = (q[0] - p[0]) / d, (q[1] - p[1]) / d
+                    e0 = (p[0] + ux * ra["width"] / 2, p[1] + uz * ra["width"] / 2)
+                    cuts.append((e0, (e0[0] + ux * gap, e0[1] + uz * gap), gap))
+
+        def in_strip(x, z, pad=0.0):
+            for e0, e1, gap in cuts:
+                if abs(x - e0[0]) > gap + 2 or abs(z - e0[1]) > gap + 2:
+                    continue
+                ux, uz = (e1[0] - e0[0]) / gap, (e1[1] - e0[1]) / gap
+                along = (x - e0[0]) * ux + (z - e0[1]) * uz
+                if -pad <= along <= gap + pad and abs(-(x - e0[0]) * uz + (z - e0[1]) * ux) <= 0.8:
+                    return True
+            return False
+
+        sh = world["shrubs"]
+        kept = []
+        for i in range(0, len(sh), 4):
+            if m["planting"] in ("grass", "hedge") and in_strip(sh[i], sh[i + 1]):
+                continue
+            kept.extend(sh[i:i + 4])
+        dropped = (len(sh) - len(kept)) // 4
+        added, trees_added = 0, 0
+        placed: dict[tuple[int, int], list[tuple[float, float]]] = {}
+
+        def put(x, z, spacing):
+            c = (int(x // 2), int(z // 2))
+            for gx in (c[0] - 1, c[0], c[0] + 1):
+                for gz in (c[1] - 1, c[1], c[1] + 1):
+                    if any(math.hypot(x - ox, z - oz) < spacing for ox, oz in placed.get((gx, gz), ())):
+                        return False
+            if on_road(x, z, box):
+                return False
+            placed.setdefault(c, []).append((x, z))
+            return True
+
+        if m["planting"] in ("hedge", "row"):
+            for e0, e1, gap in cuts:
+                ux, uz = (e1[0] - e0[0]) / gap, (e1[1] - e0[1]) / gap
+                if m["planting"] == "row" or gap < 2.8:
+                    offs = [gap / 2]
+                else:
+                    rows = int((gap - 1.4) // 1.4) + 1
+                    offs = [0.7 + (gap - 1.4) * k / (rows - 1) for k in range(rows)]
+                for o in offs:
+                    x, z = e0[0] + ux * o, e0[1] + uz * o
+                    # Closer along a row than between rows (1.4 m), so the bake links each row along the road.
+                    if put(x, z, 0.9 if m["planting"] == "hedge" else 1.3):
+                        size = 0.8 if m["planting"] == "hedge" else 1.0
+                        kept.extend([round(x, 1), round(z, 1), size, 1 if m["planting"] == "hedge" else 0])
+                        added += 1
+        tr = m.get("trees")
+        if tr:
+            spots: list[tuple[float, float]] = []
+            for e0, e1, gap in cuts:
+                if gap < tr.get("minTreeGap", 2.5):
+                    continue
+                x, z = (e0[0] + e1[0]) / 2, (e0[1] + e1[1]) / 2
+                if all(math.hypot(x - a, z - b) >= tr["spacing"] for a, b in spots) and \
+                        all(math.hypot(x - t[0], z - t[1]) >= tr["spacing"] * 0.5 for t in world["trees"]
+                            if abs(t[0] - x) < tr["spacing"] and abs(t[1] - z) < tr["spacing"]) and \
+                        not on_road(x, z, box):
+                    spots.append((x, z))
+            for x, z in spots:
+                world["trees"].append([round(x, 1), round(z, 1), tr["radius"], tr["species"]])
+            trees_added = len(spots)
+        world["shrubs"] = kept
+        print(f"[medians] {m['name']}: {len(cuts)} cuts, -{dropped} shrubs, +{added} shrubs, +{trees_added} trees")
+
+
 def clear_kerb_return_planting(world: dict) -> None:
     """Drop trees / shrubs standing on the asphalt corner fills of the turning kerb returns (world.kerbReturns: the
     area between the circular return and the square kerb corner, drawn as road by bake/streets/outline.ts kerbFills).
@@ -2660,6 +2806,7 @@ def main():
     apply_landuse_overrides(world)  # after planting too: rng stream unchanged
     clear_bus_stop_planting(world)
     clear_kerb_return_planting(world)
+    apply_medians(world)  # after planting too: rng stream unchanged
     enrich_signs(world)
     world["v"] = 2
     js = json.dumps(world, separators=(",", ":"))

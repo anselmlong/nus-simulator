@@ -35,6 +35,7 @@ Coordinates use `world.json` convention: `x` = east, `z` = south (metres from or
 ---
 
 ## 2. COM1
+- **Entrance:** the sheltered drop-off is on the south-west face off Computing Drive, near its west end (NUS OSA access routes map, May 2026, drop-off A). The same map gives i4.0 floors 1 to 6, against 5 in OSM and in the model.
 - **ID & Name:** `w54619721` — COM1 (`13 Computing Drive`). Centroid `(-286.5, 178.0)`, span `88.5 × 104.0 m`, area `4,051 m²`, DTM `22.3–32.6 m`.
 - **Storeys & Height:** **4 storeys** (OSM `building:levels=4`, `min_level=0`, `max_level=3`; `world.json` `16.0 m`; 3–4 visible storeys above Computing Drive in `com1-01.jpg`, `com2-04.jpg`, `fass/as6-lt14-15-01.jpg`).
 - **Massing:** Originally the 1970s/80s Faculty of Law building, renovated with a signature **dramatic cantilevered glass entrance box** on its west/NW corner facing Computing Drive (`com1-01.jpg`, `com1-02.jpg`, `com1-03.jpg`, `com2-04.jpg`). The glass box (2 storeys tall × `~10 m` wide, projecting `~3.5 m` past the ground lobby) is suspended on slim **dark-teal tubular steel outrigger struts** projecting out from a monumental **polished speckled pink-brown granite portal frame** (3-storey vertical corner pier `~1.5 m` wide + horizontal granite lintel beam, `com1-02.jpg`, `com1-03.jpg`). Behind the glass foyer sits a multi-wing 3–4 storey concrete academic block with recessed ground bays and stepped courtyards wrapping north toward AS6 (`fass/as6-lt14-15-01.jpg` right-center).

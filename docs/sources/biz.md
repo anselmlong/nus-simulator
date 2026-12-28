@@ -33,6 +33,7 @@ Coordinates use `world.json` convention: `x` = east, `z` = south (metres from or
 ---
 
 ## 2. BIZ2
+- **Floors:** 1 to 6 above ground, B1 and B2 below (NUS OSA BIZ / COM access routes map, May 2026, https://osa.nus.edu.sg/wp-content/uploads/2026/05/050426-BIZ-COM-Access-Routes-Map.pdf).
 - **ID & Name:** `w54619697` — BIZ2 (`1 Business Link`). Centroid `(-159.4, 343.7)`, span `125.0 × 103.8 m`, area `3,188 m²`, DTM `17.0–25.6 m`.
 - **Storeys & Height:** **6 storeys** (OSM `building:levels=6`, `world.json` `24.0 m`; NUS directories list Basement B2/B1 through Level 5 BBA Office & The Pulse lounge; in `biz2-kv-01.jpg` and `biz2-03.jpg`, **4–5 full horizontal upper storeys bridge cleanly above a tall `~5.5 m` drive-through road undercroft**, giving `~23–25 m` total height above Business Link!).
 - **Massing:** Monumental **125 m long curved/bent concrete-frame bridge-slab building** spanning directly OVER **Business Link** (`biz2-kv-01.jpg`, `biz2-03.jpg`)! Rather than sitting beside the road, the entire west-central bay forms a massive **2-lane rectangular drive-through tunnel/portal** (`~14 m` wide × `~5.5 m` clear height) carrying the 4 upper academic floors right over Business Link (`biz2-kv-01.jpg`) and sheltering the **BIZ 2 ISB bus stop** directly inside/beside its portal (`biz2-kv-02.jpg`, `biz2-kv-01.jpg`)! Wings curve gently east and north-west along the hillside contours (`biz2-03.jpg`).

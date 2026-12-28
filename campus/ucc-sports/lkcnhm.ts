@@ -4,19 +4,25 @@ import {
   dist2,
   hash,
   lerp,
+  edgeNormal,
   type Builder,
   type P2,
   type P3,
+  type Site,
   type Surface,
 } from '../../bake/builder.ts';
-import { PAL, framePt, frameRect, groundRange, polyFace, polyRing, slopedSlab, strut, wallBox, wallText } from './kit.ts';
+import { PAL, framePt, frameRect, groundRange, polyFace, polyRing, strut, wallBox, wallText } from './kit.ts';
 
 /**
  * Lee Kong Chian Natural History Museum (LKCNHM, w54619794) and its
  * folded white south-west entrance canopy (w1169280349).
  *
- * Architect: Mok Wei Wei / W Architects (2015). Seven storeys (~33.2 m above its
- * elevated plaza at y = 10.6 m). Faceted dark charcoal concrete rock with smooth
+ * Architect: Mok Wei Wei / W Architects (2015). Seven storeys, about 24.5 m above its elevated plaza at y = 12.8 m.
+ *
+ * The OSM outline is the podium. Satellite imagery (Esri World Imagery z19, read 2026-12-28) shows what stands on it:
+ * the white entrance canopy as a strip 9 to 15 m wide down the whole west side, the annexe and planter along the
+ * north, and the rock itself only about 52 x 36 m. The height comes from lkcnhm-04 and -05 against that length.
+ * Faceted dark charcoal concrete rock with smooth
  * triangular corner facets, sloping plank relief on the short east/west faces,
  * horizontal planks on the long north/south faces, and the signature planted
  * terracotta canyon scoop on the LONG SOUTH FACE ONLY (lkcnhm-08, -12, -16).
@@ -28,7 +34,10 @@ const U: P2 = [(NE[0] - NW[0]) / LU, (NE[1] - NW[1]) / LU]; // (0.940, 0.341)
 const V: P2 = [-U[1], U[0]]; // (-0.341, 0.940) North -> South
 const LV = 53.5; // North -> South width
 
-const PLAZA = 10.6;
+/** The plaza is about 2.3 m over the eye in lkcnhm-16 and 6.4 m over the car park in lkcnhm-04, against a 1.7 m person. */
+const PLAZA = 12.8;
+/** lkcnhm-16 resected against the canopy corners seen from above: the top edge is level. */
+const CANOPY_TOP = 17;
 const CARPARK = 6.6;
 
 const pt2 = (u: number, v: number): P2 => framePt(NW, U, V, u, v);
@@ -41,21 +50,43 @@ const dir3 = (du: number, dv: number, dh: number): P3 => [
   dh,
   U[1] * du + V[1] * dv,
 ];
+/** Rock corners on the podium, seen from above: NW, NE, SE, SW. The rock is drawn in a 75.1 x 53.5 frame stretched over them. */
+const ROCK: readonly P2[] = [
+  [11, 12],
+  [64, 12],
+  [66.4, 51.5],
+  [14.3, 43.5],
+];
+const ROCK_H = 0.74;
+const rk2 = (u: number, v: number): P2 => {
+  const s = u / 75.1,
+    t = v / 53.5,
+    at = (i: 0 | 1) => lerp(lerp(ROCK[0][i], ROCK[1][i], s), lerp(ROCK[3][i], ROCK[2][i], s), t);
+  return pt2(at(0), at(1));
+};
+const rk3 = (u: number, v: number, h: number): P3 => {
+  const p = rk2(u, v);
+  return [p[0], PLAZA + h * ROCK_H, p[1]];
+};
+const rkRect = (u0: number, u1: number, v0: number, v1: number): P2[] => [rk2(u0, v0), rk2(u1, v0), rk2(u1, v1), rk2(u0, v1)];
 const rect = (u0: number, u1: number, v0: number, v1: number): P2[] => frameRect(NW, U, V, u0, u1, v0, v1);
 
 export default defineBuilding({
   id: 'ucc-sports-lkcnhm',
   replaces: ['w54619794', 'w1169280349'],
   sources: [
-    'dossiers/ucc-sports/lkcnhm-01..06.jpg: faceted dark rock silhouette, 33 m apex near east end, large smooth triangular upper corner facets (NE & NW), lower NE facet, horizontal north window row, 5 east window clusters, white podium slab over open car park, undulating brown board-marked planter wall, grey flat-roofed north annexe',
+    'dossiers/ucc-sports/lkcnhm-01..06.jpg: faceted dark rock silhouette, apex near east end, large smooth triangular upper corner facets (NE & NW), lower NE facet, horizontal north window row, 5 east window clusters, white podium slab over open car park, undulating brown board-marked planter wall, grey flat-roofed north annexe',
     'dossiers/ucc-sports/lkcnhm-08.jpg, lkcnhm-12.jpg, lkcnhm-16.jpg, yst-05.jpg: U-shaped planted terracotta canyon scoop on south face only, staggered faceted terracotta planter ledges, folded white SW entrance canopy on two slim columns over broad grey stair, dark ribbed walls, dark slate NUS LKCNHM roadside sign with volcanic rocks',
     'dossiers/ucc-sports/lkcnhm-09.jpg, lkcnhm-11.jpg, lkcnhm-17.jpg: stepped dark concrete plank courses, tall smooth SE base triangle (point up), diagonal south-east window clusters, black vertical-bar plaza railing, hexagonal grey Phylogenetic Garden planters',
-    'OSM w54619794 and w1169280349 footprints',
+    'OSM w54619794 (podium) and w1169280349 (bridge across Conservatory Drive) footprints',
+    'Esri World Imagery z19, 2026-12-28: plan of canopy strip, wing wall, rock, scoop, annexe, planters and bridge',
   ],
   guesses: [
     'exact 3D vertex positions of the corner facets and subtle vertical fold along the north face',
     'exact roof deck plan inside the sloping parapet',
-    'west-base podium edge behind the entrance stair',
+    'levels of the bridge across Conservatory Drive (deck taken level with the plaza)',
+    'canopy underside north of the fold, and what lies under it beside the stair',
+    'rock height and plaza level within about 1.5 m',
   ],
   grades: [
     // Car park deck on north side (around 6.5 m) and smooth approach on south-west (around 7.8 m)
@@ -67,7 +98,7 @@ export default defineBuilding({
   ],
   paving: [
     rect(-8, LU + 8, -22, 4),
-    rect(-12, LU + 6, LV - 2, LV + 12),
+    rect(-1, 17, LV - 12, LV + 5),
   ],
   clearTrees: [
     // Keep north/east/south-west photo sightlines clear; we plant the exact podium & scoop trees below
@@ -81,7 +112,7 @@ export default defineBuilding({
     // 1. Podium, open north car park deck, white fascia, undulating brown planter wall & north annexe
     buildPodiumAndAnnexe(b, low);
 
-    // 2. Iconic 3D faceted dark concrete rock hull (~33.2 m above plaza) + solid interior collision core
+    // 2. Iconic 3D faceted dark concrete rock hull (~24.5 m above plaza) + solid interior collision core
     buildRockHull(b);
 
     // 3. Planted terracotta canyon scoop recessed into the LONG SOUTH FACE ONLY (lkcnhm-08, -12, -16)
@@ -95,153 +126,145 @@ export default defineBuilding({
   },
 });
 
+/** The slab: the whole outline but the drop-off under the canopy and the well of the entrance stair. */
+const STAIR = { u0: 6, u1: 13.6, v0: 44, v1: 51.5 };
+const SLAB: readonly P2[] = [
+  [0, 0],
+  [LU, 0],
+  [LU, LV],
+  [STAIR.u1, LV],
+  [STAIR.u1, STAIR.v0],
+  [STAIR.u0, STAIR.v0],
+  [STAIR.u0, 28],
+  [0, 28],
+];
+
 function buildPodiumAndAnnexe(b: Builder, low: number) {
-  // Ground-level car park floor slab under north podium
-  b.prism(rect(-5, LU + 7, -18, LV + 4), low, CARPARK + 0.1, PAL.asphalt, {
-    reach: 'mid',
-    collide: true,
-    occlude: false,
-  });
+  // Car park floor, running in under the slab's north edge (lkcnhm-04)
+  b.prism(rect(-1, LU, -18, 6), low, CARPARK + 0.1, PAL.asphalt, { reach: 'mid', collide: true, occlude: false });
 
-  // Dark horizontally-ribbed car park back wall under the overhanging white podium slab (lkcnhm-03, -04, -08)
-  b.prism(rect(-3, LU + 4, -7.5, LV + 3.2), CARPARK, PLAZA - 1.55, PAL.ribWall, {
-    reach: 'always',
-    collide: true,
-  });
-  // Horizontal rib bands along the south & north dark retaining wall (lkcnhm-08, -16)
+  // Dark ribbed walls set back under the overhanging slab (lkcnhm-04, -08)
+  const under: P2[] = [
+    [1.2, 5],
+    [LU - 1.5, 5],
+    [LU - 1.5, LV - 2.2],
+    [STAIR.u1 + 0.4, LV - 2.2],
+    [STAIR.u1 + 0.4, STAIR.v0 - 0.4],
+    [STAIR.u0 + 0.3, STAIR.v0 - 0.4],
+    [STAIR.u0 + 0.3, 27],
+    [1.2, 27],
+  ];
+  b.prism(under.map(([u, v]) => pt2(u, v)), low, PLAZA - 1.4, PAL.ribWall, { reach: 'always', collide: true });
   for (let y = CARPARK + 0.4; y < PLAZA - 1.7; y += 0.55) {
-    b.prism(rect(-3.15, LU + 4.15, LV + 3.15, LV + 3.35), y, y + 0.18, PAL.annexeGrey, {
-      reach: 'near',
-      collide: false,
-      occlude: false,
-    });
+    b.prism(rect(STAIR.u1 + 2, LU - 1.4, LV - 2.3, LV - 2.05), y, y + 0.18, PAL.annexeGrey, { reach: 'near', collide: false, occlude: false });
+    b.prism(rect(1.5, LU - 1.5, 4.8, 5.05), y, y + 0.18, PAL.annexeGrey, { reach: 'near', collide: false, occlude: false });
   }
-
-  // Crisp overhanging WHITE podium fascia slab wrapping the entire museum plaza (lkcnhm-03, -04, -08)
-  const podiumRing = rect(-4.2, LU + 6.5, -14.5, LV + 6.0);
-  b.prism(podiumRing, PLAZA - 1.65, PLAZA, PAL.podiumWhite, {
+  b.prism(SLAB.map(([u, v]) => pt2(u, v)), PLAZA - 1.4, PLAZA, PAL.podiumWhite, {
     top: PAL.ystStone,
     bottom: PAL.podiumWhite,
     reach: 'always',
     collide: true,
   });
 
-  // Undulating board-marked warm brown concrete planter wall along north & east podium edge (lkcnhm-03, -04)
-  // Step along north edge with gentle architectural wave in height (1.6 m -> 2.3 m -> 1.8 m)
+  // Undulating board-marked brown planter wall along the north edge and round the east corner (lkcnhm-04)
   const waveSegs = 8;
   for (let i = 0; i < waveSegs; i++) {
-    const u0 = lerp(-4, LU + 5.8, i / waveSegs);
-    const u1 = lerp(-4, LU + 5.8, (i + 1) / waveSegs);
-    const hWall = 1.65 + 0.45 * Math.sin((i / waveSegs) * Math.PI * 2.2 + 0.5);
-    b.prism(rect(u0, u1 + 0.08, -14.2, -10.8), PLAZA - 0.1, PLAZA + hWall, PAL.planterBrown, {
+    const u0 = lerp(22, LU - 0.3, i / waveSegs);
+    const u1 = lerp(22, LU - 0.3, (i + 1) / waveSegs);
+    const hWall = 1.35 + 0.45 * Math.sin((i / waveSegs) * Math.PI * 2.2 + 0.5);
+    b.prism(rect(u0, u1, 0.2, 2.2), PLAZA - 0.1, PLAZA + hWall, PAL.planterBrown, {
       top: PAL.foliageDark,
       reach: 'always',
       collide: true,
     });
-    b.planting(rect(u0 + 0.4, u1 - 0.3, -13.8, -11.2), { y: PLAZA + hWall - 0.05, size: 1.5, density: 1.2 });
+    b.planting(rect(u0 + 0.1, u1 - 0.1, 0.4, 2.0), { y: PLAZA + hWall - 0.05, size: 1.5, density: 1.2 });
   }
-  // East return of brown planter wall
-  b.prism(rect(LU + 2.8, LU + 5.8, -14.2, 6.0), PLAZA - 0.1, PLAZA + 1.8, PAL.planterBrown, {
+  b.prism(rect(LU - 2.8, LU - 0.3, 2.2, 33), PLAZA - 0.1, PLAZA + 1.5, PAL.planterBrown, {
     top: PAL.foliageDark,
     reach: 'mid',
     collide: true,
   });
-  b.planting(rect(LU + 3.2, LU + 5.4, -13.6, 5.4), { y: PLAZA + 1.75, size: 1.4, density: 1.1 });
+  b.planting(rect(LU - 2.6, LU - 0.5, 2.4, 32.8), { y: PLAZA + 1.45, size: 1.4, density: 1.1 });
 
-  // Podium trees rising out of the north planter bed (lkcnhm-03, -04)
+  // Trees in the planter (lkcnhm-04, -05)
   for (const [u, v, r] of [
-    [16, -12.2, 4.2],
-    [34, -12.0, 5.2],
-    [46, -12.2, 4.8],
-    [59, -12.0, 4.0],
-    [LU + 4.2, -5.0, 4.4],
+    [27, 1.2, 3.2],
+    [38, 1.2, 3.6],
+    [46, 1.2, 3.4],
+    [LU - 1.6, 6, 4.2],
   ] as const) {
     const p = pt2(u, v);
-    b.tree({ x: p[0], z: p[1], y: PLAZA + 1.7, radius: r, species: 'broadleaf' });
+    b.tree({ x: p[0], z: p[1], y: PLAZA + 1.4, radius: r, species: 'broadleaf' });
   }
 
-  // Smooth mid-grey flat-roofed north annexe tucked between the rock and the planter wall (lkcnhm-03, -04, -05)
+  // Grey flat-roofed annexe between rock and planter (lkcnhm-04, -05)
   const annexeTop = PLAZA + 4.2;
-  b.prism(rect(6.0, 56.0, -9.8, 0.8), PLAZA - 0.1, annexeTop, PAL.annexeGrey, {
+  b.prism(rect(14.8, 62.3, 2.6, 11.9), PLAZA - 0.1, annexeTop, PAL.annexeGrey, {
     top: PAL.roofDeck,
     reach: 'always',
     collide: true,
   });
-  // Wide dark strip window on the north annexe
-  b.prism(rect(34.0, 52.0, -9.95, -9.75), PLAZA + 1.2, PLAZA + 3.1, PAL.ystGlass, {
-    reach: 'mid',
-    collide: false,
-    occlude: false,
-  });
-  // White service/stair extension block at the west end of the north annexe (lkcnhm-05 right)
-  b.prism(rect(-5.5, 6.0, -10.2, 0.5), PLAZA - 0.1, annexeTop + 0.3, PAL.podiumWhite, {
-    top: PAL.roofDeck,
-    reach: 'mid',
-    collide: true,
-  });
-  // Vertical narrow slot windows on the white utility extension (lkcnhm-05)
-  for (const su of [-2.8, 1.5]) {
-    b.prism(rect(su - 0.35, su + 0.35, -10.3, -10.1), PLAZA + 1.1, PLAZA + 3.6, PAL.signSlate, {
-      reach: 'mid',
-      collide: false,
-      occlude: false,
-    });
-  }
+  b.prism(rect(51.5, 59.5, 2.45, 2.65), PLAZA + 0.9, PLAZA + 2.4, PAL.ystGlass, { reach: 'mid', collide: false, occlude: false });
 
-  // Black vertical-bar railing around the south, east and west plaza edges (lkcnhm-08, -11)
-  b.railing([pt2(6.5, LV + 5.7), pt2(LU + 6.2, LV + 5.7), pt2(LU + 6.2, 6.0)], PLAZA, 1.1, PAL.railDark, null, false);
+  // White block closing the north end of the canopy, with two slot windows (lkcnhm-05)
+  b.prism(rect(0.2, 9.1, 0.3, 19), PLAZA - 0.1, CANOPY_TOP - 0.1, PAL.podiumWhite, { top: false, reach: 'always', collide: true });
+  for (const su of [1.6, 6.6])
+    b.prism(rect(su - 0.4, su + 0.4, 0.2, 0.45), PLAZA + 0.8, PLAZA + 3.2, PAL.signSlate, { reach: 'mid', collide: false, occlude: false });
+
+  // Black vertical-bar railing round the south and east plaza edges (lkcnhm-08, -11)
+  b.railing([pt2(15.4, LV - 0.3), pt2(LU - 0.3, LV - 0.3), pt2(LU - 0.3, 33.3)], PLAZA, 1.1, PAL.railDark, null, false);
 }
 
 function buildRockHull(b: Builder) {
   // Smooth recessed dark base strip (0.55 m high) under the rock (lkcnhm-09)
-  b.prism(rect(3.5, LU - 2.5, 1.8, LV - 1.8), PLAZA - 0.1, PLAZA + 0.65, PAL.signSlate, {
+  b.prism(rkRect(3.5, LU - 2.5, 1.8, LV - 1.8), PLAZA - 0.1, PLAZA + 0.65, PAL.signSlate, {
     reach: 'mid',
     collide: false,
     occlude: false,
   });
 
   // Solid interior core for collision, occlusion, and backing behind the south scoop (inset well clear of corner facets)
-  b.prism(rect(8.0, LU - 11.0, 5.5, LV - 8.5), PLAZA, PLAZA + 23.5, PAL.rockDark, {
+  b.prism(rkRect(8.0, LU - 11.0, 5.5, SCOOP_BACK - 0.8), PLAZA, PLAZA + 23.5 * ROCK_H, PAL.rockDark, {
     reach: 'always',
     collide: true,
     occlude: true,
   });
-  b.barrier(rect(1.0, LU - 1.0, 0.5, LV - 0.5), PLAZA, PLAZA + 33.0, true);
+  b.barrier(rkRect(1.0, LU - 1.0, 0.5, LV - 0.5), PLAZA, PLAZA + 33 * ROCK_H, true);
 
   // Key 3D landmark vertices of the faceted dark concrete rock (in local u, v, h above PLAZA):
   // Roof outline: highest near east-centre (h = 33.2), sloping gently west (h = 29.8), narrowed at ends
-  const rNE1 = pt3(53.0, 0.6, 33.2); // North roof ridge high east peak
-  const rNM = pt3(35.0, 0.8, 32.1); // North roof slight crease
-  const rNW1 = pt3(13.0, 0.9, 29.9); // North roof west shoulder
-  const rEN = pt3(70.5, 12.5, 32.6); // East roof north corner
-  const rES = pt3(70.5, 41.0, 32.6); // East roof south corner
-  const rWN = pt3(3.8, 13.5, 29.3); // West roof north corner
-  const rWS = pt3(3.8, 40.5, 29.3); // West roof south corner
-  const rSE1 = pt3(53.0, LV - 0.6, 33.0); // South roof east peak
-  const rSW1 = pt3(12.0, LV - 0.9, 29.8); // South roof west shoulder
+  const rNE1 = rk3(53.0, 0.6, 33.2); // North roof ridge high east peak
+  const rNM = rk3(35.0, 0.8, 32.1); // North roof slight crease
+  const rNW1 = rk3(13.0, 0.9, 29.9); // North roof west shoulder
+  const rEN = rk3(70.5, 12.5, 32.6); // East roof north corner
+  const rES = rk3(70.5, 41.0, 32.6); // East roof south corner
+  const rWN = rk3(3.8, 13.5, 29.3); // West roof north corner
+  const rWS = rk3(3.8, 40.5, 29.3); // West roof south corner
+  const rSE1 = rk3(53.0, LV - 0.6, 33.0); // South roof east peak
+  const rSW1 = rk3(3.2, LV - 0.9, 29.8); // The west face runs straight up to the scoop's edge (lkcnhm-08, -16)
 
   // Mid-height corner knees (where the leaning east & west faces reach full width before sloping back up)
-  const kNE = pt3(LU - 0.4, 0.2, 19.2);
-  const kNE_low = pt3(LU - 0.8, 0.5, 9.2);
-  const kNW = pt3(0.8, 0.5, 17.5);
-  const kNW_low = pt3(1.5, 0.8, 7.5);
+  const kNE = rk3(LU - 0.4, 0.2, 19.2);
+  const kNE_low = rk3(LU - 0.8, 0.5, 9.2);
+  const kNW = rk3(0.8, 0.5, 17.5);
+  const kNW_low = rk3(1.5, 0.8, 7.5);
 
-  const kSE = pt3(LU - 0.4, LV - 0.2, 19.2);
-  const kSE_low = pt3(LU - 0.6, LV - 0.3, 11.4); // Apex of the iconic tall smooth SE base triangle (lkcnhm-11)!
-  const kSW = pt3(0.8, LV - 0.5, 17.8);
-  const kSW_low = pt3(1.4, LV - 0.6, 7.5);
+  const kSE = rk3(LU - 0.4, LV - 0.2, 19.2);
+  const kSE_low = rk3(LU - 0.6, LV - 0.3, 11.4); // Apex of the iconic tall smooth SE base triangle (lkcnhm-11)!
+  const kSW = rk3(0.8, LV - 0.5, 17.8);
+  const kSW_low = rk3(1.4, LV - 0.6, 7.5);
 
   // Base footprint vertices on the plaza (h = 0.55)
-  const bN_e = pt3(67.0, 0.5, 0.55); // Base west edge of NE lower corner triangle
-  const bN_m = pt3(35.0, 0.6, 0.55);
-  const bN_w = pt3(5.5, 0.8, 0.55);
-  const bE_n = pt3(LU - 1.2, 7.5, 0.55); // Base east edge of NE lower corner triangle
-  const bE_s = pt3(LU - 1.0, LV - 10.2, 0.55); // Base east edge of tall SE triangle (lkcnhm-11)
-  const bS_e = pt3(63.5, LV - 0.4, 0.55); // Base south edge of tall SE triangle (lkcnhm-11)
-  const bS_scoopR = pt3(36.0, LV - 0.5, 0.55); // Bottom right of south scoop rim
-  const bS_w = pt3(5.5, LV - 0.7, 0.55);
-  const bW_n = pt3(2.8, 8.0, 0.55);
-  const bW_s = pt3(2.8, LV - 8.0, 0.55);
+  const bN_e = rk3(67.0, 0.5, 0.55); // Base west edge of NE lower corner triangle
+  const bN_m = rk3(35.0, 0.6, 0.55);
+  const bN_w = rk3(5.5, 0.8, 0.55);
+  const bE_n = rk3(LU - 1.2, 7.5, 0.55); // Base east edge of NE lower corner triangle
+  const bE_s = rk3(LU - 1.0, LV - 10.2, 0.55); // Base east edge of tall SE triangle (lkcnhm-11)
+  const bS_e = rk3(63.5, LV - 0.4, 0.55); // Base south edge of tall SE triangle (lkcnhm-11)
+  const bS_scoopR = rk3(36.0, LV - 0.5, 0.55); // Bottom right of south scoop rim
+  const bS_w = rk3(5.5, LV - 0.7, 0.55);
+  const bW_n = rk3(2.8, 8.0, 0.55);
+  const bW_s = rk3(2.8, LV - 8.0, 0.55);
 
   // --- NORTH LONG FACE (two slightly folded planes + huge smooth NE & NW top corner facets + lower NE triangle) ---
   const nOut = dir3(0, -1, 0);
@@ -288,14 +311,14 @@ function buildRockHull(b: Builder) {
   // --- SOUTH LONG FACE (solid rock on east half + lower lip below scoop + sweeping curved right scoop rim!) ---
   const sOut = dir3(0, 1, 0);
   // Sweeping curved right edge of the south scoop (4 control points from bottom u=36 to roof u=51, lkcnhm-08, -12)
-  const scR0 = pt3(36.0, LV - 0.5, 4.8);
-  const scR1 = pt3(42.5, LV - 0.4, 11.5);
-  const scR2 = pt3(47.2, LV - 0.4, 21.5);
-  const scR3 = pt3(50.5, LV - 0.5, 32.8);
-  // Left edge of the south scoop (near west end u=10.5..9.5)
-  const scL0 = pt3(10.5, LV - 0.6, 4.8);
-  const scL1 = pt3(9.2, LV - 0.7, 17.8);
-  const scL2 = pt3(11.5, LV - 0.9, 29.8);
+  const scR0 = rk3(36.0, LV - 0.5, 4.8);
+  const scR1 = rk3(42.5, LV - 0.4, 11.5);
+  const scR2 = rk3(47.2, LV - 0.4, 21.5);
+  const scR3 = rk3(50.5, LV - 0.5, 32.8);
+  // Left edge of the south scoop, at the south-west corner
+  const scL0 = rk3(4.4, LV - 0.6, 4.8);
+  const scL1 = rk3(1.8, LV - 0.7, 17.8);
+  const scL2 = rk3(3.8, LV - 0.9, 29.8);
 
   // Lower solid rock band running full length under the scoop (h = 0.55..4.8 m, lkcnhm-08, -16)
   polyFace(b, [bS_w, bS_scoopR, scR0, scL0], PAL.rockSouth, sOut);
@@ -314,25 +337,30 @@ function buildRockHull(b: Builder) {
   // --- ROOF DECK (sloping roof closing the faceted monolith cleanly) ---
   const upOut: P3 = [0, 1, 0];
   polyFace(b, [rNE1, rEN, rES, rSE1], PAL.roofDeck, upOut);
-  polyFace(b, [rNM, rNE1, rSE1, rSW1], PAL.roofDeck, upOut);
-  polyFace(b, [rNW1, rNM, rSW1], PAL.roofDeck, upOut);
-  polyFace(b, [rWN, rNW1, rSW1, rWS], PAL.roofDeck, upOut);
+  // The scoop is open to the sky, so the roof stops at its back wall.
+  const backL = rk3(4.0, SCOOP_BACK, 29.5),
+    backR = rk3(50.5, SCOOP_BACK, 32.6);
+  polyFace(b, [rNM, rNE1, backR, backL], PAL.roofDeck, upOut);
+  polyFace(b, [rNE1, rSE1, scR3, backR], PAL.roofDeck, upOut);
+  polyFace(b, [rNW1, rNM, backL], PAL.roofDeck, upOut);
+  polyFace(b, [rWN, rNW1, backL, rWS], PAL.roofDeck, upOut);
 }
 
+const SCOOP_BACK = LV - 12;
 function buildSouthPlantedScoop(b: Builder) {
-  // Recessed canyon wall behind the terracotta planters (v = LV - 7.8)
-  const vBack = LV - 7.6;
+  // Recessed canyon wall behind the terracotta planters
+  const vBack = SCOOP_BACK;
   const sOut = dir3(0, 1, 0);
   polyFace(
     b,
-    [pt3(10.5, vBack, 4.6), pt3(48.0, vBack, 4.6), pt3(50.5, vBack, 32.5), pt3(11.5, vBack, 29.5)],
+    [rk3(4, vBack, 4.6), rk3(48.0, vBack, 4.6), rk3(50.5, vBack, 32.5), rk3(4, vBack, 29.5)],
     PAL.rockDark,
     sOut,
   );
   // Recessed canyon floor at h = 4.6 m
   polyFace(
     b,
-    [pt3(10.5, vBack, 4.6), pt3(36.0, LV - 0.5, 4.6), pt3(10.5, LV - 0.6, 4.6)],
+    [rk3(4, vBack, 4.6), rk3(36.0, vBack, 4.6), rk3(36.0, LV - 0.5, 4.6), rk3(4.4, LV - 0.6, 4.6)],
     PAL.rockDark,
     [0, 1, 0],
   );
@@ -348,7 +376,7 @@ function buildSouthPlantedScoop(b: Builder) {
     const [u1, h1] = rimPts[i + 1];
     polyFace(
       b,
-      [pt3(u0, LV - 0.5, h0), pt3(u0, vBack, h0), pt3(u1, vBack, h1), pt3(u1, LV - 0.5, h1)],
+      [rk3(u0, LV - 0.5, h0), rk3(u0, vBack, h0), rk3(u1, vBack, h1), rk3(u1, LV - 0.5, h1)],
       PAL.rockDark,
       dir3(-1, 0, 0),
     );
@@ -356,7 +384,7 @@ function buildSouthPlantedScoop(b: Builder) {
   // Left cheek reveal
   polyFace(
     b,
-    [pt3(10.5, vBack, 4.8), pt3(10.5, LV - 0.6, 4.8), pt3(11.5, LV - 0.9, 29.8), pt3(11.5, vBack, 29.8)],
+    [rk3(4.4, vBack, 4.8), rk3(4.4, LV - 0.6, 4.8), rk3(3.8, LV - 0.9, 29.8), rk3(3.8, vBack, 29.8)],
     PAL.rockDark,
     dir3(1, 0, 0),
   );
@@ -370,8 +398,8 @@ function buildSouthPlantedScoop(b: Builder) {
   };
   const lump = (ring: [number, number][], h0: number, h1: number, foot: number, s: Surface, top: Surface) => {
     const mu = ring.reduce((t, p) => t + p[0], 0) / ring.length;
-    const low = ring.map(([u, v]): P3 => pt3(mu + (u - mu) * foot, vBack + (v - vBack) * foot, h0));
-    const lip = ring.map(([u, v], i): P3 => pt3(u, v, h1 + 0.3 * hash(u, v, i)));
+    const low = ring.map(([u, v]): P3 => rk3(mu + (u - mu) * foot, vBack + (v - vBack) * foot, h0));
+    const lip = ring.map(([u, v], i): P3 => rk3(u, v, h1 + 0.3 * hash(u, v, i)));
     for (let i = 0; i < ring.length; i++) {
       const j = (i + 1) % ring.length;
       const [du, dv] = [ring[j][1] - ring[i][1], ring[i][0] - ring[j][0]];
@@ -380,31 +408,40 @@ function buildSouthPlantedScoop(b: Builder) {
     polyFace(b, lip, top, [0, 1, 0]);
     polyFace(b, low, s, [0, -1, 0]);
   };
-  const ROWS = 7;
+  // One ledge a storey runs the whole width; faceted planters of uneven size stand out from it (lkcnhm-08, -12, -16).
+  const ROWS = 6;
   for (let row = 0; row < ROWS; row++) {
     const base = 5 + (row * 24.6) / ROWS;
-    let u = 11.4 - 1.5 * hash(row, 3);
+    const wide = rim(base + 1.2) - 0.3;
+    const ledge = (out: number): [number, number][] => [
+      [4.8, vBack],
+      [4.8, LV - out],
+      [wide - 2.5, LV - out - 0.6],
+      [wide, vBack + 2],
+      [wide, vBack],
+    ];
+    lump(ledge(2.6), base, base + 1.7, 0.94, PAL.terracottaDark, PAL.foliageDark);
+    b.planting(ledge(2.9).map(([u, v]) => rk2(u, v)), { y: PLAZA + (base + 1.9) * ROCK_H, size: 1.7, density: 0.9 });
+    let u = 5 + 5 * hash(row, 3);
     for (let k = 0; ; k++) {
       const r = (n: number) => hash(row * 7.3, k * 3.1, n);
-      const w = 3.6 + 3.4 * r(1);
-      const h = base + 1.3 * r(2);
-      const end = Math.min(u + w, rim(h) - 0.3);
-      const u0 = Math.max(u, 11.2);
-      u += w - 0.3;
-      if (end - u0 < 1.6) break;
-      const out = LV - 1 - 2.6 * r(3);
+      const w = 4 + 3.6 * r(1);
+      const h = base + 0.2 + 0.8 * r(2);
+      const end = Math.min(u + w, wide);
+      const u0 = u;
+      u += w + 2 + 5 * r(8);
+      if (end - u0 < 1.8) break;
+      const out = LV - 0.7 - 1.2 * r(3);
       const ring: [number, number][] = [
-        [u0, vBack],
-        [u0 + 0.2, lerp(vBack, out, 0.75 + 0.2 * r(4))],
+        [u0, LV - 5],
+        [u0 + 0.6, lerp(LV - 5, out, 0.8)],
         [lerp(u0, end, 0.25 + 0.4 * r(5)), out],
-        [end - 0.1, lerp(vBack, out, 0.6 + 0.35 * r(6))],
-        [end, vBack],
+        [end - 0.4, lerp(LV - 5, out, 0.7)],
+        [end, LV - 5],
       ];
-      const tall = 1.5 + 0.9 * r(7);
-      lump(ring, h, h + tall, 0.8, r(8) > 0.45 ? PAL.terracotta : PAL.terracottaDark, PAL.foliageDark);
-      const bush = ring.map(([a, v]): [number, number] => [a, v > vBack ? v + 0.35 : v]);
-      lump(bush, h + tall * (0.55 + 0.25 * r(9)), h + tall + 0.7 + 0.8 * r(10), 1.04, r(11) > 0.5 ? PAL.foliage : PAL.foliageDark, PAL.foliage);
-      b.planting(ring.map(([a, v]) => pt2(a, v)), { y: PLAZA + h + tall + 0.5, size: 1.7, density: 0.7 });
+      const tall = 2 + 0.8 * r(7);
+      lump(ring, h, h + tall, 0.93, PAL.terracotta, PAL.foliage);
+      b.planting(ring.map(([a, v]) => rk2(a, v)), { y: PLAZA + (h + tall) * ROCK_H, size: 1.5, density: 1.1 });
     }
   }
 }
@@ -414,7 +451,7 @@ function buildPlanksAndWindows(b: Builder) {
   for (let h = 4.0; h < 27.5; h += 3.2) {
     const u0 = h > 18 ? 10.5 : 3.2;
     const u1 = h > 19 ? 54.0 : 68.0;
-    b.prism(rect(u0, u1, 0.15, 0.6), PLAZA + h, PLAZA + h + 0.22, PAL.rockFacet, {
+    b.prism(rkRect(u0, u1, 0.15, 0.6), PLAZA + h * ROCK_H, PLAZA + h * ROCK_H + 0.18, PAL.rockFacet, {
       reach: 'near',
       collide: false,
       occlude: false,
@@ -429,9 +466,9 @@ function buildPlanksAndWindows(b: Builder) {
     const dh = 6.2;
     if (h0 + dh > 22.0) continue;
     // East face sloping plank line (flush against the middle vertical band u = LU - 0.55)
-    strut(b, pt3(LU - 0.55, v0, h0), pt3(LU - 0.55, v1, h0 + dh), 0.14, 0.16, PAL.rockFacet, 'near');
+    strut(b, rk3(LU - 0.55, v0, h0), rk3(LU - 0.55, v1, h0 + dh), 0.14, 0.16, PAL.rockFacet, 'near');
     // West face sloping plank line (flush against the middle vertical band u = 1.05)
-    strut(b, pt3(1.05, v1, h0), pt3(1.05, v0, h0 + dh), 0.14, 0.16, PAL.rockFacet, 'near');
+    strut(b, rk3(1.05, v1, h0), rk3(1.05, v0, h0 + dh), 0.14, 0.16, PAL.rockFacet, 'near');
   }
 
   // 3. NORTH FACE WINDOW ROW: ~14 small dark square windows scattered horizontally at 2/3 height on west 2/3 (lkcnhm-03, -04, -05)
@@ -452,12 +489,12 @@ function buildPlanksAndWindows(b: Builder) {
     [45.0, 20.6, 0.7],
   ];
   for (const [wu, wh, ws] of northWins) {
-    b.prism(rect(wu - ws / 2, wu + ws / 2, 0.1, 0.85), PLAZA + wh - ws / 2, PLAZA + wh + ws / 2, PAL.signSlate, {
+    b.prism(rkRect(wu - ws / 2, wu + ws / 2, 0.1, 0.85), PLAZA + wh * ROCK_H - ws / 2, PLAZA + wh * ROCK_H + ws / 2, PAL.signSlate, {
       reach: 'mid',
       collide: false,
       occlude: false,
     });
-    b.prism(rect(wu - ws * 0.36, wu + ws * 0.36, 0.05, 0.45), PLAZA + wh - ws * 0.36, PLAZA + wh + ws * 0.36, PAL.ystGlass, {
+    b.prism(rkRect(wu - ws * 0.36, wu + ws * 0.36, 0.05, 0.45), PLAZA + wh * ROCK_H - ws * 0.36, PLAZA + wh * ROCK_H + ws * 0.36, PAL.ystGlass, {
       reach: 'near',
       collide: false,
       occlude: false,
@@ -469,12 +506,12 @@ function buildPlanksAndWindows(b: Builder) {
     const wh = 6.2 + floor * 4.4;
     const wv = 27.5 + (floor % 2) * 0.8;
     const uWall = wh > 19 ? lerp(LU - 0.4, 71.2, (wh - 19) / 14) : LU - 0.5;
-    b.prism(rect(uWall - 0.4, uWall + 0.35, wv - 0.85, wv + 0.85), PLAZA + wh - 0.65, PLAZA + wh + 0.65, PAL.signSlate, {
+    b.prism(rkRect(uWall - 0.4, uWall + 0.35, wv - 0.85, wv + 0.85), PLAZA + wh * ROCK_H - 0.65, PLAZA + wh * ROCK_H + 0.65, PAL.signSlate, {
       reach: 'mid',
       collide: false,
       occlude: false,
     });
-    b.prism(rect(uWall + 0.1, uWall + 0.42, wv - 0.55, wv + 0.55), PLAZA + wh - 0.45, PLAZA + wh + 0.45, PAL.ystGlass, {
+    b.prism(rkRect(uWall + 0.1, uWall + 0.42, wv - 0.55, wv + 0.55), PLAZA + wh * ROCK_H - 0.45, PLAZA + wh * ROCK_H + 0.45, PAL.ystGlass, {
       reach: 'near',
       collide: false,
       occlude: false,
@@ -499,7 +536,7 @@ function buildPlanksAndWindows(b: Builder) {
     [63.8, 28.4, 0.75],
   ];
   for (const [wu, wh, ws] of seWins) {
-    b.prism(rect(wu - ws / 2, wu + ws / 2, LV - 0.75, LV - 0.15), PLAZA + wh - ws / 2, PLAZA + wh + ws / 2, PAL.signSlate, {
+    b.prism(rkRect(wu - ws / 2, wu + ws / 2, LV - 0.75, LV - 0.15), PLAZA + wh * ROCK_H - ws / 2, PLAZA + wh * ROCK_H + ws / 2, PAL.signSlate, {
       reach: 'mid',
       collide: false,
       occlude: false,
@@ -512,7 +549,7 @@ function buildPlanksAndWindows(b: Builder) {
     const wh = 11.5 + k * 3.2;
     // Track the exact leaning west face profile (u=1.1 at h=17.8, sloping back to u=3.8 at h=29.3)
     const uWall = wh <= 17.8 ? lerp(2.0, 0.9, (wh - 7.5) / 10.3) : lerp(0.9, 3.8, (wh - 17.8) / 11.5);
-    b.prism(rect(uWall - 0.15, uWall + 0.55, wv - 0.65, wv + 0.65), PLAZA + wh - 0.65, PLAZA + wh + 0.65, PAL.signSlate, {
+    b.prism(rkRect(uWall - 0.15, uWall + 0.55, wv - 0.65, wv + 0.65), PLAZA + wh * ROCK_H - 0.65, PLAZA + wh * ROCK_H + 0.65, PAL.signSlate, {
       reach: 'mid',
       collide: false,
       occlude: false,
@@ -520,65 +557,73 @@ function buildPlanksAndWindows(b: Builder) {
   }
 }
 
-function buildEntranceAndGrounds(b: Builder, site: { ground(x: number, z: number): number }) {
-  // 1. Folded white SW entrance canopy (w1169280349, lkcnhm-16.jpg, yst-05.jpg)
-  // Footprint sits at west-south corner of the museum along Conservatory Drive:
-  // Tilted white roof starts low on the north-west (-361, -554) and rises steeply to a crisp peak
-  // at the south-east (-347, -549), then folds straight down into a solid white wing wall with a slanted window slot!
-  const cNW: P2 = [-362.0, -555.5]; // low west-north corner
-  const cSW: P2 = [-359.0, -564.5]; // low west-south corner (wait: z=-564 is NORTH of z=-554!)
-  // Careful with coordinates: z more negative = NORTH!
-  // Surveyed w1169280349: v0 (-358.3,-565.0) [N], v1 (-345.5,-558.7) [NE], v2 (-348.4,-550.6) [SE], v3 (-362.0,-554.1) [SW]
-  // Looking from lkcnhm-16 camera (-373,-530) looking NE:
-  // Left = North-West (-361, -559), Right = South-East (-348, -550)!
-  // In lkcnhm-16.jpg: roof starts LOW on the LEFT (NW, y ~ 11.4 m) and rises UP to the PEAK on the RIGHT (SE, y ~ 14.9 m),
-  // then folds sharply DOWN on the right side (-348, -550) into a white vertical wing wall down to plaza/ground!
-  void cNW;
-  void cSW;
+function buildEntranceAndGrounds(b: Builder, site: Site) {
+  // 1. White entrance canopy (lkcnhm-16, yst-05; plan from above). Its top is level. Underneath, the soffit folds:
+  // thin at the south edge, two metres deep from the line of the second column northwards.
+  const gStreet = site.ground(...pt2(3, 48));
+  const west = (v: number, y: number) => pt3(0.3, v, y - PLAZA),
+    east = (v: number, y: number) => {
+      const u = v < 20.5 ? lerp(9.3, 11.3, v / 20.5) : v < 33.6 ? lerp(11.3, 11.8, (v - 20.5) / 13.1) : lerp(11.8, 15, (v - 33.6) / 20.6);
+      return pt3(u, Math.min(v, 54.2), y - PLAZA);
+    };
+  const lines: [v: number, under: number][] = [
+    [0, CANOPY_TOP - 2],
+    [20.5, CANOPY_TOP - 2],
+    [33.6, CANOPY_TOP - 2],
+    [46, CANOPY_TOP - 1.9],
+    [55.8, CANOPY_TOP - 0.3],
+  ];
+  for (let i = 1; i < lines.length; i++) {
+    const [v0, y0] = lines[i - 1],
+      [v1, y1] = lines[i];
+    polyFace(b, [west(v0, CANOPY_TOP), west(v1, CANOPY_TOP), east(v1, CANOPY_TOP), east(v0, CANOPY_TOP)], PAL.annexeGrey, [0, 1, 0]);
+    polyFace(b, [west(v0, y0), west(v1, y1), east(v1, y1), east(v0, y0)], PAL.canopyWhite, [0, -1, 0]);
+    polyFace(b, [west(v0, y0), west(v1, y1), west(v1, CANOPY_TOP), west(v0, CANOPY_TOP)], PAL.canopyWhite, dir3(-1, 0, 0));
+    polyFace(b, [east(v0, y0), east(v1, y1), east(v1, CANOPY_TOP), east(v0, CANOPY_TOP)], PAL.canopyWhite, dir3(1, 0, 0));
+  }
+  const [endV, endY] = lines[lines.length - 1];
+  polyFace(b, [west(endV, endY), east(endV, endY), east(endV, CANOPY_TOP), west(endV, CANOPY_TOP)], PAL.canopyWhite, dir3(0, 1, 0));
+  polyFace(b, [west(0, lines[0][1]), east(0, lines[0][1]), east(0, CANOPY_TOP), west(0, CANOPY_TOP)], PAL.canopyWhite, dir3(0, -1, 0));
 
-  const pNL: P2 = [-359.5, -564.2]; // Left-back (north-west)
-  const pFL: P2 = [-362.2, -554.0]; // Left-front (west-south, street edge)
-  const pFR: P2 = [-348.2, -549.5]; // Right-front PEAK (south-east, street edge)
-  const pNR: P2 = [-345.4, -558.8]; // Right-back PEAK (north-east, towards museum)
+  // White wing wall down the east edge, with the slanted window slot near its north end
+  const wS = pt2(14.9, 54),
+    wN = pt2(11.7, 33.6),
+    wL = dist2(wS, wN);
+  wallBox(b, wS, wN, 0, wL, gStreet - 0.6, CANOPY_TOP - 1.9, -0.4, 0, PAL.canopyWhite, 'always', true);
+  for (const o of [-0.4, 0]) {
+    const n = edgeNormal(wS, wN),
+      at = (q: P2, y: number): P3 => [q[0] + n[0] * o, y, q[1] + n[1] * o];
+    const mid: P2 = [lerp(wS[0], wN[0], 8.2 / wL), lerp(wS[1], wN[1], 8.2 / wL)];
+    polyFace(b, [at(wS, CANOPY_TOP - 1.9), at(mid, CANOPY_TOP - 1.9), at(wS, CANOPY_TOP - 0.3)], PAL.canopyWhite, [n[0] * (o ? -1 : 1), 0, n[1] * (o ? -1 : 1)]);
+  }
+  wallBox(b, wS, wN, wL - 9, wL - 3.5, PLAZA + 1.2, PLAZA + 2.5, -0.46, 0.06, PAL.ystGlass, 'mid');
 
-  const gStreet = site.ground(-356, -554); // ~7.3 m
-  const yLow = gStreet + 4.4; // ~11.7 m (left/west eaves)
-  const yPeak = gStreet + 8.1; // ~15.4 m (right/east folded peak)
-
-  // Folded tilted white roof slab
-  slopedSlab(
-    b,
-    [pNL, pFL, pFR, pNR],
-    [yLow, yLow + 0.5, yPeak, yPeak - 0.3],
-    0.42,
-    PAL.canopyWhite,
-    PAL.canopyWhite,
-    PAL.canopyWhite,
-    'always',
-  );
-
-  // Folded vertical white wing wall dropping down from the right/SE peak (pFR -> pNR, lkcnhm-16, lkcnhm-08)
-  wallBox(b, pFR, pNR, 0, dist2(pFR, pNR), gStreet - 0.4, yPeak - 0.1, -0.45, 0.05, PAL.canopyWhite, 'always', true);
-  // Slanted window slot cut through the upper folded wall (represented cleanly with dark sky-glass recess)
-  wallBox(b, pFR, pNR, 2.2, 6.2, PLAZA + 1.4, PLAZA + 3.0, -0.5, 0.1, PAL.ystGlass, 'mid');
-
-  // Two slim round white columns supporting the left/west overhang (lkcnhm-16)
-  for (const [cx, cz] of [
-    [-359.8, -557.2],
-    [-356.2, -553.2],
-  ] as P2[]) {
-    b.column(cx, cz, 0.16, gStreet - 0.4, lerp(yLow, yPeak, 0.35), PAL.canopyWhite, 'mid');
+  // Two slim round white columns by the drive (lkcnhm-16)
+  for (const v of [34, 46]) {
+    const p = pt2(1.8, v);
+    b.column(p[0], p[1], 0.2, site.ground(p[0], p[1]) - 0.4, CANOPY_TOP - 1.9, PAL.canopyWhite, 'mid');
   }
 
-  // Broad grey concrete entrance staircase climbing under the folded canopy from Conservatory Drive up to the plaza (lkcnhm-16, yst-05)
-  b.stairs([-354.5, -552.5], [-348.5, -554.5], 6.4, gStreet + 0.05, PLAZA, PAL.ystStone);
-  // Central & side slim dark handrails on the stair
-  b.railing([[-354.5, -552.5], [-348.5, -554.5]], gStreet + 0.5, 0.95, PAL.railDark);
+  // Broad stair up to the plaza between the ribbed wall and the wing wall (yst-05)
+  const sm = (STAIR.u0 + STAIR.u1) / 2,
+    foot = pt2(sm, STAIR.v1),
+    gFoot = site.ground(foot[0], foot[1]);
+  b.stairs(foot, pt2(sm, STAIR.v0), STAIR.u1 - STAIR.u0, gFoot + 0.02, PLAZA, PAL.ystStone);
+  for (const u of [STAIR.u0 + 2.6, STAIR.u1 - 0.5])
+    for (const h of [0.5, 0.95]) strut(b, pt3(u, STAIR.v1, gFoot + h - PLAZA), pt3(u, STAIR.v0, h), 0.05, 0.05, PAL.railDark, 'near');
+  // Grey ribbed wall along the drop-off, left of the stair (lkcnhm-16)
+  b.prism(rect(STAIR.u0 - 0.4, STAIR.u0, 28, STAIR.v1 + 0.6), gStreet - 0.6, PLAZA + 1, PAL.annexeGrey, { reach: 'always', collide: true });
+  for (let y = gStreet + 0.3; y < PLAZA + 0.9; y += 0.45)
+    b.prism(rect(STAIR.u0 - 0.5, STAIR.u0 - 0.38, 28, STAIR.v1 + 0.6), y, y + 0.16, PAL.ribWall, { reach: 'near', collide: false, occlude: false });
 
-  // Dark horizontally-ribbed concrete wall flanking the left side of the entrance stair (lkcnhm-16)
-  const ribA: P2 = [-358.2, -559.6];
-  const ribB: P2 = [-353.5, -562.5];
-  wallBox(b, ribA, ribB, 0, dist2(ribA, ribB), gStreet - 0.4, PLAZA + 0.6, -1.8, 0.1, PAL.ribWall, 'mid', true);
+  // Bridge from the conservatory across the drive (w1169280349): white parapets, grey deck (yst-05, seen from above)
+  const bridge = clean(site.def('w1169280349').poly);
+  b.prism(bridge, PLAZA - 0.9, PLAZA, PAL.podiumWhite, { top: PAL.annexeGrey, reach: 'always', collide: true, bottom: PAL.podiumWhite });
+  bridge.forEach((p, i) => {
+    const q = bridge[(i + 1) % bridge.length],
+      len = dist2(p, q);
+    if (len > 11) wallBox(b, p, q, 0, len, PLAZA, PLAZA + 1, -0.25, 0, PAL.podiumWhite, 'always', true);
+  });
 
   // 2. Roadside dark slate sign: "NUS  LKCNHM | LEE KONG CHIAN NATURAL HISTORY MUSEUM" (lkcnhm-08, -16)
   // Oriented facing south-west along Conservatory Drive so it reads cleanly in both lkcnhm-08 and lkcnhm-16
@@ -646,12 +691,12 @@ function buildEntranceAndGrounds(b: Builder, site: { ground(x: number, z: number
 
   // 3. Phylogenetic Garden hexagonal grey planters on the east & south plaza (lkcnhm-17)
   const hexCoords: [number, number][] = [
-    [LU + 3.0, 12.0],
-    [LU + 3.2, 16.5],
-    [LU + 3.0, 21.0],
-    [LU + 3.2, 25.5],
-    [LU + 3.0, 30.0],
-    [LU + 3.2, 34.5],
+    [LU - 6.2, 12.0],
+    [LU - 6.0, 16.5],
+    [LU - 6.2, 21.0],
+    [LU - 6.0, 25.5],
+    [LU - 6.2, 30.0],
+    [LU - 6.0, 34.5],
   ];
   for (const [hu, hv] of hexCoords) {
     const hp = pt2(hu, hv);

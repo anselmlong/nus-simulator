@@ -29,6 +29,7 @@ import { bbox, type P2 } from './geom.ts';
 import { GroundShapes } from './ground.ts';
 import { Occluders } from './occluders.ts';
 import { plant, type Planting } from './planting.ts';
+import { standProud } from './proud.ts';
 import { streets, type Streets } from './streets/index.ts';
 import { Terrain } from './terrain.ts';
 import { encodeTile, type SharedLod, type TileJob, type TileResult, type WorkerInit } from './tile-worker.ts';
@@ -302,6 +303,13 @@ async function bake() {
         if (touched(ox + S / 2, oz + S / 2, S / 2)) totalTouched++;
       }
   }
+  // Only the two levels seen from near enough to tell: 2 cm at level 0, 4 cm on the coarser steps of level 1.
+  const leafTouched = (ix: number, iz: number) => {
+    const [ox, oz] = tileOrigin(0, ix, iz);
+    return touched(ox + LEAF / 2, oz + LEAF / 2, LEAF * 1.5);
+  };
+  const moved = [0.02, 0.04].map((step, level) => standProud(b.lods[level], step, leafTouched));
+  log(`${moved.join(' + ')} coplanar faces set proud`);
   b.lods.forEach((m, level) => splitLong(m, level));
   const pool = new TilePool(terrain, occ, shapes, b.lods, totalTouched);
   try {

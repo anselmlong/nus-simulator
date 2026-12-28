@@ -12,6 +12,11 @@
     "photo": ".audit/dossiers/uhall/uhall-06.jpg"
   },
   {
+    "id": "halls-east-uhall-setts",
+    "pos": [167.5, 22.0, -92.0],
+    "look": [160.0, 20.2, -80.0]
+  },
+  {
     "id": "halls-east-uhall-tct",
     "pos": [96.0, 15.0, -124.0],
     "look": [124.0, 34.5, -78.0],
@@ -31,8 +36,8 @@
   },
   {
     "id": "halls-east-rvrc-tower",
-    "pos": [68.0, 11.0, -208.0],
-    "look": [44.0, 29.0, -147.0],
+    "pos": [100.0, 15.8, -147.0],
+    "look": [64.0, 26.0, -138.5],
     "photo": ".audit/dossiers/halls/rvrc-01.jpg"
   },
   {
@@ -51,5 +56,10 @@
     "id": "halls-east-pgpr-bus-boxes",
     "pos": [452.0, 75.0, 545.0],
     "look": [428.0, 20.0, 508.0]
+  },
+  {
+    "id": "halls-east-ke7-stand",
+    "pos": [372.0, 40.2, 412.0],
+    "look": [397.0, 39.5, 393.0]
   }
 ]

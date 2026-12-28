@@ -189,7 +189,13 @@ void main() {
     float moss = smoothstep(0.35, 0.02, d.g) * smoothstep(0.35, 0.65, b.g); paving = mix(vec3(0.300, 0.282, 0.250), vec3(0.150, 0.150, 0.110), moss * 0.6) * stain * (0.86 + 0.28 * g.b);
     paving *= 1.0 - 0.5 * joint(p.x, dp.x, pave == 3 ? 2.4 : 1.5, 0.008);
   }
-  vec3 tar = (drive == 2 ? vec3(0.210, 0.080, 0.070) : drive == 1 ? vec3(0.138, 0.138, 0.139) : vec3(0.122, 0.124, 0.127)) * (0.74 + 0.30 * a.g + 0.20 * b.r) * (0.62 + 0.76 * g.b);
+  vec3 tar = (drive == 3 ? vec3(0.205, 0.198, 0.190) : drive == 2 ? vec3(0.210, 0.080, 0.070) : drive == 1 ? vec3(0.138, 0.138, 0.139) : vec3(0.122, 0.124, 0.127)) * (0.74 + 0.30 * a.g + 0.20 * b.r) * (0.62 + 0.76 * g.b);
+  if (drive == 3) {
+    // Setts in segmental fans 1.4 m wide, each course a shallow arc.
+    float x = fract(q.x / 1.4) - 0.5; vec2 s = vec2(q.x, q.y + 1.1 * x * x), ds = abs(qx) + abs(qy); float r = floor(s.y / 0.1); s.x += mod(r, 2.0) * 0.05;
+    tar *= mix(1.0, 0.8 + 0.4 * fract(sin(dot(vec2(r, floor(s.x / 0.1)), vec2(12.9, 78.2))) * 43758.5), 1.0 - smoothstep(0.02, 0.06, max(ds.x, ds.y)));
+    tar *= 1.0 - 0.45 * max(joint(s.y, ds.y, 0.1, 0.007), joint(s.x, ds.x, 0.1, 0.007));
+  }
 
   vec3 c = mix(lawn, bed, edge(d.b, fd.b)); c = mix(c, paving, edge(d.g, fd.g)); float road = edge(d.r, fd.r), kerb = edge(d.r + 0.16, fd.r) * (1.0 - road);
   c = mix(c, vec3(0.36, 0.35, 0.33) * (0.80 + 0.3 * b.g), kerb); c = mix(c, tar * (1.0 - 0.32 * smoothstep(0.45, 0.0, d.r)), road);

@@ -23,6 +23,7 @@ import {
   type Ring,
 } from './geom.ts';
 import { Mesh, packSurface, scaleHex } from './mesh.ts';
+import type { Paving } from './ground.ts';
 import type { Occluders } from './occluders.ts';
 import type { Grade, Terrain } from './terrain.ts';
 
@@ -69,7 +70,7 @@ export interface BuildingModule {
   /** Ground reshaping, applied before anything is draped. */
   grades?: Grade[];
   /** Areas paved around the building (drawn by the ground shader). */
-  paving?: Ring[];
+  paving?: Paving[];
   /** World trees inside these rings are dropped: the module plants its own, or a photo shows none. */
   clearTrees?: Ring[];
   build(b: Builder, site: Site): void;

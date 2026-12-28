@@ -7,8 +7,8 @@
   },
   {
     "id": "science-frontier-bridge",
-    "pos": [416.0, 16.8, -9.0],
-    "look": [424.0, 23.0, 24.0],
+    "pos": [404.0, 17.5, -27.0],
+    "look": [421.0, 19.5, 14.0],
     "photo": ".audit/dossiers/science/frontier-03.jpg"
   },
   {
@@ -19,8 +19,8 @@
   },
   {
     "id": "science-s17-lt33",
-    "pos": [489.0, 11.6, -80.0],
-    "look": [475.0, 22.0, -124.0],
+    "pos": [527.0, 11.5, -95.0],
+    "look": [486.0, 20.0, -126.0],
     "photo": ".audit/dossiers/science/s17-01.jpg"
   },
   {
