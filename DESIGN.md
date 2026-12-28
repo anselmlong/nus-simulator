@@ -10,6 +10,9 @@ The campus is the interface. Controls stay at the edges and there are as few as 
 - Top right: a frame-rate readout, only when the address has `?fps`.
 - Bottom left: one short hint about the controls, shown on the first visit and removed on the first input.
 - Phones: the left half of the screen moves, the right half looks, and a Jump button appears above the mode switch in Walk mode. The thumbstick is drawn only while a thumb is on it.
+- Under the online count: a button for the campus cat map, which fills the window. The map runs north up, with the list of animals on the left, or below it on phones. A filled pin has been met.
+- Under the area picker, only while something is being looked for: its name, distance and an arrow.
+- Bottom centre, only during a conversation: a box with the speaker's name and one line. It never takes the keyboard or the mouse.
 - Loading and failure messages sit in the middle of the screen. A failure the visitor can fix by trying again has a Retry button.
 
 Nothing else is drawn over the campus. The address bar holds the area, mode, position and direction, so any view can be shared by copying the link.

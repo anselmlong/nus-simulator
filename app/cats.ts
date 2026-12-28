@@ -15,7 +15,7 @@ interface PartSpec {
   scale?: [number, number, number];
 }
 
-interface CatSpec {
+export interface CatSpec {
   readonly id: string;
   readonly name: string;
   readonly species: Species;
@@ -132,7 +132,7 @@ const DOG_REACTIONS: readonly string[] = [
  * Every coordinate is verified against data/world.json buildings & roads, app/bus-routes.ts,
  * and baked leaf tile collision (0 wall overlap, open walkable clearance, >= 15 m separation).
  */
-const CAT_SPECS: readonly CatSpec[] = [
+export const CAT_SPECS: readonly CatSpec[] = [
   {
     id: 'cat-lily',
     name: 'Lily',
@@ -1785,6 +1785,11 @@ export class CampusCats {
   setVisible(visible: boolean): void {
     this.visible = visible;
     this.root.visible = visible;
+  }
+
+  /** Ids of every resident you have petted. */
+  get met(): ReadonlySet<string> {
+    return this.pettedIds;
   }
 
   /** True while a resident is hopping, hearts are rising, or a reaction bubble is animating. */
