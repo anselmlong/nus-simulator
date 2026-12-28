@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { BIKE_CRANK_RATIO, BIKE_WHEEL_RADIUS, BikeRig } from './bike.ts';
 import * as M from './materials.ts';
 
 type RGB = [number, number, number];
@@ -34,7 +35,17 @@ export interface CharacterMotion {
   sprinting: boolean;
   moveX: number;
   moveZ: number;
+  /** True when riding the NUS campus bicycle. */
+  biking?: boolean;
+  /** Handlebar steering angle in radians (positive = right, negative = left). Auto-inferred from turning if omitted. */
+  bikeSteer?: number;
+  /** Banking roll angle in radians (positive = lean right, negative = lean left). Auto-inferred if omitted. */
+  bikeLean?: number;
+  /** Cumulative forward wheel spin in radians (travelDistance / BIKE_WHEEL_RADIUS). Auto-integrated if omitted. */
+  wheelSpin?: number;
 }
+
+export type CharacterState = CharacterMotion;
 
 const hex = (h: number): RGB => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255];
 
@@ -308,8 +319,55 @@ function shortestAngle(from: number, to: number): number {
 }
 
 const HIP_Y = 0.88;
+const HIP_X = 0.09;
 const THIGH_LEN = 0.43;
+const SHIN_LEN = 0.44;
+const SHOULDER_X = 0.205;
+const SHOULDER_Y = 0.478;
 const UPPER_ARM_LEN = 0.27;
+const LOWER_ARM_LEN = 0.24;
+
+interface IkResult {
+  upperX: number;
+  upperZ: number;
+  lowerX: number;
+}
+
+const _gripL = new THREE.Vector3();
+const _gripR = new THREE.Vector3();
+const _pedalL = new THREE.Vector3();
+const _pedalR = new THREE.Vector3();
+const _ikTarget = new THREE.Vector3();
+const _torsoInvQuat = new THREE.Quaternion();
+const _ikOut: IkResult = { upperX: 0, upperZ: 0, lowerX: 0 };
+
+/**
+ * Analytical 2-bone IK from joint origin to target (dx, dy, dz) in joint-parent space.
+ * Bones point along -Y at rest; forward is -Z. bendSign = -1 for legs (knee bends back), +1 for arms (elbow bends forward).
+ */
+function solveTwoBoneIK(
+  dx: number,
+  dy: number,
+  dz: number,
+  l1: number,
+  l2: number,
+  bendSign: 1 | -1,
+  out: IkResult,
+): IkResult {
+  const distRaw = Math.hypot(dx, dy, dz);
+  const d = THREE.MathUtils.clamp(distRaw, Math.abs(l1 - l2) + 0.02, l1 + l2 - 0.004);
+  const cosBend = THREE.MathUtils.clamp((l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2), -1, 1);
+  const bend = Math.PI - Math.acos(cosBend);
+  const cosOffset = THREE.MathUtils.clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1);
+  const offset = Math.acos(cosOffset);
+  const yzDist = Math.hypot(dy, dz);
+  const baseAngle = Math.atan2(-dz, -dy);
+
+  out.upperX = baseAngle - bendSign * offset;
+  out.lowerX = bendSign * bend;
+  out.upperZ = Math.atan2(dx, Math.max(yzDist, 0.05));
+  return out;
+}
 
 /**
  * Stylized articulated NUS student avatar (~1.72 m tall, feet grounded at y = 0, facing -Z).
@@ -343,6 +401,7 @@ export class Character {
   private shadowMesh: THREE.Mesh;
   private shadowMat: THREE.ShaderMaterial;
   private shadowAlpha = { value: 0.4 };
+  private bike: BikeRig | null = null;
 
   facing = 0;
   private gaitPhase = 0;
@@ -354,6 +413,11 @@ export class Character {
   private wasGrounded = true;
   private prevVy = 0;
   private turnTilt = 0;
+  private bikeWheelAngle = 0;
+  private bikeSteer = 0;
+  private bikeLean = 0;
+  private bikeStopBlend = 0;
+  private bikeSettling = false;
 
   constructor(palette?: CharacterPalette) {
     this.group.add(this.rig);
@@ -455,6 +519,7 @@ export class Character {
     this.geos.legLower.dispose();
     this.shadowMesh.geometry.dispose();
     this.shadowMat.dispose();
+    this.bike?.dispose();
   }
 
   setVisible(visible: boolean) {
@@ -468,7 +533,8 @@ export class Character {
       this.sprintBlend > 0.01 ||
       this.airBlend > 0.01 ||
       this.landSpring > 0.01 ||
-      Math.abs(this.turnTilt) > 0.005
+      Math.abs(this.turnTilt) > 0.005 ||
+      this.bikeSettling
     );
   }
 
@@ -486,6 +552,10 @@ export class Character {
     this.airBlend = 0;
     this.landSpring = 0;
     this.turnTilt = 0;
+    this.bikeSteer = 0;
+    this.bikeLean = 0;
+    this.bikeStopBlend = 0;
+    this.bikeSettling = false;
     this.wasGrounded = true;
     this.prevVy = 0;
     this.update(0.016, {
@@ -507,6 +577,18 @@ export class Character {
     this.idleTime += dt;
     const speed = Math.hypot(m.vx, m.vz);
     const hasIntent = Math.hypot(m.moveX, m.moveZ) > 0.05;
+
+    if (m.biking) {
+      this.updateBiking(dt, m, speed, hasIntent);
+      return;
+    }
+
+    if (this.bike) this.bike.group.visible = false;
+    this.bodyRoot.position.z = 0;
+    this.bikeSteer = 0;
+    this.bikeLean = 0;
+    this.bikeStopBlend = 0;
+    this.bikeSettling = false;
 
     // Smooth GTA-style shortest-angle facing toward movement direction.
     let targetTilt = 0;
@@ -636,8 +718,165 @@ export class Character {
     // Pin contact shadow to walkable surface beneath character; soften & fade with jump height.
     const above = Math.max(0, m.y - m.groundY);
     this.shadowMesh.position.set(m.x, m.groundY + 0.022, m.z);
+    this.shadowMesh.rotation.y = 0;
     const sRadius = 0.72 + Math.min(0.45, above * 0.14);
     this.shadowMesh.scale.set(sRadius, 1, sRadius);
     this.shadowAlpha.value = 0.42 * Math.exp(-above * 0.55);
+  }
+
+  private updateBiking(dt: number, m: CharacterMotion, speed: number, hasIntent: boolean) {
+    if (!this.bike) {
+      this.bike = new BikeRig();
+      this.rig.add(this.bike.group);
+    }
+    this.bike.group.visible = true;
+
+    // Reset walking blends cleanly so dismounting resumes from a crisp neutral stance.
+    this.moveBlend = 0;
+    this.sprintBlend = 0;
+    this.airBlend = 0;
+    this.landSpring = 0;
+    this.turnTilt = 0;
+    this.wasGrounded = m.grounded;
+    this.prevVy = m.vy;
+
+    // Smoothly align facing with bicycle travel direction.
+    let turnDelta = 0;
+    if (hasIntent || speed > 0.2) {
+      const dx = hasIntent ? m.moveX : m.vx;
+      const dz = hasIntent ? m.moveZ : m.vz;
+      const targetYaw = Math.atan2(dx, -dz);
+      turnDelta = shortestAngle(this.facing, targetYaw);
+      const turnRate = 1 - Math.exp(-dt * (m.grounded ? 11 : 4.5));
+      this.facing += turnDelta * turnRate;
+    }
+
+    // Steering, wheel spin, stop-foot blend, and banking lean.
+    const steerK = 1 - Math.exp(-dt * 12);
+    const inferredSteer = THREE.MathUtils.clamp(turnDelta * 1.15, -0.45, 0.45);
+    const targetSteer = m.bikeSteer !== undefined ? THREE.MathUtils.clamp(m.bikeSteer, -0.55, 0.55) : inferredSteer;
+    this.bikeSteer += (targetSteer - this.bikeSteer) * steerK;
+    if (Math.abs(this.bikeSteer) < 0.001 && Math.abs(targetSteer) < 0.001) this.bikeSteer = 0;
+
+    if (m.wheelSpin !== undefined) {
+      this.bikeWheelAngle = m.wheelSpin;
+    } else if (m.grounded && speed > 0.05) {
+      this.bikeWheelAngle += (speed * dt) / BIKE_WHEEL_RADIUS;
+    }
+
+    const wantStop = m.grounded && speed < 0.25 ? 1 : 0;
+    this.bikeStopBlend += (wantStop - this.bikeStopBlend) * (1 - Math.exp(-dt * 10));
+
+    const speedFactor = THREE.MathUtils.clamp(speed / 5.5, 0, 1);
+    const inferredLean = THREE.MathUtils.clamp(turnDelta * 0.45 * speedFactor, -0.3, 0.3);
+    const ridingLean = m.bikeLean !== undefined ? THREE.MathUtils.clamp(m.bikeLean, -0.36, 0.36) : inferredLean;
+    // Slight left rest tilt when stopped with left foot planted on ground.
+    const targetLean = THREE.MathUtils.lerp(ridingLean, -0.075, this.bikeStopBlend);
+    this.bikeLean += (targetLean - this.bikeLean) * (1 - Math.exp(-dt * 10));
+    if (Math.abs(this.bikeLean) < 0.001 && Math.abs(targetLean) < 0.001) this.bikeLean = 0;
+    this.bikeSettling =
+      Math.abs(targetSteer - this.bikeSteer) > 0.004 ||
+      Math.abs(targetLean - this.bikeLean) > 0.004 ||
+      Math.abs(wantStop - this.bikeStopBlend) > 0.01;
+
+    const crankAngle = this.bikeWheelAngle * BIKE_CRANK_RATIO;
+    this.bike.update(this.bikeSteer, this.bikeWheelAngle, crankAngle);
+
+    // Position rig (bike tire bottoms sit at y = 0, banking leans cleanly around tire contact line).
+    this.rig.position.set(m.x, m.y, m.z);
+    this.rig.rotation.set(0, -this.facing, -this.bikeLean);
+
+    const stop = this.bikeStopBlend;
+    const breath = Math.sin(this.idleTime * 2.1);
+    const cadenceRock = Math.sin(crankAngle) * (1 - stop);
+
+    // Seated hip on commuter saddle (drops slightly forward when resting one foot down at a stop).
+    const hipY = THREE.MathUtils.lerp(0.955, 0.89, stop) + Math.abs(cadenceRock) * 0.01;
+    const hipZ = THREE.MathUtils.lerp(0.19, 0.145, stop);
+    this.bodyRoot.position.set(0, hipY, hipZ);
+
+    // Forward-leaning commuter torso that twists subtly into handlebar turns.
+    const fastRatio = THREE.MathUtils.clamp((speed - 2.0) / 6.0, 0, 1);
+    const torsoLean = THREE.MathUtils.lerp(-0.42 - 0.1 * fastRatio, -0.26, stop) + breath * 0.012 * stop;
+    const torsoTwist = -this.bikeSteer * 0.22 + cadenceRock * 0.03;
+    const torsoRoll = cadenceRock * 0.025;
+    this.torsoPivot.rotation.set(torsoLean, torsoTwist, torsoRoll);
+
+    // Head stays level looking down the road and glances subtly into turns.
+    this.headPivot.rotation.set(
+      -torsoLean * 0.85 + breath * 0.012 * stop,
+      -this.bikeSteer * 0.35 + Math.sin(this.idleTime * 0.65) * 0.04 * stop,
+      -torsoRoll * 0.5,
+    );
+
+    // --- Pedaling legs via 2-bone IK onto orbiting crank pedals (left foot plants gently when stopped) ---
+    this.bike.getPedalLocalPositions(crankAngle, _pedalL, _pedalR);
+    if (stop > 0.001) {
+      _pedalL.x = THREE.MathUtils.lerp(_pedalL.x, -0.22, stop);
+      _pedalL.y = THREE.MathUtils.lerp(_pedalL.y, 0.01, stop);
+      _pedalL.z = THREE.MathUtils.lerp(_pedalL.z, 0.12, stop);
+    }
+
+    const legIkL = solveTwoBoneIK(
+      _pedalL.x + HIP_X,
+      _pedalL.y - hipY,
+      _pedalL.z - hipZ,
+      THIGH_LEN,
+      SHIN_LEN,
+      -1,
+      _ikOut,
+    );
+    this.legLUpper.rotation.set(legIkL.upperX, 0, legIkL.upperZ);
+    this.legLLower.rotation.set(legIkL.lowerX, 0, 0);
+
+    const legIkR = solveTwoBoneIK(
+      _pedalR.x - HIP_X,
+      _pedalR.y - hipY,
+      _pedalR.z - hipZ,
+      THIGH_LEN,
+      SHIN_LEN,
+      -1,
+      _ikOut,
+    );
+    this.legRUpper.rotation.set(legIkR.upperX, 0, legIkR.upperZ);
+    this.legRLower.rotation.set(legIkR.lowerX, 0, 0);
+
+    // --- Arms reaching onto steered handlebar grips via 2-bone IK in torsoPivot local space ---
+    this.bike.getGripLocalPositions(this.bikeSteer, _gripL, _gripR);
+    _torsoInvQuat.setFromEuler(this.torsoPivot.rotation).invert();
+
+    _ikTarget.set(_gripL.x, _gripL.y - hipY, _gripL.z - hipZ).applyQuaternion(_torsoInvQuat);
+    const armIkL = solveTwoBoneIK(
+      _ikTarget.x + SHOULDER_X,
+      _ikTarget.y - SHOULDER_Y,
+      _ikTarget.z,
+      UPPER_ARM_LEN,
+      LOWER_ARM_LEN,
+      1,
+      _ikOut,
+    );
+    this.armLUpper.rotation.set(armIkL.upperX, 0, armIkL.upperZ);
+    this.armLLower.rotation.set(armIkL.lowerX, 0, 0);
+
+    _ikTarget.set(_gripR.x, _gripR.y - hipY, _gripR.z - hipZ).applyQuaternion(_torsoInvQuat);
+    const armIkR = solveTwoBoneIK(
+      _ikTarget.x - SHOULDER_X,
+      _ikTarget.y - SHOULDER_Y,
+      _ikTarget.z,
+      UPPER_ARM_LEN,
+      LOWER_ARM_LEN,
+      1,
+      _ikOut,
+    );
+    this.armRUpper.rotation.set(armIkR.upperX, 0, armIkR.upperZ);
+    this.armRLower.rotation.set(armIkR.lowerX, 0, 0);
+
+    // Elongated grounded contact shadow aligned with the bicycle frame.
+    const above = Math.max(0, m.y - m.groundY);
+    this.shadowMesh.position.set(m.x, m.groundY + 0.022, m.z);
+    this.shadowMesh.rotation.y = -this.facing;
+    const sRadius = 0.72 + Math.min(0.45, above * 0.14);
+    this.shadowMesh.scale.set(sRadius * 0.85, 1, sRadius * 2.15);
+    this.shadowAlpha.value = 0.44 * Math.exp(-above * 0.55);
   }
 }

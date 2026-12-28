@@ -62,6 +62,18 @@ export function bridges(b: Builder, plan: DeckPlan, t: Terrain, o: Outline, road
       if (s.d.vehicle === d.vehicle) return segDist(p[0], p[1], s.a, s.b) < s.half - 0.15;
       return !d.vehicle && s.d.vehicle && segDist(p[0], p[1], s.a, s.b) < s.half + 0.25;
     });
+  /** True when a point lies inside another overlapping vehicle deck's ribbon at the same height (excluding round endcaps). */
+  const inOtherVehicleDeck = (d: Deck, p: P2, y: number) =>
+    grid.at(p[0], p[1]).some((s) => {
+      if (s.d === d || !s.d.vehicle || Math.abs(deckAt(s.d, p[0], p[1]) - y) >= 0.8) return false;
+      const dx = s.b[0] - s.a[0],
+        dz = s.b[1] - s.a[1],
+        L2 = dx * dx + dz * dz;
+      if (L2 < 1e-6) return false;
+      const t = ((p[0] - s.a[0]) * dx + (p[1] - s.a[1]) * dz) / L2;
+      if (t <= 0.01 || t >= 0.99) return false;
+      return Math.hypot(p[0] - s.a[0] - t * dx, p[1] - s.a[1] - t * dz) < s.half - 0.05;
+    });
   /** True when a footway deck runs right alongside or over a vehicle deck (carried by the road's own box girder). */
   const onVehicleDeck = (d: Deck, p: P2, y: number) =>
     !d.vehicle && grid.at(p[0], p[1]).some((s) => s.d.vehicle && segDist(p[0], p[1], s.a, s.b) < s.half + d.road.width / 2 + 0.8 && Math.abs(deckAt(s.d, p[0], p[1]) - y) < 0.8);
@@ -168,7 +180,7 @@ export function bridges(b: Builder, plan: DeckPlan, t: Terrain, o: Outline, road
     if (d.lifted && d.road.liftEnd)
       for (const k of [0, d.pts.length - 1])
         if (dist2(d.pts[k], d.road.liftEnd) < 1) b.barrier([L[k], R[k]], d.y[k] - 0.3, d.y[k] + 2.2);
-    if (d.vehicle && d.road.kind !== 'service') lanes(b, d, hw);
+    if (d.vehicle && d.road.kind !== 'service') lanes(b, d, hw, (p) => inOtherVehicleDeck(d, [p[0], p[2]], p[1]));
     let since = Infinity;
     for (let i = 0; i < path.length; i++) {
       if (i) since += dist2(d.pts[i - 1], d.pts[i]);
@@ -281,13 +293,13 @@ function edges(
 }
 const nearest = (d: Deck, p: P3) => d.pts.reduce((m, q, i) => (dist2(q, [p[0], p[2]]) < dist2(d.pts[m], [p[0], p[2]]) ? i : m), 0);
 
-function lanes(b: Builder, d: Deck, hw: readonly number[]) {
+function lanes(b: Builder, d: Deck, hw: readonly number[], overlap: (p: P3) => boolean) {
   const tr = new Track(d.pts);
   laneLines(d.road, tr, [[0, tr.length]], (path, width) => {
     const p = path.map((q): P3 => [q[0], deckAt(d, q[0], q[1]), q[1]]);
-    if (p.length > 1) b.lods.slice(0, 2).forEach((m, l) => strip(m, p, width / 2, 0.014 * (1 + l), packSurface(white)));
+    if (p.length > 1) b.lods.slice(0, 2).forEach((m, l) => strip(m, p, width / 2, 0.022 * (1 + l), packSurface(white)));
   });
-  // Double yellow kerb lines on campus vehicle bridges (clear of the barrier toe).
+  // Double yellow kerb lines on campus vehicle bridges (clear of the barrier toe and overlapping merging decks).
   if (d.road.kind === 'campus' && d.road.yellowLines !== false && d.road.width > 5) {
     for (const s of [1, -1])
       for (const inset of [0.55, 0.8]) {
@@ -295,7 +307,8 @@ function lanes(b: Builder, d: Deck, hw: readonly number[]) {
           d.pts,
           hw.map((v) => Math.max(0.4, v - inset) * s),
         ).map((q, i): P3 => [q[0], d.y[i], q[1]]);
-        if (pts.length > 1) strip(b.lods[0], pts, 0.05, 0.014, packSurface(yellow));
+        for (const part of closed(pts, overlap))
+          if (part.length > 1) strip(b.lods[0], part, 0.05, 0.022, packSurface(yellow));
       }
   }
 }

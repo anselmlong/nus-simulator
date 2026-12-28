@@ -10,7 +10,7 @@ import { atGrade, boundCutFaces, Grid, PATHS, type Outline } from './outline.ts'
 const FACE = 0.15,
   TOP = 0.15,
   PAINT = 1,
-  FLUSH = 0.015;
+  FLUSH = 0.03;
 /** Guess: the verge meets the kerb's top and falls back to the surveyed ground over this much. */
 const VERGE = 1.2;
 /** For decals laid on the kerb top / verge (gutters.ts cover). */
@@ -144,7 +144,7 @@ function emit(m: Mesh, verge: Mesh, t: Terrain, o: Outline, run: Node[]) {
     }
   });
   const by = new Map(dense.map((d) => [`${d.p}`, d])),
-    kept = simplify3(dense.map((d): P3 => [d.p[0], d.y + d.h, d.p[1]]), 0.025).map((p) => by.get(`${[p[0], p[2]]}`)!);
+    kept = simplify3(dense.map((d): P3 => [d.p[0], d.y + d.h, d.p[1]]), 0.015).map((p) => by.get(`${[p[0], p[2]]}`)!);
   const at = (d: (typeof kept)[0], out: number, y: number): P3 => [d.p[0] + d.n[0] * out, y, d.p[1] + d.n[1] * out];
   let s = 0;
   for (let i = 0; i < kept.length - 1; i++) {

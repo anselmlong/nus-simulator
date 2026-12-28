@@ -493,7 +493,7 @@ export class Terrain {
    * inside the building's own ring, and from there it ramps back to its own level along the road, at a guessed 1:8.
    */
   private settleRoads(before: Float32Array, roads: Float32Array, inRing: Uint8Array) {
-    const RAMP = 0.125,
+    const RAMP = 0.06,
       shift = new Float32Array(N * N),
       queue: number[] = [];
     for (let k = 0; k < shift.length; k++)
@@ -511,12 +511,13 @@ export class Terrain {
         shift[m] = Math.sign(shift[k]) * left;
         queue.push(m);
       }
-    // Round off the foot and the head of each ramp.
+    // Round off the foot and the head of each ramp; never let lower-protect bank cells bleed onto the road bed.
     const cells: number[] = [];
     for (let k = 0; k < shift.length; k++) if (roads[k] > 0 && !inRing[k]) cells.push(k);
-    for (let pass = 0; pass < 10; pass++) {
+    for (let pass = 0; pass < 16; pass++) {
       const next = cells.map((k) => {
-        const n = around.filter((d) => roads[k + d] > 0);
+        const rk = roads[k];
+        const n = around.filter((d) => roads[k + d] >= rk);
         return n.length ? (shift[k] + n.reduce((s, d) => s + shift[k + d], 0) / n.length) / 2 : shift[k];
       });
       cells.forEach((k, i) => (shift[k] = next[i]));

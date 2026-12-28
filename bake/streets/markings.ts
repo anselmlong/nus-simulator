@@ -151,8 +151,10 @@ function yellowLines(b: Builder, t: Terrain, o: Outline, stones: readonly (reado
     };
     run.forEach((q, i) => {
       const e = run[i + 1];
-      if (e && lined(q, e)) part = part.length ? [...part, e] : [q, e];
-      else flush();
+      if (e && lined(q, e)) {
+        if (!part.length) part.push(q);
+        part.push(e);
+      } else flush();
     });
   }
 }

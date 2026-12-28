@@ -1,8 +1,9 @@
 import * as THREE from 'three';
+import { BIKE_WHEEL_RADIUS } from './bike.ts';
 import { Character, type CharacterPalette } from './character.ts';
 import { checkModeration, moderateDisplayName } from './moderation.ts';
 
-export type NetworkMode = 'walk' | 'sprint' | 'air' | 'fly' | 'bus';
+export type NetworkMode = 'walk' | 'sprint' | 'air' | 'fly' | 'bus' | 'bike';
 
 export interface LocalPose {
   x: number;
@@ -110,6 +111,10 @@ interface RemotePlayer {
   mode: string;
   netSpeed: number;
   hoverPhase: number;
+  bikeWheelSpin: number;
+  bikeSteer: number;
+  bikeLean: number;
+  prevHeading: number;
   lastSeenAt: number;
 }
 
@@ -188,6 +193,7 @@ function round2(n: number): number {
 function sanitizeText(raw: string, maxLen: number): string {
   return raw
     .replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ')
+    .replace(/[\u202a-\u202e\u2066-\u2069]/g, '')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, maxLen);
@@ -585,18 +591,35 @@ export class Multiplayer {
     this.group.visible = visible;
   }
 
-  setName(rawName: string): string {
-    const clean = moderateDisplayName(rawName, this.appearance.name || 'Student');
-    if (clean === this.appearance.name) return clean;
-    this.appearance = { ...this.appearance, name: clean };
-    try {
-      localStorage.setItem(NAME_STORAGE_KEY, clean);
-      localStorage.setItem(PALETTE_STORAGE_KEY, JSON.stringify(this.appearance));
-    } catch {
-      // ignore
+  trySetName(rawName: string): { ok: boolean; name: string; reason?: string } {
+    const sanitized = sanitizeText(rawName, 24);
+    if (!sanitized) {
+      return { ok: false, name: this.appearance.name, reason: 'Display name cannot be empty.' };
     }
-    this.sendAppearanceThrottled();
-    return clean;
+    const mod = checkModeration(sanitized);
+    if (!mod.ok || mod.censored) {
+      return {
+        ok: false,
+        name: this.appearance.name,
+        reason: mod.reason || 'That display name is not allowed.',
+      };
+    }
+    const clean = moderateDisplayName(sanitized, this.appearance.name || 'Student');
+    if (clean !== this.appearance.name) {
+      this.appearance = { ...this.appearance, name: clean };
+      try {
+        localStorage.setItem(NAME_STORAGE_KEY, clean);
+        localStorage.setItem(PALETTE_STORAGE_KEY, JSON.stringify(this.appearance));
+      } catch {
+        // ignore
+      }
+      this.sendAppearanceThrottled();
+    }
+    return { ok: true, name: clean };
+  }
+
+  setName(rawName: string): string {
+    return this.trySetName(rawName).name;
   }
 
   sendChat(rawText: string): { ok: boolean; reason?: string } {
@@ -633,7 +656,6 @@ export class Multiplayer {
     }
 
     this.lastChatSentAt = now;
-    setBubbleContent(this.localBubble, text, now);
     this.sendJson({ type: 'chat', text, channel: 'campus' });
     this.opts.onActivity?.();
     return { ok: true };
@@ -682,7 +704,7 @@ export class Multiplayer {
       const remaining = this.localBubble.expiresAt - now;
       this.localBubble.material.opacity = remaining < BUBBLE_FADE_MS ? Math.max(0, remaining / BUBBLE_FADE_MS) : 1;
       this.localBubble.sprite.visible = true;
-      const headY = local.y + 2.18;
+      const headY = local.y + (local.mode === 'bike' ? 2.24 : 2.18);
       this.localBubble.sprite.position.set(local.x, headY, local.z);
       const dist = Math.hypot(camPos.x - local.x, camPos.y - headY, camPos.z - local.z);
       const h = THREE.MathUtils.clamp(0.32 + dist * 0.022, 0.34, 1.3);
@@ -715,6 +737,9 @@ export class Multiplayer {
         r.curZ = r.targetZ;
         r.curYaw = r.targetYaw;
         r.vx = r.vy = r.vz = 0;
+        r.bikeSteer = 0;
+        r.bikeLean = 0;
+        r.prevHeading = r.curYaw;
         const gSnap = this.resolveRemoteGround(r);
         r.character.snap(r.curX, r.curY, r.curZ, gSnap, r.curYaw);
       } else {
@@ -741,7 +766,8 @@ export class Multiplayer {
       const dist = Math.hypot(dxCam, dyCam, dzCam);
 
       const isFly = r.mode === 'fly',
-        isBus = r.mode === 'bus';
+        isBus = r.mode === 'bus',
+        isBike = r.mode === 'bike';
       const maxDist = isFly ? MAX_FLY_REMOTE_DIST : MAX_REMOTE_DIST;
       const visible = this.group.visible && dist <= maxDist;
 
@@ -755,7 +781,7 @@ export class Multiplayer {
       anyVisible = true;
       const horizSpeed = Math.hypot(r.vx, r.vz);
       const grounded = !isFly && r.mode !== 'air';
-      const sprinting = grounded && (r.mode === 'sprint' || r.netSpeed > 4.6 || horizSpeed > 4.6);
+      const sprinting = grounded && !isBike && (r.mode === 'sprint' || r.netSpeed > 4.6 || horizSpeed > 4.6);
 
       // Gentle float bob for nearby flying players.
       r.hoverPhase += safeDt * 2.4;
@@ -766,6 +792,24 @@ export class Multiplayer {
       if (!isBus) {
         if (horizSpeed <= 0.2) {
           r.character.facing += shortestAngle(r.character.facing, r.curYaw) * yawK;
+        }
+
+        if (isBike) {
+          r.bikeWheelSpin += (horizSpeed * safeDt) / BIKE_WHEEL_RADIUS;
+          const heading = horizSpeed > 0.2 ? Math.atan2(r.vx, -r.vz) : r.curYaw;
+          const headingDelta = shortestAngle(r.prevHeading, heading);
+          r.prevHeading = heading;
+          const yawRate = THREE.MathUtils.clamp(headingDelta / safeDt, -3.5, 3.5);
+          const speedFactor = THREE.MathUtils.clamp(horizSpeed / 5.0, 0, 1);
+          const targetSteer = THREE.MathUtils.clamp(yawRate * 0.22, -0.45, 0.45);
+          const targetLean = THREE.MathUtils.clamp(yawRate * 0.14 * speedFactor, -0.28, 0.28);
+          const bikeK = 1 - Math.exp(-safeDt * 10);
+          r.bikeSteer += (targetSteer - r.bikeSteer) * bikeK;
+          r.bikeLean += (targetLean - r.bikeLean) * bikeK;
+        } else {
+          r.bikeSteer = 0;
+          r.bikeLean = 0;
+          r.prevHeading = r.curYaw;
         }
 
         r.character.update(safeDt, {
@@ -780,13 +824,17 @@ export class Multiplayer {
           sprinting,
           moveX: horizSpeed > 0.2 ? r.vx : 0,
           moveZ: horizSpeed > 0.2 ? r.vz : 0,
+          biking: isBike,
+          bikeSteer: isBike ? r.bikeSteer : undefined,
+          bikeLean: isBike ? r.bikeLean : undefined,
+          wheelSpin: isBike ? r.bikeWheelSpin : undefined,
         });
       }
 
       // Nameplate above head (or above bus roof while riding).
       const showName = dist <= MAX_NAMEPLATE_DIST;
       r.nameSprite.visible = showName;
-      const nameY = renderY + (isBus ? 3.55 : 2.02);
+      const nameY = renderY + (isBus ? 3.55 : isBike ? 2.08 : 2.02);
       if (showName) {
         r.nameSprite.position.set(r.curX, nameY, r.curZ);
         const nh = THREE.MathUtils.clamp(0.18 + dist * 0.011, 0.2, 0.72);
@@ -1163,6 +1211,10 @@ export class Multiplayer {
       mode: typeof p.mode === 'string' ? p.mode : 'walk',
       netSpeed: typeof p.speed === 'number' && Number.isFinite(p.speed) ? p.speed : 0,
       hoverPhase: Math.random() * Math.PI * 2,
+      bikeWheelSpin: 0,
+      bikeSteer: 0,
+      bikeLean: 0,
+      prevHeading: yaw,
       lastSeenAt: performance.now(),
     };
     this.remotes.set(id, remote);

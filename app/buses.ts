@@ -271,10 +271,10 @@ function buildBusBodyGeometry(routeHex: string): THREE.BufferGeometry {
     { geo: new THREE.BoxGeometry(0.14, 0.18, 0.08), col: PAL.indicator, ao: 1.0, pos: [-1.16, 0.92, -5.71] },
     { geo: new THREE.BoxGeometry(0.14, 0.18, 0.08), col: PAL.indicator, ao: 1.0, pos: [1.16, 0.92, -5.71] },
 
-    // Red rear taillights & high-mount brake strip
+    // Red rear taillights & high-mount brake strip (mounted above rear LED badge)
     { geo: new THREE.BoxGeometry(0.46, 0.22, 0.08), col: PAL.taillight, ao: 1.0, pos: [-0.94, 1.04, 5.68] },
     { geo: new THREE.BoxGeometry(0.46, 0.22, 0.08), col: PAL.taillight, ao: 1.0, pos: [0.94, 1.04, 5.68] },
-    { geo: new THREE.BoxGeometry(0.56, 0.08, 0.06), col: PAL.taillight, ao: 1.0, pos: [0, 2.92, 5.65] },
+    { geo: new THREE.BoxGeometry(0.56, 0.06, 0.05), col: PAL.taillight, ao: 1.0, pos: [0, 3.05, 5.62] },
   ];
 
   // Dark window mullions along both sides for authentic bus framing

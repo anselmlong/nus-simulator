@@ -34,8 +34,9 @@ export function writeUrl(v: {
   yaw: number;
   pitch: number;
 }) {
-  const p = new URLSearchParams();
+  const p = new URLSearchParams(location.search);
   if (v.area) p.set('area', v.area);
+  else p.delete('area');
   p.set('mode', v.mode);
   p.set('pos', v.pos.map((n) => n.toFixed(1)).join(','));
   p.set('dir', `${(v.yaw / DEG).toFixed(1)},${(v.pitch / DEG).toFixed(1)}`);

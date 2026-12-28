@@ -116,8 +116,9 @@ export function kerbFills(world: WorldData): Fill[] {
         const c = e2.to;
         if (c === a) continue;
         for (const e3 of adj.get(c) ?? []) {
-          const d = e3.to;
-          if (d === a || d === b || !(adj.get(d) ?? []).some((e) => e.to === a)) continue;
+          const d = e3.to,
+            e4 = (adj.get(d) ?? []).find((e) => e.to === a);
+          if (d === a || d === b || !e4) continue;
           const cid = [a, b, c, d].sort().join('|');
           if (seenCycles.has(cid)) continue;
           seenCycles.add(cid);
@@ -145,6 +146,7 @@ export function kerbFills(world: WorldData): Fill[] {
             ring,
             box: bbox(ring),
             road: { id: `jbox-${boxId++}`, kind: 'primary', pts: ring.map(([x, z]): [number, number] => [x, z]), width: 0 },
+            joins: [...new Set([e1.r, e2.r, e3.r, e4.r])],
             dist: (x, z) => signedDist(ring, x, z),
           });
         }
@@ -158,8 +160,9 @@ export function kerbFills(world: WorldData): Fill[] {
   const edges = new Grid<{ r: RoadDef; a: P2; b: P2 }>(16);
   for (const r of drive) for (let i = 1; i < r.pts.length; i++) edges.add(bbox([r.pts[i - 1], r.pts[i]]), { r, a: r.pts[i - 1], b: r.pts[i] }, r.width / 2 + 1);
   for (const f of out) {
+    if (f.road!.id.startsWith('jbox-')) continue;
     const ends = f.road!.pts.length === 4 ? f.road!.pts.slice(2) : f.road!.id.startsWith('nose-') ? f.ring : [];
-    f.joins = [
+    const joins = [
       ...new Set(
         ends.flatMap(([x, z]) => {
           const [best] = edges
@@ -171,6 +174,7 @@ export function kerbFills(world: WorldData): Fill[] {
         }),
       ),
     ];
+    if (joins.length) f.joins = joins;
   }
   fillsCache.set(world, out);
   return out;
@@ -235,8 +239,9 @@ function roundCorners(shapes: RoadShape[], world: WorldData): Fill[] {
       if (nu[0] * v[0] + nu[1] * v[1] < 0) continue;
       const k = ((after.p[0] - before.p[0]) * v[1] - (after.p[1] - before.p[1]) * v[0]) / det,
         P: P2 = [before.p[0] + u[0] * k, before.p[1] + u[1] * k],
-        dot = nu[0] * nv[0] + nu[1] * nv[1],
-        run = Math.min(before.run, after.run),
+        dot = nu[0] * nv[0] + nu[1] * nv[1];
+      if (1 + dot < 0.05) continue;
+      const run = Math.min(before.run, after.run),
         slim = Math.sqrt((1 + dot) / (1 - dot)),
         // The two corners of a square median end share its width. A sliver is blunted to BLUNT at least: no kerb fits
         // round its last metres, and bare grass would run out over the asphalt.
@@ -245,11 +250,17 @@ function roundCorners(shapes: RoadShape[], world: WorldData): Fill[] {
       const ox = P[0] + ((nu[0] + nv[0]) * R) / (1 + dot),
         oz = P[1] + ((nu[1] + nv[1]) * R) / (1 + dot);
       if (inBuilding(ox, oz)) continue;
-      const own = along(before.p[0] - nu[0] * 0.2, before.p[1] - nu[1] * 0.2)[0] ?? along(after.p[0] - nv[0] * 0.2, after.p[1] - nv[1] * 0.2)[0];
+      const beforeRoads = along(before.p[0] - nu[0] * 0.2, before.p[1] - nu[1] * 0.2),
+        afterRoads = along(after.p[0] - nv[0] * 0.2, after.p[1] - nv[1] * 0.2),
+        own = beforeRoads[0] ?? afterRoads[0];
       // Car parks run flush into lanes, and their outlines are drawn square.
       if (!own) continue;
       const f = filletShape(ox, oz, R, -nu[0], -nu[1], -nv[0], -nv[1], own.kind, `corner-${out.length}`);
-      if (f) out.push(f);
+      if (f) {
+        const joins = [...new Set([...beforeRoads, ...afterRoads])];
+        if (joins.length) f.joins = joins;
+        out.push(f);
+      }
     }
   }
   return out;
@@ -620,8 +631,10 @@ export function traceOutline(shapes: RoadShape[], near: (x: number, z: number, p
     if (r.length > 5) {
       const t = tidy(r);
       // Drop degenerate marching-squares slivers (< 3 vertices or tiny < 1.2 m2 micro-specks inside junctions).
-      if (t.length >= 3 && Math.abs(area(t)) >= 1.2) rings.push(t);
-      if (!ends.has(start)) cut.add(t);
+      if (t.length >= 3 && Math.abs(area(t)) >= 1.2) {
+        rings.push(t);
+        if (!ends.has(start)) cut.add(t);
+      }
     }
   }
   return {
@@ -631,7 +644,7 @@ export function traceOutline(shapes: RoadShape[], near: (x: number, z: number, p
     owner: (x, z) => best(x, z)[1]?.road ?? null,
     along: (x, z) => {
       const s = best(x, z)[1];
-      return s?.joins ?? (s?.road ? [s.road] : []);
+      return s?.joins?.length ? s.joins : s?.road ? [s.road] : [];
     },
   };
 }

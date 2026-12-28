@@ -353,9 +353,15 @@ function ensureStyleInjected(): HTMLStyleElement {
  * - Top-right online pill (`● N online`, click to edit display name)
  * - Bottom-left fading recent chat feed + collapsible `/` chat input with inline moderation errors
  */
+export interface NameChangeResult {
+  ok: boolean;
+  name: string;
+  reason?: string;
+}
+
 export class ChatUI {
   onSend?: (text: string) => ChatSendResult | void;
-  onNameChange?: (name: string) => string | void;
+  onNameChange?: (name: string) => string | NameChangeResult | void;
   onFocusChange?: (focused: boolean) => void;
 
   private onlineWrap: HTMLDivElement;
@@ -509,7 +515,14 @@ export class ChatUI {
       const raw = this.nameInput.value.trim();
       if (raw) {
         const applied = this.onNameChange?.(raw);
-        if (typeof applied === 'string' && applied) {
+        if (applied && typeof applied === 'object') {
+          if (!applied.ok) {
+            this.nameInput.focus();
+            this.nameInput.select();
+            return;
+          }
+          this.currentName = applied.name;
+        } else if (typeof applied === 'string' && applied) {
           this.currentName = applied;
         } else {
           this.currentName = raw.slice(0, NAME_MAX_LEN);
@@ -636,8 +649,17 @@ export class ChatUI {
     this.chatWrap.classList.remove('is-open');
     this.chatForm.hidden = true;
     this.chatInput.blur();
+    this.triggerBtn.blur();
     this.renderFeed();
     if (wasFocused && !this.isFocused()) this.onFocusChange?.(false);
+  }
+
+  /** Close any open chat input or display-name popover; returns true if anything was open. */
+  closeAll(): boolean {
+    const wasOpen = this.chatOpen || this.nameOpen;
+    if (this.chatOpen) this.close();
+    if (this.nameOpen) this.closeNamePop();
+    return wasOpen;
   }
 
   pushMessage(msg: ChatMessage): void {
@@ -715,6 +737,7 @@ export class ChatUI {
     this.namePop.hidden = true;
     this.pillBtn.setAttribute('aria-expanded', 'false');
     this.nameInput.blur();
+    this.pillBtn.blur();
     if (emitFocus && wasFocused && !this.isFocused()) {
       this.onFocusChange?.(false);
     }

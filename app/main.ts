@@ -1,6 +1,7 @@
 import './ui.css';
 import * as THREE from 'three';
 import type { AreaEntry, Manifest } from '../shared/format.ts';
+import { playBikeBell } from './bike.ts';
 import { CampusBuses, type NearbyBus } from './buses.ts';
 import { CampusCats, type NearbyCat } from './cats.ts';
 import { Character } from './character.ts';
@@ -40,6 +41,8 @@ interface AppState {
   area: string;
   mode: Mode;
   camMode: CamMode;
+  biking: boolean;
+  riding: boolean;
   pos: [number, number, number];
   camPos: [number, number, number];
   feet: number;
@@ -102,6 +105,8 @@ window.__nus = {
     area: '',
     mode: 'walk',
     camMode: 'third',
+    biking: false,
+    riding: false,
     pos: [0, 0, 0],
     camPos: [0, 0, 0],
     feet: 0,
@@ -268,10 +273,16 @@ async function boot() {
   chat.setName(mp.localName);
   chat.onSend = (t) => mp.sendChat(t);
   chat.onNameChange = (n) => {
-    const clean = mp.setName(n);
-    chat.setName(clean);
-    showToast(`Name set to ${clean}`, 2200);
-    return clean;
+    const res = mp.trySetName(n);
+    if (!res.ok) {
+      const reason = res.reason || 'That display name is not allowed.';
+      chat.showError(reason);
+      showToast(reason, 2600);
+      return res;
+    }
+    chat.setName(res.name);
+    showToast(`Name set to ${res.name}`, 2200);
+    return res;
   };
   chat.onFocusChange = (focused) => {
     ctl.paused = focused;
@@ -287,11 +298,25 @@ async function boot() {
     }
   };
 
+  const setBiking = (next: boolean, silent = false) => {
+    if (next && (ctl.mode !== 'walk' || buses.isRiding || captureMode)) return;
+    const changed = ctl.biking !== next;
+    ctl.biking = next;
+    ui.setBiking(next);
+    if (!changed) return;
+    if (!silent) {
+      showToast(next ? (phone ? 'Mounted bicycle' : 'Mounted bicycle · [G] Bell · [B] Dismount') : 'Dismounted bicycle', 2400);
+    }
+    dirty = true;
+    wake();
+  };
+
   const exitBus = (silent = false) => {
     if (!buses.isRiding) return;
     const prev = buses.getRidePose(),
       out = buses.alight();
     ctl.riding = false;
+    ui.setRiding(false);
     ctl.clearInput();
     if (out) {
       ctl.setPose({ x: out.x, y: out.y + EYE, z: out.z }, out.yaw, -0.1, 'walk');
@@ -319,7 +344,9 @@ async function boot() {
     }
     const busInfo = buses.boardNearest(ctl.pos);
     if (busInfo) {
+      setBiking(false, true);
       ctl.riding = true;
+      ui.setRiding(true);
       ctl.clearInput();
       const ride = buses.getRidePose();
       if (ride) {
@@ -330,6 +357,11 @@ async function boot() {
       showToast(`Boarded ${busInfo.routeId}${dest ? ` · Next: ${dest}` : ''}`, 3000);
       dirty = true;
       wake();
+      return;
+    }
+    if (phone && ctl.biking) {
+      playBikeBell();
+      showToast('Ring ring!', 1100);
     }
   };
 
@@ -347,11 +379,20 @@ async function boot() {
     if (e.code === 'KeyE' && ctl.mode === 'walk') {
       e.preventDefault();
       triggerInteract();
+    } else if (e.code === 'KeyB' && ctl.mode === 'walk' && !buses.isRiding) {
+      e.preventDefault();
+      ui.dismissHint();
+      setBiking(!ctl.biking, false);
+    } else if (e.code === 'KeyG' && ctl.mode === 'walk' && ctl.biking && !buses.isRiding) {
+      e.preventDefault();
+      playBikeBell();
+      showToast('Ring ring!', 1100);
     }
   });
 
   const jumpToArea = (a: AreaEntry, syncUrl = true) => {
     exitBus(true);
+    setBiking(false, true);
     activeArea = a.id;
     ctl.mode = a.mode;
     ctl.set({ x: a.pos[0], y: a.pos[1], z: a.pos[2] }, { x: a.look[0], y: a.look[1], z: a.look[2] });
@@ -391,12 +432,17 @@ async function boot() {
   ui.setAreas(areas, activeArea);
   ui.setMode(ctl.mode);
   ui.setCamMode(ctl.camMode);
+  ui.setBiking(ctl.biking);
   ui.onSelectArea = (a) => jumpToArea(a, true);
   ui.onSelectMode = (m) => {
-    if (m === 'fly') exitBus(true);
+    if (m === 'fly') {
+      exitBus(true);
+      setBiking(false, true);
+    }
     ctl.setMode(m);
     syncAddress();
   };
+  ui.onToggleBike = () => setBiking(!ctl.biking, false);
   ui.onToggleCamMode = () => {
     if (!buses.isRiding) ctl.toggleCamMode();
   };
@@ -404,16 +450,21 @@ async function boot() {
     ui.dismissHint();
     if (!buses.isRiding) ctl.jump();
   };
+  ui.onFlyVertical = (dir) => ctl.setFlyVertical(dir);
   ctl.onModeChange = (m) => {
-    if (m === 'fly') exitBus(true);
+    if (m === 'fly') {
+      exitBus(true);
+      setBiking(false, true);
+    }
     ui.setMode(m);
   };
   ctl.onCamModeChange = (m) => ui.setCamMode(m);
   ctl.onStick = (s) => ui.setStick(s);
   ctl.onCanvasTap = () => {
-    ui.closeList();
+    const closedList = ui.closeList();
     ui.dismissHint();
-    if (chat.isFocused()) chat.close();
+    const closedChat = chat.closeAll();
+    return closedList || closedChat;
   };
 
   // Non-oscillating resolution scaler with discrete rungs, phone/desktop thresholds, and cooldown backoff.
@@ -676,11 +727,16 @@ async function boot() {
         sprinting: ctl.sprinting,
         moveX: ctl.moveDir.x,
         moveZ: ctl.moveDir.y,
+        biking: ctl.biking,
+        bikeSteer: ctl.bikeSteer,
+        bikeLean: ctl.bikeLean,
+        wheelSpin: ctl.wheelSpin,
       });
     }
 
     if (!captureMode) {
-      nearbyCat = ctl.mode === 'walk' && !ride ? cats.update(dt, ctl.pos, ctl.camPos) : null;
+      const catHit = cats.update(dt, ctl.pos, ctl.camPos);
+      nearbyCat = ctl.mode === 'walk' && !ride ? catHit : null;
       nearbyBus = ctl.mode === 'walk' && !ride ? buses.getNearest(ctl.pos) : null;
       mp.update(
         dt,
@@ -689,7 +745,7 @@ async function boot() {
           y: ride ? ride.y : ctl.mode === 'walk' ? ctl.feet : ctl.pos.y - EYE,
           z: ride ? ride.z : ctl.pos.z,
           yaw: ride ? ride.yaw : ctl.mode === 'walk' && ctl.camMode === 'third' ? character.facing : ctl.yaw,
-          mode: ride ? 'bus' : ctl.mode === 'fly' ? 'fly' : !ctl.grounded ? 'air' : ctl.sprinting ? 'sprint' : 'walk',
+          mode: ride ? 'bus' : ctl.mode === 'fly' ? 'fly' : ctl.biking ? 'bike' : !ctl.grounded ? 'air' : ctl.sprinting ? 'sprint' : 'walk',
           speed: ride ? ride.speed : ctl.actualVel.length(),
           showLocalBubble: showChar,
         },
@@ -707,6 +763,8 @@ async function boot() {
         nextLabel = phone
           ? `Board ${nearbyBus.routeId}${dest ? ` · ${dest}` : ''}`
           : `[E] Board ${nearbyBus.routeId}${dest ? ` · ${dest}` : ''}`;
+      } else if (phone && ctl.mode === 'walk' && ctl.biking) {
+        nextLabel = 'Ring bell';
       }
       if (nextLabel !== actionKey) {
         actionKey = nextLabel;
@@ -729,8 +787,8 @@ async function boot() {
     const fastGpu = !softGpu && avgFrameMs < 36,
       charBusy = showChar && character.settling,
       liveBus = !captureMode && fastGpu && buses.group.children.some((c) => c.visible),
-      worldAnim = !captureMode && (!!ride || cats.activeAnimation || mp.active),
-      worldBusy = fastGpu && (worldAnim || liveBus);
+      worldAnim = !captureMode && (cats.activeAnimation || mp.active),
+      worldBusy = (!captureMode && !!ride) || (fastGpu && (worldAnim || liveBus));
     if (charBusy || worldBusy) dirty = true;
 
     if (dirty) {
@@ -859,6 +917,7 @@ async function boot() {
     setCamera: (p: [number, number, number], l: [number, number, number]) => {
       captureMode = true;
       exitBus(true);
+      setBiking(false, true);
       ctl.mode = 'fly';
       character.setVisible(false);
       mp.setVisible(false);
@@ -877,6 +936,8 @@ async function boot() {
       area: activeArea,
       mode: ctl.mode,
       camMode: ctl.camMode,
+      biking: ctl.biking,
+      riding: buses.isRiding,
       pos: [ctl.pos.x, ctl.pos.y, ctl.pos.z],
       camPos: [ctl.camPos.x, ctl.camPos.y, ctl.camPos.z],
       feet: ctl.feet,

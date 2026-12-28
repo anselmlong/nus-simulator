@@ -3,6 +3,8 @@ import * as M from './materials.ts';
 import type { Walk } from './walk.ts';
 
 type RGB = [number, number, number];
+type Species = 'cat' | 'dog';
+type CoatPattern = 'solid' | 'tuxedo-tabby' | 'marble' | 'spotted';
 
 interface PartSpec {
   geo: THREE.BufferGeometry;
@@ -16,6 +18,7 @@ interface PartSpec {
 interface CatSpec {
   readonly id: string;
   readonly name: string;
+  readonly species: Species;
   readonly spot: string;
   readonly x: number;
   readonly z: number;
@@ -25,6 +28,9 @@ interface CatSpec {
   readonly accent: string;
   readonly collar: string;
   readonly earInner: string;
+  readonly pattern?: CoatPattern;
+  readonly bigEyes?: boolean;
+  readonly reactions: readonly string[];
 }
 
 export interface NearbyCat {
@@ -69,7 +75,8 @@ interface CatEntity {
   hopDuration: number;
   speechTimer: number;
   speechDuration: number;
-  lastReactionIdx: number;
+  petCount: number;
+  lastReaction: string;
 }
 
 interface HeartParticle {
@@ -87,7 +94,7 @@ interface HeartParticle {
   baseScale: number;
 }
 
-const STORAGE_KEY = 'nus-campus-cats-petted';
+const STORAGE_KEY = 'nus-campus-cats-petted-v2';
 const CULL_DIST = 120;
 const CULL_DIST_SQ = CULL_DIST * CULL_DIST;
 const LABEL_DIST = 14;
@@ -98,7 +105,7 @@ const INTERACT_RADIUS = 3.6;
 const VERTICAL_INTERACT_BAND = 3.2;
 const SPEECH_DURATION = 3.5;
 
-const REACTIONS: readonly string[] = [
+const CAT_REACTIONS: readonly string[] = [
   '*purrs*',
   'mrrrow~',
   'prrrr ♥',
@@ -111,114 +118,298 @@ const REACTIONS: readonly string[] = [
   '*kneads paws*',
 ];
 
+const DOG_REACTIONS: readonly string[] = [
+  'woof! ♥',
+  '*happy pant*',
+  'boop!',
+  '*tail wagging*',
+  'arf! ♥',
+];
+
 /**
- * Iconic NUS campus cats verified against data/world.json building footprints and baked leaf tile
- * collision (zero wall overlap, open outdoor paths/plazas/lawns, with raised-deck grounding).
+ * Real NUS CatCafé (@nuscatcafe, as of 2026-12-28) active campus roster:
+ * 17 campus cats + Puffin, the 1 campus dog roamer (excluding adopted alumni Pip, Putu, Chaota).
+ * Every coordinate is verified against data/world.json buildings & roads, app/bus-routes.ts,
+ * and baked leaf tile collision (0 wall overlap, open walkable clearance, >= 15 m separation).
  */
 const CAT_SPECS: readonly CatSpec[] = [
   {
-    id: 'cat-milo',
-    name: 'Milo',
-    spot: 'UTown Town Green',
-    x: -398,
-    z: -932,
-    fallbackY: 9.0,
-    yaw: 2.35,
-    coat: '#9a5b32',
+    id: 'cat-lily',
+    name: 'Lily',
+    species: 'cat',
+    spot: 'Raffles Hall',
+    x: -322.1,
+    z: -376.5,
+    fallbackY: 15.18,
+    yaw: 0.45,
+    coat: '#d9a066',
+    accent: '#fff7ed',
+    collar: '#f472b6',
+    earInner: '#fbcfe8',
+    reactions: ['*gentle purrs*', '*leans into pets ♥*', 'mrrrow~ (Raffles Hall)'],
+  },
+  {
+    id: 'cat-kit',
+    name: 'Kit',
+    species: 'cat',
+    spot: 'Engineering (E2/E3)',
+    x: -554.8,
+    z: -336.2,
+    fallbackY: 40.18,
+    yaw: -2.4,
+    coat: '#7c5338',
     accent: '#f5e6d3',
     collar: '#ef7c00',
+    earInner: '#fda4af',
+    pattern: 'tuxedo-tabby',
+    reactions: ['*lethal stare*', '*struts dramatically*', 'got food??'],
+  },
+  {
+    id: 'cat-flower',
+    name: 'Flower',
+    species: 'cat',
+    spot: 'COM3 Courtyard',
+    x: -235.0,
+    z: 221.0,
+    fallbackY: 22.78,
+    yaw: -2.4,
+    coat: '#e6b89c',
+    accent: '#fffbeb',
+    collar: '#ec4899',
     earInner: '#f9a8d4',
+    pattern: 'spotted',
+    reactions: ['*does a roly-poly!*', '*rolls over for treats*', 'belly rub?'],
   },
   {
-    id: 'cat-kopi',
-    name: 'Kopi',
-    spot: 'Central Library Forum',
-    x: -337,
-    z: 16,
-    fallbackY: 37.2,
-    yaw: -1.25,
-    coat: '#26211e',
-    accent: '#f8fafc',
-    collar: '#38bdf8',
-    earInner: '#f472b6',
+    id: 'cat-buddy',
+    name: 'Buddy',
+    species: 'cat',
+    spot: 'BIZ2 Bus Stop',
+    x: -148.2,
+    z: 377.8,
+    fallbackY: 18.03,
+    yaw: 1.45,
+    coat: '#c97b36',
+    accent: '#fef3c7',
+    collar: '#0ea5e9',
+    earInner: '#fda4af',
+    reactions: ['*waits at Biz2 stop*', 'missed the D1 again~', 'no more wandering off!'],
   },
   {
-    id: 'cat-teh',
-    name: 'Teh',
+    id: 'cat-m33y-thai',
+    name: 'M33y Thai',
+    species: 'cat',
     spot: 'The Deck (FASS)',
-    x: -411,
-    z: 189,
+    x: -411.0,
+    z: 189.0,
     fallbackY: 39.85,
     yaw: -0.65,
-    coat: '#d49a6a',
-    accent: '#fff3e0',
+    coat: '#4b443e',
+    accent: '#f8fafc',
     collar: '#dc2626',
+    earInner: '#f9a8d4',
+    pattern: 'tuxedo-tabby',
+    reactions: ['#1 NUS kitty ♥', '*tuxedo charm*', 'wet food pls~'],
+  },
+  {
+    id: 'cat-dottie',
+    name: 'Dottie',
+    species: 'cat',
+    spot: 'RVRC / Science Walkway',
+    x: 48.3,
+    z: -172.7,
+    fallbackY: 15.37,
+    yaw: -0.35,
+    coat: '#f3ede2',
+    accent: '#ffffff',
+    collar: '#a855f7',
+    earInner: '#f9a8d4',
+    pattern: 'spotted',
+    reactions: ['got any cardboard?', '*chases toy*', 'pls no lift today'],
+  },
+  {
+    id: 'cat-coco',
+    name: 'Coco',
+    species: 'cat',
+    spot: 'Frontier (Science)',
+    x: 439.0,
+    z: 44.0,
+    fallbackY: 17.05,
+    yaw: 0.45,
+    coat: '#8b5a3c',
+    accent: '#f6ead9',
+    collar: '#16a34a',
     earInner: '#fda4af',
+    reactions: ['*sunny nap purr*', 'mrrp~ (Science kitty)', '*stretches paws ♥*'],
+  },
+  {
+    id: 'cat-moolet',
+    name: 'Moolet',
+    species: 'cat',
+    spot: 'Science Plaza',
+    x: 447.8,
+    z: 76.8,
+    fallbackY: 19.34,
+    yaw: 2.85,
+    coat: '#e7e5e4',
+    accent: '#ffffff',
+    collar: '#14b8a6',
+    earInner: '#f9a8d4',
+    pattern: 'spotted',
+    bigEyes: true,
+    reactions: ['O_O *big bug eyes*', '◉_◉ *stares lovingly*', '*slow blinks*'],
+  },
+  {
+    id: 'cat-choco',
+    name: 'Choco',
+    species: 'cat',
+    spot: 'Blk S16 (Science)',
+    x: 429.3,
+    z: -43.8,
+    fallbackY: 12.89,
+    yaw: -0.25,
+    coat: '#5c3a21',
+    accent: '#f3dfc1',
+    collar: '#d97706',
+    earInner: '#f5b7b1',
+    pattern: 'marble',
+    reactions: ['Chocolate Marble Cake ♥', '*sweet purrs*', 'treats pls~'],
+  },
+  {
+    id: 'cat-bast',
+    name: 'Bast',
+    species: 'cat',
+    spot: 'PGPR Lawn',
+    x: 455.0,
+    z: 566.0,
+    fallbackY: 22.04,
+    yaw: 0.35,
+    coat: '#3d342f',
+    accent: '#d6c3a5',
+    collar: '#eab308',
+    earInner: '#fda4af',
+    reactions: ['FEED ME NOW', '*demands more kibble*', 'mrrrow!! (hungry)'],
+  },
+  {
+    id: 'cat-printie',
+    name: 'Printie',
+    species: 'cat',
+    spot: 'King Edward VII Hall',
+    x: 454.8,
+    z: 501.2,
+    fallbackY: 25.05,
+    yaw: -2.15,
+    coat: '#8b95a1',
+    accent: '#f8fafc',
+    collar: '#6366f1',
+    earInner: '#f9a8d4',
+    pattern: 'tuxedo-tabby',
+    reactions: ['*cozy KE7 purrs*', 'mrrrow~ ♥', '*nuzzles hand*'],
+  },
+  {
+    id: 'cat-micha',
+    name: 'Micha',
+    species: 'cat',
+    spot: 'Sheares Hall',
+    x: -124.7,
+    z: 542.2,
+    fallbackY: 19.11,
+    yaw: 2.6,
+    coat: '#d49a6a',
+    accent: '#fff7ed',
+    collar: '#fb7185',
+    earInner: '#fbcfe8',
+    reactions: ['Angel of the Week ♥', '*happy purrs*', 'feeder pls~'],
+  },
+  {
+    id: 'cat-blackie',
+    name: 'Blackie',
+    species: 'cat',
+    spot: 'Kent Ridge Hall',
+    x: -169.0,
+    z: 558.0,
+    fallbackY: 17.57,
+    yaw: 1.15,
+    coat: '#1b1a1e',
+    accent: '#2e2c33',
+    collar: '#22c55e',
+    earInner: '#524b56',
+    reactions: ['*soft purrs ♥*', '*head bonk*', '*nuzzles gently*'],
   },
   {
     id: 'cat-oreo',
     name: 'Oreo',
-    spot: 'COM3 Courtyard',
-    x: -235,
-    z: 221,
-    fallbackY: 22.78,
-    yaw: -2.4,
+    species: 'cat',
+    spot: 'Eusoff / Temasek Hall',
+    x: -611.4,
+    z: 360.3,
+    fallbackY: 19.0,
+    yaw: 0.9,
     coat: '#18181b',
     accent: '#ffffff',
     collar: '#8b5cf6',
     earInner: '#f9a8d4',
+    reactions: ['*achoo!* ♥', '*cuddles up*', '*calm purrs*'],
   },
   {
-    id: 'cat-ginger',
-    name: 'Ginger',
-    spot: 'Frontier (Science)',
-    x: 439,
-    z: 44,
-    fallbackY: 17.05,
-    yaw: 0.45,
+    id: 'cat-twisties',
+    name: 'Twisties',
+    species: 'cat',
+    spot: 'Temasek / Eusoff Walkway',
+    x: -614.0,
+    z: 419.0,
+    fallbackY: 13.23,
+    yaw: -0.8,
     coat: '#ea580c',
     accent: '#fed7aa',
-    collar: '#16a34a',
+    collar: '#0284c7',
     earInner: '#fda4af',
+    reactions: ['*crunchy purrs*', '*sunny lounge~*', 'mrrrow! ♥'],
   },
   {
-    id: 'cat-mochi',
-    name: 'Mochi',
-    spot: 'SDE4 / Engineering',
-    x: -641,
-    z: -123,
-    fallbackY: 32.19,
-    yaw: -2.85,
-    coat: '#f8fafc',
-    accent: '#e2e8f0',
-    collar: '#ec4899',
+    id: 'cat-yap',
+    name: 'Yap',
+    species: 'cat',
+    spot: 'Central Library / IT',
+    x: -339.0,
+    z: 14.0,
+    fallbackY: 37.2,
+    yaw: -1.25,
+    coat: '#b89f86',
+    accent: '#faf5ef',
+    collar: '#38bdf8',
     earInner: '#f9a8d4',
+    reactions: ['*gentle mew ♥*', '*kneads paws*', '*cozy IT purr*'],
   },
   {
-    id: 'cat-boba',
-    name: 'Boba',
-    spot: 'Yusof Ishak House',
-    x: -180,
-    z: -253,
-    fallbackY: 24.26,
-    yaw: -2.95,
+    id: 'cat-ron',
+    name: 'Ron',
+    species: 'cat',
+    spot: 'UTown Town Green',
+    x: -398.0,
+    z: -932.0,
+    fallbackY: 9.0,
+    yaw: 2.35,
     coat: '#64748b',
-    accent: '#f1f5f9',
+    accent: '#e2e8f0',
     collar: '#f59e0b',
-    earInner: '#fda4af',
+    earInner: '#f9a8d4',
+    reactions: ['*rare Ron sighting!*', 'shhh u didn’t see me', '*mysterious purr*'],
   },
   {
-    id: 'cat-pandan',
-    name: 'Pandan',
-    spot: 'PGPR Lawn',
-    x: 455,
-    z: 566,
-    fallbackY: 22.04,
-    yaw: 0.35,
-    coat: '#e5d4b7',
-    accent: '#a89f91',
-    collar: '#10b981',
-    earInner: '#f9a8d4',
+    id: 'dog-puffin',
+    name: 'Puffin',
+    species: 'dog',
+    spot: 'UTown Plaza',
+    x: -232.0,
+    z: -776.0,
+    fallbackY: 14.4,
+    yaw: 1.5,
+    coat: '#c89250',
+    accent: '#faebd7',
+    collar: '#ef4444',
+    earInner: '#8c5a2b',
+    reactions: ['woof! ♥', '*wags tail furiously*', 'bork! (campus dog)'],
   },
 ];
 
@@ -372,9 +563,9 @@ function savePettedIds(ids: Set<string>): void {
 }
 
 /**
- * Interactive NUS campus cats grounded on the baked campus terrain and decks.
+ * Interactive NUS CatCafé campus cats (and Puffin the campus dog) grounded on baked terrain & decks.
  * Uses the shared campus daylight/shadow GLSL3 shader (M.character) and contact shadows (M.blobShadow),
- * distance-culling cats beyond 120 m so distant cats cost 0 draw calls.
+ * distance-culling residents beyond 120 m so distant residents cost 0 draw calls.
  */
 export class CampusCats {
   private scene: THREE.Scene;
@@ -407,7 +598,7 @@ export class CampusCats {
     ];
 
     for (let i = 0; i < CAT_SPECS.length; i++) {
-      this.spawnCat(CAT_SPECS[i], i);
+      this.spawnResident(CAT_SPECS[i], i);
     }
   }
 
@@ -442,17 +633,17 @@ export class CampusCats {
     return tex;
   }
 
-  private createNameplateTexture(name: string): { tex: THREE.CanvasTexture; aspect: number } {
+  private createNameplateTexture(labelText: string): { tex: THREE.CanvasTexture; aspect: number } {
     const canvas = document.createElement('canvas');
-    canvas.width = 256;
+    canvas.width = 300;
     canvas.height = 72;
     const ctx = canvas.getContext('2d')!;
 
     ctx.font = '500 30px system-ui, -apple-system, BlinkMacSystemFont, sans-serif';
-    const textW = ctx.measureText(name).width;
-    const pillW = Math.min(236, Math.max(108, textW + 46));
+    const textW = Math.min(232, ctx.measureText(labelText).width);
+    const pillW = Math.min(280, Math.max(114, textW + 46));
     const pillH = 48;
-    const px = (256 - pillW) / 2;
+    const px = (300 - pillW) / 2;
     const py = (72 - pillH) / 2;
 
     // Opaque #0b0a10 plate matching DESIGN.md
@@ -468,12 +659,12 @@ export class CampusCats {
     ctx.fillStyle = '#f7ebd9';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(name, 128, 37);
+    ctx.fillText(labelText, 150, 37, 232);
 
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
     this.ownedTextures.push(tex);
-    return { tex, aspect: 256 / 72 };
+    return { tex, aspect: 300 / 72 };
   }
 
   private getSpeechTexture(text: string): { tex: THREE.CanvasTexture; aspect: number } {
@@ -481,15 +672,15 @@ export class CampusCats {
     if (cached) return cached;
 
     const canvas = document.createElement('canvas');
-    canvas.width = 320;
+    canvas.width = 400;
     canvas.height = 96;
     const ctx = canvas.getContext('2d')!;
 
-    ctx.font = '500 28px system-ui, -apple-system, BlinkMacSystemFont, sans-serif';
-    const textW = Math.min(258, ctx.measureText(text).width);
-    const boxW = Math.max(124, textW + 44);
+    ctx.font = '500 26px system-ui, -apple-system, BlinkMacSystemFont, sans-serif';
+    const textW = Math.min(334, ctx.measureText(text).width);
+    const boxW = Math.max(136, textW + 44);
     const boxH = 54;
-    const bx = (320 - boxW) / 2;
+    const bx = (400 - boxW) / 2;
     const by = 14;
 
     // Opaque dark plate with warm accent edge per DESIGN.md
@@ -505,62 +696,53 @@ export class CampusCats {
     // Small downward speech pointer
     ctx.fillStyle = '#0b0a10';
     ctx.beginPath();
-    ctx.moveTo(151, by + boxH - 1.5);
-    ctx.lineTo(169, by + boxH - 1.5);
-    ctx.lineTo(160, by + boxH + 11);
+    ctx.moveTo(191, by + boxH - 1.5);
+    ctx.lineTo(209, by + boxH - 1.5);
+    ctx.lineTo(200, by + boxH + 11);
     ctx.closePath();
     ctx.fill();
 
     ctx.strokeStyle = '#ff6b35';
     ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.moveTo(151, by + boxH);
-    ctx.lineTo(160, by + boxH + 11);
-    ctx.lineTo(169, by + boxH);
+    ctx.moveTo(191, by + boxH);
+    ctx.lineTo(200, by + boxH + 11);
+    ctx.lineTo(209, by + boxH);
     ctx.stroke();
 
     ctx.fillStyle = '#f7ebd9';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(text, 160, by + boxH / 2 + 1, 256);
+    ctx.fillText(text, 200, by + boxH / 2 + 1, 334);
 
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
     this.ownedTextures.push(tex);
-    const entry = { tex, aspect: 320 / 96 };
+    const entry = { tex, aspect: 400 / 96 };
     this.speechTextures.set(text, entry);
     return entry;
   }
 
-  private spawnCat(spec: CatSpec, idx: number): void {
+  private buildCatRig(
+    spec: CatSpec,
+    bodyGroup: THREE.Group,
+    makePartMesh: (parts: PartSpec[]) => THREE.Mesh,
+  ): { headGroup: THREE.Group; earLGroup: THREE.Group; earRGroup: THREE.Group; tailGroup: THREE.Group } {
     const coat = hexStr(spec.coat);
     const coatShade = shade(coat, 0.86);
+    const coatDark = shade(coat, 0.62);
     const accent = hexStr(spec.accent);
     const collar = hexStr(spec.collar);
     const earInner = hexStr(spec.earInner);
     const bell = hexStr('#facc15');
     const eye = hexStr('#141218');
+    const sclera = hexStr('#f8fafc');
     const glint = hexStr('#fffaf0');
     const nose = hexStr('#fb7185');
 
-    const root = new THREE.Group();
-    root.name = `Cat_${spec.name}`;
-
-    const bodyGroup = new THREE.Group();
-    root.add(bodyGroup);
-
-    const geometries: THREE.BufferGeometry[] = [];
-    const makePartMesh = (parts: PartSpec[]): THREE.Mesh => {
-      const geo = mergeParts(parts);
-      geometries.push(geo);
-      const mesh = new THREE.Mesh(geo, M.character);
-      mesh.frustumCulled = false;
-      return mesh;
-    };
-
     // 1. Body + chest patch + 4 grounded paws + collar + tiny bell (1 draw call)
     // Shoulder height ~0.32 m, nose-to-rump ~0.55 m, paws touching exact y = 0.00.
-    const bodyMesh = makePartMesh([
+    const bodyParts: PartSpec[] = [
       // Rounded torso capsule along Z
       {
         geo: new THREE.CapsuleGeometry(0.115, 0.21, 6, 12),
@@ -654,15 +836,93 @@ export class CampusCats {
         ao: 1.0,
         pos: [0, 0.252, 0.242],
       },
-    ]);
-    bodyGroup.add(bodyMesh);
+    ];
+
+    // Subtle coat pattern overlays merged into the same body draw call
+    if (spec.pattern === 'tuxedo-tabby') {
+      bodyParts.push(
+        {
+          geo: new THREE.SphereGeometry(0.112, 8, 6),
+          col: coatDark,
+          ao: 0.94,
+          pos: [0, 0.222, 0.055],
+          scale: [1.04, 0.72, 0.28],
+        },
+        {
+          geo: new THREE.SphereGeometry(0.114, 8, 6),
+          col: coatDark,
+          ao: 0.94,
+          pos: [0, 0.224, -0.025],
+          scale: [1.06, 0.72, 0.28],
+        },
+        {
+          geo: new THREE.SphereGeometry(0.106, 8, 6),
+          col: coatDark,
+          ao: 0.93,
+          pos: [0, 0.214, -0.105],
+          scale: [1.05, 0.7, 0.28],
+        },
+      );
+    } else if (spec.pattern === 'marble') {
+      const caramel = hexStr('#c68b59');
+      bodyParts.push(
+        {
+          geo: new THREE.SphereGeometry(0.088, 8, 6),
+          col: caramel,
+          ao: 0.95,
+          pos: [-0.055, 0.23, 0.03],
+          scale: [0.85, 0.72, 1.15],
+        },
+        {
+          geo: new THREE.SphereGeometry(0.082, 8, 6),
+          col: accent,
+          ao: 0.96,
+          pos: [0.062, 0.222, -0.055],
+          scale: [0.82, 0.7, 1.05],
+        },
+        {
+          geo: new THREE.SphereGeometry(0.075, 8, 6),
+          col: caramel,
+          ao: 0.94,
+          pos: [-0.045, 0.205, -0.135],
+          scale: [0.95, 0.68, 0.85],
+        },
+      );
+    } else if (spec.pattern === 'spotted') {
+      const spotCol = hexStr('#332e2c');
+      bodyParts.push(
+        {
+          geo: new THREE.SphereGeometry(0.074, 8, 6),
+          col: spotCol,
+          ao: 0.94,
+          pos: [-0.062, 0.236, 0.025],
+          scale: [0.82, 0.64, 0.95],
+        },
+        {
+          geo: new THREE.SphereGeometry(0.078, 8, 6),
+          col: spotCol,
+          ao: 0.94,
+          pos: [0.058, 0.224, -0.085],
+          scale: [0.86, 0.68, 0.92],
+        },
+        {
+          geo: new THREE.SphereGeometry(0.055, 8, 6),
+          col: spotCol,
+          ao: 0.93,
+          pos: [0.048, 0.238, 0.085],
+          scale: [0.76, 0.58, 0.78],
+        },
+      );
+    }
+
+    bodyGroup.add(makePartMesh(bodyParts));
 
     // 2. Articulated Head + muzzle + eyes + catchlights + pink nose (1 draw call)
     const headGroup = new THREE.Group();
     headGroup.position.set(0, 0.345, 0.195);
     bodyGroup.add(headGroup);
 
-    const headMesh = makePartMesh([
+    const headParts: PartSpec[] = [
       // Rounded cranium
       {
         geo: new THREE.SphereGeometry(0.104, 12, 10),
@@ -700,27 +960,95 @@ export class CampusCats {
         pos: [0, 0.009, 0.118],
         scale: [1.15, 0.78, 0.7],
       },
-      // Expressive eyes + tiny white catchlights
-      {
-        geo: new THREE.SphereGeometry(0.018, 8, 6),
-        col: eye,
-        ao: 0.9,
-        pos: [-0.048, 0.042, 0.096],
-        scale: [0.95, 1.15, 0.55],
-      },
-      {
-        geo: new THREE.SphereGeometry(0.018, 8, 6),
-        col: eye,
-        ao: 0.9,
-        pos: [0.048, 0.042, 0.096],
-        scale: [0.95, 1.15, 0.55],
-      },
-      { geo: new THREE.SphereGeometry(0.0055, 6, 4), col: glint, ao: 1.0, pos: [-0.042, 0.05, 0.105] },
-      { geo: new THREE.SphereGeometry(0.0055, 6, 4), col: glint, ao: 1.0, pos: [0.042, 0.05, 0.105] },
-    ]);
-    headGroup.add(headMesh);
+    ];
 
-    // 3 & 4. Articulated pointy ears with inner pink triangles (2 tiny draw calls for independent ear twitch)
+    if (spec.pattern === 'tuxedo-tabby') {
+      headParts.push({
+        geo: new THREE.SphereGeometry(0.056, 8, 6),
+        col: coatDark,
+        ao: 0.95,
+        pos: [0, 0.092, 0.058],
+        scale: [0.95, 0.55, 0.72],
+      });
+    } else if (spec.pattern === 'marble') {
+      headParts.push({
+        geo: new THREE.SphereGeometry(0.058, 8, 6),
+        col: hexStr('#c68b59'),
+        ao: 0.95,
+        pos: [0.048, 0.072, 0.048],
+        scale: [0.85, 0.72, 0.82],
+      });
+    } else if (spec.pattern === 'spotted') {
+      headParts.push({
+        geo: new THREE.SphereGeometry(0.054, 8, 6),
+        col: hexStr('#332e2c'),
+        ao: 0.95,
+        pos: [-0.052, 0.074, 0.044],
+        scale: [0.85, 0.7, 0.82],
+      });
+    }
+
+    if (spec.bigEyes) {
+      // Moolet's signature expressive oversized "bug eyes"
+      headParts.push(
+        {
+          geo: new THREE.SphereGeometry(0.03, 10, 8),
+          col: sclera,
+          ao: 0.98,
+          pos: [-0.05, 0.044, 0.092],
+          scale: [1.06, 1.12, 0.62],
+        },
+        {
+          geo: new THREE.SphereGeometry(0.03, 10, 8),
+          col: sclera,
+          ao: 0.98,
+          pos: [0.05, 0.044, 0.092],
+          scale: [1.06, 1.12, 0.62],
+        },
+        {
+          geo: new THREE.SphereGeometry(0.023, 10, 8),
+          col: eye,
+          ao: 0.92,
+          pos: [-0.05, 0.044, 0.104],
+          scale: [1.0, 1.08, 0.56],
+        },
+        {
+          geo: new THREE.SphereGeometry(0.023, 10, 8),
+          col: eye,
+          ao: 0.92,
+          pos: [0.05, 0.044, 0.104],
+          scale: [1.0, 1.08, 0.56],
+        },
+        { geo: new THREE.SphereGeometry(0.0085, 6, 4), col: glint, ao: 1.0, pos: [-0.042, 0.054, 0.115] },
+        { geo: new THREE.SphereGeometry(0.0085, 6, 4), col: glint, ao: 1.0, pos: [0.042, 0.054, 0.115] },
+        { geo: new THREE.SphereGeometry(0.0042, 6, 4), col: glint, ao: 1.0, pos: [-0.057, 0.036, 0.114] },
+        { geo: new THREE.SphereGeometry(0.0042, 6, 4), col: glint, ao: 1.0, pos: [0.057, 0.036, 0.114] },
+      );
+    } else {
+      // Standard expressive cat eyes + tiny white catchlights
+      headParts.push(
+        {
+          geo: new THREE.SphereGeometry(0.018, 8, 6),
+          col: eye,
+          ao: 0.9,
+          pos: [-0.048, 0.042, 0.096],
+          scale: [0.95, 1.15, 0.55],
+        },
+        {
+          geo: new THREE.SphereGeometry(0.018, 8, 6),
+          col: eye,
+          ao: 0.9,
+          pos: [0.048, 0.042, 0.096],
+          scale: [0.95, 1.15, 0.55],
+        },
+        { geo: new THREE.SphereGeometry(0.0055, 6, 4), col: glint, ao: 1.0, pos: [-0.042, 0.05, 0.105] },
+        { geo: new THREE.SphereGeometry(0.0055, 6, 4), col: glint, ao: 1.0, pos: [0.042, 0.05, 0.105] },
+      );
+    }
+
+    headGroup.add(makePartMesh(headParts));
+
+    // 3 & 4. Articulated pointy ears with inner pink triangles
     const buildEar = (side: -1 | 1): THREE.Group => {
       const pivot = new THREE.Group();
       pivot.position.set(side * 0.064, 0.11, 0.012);
@@ -779,18 +1107,297 @@ export class CampusCats {
     ]);
     tailGroup.add(tailMesh);
 
-    // 6. Soft grounded contact blob shadow (1 draw call, pinned to ground/deck below cat)
+    return { headGroup, earLGroup, earRGroup, tailGroup };
+  }
+
+  private buildDogRig(
+    spec: CatSpec,
+    bodyGroup: THREE.Group,
+    makePartMesh: (parts: PartSpec[]) => THREE.Mesh,
+  ): { headGroup: THREE.Group; earLGroup: THREE.Group; earRGroup: THREE.Group; tailGroup: THREE.Group } {
+    const coat = hexStr(spec.coat);
+    const coatShade = shade(coat, 0.84);
+    const earOuter = hexStr(spec.earInner);
+    const accent = hexStr(spec.accent);
+    const collar = hexStr(spec.collar);
+    const tag = hexStr('#facc15');
+    const eye = hexStr('#141218');
+    const glint = hexStr('#fffaf0');
+    const dogNose = hexStr('#1c1917');
+    const tongue = hexStr('#fb7185');
+
+    // 1. Sturdy ~1.25x taller/longer campus dog body + 4 legs + paws touching exact y = 0.00
+    const bodyMesh = makePartMesh([
+      // Longer rounded torso along Z
+      {
+        geo: new THREE.CapsuleGeometry(0.142, 0.3, 6, 12),
+        col: coat,
+        ao: 0.95,
+        pos: [0, 0.272, 0],
+        rot: [Math.PI / 2, 0, 0],
+        scale: [1.04, 1.0, 0.96],
+      },
+      // Rounded hindquarters
+      {
+        geo: new THREE.SphereGeometry(0.138, 10, 8),
+        col: coat,
+        ao: 0.93,
+        pos: [0, 0.242, -0.15],
+        scale: [1.06, 0.94, 0.98],
+      },
+      // Warm cream chest ruff
+      {
+        geo: new THREE.SphereGeometry(0.122, 10, 8),
+        col: accent,
+        ao: 0.96,
+        pos: [0, 0.27, 0.21],
+        scale: [0.96, 0.96, 0.78],
+      },
+      // Sturdy neck
+      {
+        geo: new THREE.CylinderGeometry(0.088, 0.112, 0.125, 10),
+        col: coatShade,
+        ao: 0.89,
+        pos: [0, 0.382, 0.205],
+        rot: [0.36, 0, 0],
+      },
+      // Front legs + paws touching y = 0
+      { geo: new THREE.CylinderGeometry(0.044, 0.036, 0.21, 8), col: coat, ao: 0.9, pos: [-0.086, 0.13, 0.185] },
+      { geo: new THREE.CylinderGeometry(0.044, 0.036, 0.21, 8), col: coat, ao: 0.9, pos: [0.086, 0.13, 0.185] },
+      {
+        geo: new THREE.SphereGeometry(0.046, 8, 6),
+        col: accent,
+        ao: 0.88,
+        pos: [-0.086, 0.028, 0.205],
+        scale: [1.0, 0.62, 1.32],
+      },
+      {
+        geo: new THREE.SphereGeometry(0.046, 8, 6),
+        col: accent,
+        ao: 0.88,
+        pos: [0.086, 0.028, 0.205],
+        scale: [1.0, 0.62, 1.32],
+      },
+      // Back haunches + legs + paws touching y = 0
+      {
+        geo: new THREE.SphereGeometry(0.084, 8, 6),
+        col: coatShade,
+        ao: 0.88,
+        pos: [-0.1, 0.178, -0.162],
+        scale: [0.76, 1.04, 1.15],
+      },
+      {
+        geo: new THREE.SphereGeometry(0.084, 8, 6),
+        col: coatShade,
+        ao: 0.88,
+        pos: [0.1, 0.178, -0.162],
+        scale: [0.76, 1.04, 1.15],
+      },
+      { geo: new THREE.CylinderGeometry(0.042, 0.034, 0.165, 8), col: coat, ao: 0.89, pos: [-0.098, 0.105, -0.175] },
+      { geo: new THREE.CylinderGeometry(0.042, 0.034, 0.165, 8), col: coat, ao: 0.89, pos: [0.098, 0.105, -0.175] },
+      {
+        geo: new THREE.SphereGeometry(0.046, 8, 6),
+        col: accent,
+        ao: 0.86,
+        pos: [-0.098, 0.028, -0.158],
+        scale: [1.0, 0.62, 1.34],
+      },
+      {
+        geo: new THREE.SphereGeometry(0.046, 8, 6),
+        col: accent,
+        ao: 0.86,
+        pos: [0.098, 0.028, -0.158],
+        scale: [1.0, 0.62, 1.34],
+      },
+      // Red collar + golden round dog tag
+      {
+        geo: new THREE.TorusGeometry(0.098, 0.018, 7, 16),
+        col: collar,
+        ao: 0.96,
+        pos: [0, 0.39, 0.215],
+        rot: [Math.PI / 2 - 0.36, 0, 0],
+      },
+      {
+        geo: new THREE.CylinderGeometry(0.024, 0.024, 0.01, 10),
+        col: tag,
+        ao: 1.0,
+        pos: [0, 0.34, 0.318],
+        rot: [Math.PI / 2, 0, 0],
+      },
+    ]);
+    bodyGroup.add(bodyMesh);
+
+    // 2. Dog head + elongated snout/muzzle + glossy dark dog nose + happy tongue + eyebrows
+    const headGroup = new THREE.Group();
+    headGroup.position.set(0, 0.455, 0.265);
+    bodyGroup.add(headGroup);
+
+    const headMesh = makePartMesh([
+      // Cranium
+      {
+        geo: new THREE.SphereGeometry(0.126, 12, 10),
+        col: coat,
+        ao: 0.96,
+        pos: [0, 0.042, 0.01],
+        scale: [1.04, 0.96, 1.05],
+      },
+      // Elongated dog snout / upper muzzle
+      {
+        geo: new THREE.CapsuleGeometry(0.052, 0.095, 6, 10),
+        col: accent,
+        ao: 0.96,
+        pos: [0, 0.006, 0.136],
+        rot: [Math.PI / 2, 0, 0],
+        scale: [1.08, 1.0, 0.88],
+      },
+      // Lower jaw
+      {
+        geo: new THREE.CapsuleGeometry(0.036, 0.07, 5, 8),
+        col: accent,
+        ao: 0.92,
+        pos: [0, -0.028, 0.122],
+        rot: [Math.PI / 2, 0, 0],
+      },
+      // Friendly happy pink tongue peek
+      {
+        geo: new THREE.SphereGeometry(0.022, 8, 6),
+        col: tongue,
+        ao: 0.96,
+        pos: [0, -0.044, 0.156],
+        scale: [1.0, 0.45, 1.25],
+      },
+      // Dark glossy dog nose at snout tip
+      {
+        geo: new THREE.SphereGeometry(0.028, 8, 6),
+        col: dogNose,
+        ao: 0.92,
+        pos: [0, 0.024, 0.206],
+        scale: [1.22, 0.85, 0.82],
+      },
+      // Warm friendly eyes + catchlights
+      {
+        geo: new THREE.SphereGeometry(0.021, 8, 6),
+        col: eye,
+        ao: 0.9,
+        pos: [-0.058, 0.062, 0.108],
+        scale: [0.95, 1.08, 0.58],
+      },
+      {
+        geo: new THREE.SphereGeometry(0.021, 8, 6),
+        col: eye,
+        ao: 0.9,
+        pos: [0.058, 0.062, 0.108],
+        scale: [0.95, 1.08, 0.58],
+      },
+      { geo: new THREE.SphereGeometry(0.0065, 6, 4), col: glint, ao: 1.0, pos: [-0.052, 0.071, 0.12] },
+      { geo: new THREE.SphereGeometry(0.0065, 6, 4), col: glint, ao: 1.0, pos: [0.052, 0.071, 0.12] },
+      // Expressive cream dog eyebrow dots
+      {
+        geo: new THREE.SphereGeometry(0.015, 7, 5),
+        col: accent,
+        ao: 0.98,
+        pos: [-0.052, 0.098, 0.102],
+        scale: [1.3, 0.62, 0.55],
+      },
+      {
+        geo: new THREE.SphereGeometry(0.015, 7, 5),
+        col: accent,
+        ao: 0.98,
+        pos: [0.052, 0.098, 0.102],
+        scale: [1.3, 0.62, 0.55],
+      },
+    ]);
+    headGroup.add(headMesh);
+
+    // 3 & 4. Floppy drooping dog ears hanging down along sides of the head
+    const buildFloppyEar = (side: -1 | 1): THREE.Group => {
+      const pivot = new THREE.Group();
+      pivot.position.set(side * 0.108, 0.095, 0.008);
+      pivot.add(
+        makePartMesh([
+          {
+            geo: new THREE.CapsuleGeometry(0.04, 0.115, 5, 8),
+            col: earOuter,
+            ao: 0.94,
+            pos: [side * 0.024, -0.068, 0.012],
+            rot: [0.14, 0, side * 0.24],
+            scale: [0.56, 1.0, 1.15],
+          },
+          {
+            geo: new THREE.SphereGeometry(0.036, 7, 6),
+            col: coatShade,
+            ao: 0.92,
+            pos: [side * 0.036, -0.132, 0.022],
+            scale: [0.55, 0.88, 1.1],
+          },
+        ]),
+      );
+      headGroup.add(pivot);
+      return pivot;
+    };
+    const earLGroup = buildFloppyEar(-1);
+    const earRGroup = buildFloppyEar(1);
+
+    // 5. Upright wagging fluffy dog tail
+    const tailGroup = new THREE.Group();
+    tailGroup.position.set(0, 0.305, -0.285);
+    bodyGroup.add(tailGroup);
+
+    const tailMesh = makePartMesh([
+      {
+        geo: new THREE.CapsuleGeometry(0.032, 0.155, 5, 8),
+        col: coat,
+        ao: 0.94,
+        pos: [0, 0.088, -0.042],
+        rot: [-0.42, 0, 0],
+      },
+      {
+        geo: new THREE.CapsuleGeometry(0.028, 0.115, 5, 8),
+        col: accent,
+        ao: 0.97,
+        pos: [0, 0.215, -0.076],
+        rot: [-0.08, 0, 0],
+      },
+    ]);
+    tailGroup.add(tailMesh);
+
+    return { headGroup, earLGroup, earRGroup, tailGroup };
+  }
+
+  private spawnResident(spec: CatSpec, idx: number): void {
+    const isDog = spec.species === 'dog';
+    const root = new THREE.Group();
+    root.name = `${isDog ? 'Dog' : 'Cat'}_${spec.name}`;
+
+    const bodyGroup = new THREE.Group();
+    root.add(bodyGroup);
+
+    const geometries: THREE.BufferGeometry[] = [];
+    const makePartMesh = (parts: PartSpec[]): THREE.Mesh => {
+      const geo = mergeParts(parts);
+      geometries.push(geo);
+      const mesh = new THREE.Mesh(geo, M.character);
+      mesh.frustumCulled = false;
+      return mesh;
+    };
+
+    const { headGroup, earLGroup, earRGroup, tailGroup } = isDog
+      ? this.buildDogRig(spec, bodyGroup, makePartMesh)
+      : this.buildCatRig(spec, bodyGroup, makePartMesh);
+
+    // 6. Soft grounded contact blob shadow (1 draw call, pinned to ground/deck below resident)
     const shadowAlpha = { value: 0.36 };
     const shadowMat = M.blobShadow(shadowAlpha);
     const shadowMesh = new THREE.Mesh(this.shadowGeo, shadowMat);
     shadowMesh.frustumCulled = false;
     shadowMesh.renderOrder = 2;
     shadowMesh.rotation.y = spec.yaw;
-    shadowMesh.scale.set(0.62, 1, 0.78);
+    shadowMesh.scale.set(isDog ? 0.78 : 0.62, 1, isDog ? 1.02 : 0.78);
     this.root.add(shadowMesh);
 
     // Compact nameplate sprite (visible within 14 m)
-    const label = this.createNameplateTexture(spec.name);
+    const labelText = isDog ? `${spec.name} 🐾` : spec.name;
+    const label = this.createNameplateTexture(labelText);
     const labelMat = new THREE.SpriteMaterial({
       map: label.tex,
       transparent: true,
@@ -798,8 +1405,9 @@ export class CampusCats {
       depthWrite: false,
     });
     const labelSprite = new THREE.Sprite(labelMat);
-    labelSprite.position.set(0, 0.76, 0);
-    labelSprite.scale.set(0.86, 0.86 / label.aspect, 1);
+    const labelScaleW = isDog ? 1.04 : 0.98;
+    labelSprite.position.set(0, isDog ? 0.98 : 0.76, 0);
+    labelSprite.scale.set(labelScaleW, labelScaleW / label.aspect, 1);
     labelSprite.visible = false;
     root.add(labelSprite);
 
@@ -810,7 +1418,7 @@ export class CampusCats {
       depthWrite: false,
     });
     const speechSprite = new THREE.Sprite(speechMat);
-    speechSprite.position.set(0, 1.08, 0);
+    speechSprite.position.set(0, isDog ? 1.34 : 1.08, 0);
     speechSprite.visible = false;
     root.add(speechSprite);
 
@@ -857,7 +1465,8 @@ export class CampusCats {
       hopDuration: 0.68,
       speechTimer: 0,
       speechDuration: SPEECH_DURATION,
-      lastReactionIdx: -1,
+      petCount: 0,
+      lastReaction: '',
     });
   }
 
@@ -889,8 +1498,9 @@ export class CampusCats {
     return best ? { cat: best, dist: bestDist } : null;
   }
 
-  private spawnHeartBurst(x: number, y: number, z: number): void {
+  private spawnHeartBurst(x: number, y: number, z: number, isDog: boolean): void {
     const count = 4 + Math.floor(Math.random() * 3); // 4–6 rising hearts
+    const startH = isDog ? 0.74 : 0.56;
     for (let i = 0; i < count; i++) {
       const tex = this.heartTextures[i % this.heartTextures.length];
       const mat = new THREE.SpriteMaterial({
@@ -904,7 +1514,7 @@ export class CampusCats {
       const spread = 0.14 + Math.random() * 0.18;
       const startX = x + Math.cos(angle) * 0.16;
       const startZ = z + Math.sin(angle) * 0.16;
-      sprite.position.set(startX, y + 0.56 + Math.random() * 0.14, startZ);
+      sprite.position.set(startX, y + startH + Math.random() * 0.14, startZ);
       const baseScale = 0.22 + Math.random() * 0.12;
       sprite.scale.set(baseScale, baseScale, 1);
       this.root.add(sprite);
@@ -926,7 +1536,7 @@ export class CampusCats {
     }
   }
 
-  /** Advance animations, stream-ground cats on loaded tiles, and return the nearest cat within 3.6 m. */
+  /** Advance animations, stream-ground residents on loaded tiles, and return the nearest within 3.6 m. */
   update(dt: number, playerPos: THREE.Vector3, camPos: THREE.Vector3): NearbyCat | null {
     const step = Math.min(0.1, Math.max(0, dt));
     this.elapsed += step;
@@ -959,8 +1569,9 @@ export class CampusCats {
 
     for (let i = 0; i < this.cats.length; i++) {
       const cat = this.cats[i];
+      const isDog = cat.spec.species === 'dog';
 
-      // Snap onto real leaf terrain/deck once the cat's tile streams in
+      // Snap onto real leaf terrain/deck once the tile streams in
       this.groundCat(cat);
 
       // Tick speech timer even if briefly off-distance so reactions expire cleanly
@@ -969,7 +1580,7 @@ export class CampusCats {
         if (cat.speechTimer === 0) cat.speechSprite.visible = false;
       }
 
-      // Track nearest interactable cat to the player
+      // Track nearest interactable resident to the player
       const pdx = playerPos.x - cat.spec.x;
       const pdz = playerPos.z - cat.spec.z;
       const pDistSq = pdx * pdx + pdz * pdz;
@@ -984,7 +1595,7 @@ export class CampusCats {
         }
       }
 
-      // Distance-cull beyond 120 m from camera so distant cats cost 0 draw calls
+      // Distance-cull beyond 120 m from camera so distant residents cost 0 draw calls
       const cdx = camPos.x - cat.spec.x;
       const cdz = camPos.z - cat.spec.z;
       const camDistSq = cdx * cdx + cdz * cdz;
@@ -1001,23 +1612,29 @@ export class CampusCats {
       const t = this.elapsed + cat.phase;
 
       // Gentle idle breathing
-      const breath = 1 + Math.sin(t * 2.4) * 0.028;
+      const breath = 1 + Math.sin(t * (isDog ? 3.2 : 2.4)) * 0.028;
 
-      // Periodic ear twitch
-      if (cat.earTwitchTimer > 0) {
-        cat.earTwitchTimer = Math.max(0, cat.earTwitchTimer - step);
+      // Ear animation: floppy gentle sway/bounce for Puffin, periodic pointy ear twitch for cats
+      if (isDog) {
+        const flop = Math.sin(t * 3.2) * 0.07;
+        cat.earLGroup.rotation.z = -flop;
+        cat.earRGroup.rotation.z = flop;
       } else {
-        cat.earTwitchCooldown -= step;
-        if (cat.earTwitchCooldown <= 0) {
-          cat.earTwitchTimer = 0.22;
-          cat.earTwitchSide = Math.random() < 0.5 ? -1 : 1;
-          cat.earTwitchCooldown = 2.6 + Math.random() * 3.8;
+        if (cat.earTwitchTimer > 0) {
+          cat.earTwitchTimer = Math.max(0, cat.earTwitchTimer - step);
+        } else {
+          cat.earTwitchCooldown -= step;
+          if (cat.earTwitchCooldown <= 0) {
+            cat.earTwitchTimer = 0.22;
+            cat.earTwitchSide = Math.random() < 0.5 ? -1 : 1;
+            cat.earTwitchCooldown = 2.6 + Math.random() * 3.8;
+          }
         }
+        const twitchAngle =
+          cat.earTwitchTimer > 0 ? Math.sin((cat.earTwitchTimer / 0.22) * Math.PI * 2) * 0.26 : 0;
+        cat.earLGroup.rotation.z = cat.earTwitchSide === -1 ? twitchAngle : 0;
+        cat.earRGroup.rotation.z = cat.earTwitchSide === 1 ? -twitchAngle : 0;
       }
-      const twitchAngle =
-        cat.earTwitchTimer > 0 ? Math.sin((cat.earTwitchTimer / 0.22) * Math.PI * 2) * 0.26 : 0;
-      cat.earLGroup.rotation.z = cat.earTwitchSide === -1 ? twitchAngle : 0;
-      cat.earRGroup.rotation.z = cat.earTwitchSide === 1 ? -twitchAngle : 0;
 
       // Curious head look toward nearby player within 8 m
       if (pDistSq < LOOK_DIST_SQ && Math.abs(playerPos.y - (cat.baseY + 0.9)) <= 4.0) {
@@ -1034,26 +1651,41 @@ export class CampusCats {
         cat.headGroup.rotation.z = THREE.MathUtils.lerp(cat.headGroup.rotation.z, 0, k);
       }
 
-      // Lazy tail sway vs joyful hop & rapid tail wag when petted
+      // Idle tail motion vs joyful hop & rapid tail wag when petted
       let hopY = 0;
       if (cat.hopTimer > 0) {
         cat.hopTimer = Math.max(0, cat.hopTimer - step);
         const u = 1 - cat.hopTimer / cat.hopDuration;
-        hopY = Math.sin(u * Math.PI) * 0.38;
+        hopY = Math.sin(u * Math.PI) * (isDog ? 0.42 : 0.38);
         const stretch = 1 + Math.sin(u * Math.PI * 2) * 0.08;
         cat.bodyGroup.scale.set(1 / Math.sqrt(stretch), stretch, 1 / Math.sqrt(stretch));
         cat.root.position.y = cat.baseY + hopY;
         cat.root.rotation.y = cat.spec.yaw + Math.sin(u * Math.PI * 2) * 0.32;
-        cat.tailGroup.rotation.z = Math.sin(u * Math.PI * 9) * 0.65;
-        cat.tailGroup.rotation.x = 0.22;
-        cat.earLGroup.rotation.x = -0.14;
-        cat.earRGroup.rotation.x = -0.14;
+        cat.tailGroup.rotation.z = Math.sin(u * Math.PI * (isDog ? 14 : 9)) * (isDog ? 0.78 : 0.65);
+        cat.tailGroup.rotation.x = isDog ? 0.16 : 0.22;
+        if (isDog) {
+          const earBounce = Math.abs(Math.sin(u * Math.PI * 3)) * 0.34;
+          cat.earLGroup.rotation.z = -earBounce;
+          cat.earRGroup.rotation.z = earBounce;
+          cat.earLGroup.rotation.x = 0.08;
+          cat.earRGroup.rotation.x = 0.08;
+        } else {
+          cat.earLGroup.rotation.x = -0.14;
+          cat.earRGroup.rotation.x = -0.14;
+        }
       } else {
         cat.bodyGroup.scale.set(1, breath, 1);
         cat.root.position.y = cat.baseY;
         cat.root.rotation.y = lerpAngle(cat.root.rotation.y, cat.spec.yaw, 1 - Math.exp(-step * 5.5));
-        cat.tailGroup.rotation.z = Math.sin(t * 2.1) * 0.34;
-        cat.tailGroup.rotation.x = Math.cos(t * 1.4) * 0.1;
+        if (isDog) {
+          // Enthusiastic upright dog wag (faster when a friendly student is nearby)
+          const wagFreq = pDistSq < LOOK_DIST_SQ ? 9.5 : 5.8;
+          cat.tailGroup.rotation.z = Math.sin(t * wagFreq) * 0.44;
+          cat.tailGroup.rotation.x = 0.08 + Math.cos(t * 2.8) * 0.06;
+        } else {
+          cat.tailGroup.rotation.z = Math.sin(t * 2.1) * 0.34;
+          cat.tailGroup.rotation.x = Math.cos(t * 1.4) * 0.1;
+        }
         cat.earLGroup.rotation.x = 0;
         cat.earRGroup.rotation.x = 0;
       }
@@ -1062,7 +1694,7 @@ export class CampusCats {
       cat.shadowMesh.position.set(cat.spec.x, cat.baseY + 0.018, cat.spec.z);
       cat.shadowMesh.rotation.y = cat.root.rotation.y;
       const sScale = 1 + hopY * 0.28;
-      cat.shadowMesh.scale.set(0.62 * sScale, 1, 0.78 * sScale);
+      cat.shadowMesh.scale.set((isDog ? 0.78 : 0.62) * sScale, 1, (isDog ? 1.02 : 0.78) * sScale);
       cat.shadowAlpha.value = 0.36 * Math.exp(-hopY * 1.4);
 
       // Nameplate visibility within 14 m
@@ -1072,7 +1704,7 @@ export class CampusCats {
       if (showLabel) {
         const d = Math.sqrt(labelDistSq);
         cat.labelMat.opacity = THREE.MathUtils.clamp((LABEL_DIST - d) / 3.2, 0, 0.96);
-        cat.labelSprite.position.y = 0.76 + Math.sin(t * 2.4) * 0.02;
+        cat.labelSprite.position.y = (isDog ? 0.98 : 0.76) + Math.sin(t * 2.4) * 0.02;
       }
 
       // Reaction speech bubble animation
@@ -1082,7 +1714,7 @@ export class CampusCats {
         const fadeOut = Math.min(1, cat.speechTimer / 0.35);
         cat.speechMat.opacity = Math.min(fadeIn, fadeOut);
         cat.speechSprite.visible = true;
-        cat.speechSprite.position.y = 1.08 + Math.sin(t * 3.0) * 0.025;
+        cat.speechSprite.position.y = (isDog ? 1.34 : 1.08) + Math.sin(t * 3.0) * 0.025;
       }
     }
 
@@ -1096,33 +1728,43 @@ export class CampusCats {
     };
   }
 
-  /** Pet the nearest cat within 3.6 m of playerPos, triggering hop, hearts, speech bubble, and progress save. */
+  /** Pet the nearest resident within 3.6 m of playerPos, triggering hop, hearts, speech bubble, and progress save. */
   petNearest(playerPos: THREE.Vector3): PetResult | null {
     const found = this.findNearestInteractable(playerPos);
     if (!found) return null;
 
     const { cat, dist } = found;
+    const isDog = cat.spec.species === 'dog';
     const firstTime = !this.pettedIds.has(cat.spec.id);
     if (firstTime) {
       this.pettedIds.add(cat.spec.id);
       savePettedIds(this.pettedIds);
     }
 
-    // Pick a cute reaction without immediate repeats on the same cat
-    let rIdx = Math.floor(Math.random() * REACTIONS.length);
-    if (rIdx === cat.lastReactionIdx) rIdx = (rIdx + 1) % REACTIONS.length;
-    cat.lastReactionIdx = rIdx;
-    const reaction = REACTIONS[rIdx];
+    // Showcase this resident's signature personality reactions first, then mix with general reactions
+    let reaction: string;
+    const sig = cat.spec.reactions;
+    if (cat.petCount < sig.length) {
+      reaction = sig[cat.petCount];
+    } else {
+      const general = isDog ? DOG_REACTIONS : CAT_REACTIONS;
+      const pool = [...sig, ...sig, ...general];
+      let idx = Math.floor(Math.random() * pool.length);
+      if (pool[idx] === cat.lastReaction) idx = (idx + 1) % pool.length;
+      reaction = pool[idx];
+    }
+    cat.petCount++;
+    cat.lastReaction = reaction;
 
     const bubble = this.getSpeechTexture(reaction);
     cat.speechMat.map = bubble.tex;
     cat.speechMat.needsUpdate = true;
-    cat.speechSprite.scale.set(1.22, 1.22 / bubble.aspect, 1);
+    cat.speechSprite.scale.set(1.42, 1.42 / bubble.aspect, 1);
     cat.speechSprite.visible = true;
     cat.speechTimer = cat.speechDuration;
 
     cat.hopTimer = cat.hopDuration;
-    this.spawnHeartBurst(cat.spec.x, cat.baseY, cat.spec.z);
+    this.spawnHeartBurst(cat.spec.x, cat.baseY, cat.spec.z, isDog);
 
     return {
       cat: {
@@ -1139,13 +1781,13 @@ export class CampusCats {
     };
   }
 
-  /** Toggle visibility of all cats, shadows, nameplates, speech bubbles, and hearts (e.g. during camera captures). */
+  /** Toggle visibility of all residents, shadows, nameplates, speech bubbles, and hearts (e.g. during captures). */
   setVisible(visible: boolean): void {
     this.visible = visible;
     this.root.visible = visible;
   }
 
-  /** True while a cat is hopping, hearts are rising, or a reaction bubble is animating. */
+  /** True while a resident is hopping, hearts are rising, or a reaction bubble is animating. */
   get activeAnimation(): boolean {
     if (!this.visible) return false;
     if (this.hearts.length > 0) return true;

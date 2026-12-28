@@ -8,14 +8,19 @@ export class UI {
   private placesLabel: HTMLSpanElement;
   private placeList: HTMLUListElement;
   private controlsBar: HTMLDivElement;
+  private bikeBtn: HTMLButtonElement;
   private viewBtn: HTMLButtonElement;
   private jumpBtn: HTMLButtonElement;
+  private flyPad: HTMLDivElement;
+  private flyUpBtn: HTMLButtonElement;
+  private flyDownBtn: HTMLButtonElement;
   private walkBtn: HTMLButtonElement;
   private flyBtn: HTMLButtonElement;
   private statusEl: HTMLDivElement;
   private statusText: HTMLParagraphElement;
   private statusRetry: HTMLButtonElement;
   private hintEl: HTMLParagraphElement;
+  private joystickZone: HTMLDivElement;
   private stickEl: HTMLDivElement;
   private stickKnob: HTMLDivElement;
   private items = new Map<string, HTMLButtonElement>();
@@ -23,11 +28,16 @@ export class UI {
   private hintDismissed = false;
   private phone: boolean;
   private mode: Mode = 'walk';
+  private riding = false;
   private retryFn: (() => void) | null = null;
+  private flyUpHeld = false;
+  private flyDownHeld = false;
   onSelectArea?: (area: AreaEntry) => void;
   onSelectMode?: (mode: Mode) => void;
+  onToggleBike?: () => void;
   onToggleCamMode?: () => void;
   onJump?: () => void;
+  onFlyVertical?: (dir: -1 | 0 | 1) => void;
 
   constructor(phone: boolean) {
     this.phone = phone;
@@ -38,11 +48,16 @@ export class UI {
     this.placesLabel = document.querySelector<HTMLSpanElement>('#places-label')!;
     this.placeList = document.querySelector<HTMLUListElement>('#place-list')!;
     this.controlsBar = document.querySelector<HTMLDivElement>('#controls-bar')!;
+    this.bikeBtn = document.querySelector<HTMLButtonElement>('#bike-btn')!;
     this.viewBtn = document.querySelector<HTMLButtonElement>('#view-btn')!;
     this.jumpBtn = document.querySelector<HTMLButtonElement>('#jump-btn')!;
+    this.flyPad = document.querySelector<HTMLDivElement>('#fly-pad')!;
+    this.flyUpBtn = document.querySelector<HTMLButtonElement>('#fly-up-btn')!;
+    this.flyDownBtn = document.querySelector<HTMLButtonElement>('#fly-down-btn')!;
     this.walkBtn = document.querySelector<HTMLButtonElement>('#mode-walk')!;
     this.flyBtn = document.querySelector<HTMLButtonElement>('#mode-fly')!;
     this.hintEl = document.querySelector<HTMLParagraphElement>('#hint')!;
+    this.joystickZone = document.querySelector<HTMLDivElement>('#joystick-zone')!;
     this.stickEl = document.querySelector<HTMLDivElement>('#stick')!;
     this.stickKnob = document.querySelector<HTMLDivElement>('#stick-knob')!;
 
@@ -64,6 +79,11 @@ export class UI {
       this.onSelectMode?.('fly');
       this.flyBtn.blur();
     });
+    this.bikeBtn.addEventListener('click', () => {
+      this.dismissHint();
+      this.onToggleBike?.();
+      this.bikeBtn.blur();
+    });
     this.viewBtn.addEventListener('click', () => {
       this.onToggleCamMode?.();
       this.viewBtn.blur();
@@ -78,6 +98,14 @@ export class UI {
       if (e.detail === 0) this.onJump?.();
       this.jumpBtn.blur();
     });
+
+    this.bindFlyHold(this.flyUpBtn, 1);
+    this.bindFlyHold(this.flyDownBtn, -1);
+    window.addEventListener('blur', () => this.resetFlyHold());
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) this.resetFlyHold();
+    });
+
     this.statusRetry.addEventListener('click', () => {
       this.retryFn?.();
     });
@@ -94,10 +122,67 @@ export class UI {
       this.hintEl.hidden = true;
     } else {
       this.hintEl.textContent = phone
-        ? 'Left moves, right looks'
-        : 'Click to look around, WASD to move, Shift to run, Space to jump';
+        ? 'Joystick moves · drag right to look'
+        : 'Click to look · WASD move · Space jump (2× fly) · B bike · E interact · / chat';
       window.setTimeout(() => this.dismissHint(), 6500);
     }
+  }
+
+  private bindFlyHold(btn: HTMLButtonElement, dir: 1 | -1) {
+    const setHeld = (held: boolean) => {
+      if (dir === 1) this.flyUpHeld = held;
+      else this.flyDownHeld = held;
+      btn.classList.toggle('pressed', held);
+      this.emitFlyVertical();
+    };
+    btn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      try {
+        btn.setPointerCapture(e.pointerId);
+      } catch {
+        // ignore synthetic events
+      }
+      this.dismissHint();
+      setHeld(true);
+    });
+    const end = (e: PointerEvent) => {
+      e.stopPropagation();
+      setHeld(false);
+    };
+    btn.addEventListener('pointerup', end);
+    btn.addEventListener('pointercancel', end);
+    btn.addEventListener('lostpointercapture', () => setHeld(false));
+    btn.addEventListener('keydown', (e) => {
+      if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat) {
+        e.preventDefault();
+        setHeld(true);
+      }
+    });
+    btn.addEventListener('keyup', (e) => {
+      if (e.code === 'Space' || e.code === 'Enter') {
+        e.preventDefault();
+        setHeld(false);
+      }
+    });
+  }
+
+  private emitFlyVertical() {
+    const dir: -1 | 0 | 1 = this.flyUpHeld === this.flyDownHeld ? 0 : this.flyUpHeld ? 1 : -1;
+    if (this.onFlyVertical) {
+      this.onFlyVertical(dir);
+    } else {
+      window.dispatchEvent(new CustomEvent('nus:fly-vertical', { detail: dir }));
+    }
+  }
+
+  private resetFlyHold() {
+    if (!this.flyUpHeld && !this.flyDownHeld) return;
+    this.flyUpHeld = false;
+    this.flyDownHeld = false;
+    this.flyUpBtn.classList.remove('pressed');
+    this.flyDownBtn.classList.remove('pressed');
+    this.emitFlyVertical();
   }
 
   setAreas(areas: AreaEntry[], activeId: string) {
@@ -142,6 +227,7 @@ export class UI {
     this.mode = mode;
     this.walkBtn.setAttribute('aria-pressed', String(mode === 'walk'));
     this.flyBtn.setAttribute('aria-pressed', String(mode === 'fly'));
+    if (mode !== 'fly') this.resetFlyHold();
     this.syncWalkControls();
   }
 
@@ -150,19 +236,38 @@ export class UI {
     this.viewBtn.setAttribute('aria-label', camMode === 'third' ? 'Switch to first-person view' : 'Switch to third-person view');
   }
 
+  setBiking(biking: boolean) {
+    this.bikeBtn.setAttribute('aria-pressed', String(biking));
+    this.bikeBtn.setAttribute('aria-label', biking ? 'Dismount bicycle' : 'Ride bicycle');
+    this.bikeBtn.title = biking ? 'Dismount bicycle (B)' : 'Ride bicycle (B)';
+  }
+
+  setRiding(riding: boolean) {
+    if (this.riding === riding) return;
+    this.riding = riding;
+    this.syncWalkControls();
+  }
+
   private syncWalkControls() {
-    const walking = this.mode === 'walk' && !this.controlsBar.hidden;
-    this.viewBtn.hidden = !walking;
-    this.jumpBtn.hidden = !(walking && this.phone);
+    const ready = !this.controlsBar.hidden;
+    const walking = this.mode === 'walk' && ready;
+    const flying = this.mode === 'fly' && ready;
+    this.bikeBtn.hidden = !(walking && !this.riding);
+    this.viewBtn.hidden = !(walking && !this.riding);
+    this.jumpBtn.hidden = !(walking && !this.riding && this.phone);
+    this.flyPad.hidden = !(flying && this.phone);
+    this.joystickZone.hidden = !(this.phone && ready && !this.riding);
+    document.body.classList.toggle('has-joystick', this.phone && ready && !this.riding);
   }
 
   setStick(s: StickState) {
     if (!s.active) {
-      this.stickEl.classList.remove('active');
+      this.stickEl.classList.remove('active', 'sprinting');
+      this.stickKnob.style.transform = 'translate3d(0, 0, 0)';
       return;
     }
     this.stickEl.classList.add('active');
-    this.stickEl.style.transform = `translate3d(${s.ox}px, ${s.oy}px, 0)`;
+    this.stickEl.classList.toggle('sprinting', !!s.sprinting);
     this.stickKnob.style.transform = `translate3d(${s.dx}px, ${s.dy}px, 0)`;
   }
 
@@ -195,8 +300,10 @@ export class UI {
     }, 300);
   }
 
-  closeList() {
-    if (this.open) this.setOpen(false);
+  closeList(): boolean {
+    if (!this.open) return false;
+    this.setOpen(false);
+    return true;
   }
 
   private toggleList() {
