@@ -121,6 +121,9 @@ export interface BusStopDef {
   /** Shelter pad centre when it is set back from the stop point to clear the kerb (enrich_world.py) */
   shelterX?: number;
   shelterZ?: number;
+  /** The mapped shelter roof (isb_network.json): the way it runs, and its length and width in metres. No size means the
+   *  roof is one of the world's open roofs, so the stop only lays its pad and seats under it. */
+  shelter?: { dir: [number, number]; l?: number; w?: number };
   /** Raised planter / low retaining wall behind the shelter pad (photo-sourced, low confidence): height, bed depth (m) */
   planter?: { h: number; d: number };
   /** Open concrete U-drain behind the kerbside footpath (photo-sourced, low confidence): centreline, overall width (m) */
@@ -133,6 +136,20 @@ export interface BusStopDef {
    *  the carriageway edge (where the kerb stands) */
   cover?: { x: number; z: number; yaw: number; l: number; w: number; seam: number; kerb: [number, number] };
   routes: string[];
+}
+
+/** Length of a stop's pad along the kerb where no shelter roof is mapped. */
+export const PAD_LENGTH = 8.2;
+/** The line a stop's pad stretches along, past a disc of the usual pad's half length: a point unless the roof is longer. */
+export function shelterSpine(s: BusStopDef): [[number, number], [number, number]] {
+  const x = s.shelterX ?? s.x,
+    z = s.shelterZ ?? s.z,
+    [dx, dz] = s.shelter?.dir ?? [1, 0],
+    r = Math.max(0, ((s.shelter?.l ?? PAD_LENGTH) - PAD_LENGTH) / 2);
+  return [
+    [x - dx * r, z - dz * r],
+    [x + dx * r, z + dz * r],
+  ];
 }
 
 export interface AreaDef {

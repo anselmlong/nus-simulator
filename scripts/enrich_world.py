@@ -1628,7 +1628,7 @@ def apply_bus_stop_boxes(world: dict) -> None:
           + (f" (WARN >1 box on one side: {multi})" if multi else ""))
 
 
-SHELTER_PAD_LEN = 8.2  # pad length along the kerb (buses.ts padGeo)
+SHELTER_PAD_LEN = 8.2  # pad length along the kerb where no shelter roof is mapped (bake/streets/busstops.ts)
 
 
 def offset_line(pts: list, cum: list, lo: float, hi: float, off: float) -> list:
@@ -1756,7 +1756,7 @@ def apply_kerbside_footpaths(world: dict) -> None:
                 dd = math.hypot(sx - ax - t * dx, sz - az - t * dz)
                 if dd < best_s[0]:
                     best_s = (dd, cum[k] + t * ln)
-            s_end = best_s[1] + down * SHELTER_PAD_LEN / 2
+            s_end = best_s[1] + down * st.get("shelter", {}).get("l", SHELTER_PAD_LEN) / 2
             ud = dr.get("uDrain")
             if ud:  # open concrete U-drain behind the footpath strip, between it and the bank
                 a, b = sorted((s_end + down * float(ud["from"]), s_end + down * float(ud["to"])))
@@ -2319,9 +2319,16 @@ def shelter_kerb_offset(x: float, z: float, drive: list, kerbside: bool = False,
 
 
 def clear_bus_stop_planting(world: dict) -> None:
-    """Drop trees / shrubs that grow through an ISB stop shelter (8.2 x 3.1 m pad, half-diagonal 4.4 m) or on a
+    """Drop trees / shrubs that grow through an ISB stop shelter (the mapped roof, or an 8.2 x 3.1 m pad) or on a
     kerbside stop footpath (apply_kerbside_footpaths). Filtered after placement so every other tree and shrub keeps its position."""
-    pads = [(s.get("shelterX", s["x"]), s.get("shelterZ", s["z"])) for s in world["busStops"]]
+    pads = []
+    for s in world["busStops"]:
+        px, pz = s.get("shelterX", s["x"]), s.get("shelterZ", s["z"])
+        roof = s.get("shelter", {})
+        # A longer shelter is a row of the same discs along its roof.
+        reach = max(0.0, (roof.get("l", SHELTER_PAD_LEN) - SHELTER_PAD_LEN) / 2)
+        n = math.ceil(reach / 2)
+        pads += [(px + roof["dir"][0] * reach * k / n, pz + roof["dir"][1] * reach * k / n) for k in range(-n, n + 1)] if n else [(px, pz)]
 
     strips = [(r["pts"], r["width"] / 2) for r in world["roads"] if r["id"].startswith("isb-footpath-")]
 
@@ -2432,8 +2439,15 @@ def apply_isb_network(world: dict) -> None:
         foot = kerbside.get("footpath") if isinstance(kerbside, dict) else None
         shelter = shelter_kerb_offset(x, z, drive, kerbside=bool(kerbside),
                                       setback=float(foot["width"]) if foot else 0.0)
+        roof = s.get("shelter", {})  # the mapped shelter roof: where it stands, which way it runs and its size
+        shelter = roof.get("at", shelter)
         if shelter:
             stop["shelterX"], stop["shelterZ"] = shelter
+        if roof:
+            a = math.radians(roof["dir"])
+            stop["shelter"] = {"dir": [round(math.cos(a), 4), round(math.sin(a), 4)]}
+            if "length" in roof:
+                stop["shelter"].update(l=roof["length"], w=roof["width"])
         planter = kerbside.get("planter") if isinstance(kerbside, dict) else None
         if planter:  # raised planter / low retaining wall behind the pad (photo, low confidence) -> buses.ts
             stop["planter"] = {"h": float(planter["height"]), "d": float(planter["depth"])}

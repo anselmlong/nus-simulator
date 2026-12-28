@@ -1,5 +1,5 @@
 import { surf, type Builder, type Surface } from '../builder.ts';
-import { clamp, dist2, edgeNormal, lerp, segDist, type P2, type P3 } from '../geom.ts';
+import { clamp, dist2, edgeNormal, inside, lerp, segDist, type P2, type P3, type Ring } from '../geom.ts';
 import { packSurface, type Mesh } from '../mesh.ts';
 import type { Occluders } from '../occluders.ts';
 import type { Terrain } from '../terrain.ts';
@@ -109,12 +109,45 @@ interface Bay {
 
 export interface Shelter {
   roads: readonly RoadDef[];
+  /** Bus shelter roofs, which stand in for the walk's own roof where the two meet. */
+  shelters: readonly Ring[];
   plan: DeckPlan;
   flights: readonly Flight[];
   outline: Outline;
   inBuilding(x: number, z: number): boolean;
   ways: Passages;
   near(x: number, z: number, pad?: number): boolean;
+}
+
+/** The stretches of a line outside a convex ring, leaving out scraps under half a metre. */
+function outside(pts: P2[], ring: Ring): P2[][] {
+  const out: P2[][] = [];
+  let run: P2[] = [];
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const [a, b] = [pts[i], pts[i + 1]],
+      ts = [0, 1];
+    for (let k = 0; k < ring.length; k++) {
+      const [c, d] = [ring[k], ring[(k + 1) % ring.length]],
+        r = [b[0] - a[0], b[1] - a[1]],
+        s = [d[0] - c[0], d[1] - c[1]],
+        den = r[0] * s[1] - r[1] * s[0];
+      if (Math.abs(den) < 1e-9) continue;
+      const t = ((c[0] - a[0]) * s[1] - (c[1] - a[1]) * s[0]) / den,
+        u = ((c[0] - a[0]) * r[1] - (c[1] - a[1]) * r[0]) / den;
+      if (t > 0 && t < 1 && u >= 0 && u <= 1) ts.push(t);
+    }
+    ts.sort((p, q) => p - q);
+    for (let k = 0; k + 1 < ts.length; k++) {
+      const at = (t: number): P2 => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)],
+        mid = at((ts[k] + ts[k + 1]) / 2);
+      if (inside(ring, mid[0], mid[1])) {
+        if (run.length) out.push(run);
+        run = [];
+      } else run.push(...(run.length ? [] : [at(ts[k])]), at(ts[k + 1]));
+    }
+  }
+  if (run.length) out.push(run);
+  return out.filter((q) => q.reduce((L, p, i) => L + (i ? dist2(p, q[i - 1]) : 0), 0) > 0.5);
 }
 
 export function linkways(b: Builder, occ: Occluders, t: Terrain, c: Shelter) {
@@ -130,7 +163,8 @@ export function linkways(b: Builder, occ: Occluders, t: Terrain, c: Shelter) {
       mid = pts[Math.floor(pts.length / 2)],
       outer = width + styleAt(r, mid).overhang * 2;
     defs.set(r.id, r);
-    ways.push({ id: r.id, pts, width, outer, at: (x, z) => (deck ? Math.max(deckAt(deck, x, z), t.at(x, z)) : t.at(x, z)) });
+    const parts = deck?.lifted ? [pts] : c.shelters.reduce<P2[][]>((runs, s) => runs.flatMap((q) => outside(q, s)), [pts]);
+    for (const pts of parts) ways.push({ id: r.id, pts, width, outer, at: (x, z) => (deck ? Math.max(deckAt(deck, x, z), t.at(x, z)) : t.at(x, z)) });
   }
   const { covers: all, halves } = splitCovers(ways),
     covers = dropDoubles(all),
@@ -224,7 +258,7 @@ export function linkways(b: Builder, occ: Occluders, t: Terrain, c: Shelter) {
         openings.push({ w: cover, p: bay.b, d: u, half: cover.width / 2 });
       }
     }
-    bays.push(...run);
+    bays.push(...run.filter((y) => !c.shelters.some((s) => inside(s, (y.a[0] + y.b[0]) / 2, (y.a[1] + y.b[1]) / 2))));
   }
   // Smooth small height steps where different roofs meet at a joint (e.g. a linkway meeting covered steps or a ramp).
   // Raising the lower end preserves full headroom over steps and slopes.

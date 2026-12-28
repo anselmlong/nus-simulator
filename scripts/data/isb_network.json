@@ -11,7 +11,16 @@
    "lat": 1.29425,
    "lon": 103.76988,
    "source": "LTA bus stop 16009 coordinates via github.com/cheeaun/sgbusdata (LTA DataMall), fetched 2026-12-12",
-   "confidence": "high"
+   "confidence": "high",
+   "shelter": {
+    "way": "w1128417182",
+    "at": [
+     -727.66,
+     258.57
+    ],
+    "dir": 111.5,
+    "source": "OSM w1128417182 (building=roof, shelter_type=public_transport; tags read 2026-12-28): this roof is drawn from the building data, so the stop only gets its pad and seats under it"
+   }
   },
   {
    "id": "lt13",
@@ -20,7 +29,18 @@
    "lat": 1.294745,
    "lon": 103.770597,
    "source": "OSM node n1554938663 (network=NUS Internal Shuttle Bus Services), fetched 2026-12-12",
-   "confidence": "high"
+   "confidence": "high",
+   "shelter": {
+    "way": "w1151101062",
+    "at": [
+     -645.77,
+     205.21
+    ],
+    "dir": 85.3,
+    "length": 10.2,
+    "width": 3.6,
+    "source": "OSM w1151101062 (building=roof, shelter_type=public_transport; tags read 2026-12-28): smallest rectangle round the roof outline"
+   }
   },
   {
    "id": "as5",
@@ -98,6 +118,13 @@
      "source": "references/isb-stops/ref_01.jpg: a low grey concrete retaining wall runs along the back of the shelter pad with a grassy bank rising behind it; height read off the people beside it (~knee to thigh), depth of the raised bed behind it unknown (bank)",
      "confidence": "low"
     }
+   },
+   "shelter": {
+    "way": "w1151101061",
+    "dir": 5.5,
+    "length": 12.4,
+    "width": 2.5,
+    "source": "OSM w1151101061 (building=roof; tags read 2026-12-28): smallest rectangle round the roof outline. No position: the outline lies on the drawn carriageway, so the pad keeps the kerbside set-back from the photo"
    }
   },
   {
@@ -128,9 +155,18 @@
    "confidence": "low",
    "extraBusBoxes": [
     {
-     "from": [417.8, 495.0],
-     "to": [434.5, 510.5],
-     "sideTowards": [440.0, 495.0],
+     "from": [
+      417.8,
+      495.0
+     ],
+     "to": [
+      434.5,
+      510.5
+     ],
+     "sideTowards": [
+      440.0,
+      495.0
+     ],
      "source": "Esri World Imagery z19 (server.arcgisonline.com, checked 2026-12-27, 10 m world grid overlaid): a second yellow-outlined kerb box on the east kerb of Prince George's Park (w640173907 -> w640173904) upstream of the white-hatched mouth at (433-439, 510-520), ~22 m long incl. end bars; the box the stop already gets (w640173904 / w644429784, z ~519-536) matches the lower one. Ends read to ~ +/-2 m; the imagery sits ~3 m west of OSM here (the lower box, on the east kerb of the paved band, draws just west of the OSM line), so the kerb side is set by sideTowards (the terminal lot east of the road)",
      "confidence": "low"
     }
@@ -158,7 +194,18 @@
    "lat": 1.29739,
    "lon": 103.78093,
    "source": "LTA bus stop 18301 coordinates via github.com/cheeaun/sgbusdata (LTA DataMall), fetched 2026-12-12",
-   "confidence": "high"
+   "confidence": "high",
+   "shelter": {
+    "way": "w1151101075",
+    "at": [
+     505.95,
+     -88.16
+    ],
+    "dir": 174.5,
+    "length": 17.5,
+    "width": 3.6,
+    "source": "OSM w1151101075 (building=roof, shelter_type=public_transport; tags read 2026-12-28): smallest rectangle round the roof outline"
+   }
   },
   {
    "id": "s12",
@@ -182,7 +229,18 @@
    "lat": 1.29879,
    "lon": 103.77562,
    "source": "LTA bus stop 18321 coordinates via github.com/cheeaun/sgbusdata (LTA DataMall), fetched 2026-12-12",
-   "confidence": "high"
+   "confidence": "high",
+   "shelter": {
+    "way": "w1169280351",
+    "at": [
+     -83.88,
+     -237.19
+    ],
+    "dir": 0.0,
+    "length": 8.6,
+    "width": 3.5,
+    "source": "OSM w1169280351 (building=roof; tags read 2026-12-28): smallest rectangle round the roof outline"
+   }
   },
   {
    "id": "yih",
@@ -194,7 +252,18 @@
    "lat": 1.2989,
    "lon": 103.77438,
    "source": "LTA bus stop 16171 coordinates via github.com/cheeaun/sgbusdata (LTA DataMall), fetched 2026-12-12",
-   "confidence": "high"
+   "confidence": "high",
+   "shelter": {
+    "way": "w1151101067",
+    "at": [
+     -230.85,
+     -252.05
+    ],
+    "dir": 123.9,
+    "length": 10.7,
+    "width": 3.3,
+    "source": "OSM w1151101067 (building=roof, shelter_type=public_transport; tags read 2026-12-28): smallest rectangle round the roof outline"
+   }
   },
   {
    "id": "clb",
@@ -230,7 +299,16 @@
    "lat": 1.29898,
    "lon": 103.77418,
    "source": "LTA bus stop 16179 coordinates via github.com/cheeaun/sgbusdata (LTA DataMall), fetched 2026-12-12",
-   "confidence": "high"
+   "confidence": "high",
+   "shelter": {
+    "way": "w1151101066",
+    "at": [
+     -259.32,
+     -260.02
+    ],
+    "dir": 124.9,
+    "source": "OSM w1151101066 (building=roof, shelter_type=public_transport; tags read 2026-12-28): this roof is drawn from the building data, so the stop only gets its pad and seats under it"
+   }
   },
   {
    "id": "museum",
@@ -254,7 +332,18 @@
    "lat": 1.29892,
    "lon": 103.77611,
    "source": "LTA bus stop 18329 coordinates via github.com/cheeaun/sgbusdata (LTA DataMall), fetched 2026-12-12",
-   "confidence": "high"
+   "confidence": "high",
+   "shelter": {
+    "way": "w1151101068",
+    "at": [
+     -35.78,
+     -260.32
+    ],
+    "dir": 12.5,
+    "length": 10.6,
+    "width": 3.3,
+    "source": "OSM w1151101068 (building=roof; tags read 2026-12-28): smallest rectangle round the roof outline"
+   }
   },
   {
    "id": "uhall",
@@ -266,7 +355,18 @@
    "lat": 1.29753,
    "lon": 103.77813,
    "source": "LTA bus stop 18319 coordinates via github.com/cheeaun/sgbusdata (LTA DataMall), fetched 2026-12-12",
-   "confidence": "high"
+   "confidence": "high",
+   "shelter": {
+    "way": "w1151101069",
+    "at": [
+     186.13,
+     -105.72
+    ],
+    "dir": 22.5,
+    "length": 10.7,
+    "width": 3.3,
+    "source": "OSM w1151101069 (building=roof, shelter_type=public_transport; tags read 2026-12-28): smallest rectangle round the roof outline"
+   }
   },
   {
    "id": "s17",
@@ -308,7 +408,18 @@
    "lat": 1.293572,
    "lon": 103.777046,
    "source": "OSM node n1738421848 (network=NUS Internal Shuttle Bus Services), fetched 2026-12-12",
-   "confidence": "high"
+   "confidence": "high",
+   "shelter": {
+    "way": "w1151101080",
+    "at": [
+     71.3,
+     337.12
+    ],
+    "dir": 31.1,
+    "length": 7.2,
+    "width": 2.9,
+    "source": "OSM w1151101080 (building=roof, shelter_type=public_transport; tags read 2026-12-28): smallest rectangle round the roof outline"
+   }
   },
   {
    "id": "opp-hssml",
@@ -317,7 +428,18 @@
    "lat": 1.292953,
    "lon": 103.775118,
    "source": "OSM node n1738421864 (network=NUS Internal Shuttle Bus Services), fetched 2026-12-12",
-   "confidence": "high"
+   "confidence": "high",
+   "shelter": {
+    "way": "w1151101081",
+    "at": [
+     -145.26,
+     407.64
+    ],
+    "dir": 113.3,
+    "length": 10.7,
+    "width": 3.3,
+    "source": "OSM w1151101081 (building=roof, shelter_type=public_transport; tags read 2026-12-28): smallest rectangle round the roof outline"
+   }
   },
   {
    "id": "opp-nuss",
@@ -326,7 +448,18 @@
    "lat": 1.293243,
    "lon": 103.772438,
    "source": "OSM node n4365726785 (network=NUS Internal Shuttle Bus Services), fetched 2026-12-12",
-   "confidence": "high"
+   "confidence": "high",
+   "shelter": {
+    "way": "w1151101060",
+    "at": [
+     -439.98,
+     373.65
+    ],
+    "dir": 18.6,
+    "length": 11.8,
+    "width": 3.6,
+    "source": "OSM w1151101060 (building=roof; tags read 2026-12-28): smallest rectangle round the roof outline"
+   }
   },
   {
    "id": "ventus",
@@ -335,7 +468,18 @@
    "lat": 1.295339,
    "lon": 103.770561,
    "source": "OSM node n1554938656 (network=NUS Internal Shuttle Bus Services), fetched 2026-12-12",
-   "confidence": "high"
+   "confidence": "high",
+   "shelter": {
+    "way": "w1151101063",
+    "at": [
+     -650.34,
+     139.88
+    ],
+    "dir": 111.4,
+    "length": 6.6,
+    "width": 2.7,
+    "source": "OSM w1151101063 (building=roof, shelter_type=public_transport; tags read 2026-12-28): smallest rectangle round the roof outline"
+   }
   },
   {
    "id": "com3",
@@ -365,7 +509,18 @@
    "lat": 1.30098,
    "lon": 103.7727,
    "source": "LTA bus stop 16169 coordinates via github.com/cheeaun/sgbusdata (LTA DataMall), fetched 2026-12-12",
-   "confidence": "high"
+   "confidence": "high",
+   "shelter": {
+    "way": "w1151101085",
+    "at": [
+     -408.54,
+     -486.1
+    ],
+    "dir": 174.6,
+    "length": 10.6,
+    "width": 3.3,
+    "source": "OSM w1151101085 (building=roof, shelter_type=public_transport; tags read 2026-12-28): smallest rectangle round the roof outline"
+   }
   },
   {
    "id": "kent-vale",

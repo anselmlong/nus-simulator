@@ -6,7 +6,7 @@ import { Terrain } from '../terrain.ts';
 import type { WorldData } from '../world.ts';
 import { raiseApproaches } from './approaches.ts';
 import { bridges } from './bridges.ts';
-import { busStops } from './busstops.ts';
+import { busStops, shelterRoofs, siteStops } from './busstops.ts';
 import { courts } from './courts.ts';
 import { planDecks, type DeckPlan } from './decks.ts';
 import { barriers, bollards, crossings, lamps, zebraCuts, zebras, type Place } from './furniture.ts';
@@ -66,8 +66,10 @@ export function streets(b: Builder, occ: Occluders, mapped: WorldData, t: Terrai
   crossings(b, place, cross);
   bridges(b, plan, t, outline, world.roads, ways, flights, near);
   for (const f of flights) if (f.road.pts.some((p) => near(p[0], p[1]))) flight(b, t, f, ways);
-  linkways(b, occ, t, { roads, plan, flights: flights.filter((f) => f.road.pts.some((p) => near(p[0], p[1]))), outline, inBuilding, ways, near });
-  busStops(b, { world, terrain: t, outline, inBuilding, roofed, near });
+  const stopContext = { world, terrain: t, outline, inBuilding, roofed, near },
+    stops = siteStops(stopContext);
+  linkways(b, occ, t, { shelters: shelterRoofs(stops), roads, plan, flights: flights.filter((f) => f.road.pts.some((p) => near(p[0], p[1]))), outline, inBuilding, ways, near });
+  busStops(b, stopContext, stops);
   const g = world.gutterGratings;
   if (g)
     for (let i = 0; i + 2 < g.at.length; i += 3) {

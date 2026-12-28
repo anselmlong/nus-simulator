@@ -1,9 +1,9 @@
 import { PLANTS, TREE_SPECIES, type Plant } from '../shared/flora.ts';
 import { TREE_FLOATS, WORLD } from '../shared/format.ts';
 import { SPECIES, surf, type Builder, type TreeSpec, type TreeSpecies } from './builder.ts';
-import { bbox, clamp, clean, hash, inside, lerp, ringDist, segDist, signedDist, type P2, type Ring } from './geom.ts';
+import { bbox, clamp, clean, dist2, hash, inside, lerp, ringDist, segDist, signedDist, type P2, type Ring } from './geom.ts';
 import type { Terrain } from './terrain.ts';
-import type { WorldData } from './world.ts';
+import { shelterSpine, type WorldData } from './world.ts';
 
 /**
  * Everything that grows. Trees outside the woods stand where the world data puts them. The woods are closed up: the
@@ -113,7 +113,11 @@ export function plant(
             : r.width / 2 + 0.3;
     paved.path(r.pts, pad);
   }
-  for (const s of world.busStops) paved.disk(s.shelterX ?? s.x, s.shelterZ ?? s.z, 4.6);
+  for (const s of world.busStops) {
+    const [a, c] = shelterSpine(s);
+    if (dist2(a, c) > 0) paved.path([a, c], 4.6);
+    else paved.disk(a[0], a[1], 4.6);
+  }
   for (const l of world.landuse)
     if (l.kind !== 'forest' && l.kind !== 'grass' && l.kind !== 'park') paved.ring(clean(l.poly));
 

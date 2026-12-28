@@ -1,6 +1,6 @@
-import type { BuildingDef, BusStopDef, DtmGrid, GroundPatchDef, LanduseDef, RoadDef, WorldData } from './world.ts';
+import { shelterSpine, type BuildingDef, type BusStopDef, type DtmGrid, type GroundPatchDef, type LanduseDef, type RoadDef, type WorldData } from './world.ts';
 import { GROUND_CELL, WORLD } from '../shared/format.ts';
-import { area, bbox, clamp, clean, dist2, inside, lerp, resample, ringDist, smooth, type P2, type Ring } from './geom.ts';
+import { area, bbox, clamp, clean, dist2, inside, lerp, resample, ringDist, segDist, smooth, type P2, type Ring } from './geom.ts';
 
 /** Reshapes the ground inside a ring, blending back to the survey over `falloff` metres outside it. */
 export interface Grade {
@@ -334,17 +334,16 @@ export class Terrain {
         bankR = 4.5,
         reach = flatR + bankR;
       for (const s of busStops) {
-        const sx = s.shelterX ?? s.x,
-          sz = s.shelterZ ?? s.z;
+        const [a, c] = shelterSpine(s);
         const ci = clamp(Math.round((s.x - WORLD.minX) / GROUND_CELL), 0, N - 1);
         const cj = clamp(Math.round((s.z - WORLD.minZ) / GROUND_CELL), 0, N - 1);
         const ck = cj * N + ci;
         const targetY = bedW[ck] > 0 ? bedY[ck] / bedW[ck] : this.at(s.x, s.z);
-        for (let j = cellLo(sz - reach, WORLD.minZ); j <= cellHi(sz + reach, WORLD.minZ); j++) {
+        for (let j = cellLo(Math.min(a[1], c[1]) - reach, WORLD.minZ); j <= cellHi(Math.max(a[1], c[1]) + reach, WORLD.minZ); j++) {
           const z = WORLD.minZ + j * GROUND_CELL;
-          for (let i = cellLo(sx - reach, WORLD.minX); i <= cellHi(sx + reach, WORLD.minX); i++) {
+          for (let i = cellLo(Math.min(a[0], c[0]) - reach, WORLD.minX); i <= cellHi(Math.max(a[0], c[0]) + reach, WORLD.minX); i++) {
             const x = WORLD.minX + i * GROUND_CELL;
-            const d = Math.hypot(x - sx, z - sz);
+            const d = segDist(x, z, a, c);
             if (d >= reach) continue;
             const k = j * N + i;
             if (d <= flatR) {
