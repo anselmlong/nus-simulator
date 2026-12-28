@@ -16,7 +16,6 @@ import {
   outwardEdge,
   polyTiledRoof,
   seatPlinth,
-  wallText,
 } from './kit.ts';
 
 /**
@@ -135,19 +134,6 @@ function buildBlockF(b: Builder, site: Site) {
       b.column(cx, cz, 0.24, site.ground(cx, cz) - 0.4, yCanClear, PAL.creamBright, 'mid');
     }
   }
-  // Entrance canopy sign "SHEARES HALL" facing Heng Mui Keng Terrace
-  const fEdgeA: P2 = [canC[0] - t[0] * 6.2 + n[0] * 3.2, canC[1] - t[1] * 6.2 + n[1] * 3.2];
-  const fEdgeB: P2 = [canC[0] + t[0] * 6.2 + n[0] * 3.2, canC[1] + t[1] * 6.2 + n[1] * 3.2];
-  const [sA, sB] = outwardEdge(fEdgeA, fEdgeB, n[0], n[1]);
-  wallText(b, sA, sB, 'SHEARES HALL', {
-    fromLeft: 2.3,
-    y: yCanClear + 0.22,
-    height: 0.48,
-    out: 0.08,
-    surface: PAL.signCharcoal,
-    spacing: 1.05,
-    reach: 'far',
-  });
 }
 
 function buildResidentialBlock(b: Builder, site: Site, cfg: { id: string; floors: number }) {
@@ -210,7 +196,7 @@ export default defineBuilding({
   ],
   guesses: [
     'No open-licensed photo available: window bay rhythm (3.4 m), corridor slab depth (0.72 m), and warm terracotta-orange accent trim are inferred from late-1980s NUS hall typology',
-    'Block F north porte-cochère canopy and SHEARES HALL fascia sign along Heng Mui Keng Terrace driveway are inferred from site access geometry (w1214319735/w1214319736)',
+    'Block F north porte-cochère canopy along Heng Mui Keng Terrace driveway is inferred from site access geometry (w1214319735/w1214319736)',
     'All residential blocks A-E given terracotta pitched/hipped roofs matching OSM #db714b roof colour',
   ],
   clearTrees: [

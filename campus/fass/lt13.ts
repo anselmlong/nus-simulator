@@ -30,7 +30,7 @@ export default defineBuilding({
   ],
   guesses: [
     'north and east back walls repeat the plain windowless off-white tile cladding and cornice',
-    'exact dimensions of the FASS monument sign plinth (~4.8 x 0.9 m) scaled from fass-sign-01.jpg',
+    'the FASS monument sign is placed and sized (4 m plinth, 3.6 m high) by resecting fass-sign-01.jpg, good to about 1 m',
   ],
   clearTrees: [
     // Keep the sloped grass verge directly in front of LT 13 & the FASS monument sign clear of generic trees
@@ -113,7 +113,7 @@ export default defineBuilding({
 
     // Raised dark charcoal uppercase `LT13` signage on upper right (south-west) of west facade (fass-sign-01.jpg)
     wallText(b, wA, wB, 'LT13', {
-      fromLeft: 13.8,
+      fromLeft: 15.5,
       y: yCorniceBot - 2.2,
       height: 1.05,
       out: 0.14,
@@ -124,18 +124,19 @@ export default defineBuilding({
     });
 
     // --- 4. Iconic multi-colour 3D FASS monument sign on the grass verge (fass-sign-01.jpg) ---
-    // Sits on the open SW grass verge clear of covered linkway w1556704610, directly facing Kent Ridge Drive (fass-sign-01.jpg)
-    const signCx = (wA[0] + wB[0]) / 2 + nW[0] * 6.4 - uN[0] * 10.5;
-    const signCz = (wA[1] + wB[1]) / 2 + nW[1] * 6.4 - uN[1] * 10.5;
+    // Camera resected from the wall's vertical joints in fass-sign-01.jpg: the sign stands between the covered
+    // linkway and the road, north of the linkway's branch, turned about 43 degrees off the wall to face the road.
+    const signCx = wA[0] + uN[0] * 12.4 + nW[0] * 6.8;
+    const signCz = wA[1] + uN[1] * 12.4 + nW[1] * 6.8;
+    const readDir: P2 = [nW[0] * 0.736 - uN[0] * 0.677, nW[1] * 0.736 - uN[1] * 0.677];
+    const signOut: P2 = [uN[0] * 0.736 + nW[0] * 0.677, uN[1] * 0.736 + nW[1] * 0.677];
     const gSign = site.ground(signCx, signCz);
-    const plinthRing = localRect([signCx, signCz], uN, -2.5, 2.5, -0.35, 0.35);
+    const plinthRing = localRect([signCx, signCz], readDir, -2.02, 2.02, -0.35, 0.35);
     b.prism(plinthRing, gSign - 0.8, gSign + 0.85, PAL.whiteWall, { reach: 'mid', occlude: false });
-    // Reading direction left-to-right when facing the sign from Kent Ridge Drive is -uN (from NW toward SW)
-    const readDir: P2 = [-uN[0], -uN[1]];
     const signFace = (leftOff: number, y: number): [number, number, number] => [
-      signCx - readDir[0] * 2.1 + readDir[0] * leftOff + nW[0] * 0.36,
+      signCx + readDir[0] * (leftOff - 1.75) + signOut[0] * 0.36,
       y,
-      signCz - readDir[1] * 2.1 + readDir[1] * leftOff + nW[1] * 0.36,
+      signCz + readDir[1] * (leftOff - 1.75) + signOut[1] * 0.36,
     ];
     b.text('NUS', {
       at: signFace(0.15, gSign + 0.32),
@@ -147,41 +148,46 @@ export default defineBuilding({
     });
     // Stacked multi-colour 3D architectural letters atop the plinth (fass-sign-01.jpg)
     b.text('Sciences', {
-      at: signFace(0.05, gSign + 0.92),
+      at: signFace(0.05, gSign + 0.91),
       along: readDir,
-      height: 0.62,
+      font: 'helvetiker_bold',
+      height: 0.56,
       surface: PAL.signBlue,
       depth: 0.16,
       reach: 'mid',
     });
     b.text('& Social', {
-      at: signFace(0.1, gSign + 1.68),
+      at: signFace(0.1, gSign + 1.60),
       along: readDir,
-      height: 0.62,
+      font: 'helvetiker_bold',
+      height: 0.56,
       surface: PAL.signBlue,
       depth: 0.16,
       reach: 'mid',
     });
     b.text('Arts', {
-      at: signFace(0.65, gSign + 2.42),
+      at: signFace(0.65, gSign + 2.26),
       along: readDir,
-      height: 0.68,
+      font: 'helvetiker_bold',
+      height: 0.61,
       surface: PAL.signRed,
       depth: 0.16,
       reach: 'mid',
     });
     b.text('of', {
-      at: signFace(0.05, gSign + 2.65),
+      at: signFace(0.05, gSign + 2.47),
       along: readDir,
-      height: 0.36,
+      font: 'helvetiker_bold',
+      height: 0.32,
       surface: PAL.signGrey,
       depth: 0.14,
       reach: 'mid',
     });
     b.text('Faculty', {
-      at: signFace(0.85, gSign + 3.22),
+      at: signFace(0.85, gSign + 2.98),
       along: readDir,
-      height: 0.66,
+      font: 'helvetiker_bold',
+      height: 0.59,
       surface: PAL.signGreen,
       depth: 0.16,
       reach: 'mid',

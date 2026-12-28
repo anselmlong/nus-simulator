@@ -64,6 +64,9 @@ const RED: [name: string, x: number, z: number, r: number][] = [
   ['Kent Ridge Drive', -639, 131, 45],
 ];
 
+/** Grey granite setts laid in fans: the University Hall drop-off loop (uhall-06). */
+const SETTS = new Set(['w744601570', 'w744601571', 'w546382554', 'w526617897', 'w526617898', 'w644711336']);
+
 const GRID_CELL = LEAF;
 const GRID_N = WORLD.size / GRID_CELL;
 
@@ -118,8 +121,10 @@ function mostlyIn(ring: Ring, others: Ring[]): boolean {
   return hit > all * 0.4;
 }
 
+/** A paved area: stone slabs unless it says otherwise. */
+export type Paving = Ring | { ring: Ring; kind: keyof typeof PAVE_KIND };
 export interface GroundInput {
-  paving: Ring[];
+  paving: Paving[];
   beds: Ring[];
   strips: [P2, P2, number][];
   /** Where modules take the trees away: a wood that is mostly cleared is lawn, not forest floor. */
@@ -178,7 +183,7 @@ export class GroundShapes {
         });
     };
 
-    const { asphalt, carpark, red } = DRIVE_KIND,
+    const { asphalt, carpark, red, setts } = DRIVE_KIND,
       { concrete, brick, stone, apron } = PAVE_KIND,
       { forest, bed, turf } = GREEN_KIND;
     const lined = world.roads.filter((r) => r.name && BRICK_BESIDE.has(r.name));
@@ -260,7 +265,7 @@ export class GroundShapes {
       if (r.bridge || r.tunnel || r.underground || r.indoor) continue;
       if (DRIVE.has(r.kind)) {
         const nw = narrow.get(r);
-        line(0, (a) => (isRed(r, a) ? red : asphalt), nw?.pts ?? r.pts, r.width / 2);
+        line(0, (a) => (SETTS.has(r.id) ? setts : isRed(r, a) ? red : asphalt), nw?.pts ?? r.pts, r.width / 2);
         for (const q of nw?.rings ?? []) poly(0, isRed(r, q[0]) ? red : asphalt, q);
       } else {
         const k = r.surface === 'brick' || (!r.surface && r.kind !== 'steps' && byBrick(r)) ? brick : concrete;
@@ -281,7 +286,8 @@ export class GroundShapes {
       // `clean` sees each point of a small arc as nearly in line with the next two and drops them all, which leaves a
       // sliver of asphalt behind the kerb. On the blunt tip of an island that is right: the traced kerb cuts across too.
       const tip = !!f.road && f.road.id.startsWith('corner-') && dist2(f.ring[0], f.road.pts[0]) < 0.6;
-      poly(0, f.joins?.length && f.joins.every((r) => isRed(r, f.ring[0])) ? red : asphalt, f.ring, 0, [], tip ? clean(f.ring) : f.ring);
+      const kind = f.joins?.some((r) => SETTS.has(r.id)) ? setts : f.joins?.length && f.joins.every((r) => isRed(r, f.ring[0])) ? red : asphalt;
+      poly(0, kind, f.ring, 0, [], tip ? clean(f.ring) : f.ring);
     }
     for (const l of world.landuse) {
       if (l.kind === 'parking') poly(0, carpark, l.poly);
@@ -291,7 +297,7 @@ export class GroundShapes {
     }
     for (const b of world.buildings)
       if (!b.openRoof && !b.minHeight && !b.partsOnly) poly(1, apron, b.poly, o.owned.has(b.id) ? 0 : 1.2);
-    o.paving.forEach((p) => poly(1, stone, p));
+    for (const p of o.paving) 'ring' in p ? poly(1, PAVE_KIND[p.kind], p.ring) : poly(1, stone, p);
     o.beds.forEach((p) => poly(2, bed, p));
     o.strips.forEach(([a, b, half]) => line(2, () => bed, [a, b], half));
 

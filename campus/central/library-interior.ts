@@ -186,6 +186,18 @@ export function levelOne(b: Builder, d: Draft) {
   for (const r of rooms.filter((x) => x !== KRC))
     for (let v = r[1] + 1.4; v < Math.min(r[3], 117) - 1.4; v += 3.4)
       for (let u = r[0] + 1.6; u < r[2] - 2.4; u += 4.2) ceiling(b, LIB.rect(u, v, u + 2.4, v + 0.55), CEIL - 0.03, LAMP);
+  // Green exit signs where the CL map marks them: park door, two Forum doors, Kent Ridge Crescent door, Staircase 6, RBR.
+  const EXIT = surf('sign', '#0f8a43');
+  const exit = (u: number, v: number, along: P2, y = L1 + 2.85) => {
+    const back: P2 = [along[1], -along[0]];
+    d.box(u - 0.3 * Math.abs(along[0]) - 0.03 * Math.abs(along[1]), v - 0.3 * Math.abs(along[1]) - 0.03 * Math.abs(along[0]), u + 0.3 * Math.abs(along[0]) + 0.03 * Math.abs(along[1]), v + 0.3 * Math.abs(along[1]) + 0.03 * Math.abs(along[0]), y, y + 0.24, EXIT, { reach: 'near' });
+    sign('EXIT', u - along[0] * 0.2 - back[0] * 0.035, v - along[1] * 0.2 - back[1] * 0.035, y + 0.05, along, 0.11, LAMP);
+  };
+  exit(-325.35, 120.5, [0, 1]);
+  for (const i of [4, 5]) exit(GRID_U[i] + 4, 124.8, [-1, 0]);
+  exit(-376.3, 121.3, [0, -1]);
+  exit(-351.3, 103.15, [0, -1], L1 + 2.95);
+  exit(-367.5, 79.5, [0, -1]);
   // Photo booth inside the glass, and the park door at the east end.
   const [pu, pv] = LIB.inv([-356.9, 5.69]);
   d.box(pu - 0.5, pv - 2.4, pu + 0.5, pv - 0.8, L1, L1 + 2, surf('render', '#2f3e63'), { collide: true });
