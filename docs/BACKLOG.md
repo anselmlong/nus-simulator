@@ -216,24 +216,29 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       way if sourced. The 6 covered steps ways tagged bridge=yes have no roof (no deck stairs are built).
 - [ ] (in progress 2026-12-28, paths) Steps w1181979592 ground levels (Carpark 10 / Multi-Purpose Fields ends) are unsourced; its 3.6 m rise is
       step_count x 0.15 m. Find a photo or survey level and adjust ground_patches.json.
-- [ ] (in progress 2026-12-28, buildings) Flavours stalls: chicken rice, yong tau foo and western (OSM n11026965729 / n11153264939 / n11026965732)
+- [x] Flavours stalls: chicken rice, yong tau foo and western (OSM n11026965729 / n11153264939 / n11026965732)
       stand 5-10 m off the inner wall in a short row square to it, just SW of the main entrance; they are on
       the wall row for now. Build that island row (indoor canteen rows only support one wall row).
-- [ ] (in progress 2026-12-28, buildings) SRC level 0 along Town Green (Super Snacks w438349841, Bookhaven w438349840, Hair Destination, Skosk,
+  Already solved by the rebuild (checked 2026-12-28): `campus/utown/src-food.ts` has the short island row (spot utown-core-flavours).
+- [x] SRC level 0 along Town Green (Super Snacks w438349841, Bookhaven w438349840, Hair Destination, Skosk,
       Waa Cow, FairPrice Xpress node, FRANK by OCBC) is a solid plinth under Flavours; the game's SRC datum
       (14.6 m) sits above all the ground on this side, so the Town Green face is a 5-9 m blank plinth. Rebuild the
       SRC's levels from OSM (L0 at Town Green grade, L1 at College Avenue West grade) and open the L0 shopfronts.
-- [ ] (in progress 2026-12-28, buildings) Facade data for Sheares Hall, KE7, Tembusu, CAPT, RC4, COM3, T-Lab, E7, AS8 from text
+  Already solved by the rebuild (checked 2026-12-28): `campus/utown/src.ts` opens the Town Green side at grade with glazed shopfronts (spot utown-core-src). Shop names are not drawn.
+- [ ] (blocked: needs photos of Sheares, the CAPT / RC4 podiums and the rear faces; KE7 too. Tembusu, COM3, T-Lab, E7 and AS8 are modelled from photos) Facade data for Sheares Hall, KE7, Tembusu, CAPT, RC4, COM3, T-Lab, E7, AS8 from text
       sources (NUS/hall/college pages, architect project pages, SIA awards). Commons was crawled
       2026-12-12 (KR campus, halls, faculties, UTown categories): no photos of these exist there
       (AS8 only distant in "FASS (Entrance B), Feb 2020"). Record facts only, no unlicensed photos.
-- [ ] (in progress 2026-12-28, buildings) Kent Ridge Hall: find which OSM way is the ochre 4-storey entrance/admin block next to KR-A
+- [x] Kent Ridge Hall: find which OSM way is the ochre 4-storey entrance/admin block next to KR-A
       (photo references/kent-ridge-hall) and give it wall #C29A5E + rooftop louvre pergola.
-- [ ] (in progress 2026-12-28, buildings) BIZ2 storey count is OSM's 6 (unverified); find a text source (NUS Business School / OED pages,
+  Already solved by the rebuild (checked 2026-12-28): the ochre entrance cube stands on w627395978 beside Block A with its louvres and pergola (spot halls-west-krh).
+- [x] BIZ2 storey count is OSM's 6 (unverified); find a text source (NUS Business School / OED pages,
       room numbers like "BIZ2 #0x-xx") and set it in building_overrides.json.
-- [ ] (in progress 2026-12-28, buildings) MD6 footprint (OSM w141912974) renders as one wide block; the real CTM is a slab tower with a
+  Done 2026-12-28: six floors above ground confirmed (plus B1, B2) by the NUS OSA BIZ / COM access routes map of May 2026; noted in docs/sources/biz.md.
+- [x] MD6 footprint (OSM w141912974) renders as one wide block; the real CTM is a slab tower with a
       lower podium. Check OSM building:part / photos and split heights if sourced.
-- [ ] (in progress 2026-12-28, buildings) Audit the remaining hand-placed areas in build_world.py (engineering, fass, science, kr-mrt,
+  Already solved by the rebuild (checked 2026-12-28): `campus/medicine/md6.ts` steps the 9-storey wing down from the 15-storey tower (spot medicine-md6-plaza).
+- [ ] Audit the remaining hand-placed areas in build_world.py (engineering, fass, science, kr-mrt,
       pgpr, rc-north…) the same way: move them into scripts/data/area_overrides.json with member
       buildings so labels sit on real footprints.
 - [ ] (in progress 2026-12-28, paths) Covered linkways: older concrete flat-roof linkways (e.g. FASS AS-block bridges, references/
@@ -249,65 +254,73 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
 - [ ] Bus stops on public roads with LTA codes (LT 27, YIH, CLB, Museum, KR MRT…) also serve public
       buses (e.g. SBS 95 at LT 27, ref photo references/isb-stops/ref_02.jpg) and use LTA shelters; add
       the public services' plates (LTA DataMall / sgbusdata services per stop) and an LTA shelter style.
-- [ ] (in progress 2026-12-28, buildings) Frontier floor still follows the slope (DTM falls ~6.4 m across the hall, with a strong
+- [x] Frontier floor still follows the slope (DTM falls ~6.4 m across the hall, with a strong
       cross-slope: straight terrace bands would need 4 m fills). Find a source for its real floor
       levels (NUS OED/Science pages, photos) or terrace it in 2-D (bands along both axes).
-- [ ] (in progress 2026-12-28, buildings) Plazas: OSM plaza polygons drape on the DTM (e.g. -284,160 falls 18 m; 485,124 12 m;
+  Already solved by the rebuild (checked 2026-12-28): the hall is graded level at 15.95 m in `campus/science/frontier.ts` (spot science-frontier-interior).
+- [ ] Plazas: OSM plaza polygons drape on the DTM (e.g. -284,160 falls 18 m; 485,124 12 m;
       -56,-351 9 m). Terracing them needs terrain support: cut/fill the base terrain mesh
       (192-seg grid, ~11.6 m cells) under level pads, or punch it and add a local fine patch.
       (2026-12-13: cuts exist now: TerrainSystem.addTerrainCuts hides terrain/landuse/paths/roads
       above y inside a polygon, max 6 cuts / 96 vertices in total; fills still need geometry.)
-- [ ] (in progress 2026-12-28, buildings) COM1 Level 2: the lobby stair/lifts are scenery (blocked). Sources: L2 is a "large open area"
+- [ ] (blocked: needs a floor plan or photos of Level 2) COM1 Level 2: the lobby stair/lifts are scenery (blocked). Sources: L2 is a "large open area"
       with Seminar Room 1 "directly ahead on the opposite side" (ALT 2023 venue page), the SoC main
       hallway (SUTD guide) and the rest of the Computing Gallery (comgallery.nus.edu.sg; NUS News
       2024 mentions a life-size IBM 1130 replica). Build it walkable once its position is sourced.
-- [ ] (in progress 2026-12-28, buildings) COM1 lobby position is inferred (main glass doors + car porch off Computing Drive, so the
+- [x] COM1 lobby position is inferred (main glass doors + car porch off Computing Drive, so the
       south-west face; t=8-33 m along it). Verify with the OAM virtual tour
       (nus.edu.sg/oam/virtual-tour/computing) or the NUS OSA BIZ/COM access-routes map PDF (2026).
-- [ ] (in progress 2026-12-28, buildings) CL Forum south: OSM footway w1285164874 runs from the top walkway's west end (frame u -14.7, v 169)
+  Done 2026-12-28: confirmed by the drop-off marked A on the NUS OSA access routes map (May 2026): the south-west face off Computing Drive, near its west end.
+- [ ] (blocked: needs a photo of the west end of the top walkway) CL Forum south: OSM footway w1285164874 runs from the top walkway's west end (frame u -14.7, v 169)
       down the strip west of the bleachers to the covered CLB Plaza at (-408, 28) (~4 m lower by the DTM);
       built as a balustrade for now. Find how it gets down (steps/ramp; photos, OSM step tags) and build it.
-- [ ] (in progress 2026-12-28, buildings) CL Forum south levels: the top walkway (+1.8 m over the forum deck) and the south door (+3.0 m) are
+- [ ] (blocked: needs a photo or survey of the south door and top walkway levels) CL Forum south levels: the top walkway (+1.8 m over the forum deck) and the south door (+3.0 m) are
       guesses kept under the L2 slab; only the climb direction is sourced (OSM incline tags). Look for
       ele / step_count tags or photos of the forum bleachers to fix the rises and the tier count (6).
-- [ ] (in progress 2026-12-28, buildings) Audit OSM ways with indoor=* or building=grandstand/roof inside other footprints: w1202236080 (CL
+- [x] Audit OSM ways with indoor=* or building=grandstand/roof inside other footprints: w1202236080 (CL
       Forum bleachers) was being drawn as a 4-storey block inside the CLB. Pull tags via the OSM API and
       add `remove` entries (building_overrides.json ids.<id>.remove) for any other such ways.
-- [ ] (in progress 2026-12-28, buildings) NUS Co-op @ CLB: size, shopfront and fit-out are generic (the CL map 2024 only shows the logo by
+  Done 2026-12-28: Overpass pull: no building in the world is tagged indoor. Two grandstands were solid 16 m blocks: KE7 court w1150363318 is now open tiers, and w1173229006 is dropped because it lies under the sports centre roof.
+- [ ] (blocked: needs a photo of the shop) NUS Co-op @ CLB: size, shopfront and fit-out are generic (the CL map 2024 only shows the logo by
       a gap in the floor's east wall). Find photos / the NUS Co-op store page for its real extent and look,
       and whether it also opens to the outside (park side / Anna's x Union).
-- [ ] (in progress 2026-12-28, buildings) CLB L1 gating: with the Chinese Library part open, the floor north of the Service Desk connects the
+- [x] CLB L1 gating: with the Chinese Library part open, the floor north of the Service Desk connects the
       foyer and the east arm around the main gantry line. Re-read the CL map 2024 L1 (curved wall around
       Staircase 6 / lift lobby, which side is inside the gantries) and add the missing partitions/glass.
-- [ ] (in progress 2026-12-28, buildings) Anna's x Union court level: the seating strip (OSM w1202236356) + footway w1010906807 along the east
+  Already solved by the rebuild (checked 2026-12-28): the curved glass, gates, lift lobby and Staircase 6 in `library-interior.ts` match the CL map 2024 (spot central-library-hall).
+- [ ] (blocked: needs a photo of the outdoor seating) Anna's x Union court level: the seating strip (OSM w1202236356) + footway w1010906807 along the east
       face are dug down to Level 1 (44.5 m) with ~37 steps up north along the face, because Co-op / toilets
       next to it are OSM level=0 and UCI lists the cafe at "Forum", while the 23 m DTM puts the ground there
       3.5-6 m higher. Find photos / OSM step tags of the cafe's outdoor seating and fix the levels; the
       canopy (covered=yes) look is generic. Also the nook north of the tip (OSM toilets n11252779752, level=0,
       footway w1010906807 entering the Chinese Library block at frame (-312, 84)) is not built.
-- [ ] (in progress 2026-12-28, buildings) Anna's x Union interior: counter/table layout and look are generic (no photos found: UCI page, OSM,
+- [ ] (blocked: needs a photo of the inside) Anna's x Union interior: counter/table layout and look are generic (no photos found: UCI page, OSM,
       delivery listing only). Find photos (Google Maps / Instagram / NUS news on the Dec 2024 opening).
-- [ ] (in progress 2026-12-28, buildings) CLB L1 RBR: the map draws RBR as a walled room (entrance via the corridor + gantry beside the CALR);
+- [x] CLB L1 RBR: the map draws RBR as a walled room (entrance via the corridor + gantry beside the CALR);
       ours is open shelving in the west lobe behind one partition (u -351.5, v 69-84). Wall it in, and
       consider digging the north lobe (v < 69, the map's RBR reaches the north wall) with a terrain cut.
-- [ ] (in progress 2026-12-28, buildings) CLB L1 Exit signs: the CL map 2024 L1 page marks green "Exit" signs at the park, KRC and
+  Already solved by the rebuild (checked 2026-12-28): RBR is a walled room behind its own gates. The map shows a further part running west which is not built.
+- [x] CLB L1 Exit signs: the CL map 2024 L1 page marks green "Exit" signs at the park, KRC and
       forum-side doors, by Staircase 6 and in the RBR; add small running-man exit signs (atlas) there.
-- [ ] (in progress 2026-12-28, buildings) CLB notch / cafe court: the notch south of the library's park door is now dug to the L1 floor
+  Done 2026-12-28: six green signs where the CL map marks them (spot central-library-exits).
+- [ ] (blocked: needs a photo of the entrance facing the park) CLB notch / cafe court: the notch south of the library's park door is now dug to the L1 floor
       with the cafe court (whole notch paved, cafe's notch-side wall glazed full height). Whether the
       notch is really open at floor level (vs. planters / steps) is unsourced; check photos of the
       "facing park" entrance when one turns up.
 
-- [ ] (in progress 2026-12-28, buildings) Fine Food lobby door: OSM entrance n11153264943 (wheelchair=yes) is on the hall's SW wall and
+- [ ] (blocked: needs a photo or plan of CREATE Tower's Level 1 lobby) Fine Food lobby door: OSM entrance n11153264943 (wheelchair=yes) is on the hall's SW wall and
       opens into Create Tower's L1 lobby (NANO PARTEA #01-04 n9063633975, device charging n4379279161,
       outside door n11026965719 on the tower's south wall, toilets n10558561923, UTown Auditorium 1
       n11290813787). Carve that lobby (canteens.ts 'fine-food' SW cut) and open the door.
-- [ ] (in progress 2026-12-28, buildings) Fine Food stalls: the auto row puts 6 stalls + tray return on the NW wall (OSM stall nodes Mala,
+- [x] Fine Food stalls: the auto row puts 6 stalls + tray return on the NW wall (OSM stall nodes Mala,
       Indian, Chinese mixed veg sit there); OSM juice n11026965724 + bubble tea n11026965725 stand ~10 m
       off that wall. Add a second short row there; the "14 real stalls" figure needs a source.
-- [ ] (in progress 2026-12-28, buildings) Town Plaza east of x = -284 is still a closed glazed L1 block, but OSM maps the whole of r15314907
+  Already solved by the rebuild (checked 2026-12-28): `campus/utown/create.ts` has the second row (spot utown-core-fine-food).
+- [x] Town Plaza east of x = -284 is still a closed glazed L1 block, but OSM maps the whole of r15314907
       as building=roof + highway=pedestrian (a covered plaza). Find photos of Town Plaza's ground level,
       then open the rest (the DTM rises to ~20.6 m toward the spine's east end: needs headroom) or
       record why parts are enclosed. The L2/curtain-wall mass above is from one photo (medium/low).
+  Already solved by the rebuild (checked 2026-12-28): `campus/utown/plaza.ts` draws the whole plaza as an open canopy on columns (spot utown-core-plaza).
 - [ ] (in progress 2026-12-28, paths) Generic covered linkway w228622149 now runs ~32 m under the open Town Plaza roof (two roofs
       stacked); clip the generic canopy where a covered way runs under a landmark roof.
 
@@ -315,11 +328,12 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       kept at the service-road loop w526849477, bottom dug ~6.2 m) are guesses. Check NUH photos / wayfinding
       for whether the Mr. Bean / covered-linkway court (w438518518, w883110556) really sits a storey below the
       road; if so, widen the patch into a level lower court (the covered linkway bays now dip into the gully).
-- [ ] (in progress 2026-12-28, buildings) OSM building=roof canopies still render as solid 3.5 m blocks with windows and wall colliders: w173224989
+- [x] OSM building=roof canopies still render as solid 3.5 m blocks with windows and wall colliders: w173224989
       (73 m along Lower Kent Ridge Road, over the KR MRT Exit A/NUH stop), w231917878 (94 m, Opp KR MRT stop),
       w251677507 (33 x 19 m, PGP Foyer stop), and probably many more campus-wide (build_world.py keeps no OSM
       building type; "roof" only maps to style generic / 1 level). Carry building=roof (+ layer, min_height if
       tagged) into world.json and draw them as open canopies (roof slab on posts, walk-through, roof collider only).
+  Already solved by the rebuild (checked 2026-12-28): 59 roofs in world.json carry `openRoof` and draw as canopies on posts; the 2026-12-28 Overpass pull finds none on campus drawn solid (the SRC disc is in `src.ts`).
 - [ ] (in progress 2026-12-28, paths) Bus stops whose LTA / OSM point lies inside the carriageway (shelter pad still over the kerb): pgpr (-2.0), s12 (-1.0), it (-2.6), com3 (-1.4), s17 (-0.1), utown (-0.1). Check each on
       z19 imagery for a bus bay (indent the kerb) vs a kerbside stop (set the pad back like shelter_kerb_offset).
       (as5 done 2026-12-19 from its photo: mark a confirmed kerbside stop with "kerbside": {source} in
@@ -337,11 +351,11 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       Road w634317058 at the zebra crossing); the shader only paints dashes and no arrows. Find the LTA rule (RMS
       sheets on junction approaches) and paint continuous approach lines + arrows near tagged junctions.
 
-- [ ] (in progress 2026-12-28, buildings) Building heights still guessed: about 660 buildings have no OSM height / building:levels and use build_world.py's
+- [ ] Building heights still guessed: about 660 buildings have no OSM height / building:levels and use build_world.py's
       default storeys. Largest first: Science Park HQ (r7801749_0), Kent Ridge Guild House Extension
       (w54619694), Institute of Microelectronics (r4548822_0), Hon Sui Sen Memorial Library (w54619685), Shaw Foundation
       Alumni House (w142080252). Add sourced ones to scripts/data/building_heights.json (heights) or building_overrides.json.
-- [ ] (in progress 2026-12-28, buildings) building_heights.json entries with confidence low / guess (MD3, MD4, MD4A, MD5, MD7, MD9, LT 21 / 26 / 28 / 29, S10,
+- [ ] building_heights.json entries with confidence low / guess (MD3, MD4, MD4A, MD5, MD7, MD9, LT 21 / 26 / 28 / 29, S10,
       Centre for Life Sciences, Frontier Phase 2): derived from sea-level roof heights minus the coarse DTM, about
       +/- 1 storey. Replace with storeys from photos or NUS pages.
 
@@ -351,38 +365,43 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       canopy, so re-read both from a street photo and add them to kerb_returns.json overrides[] (corner = drawn square
       kerb corner). More bus-route corners (UTown College Ave, Kent Ridge Crescent) would help too.
 
-- [ ] (in progress 2026-12-28, buildings) Open roofs: heights are guesses (3.1 m head room, 4.6 m over 300 m2). Measure the campus ones from photos.
-- [ ] (in progress 2026-12-28, buildings) The Deck: only the road side is sourced. The upper floor behind the glass, the louvred east wall and the inside
+- [ ] Open roofs: heights are guesses (3.1 m head room, 4.6 m over 300 m2). Measure the campus ones from photos.
+- [ ] (blocked: needs photos of the upper floor and the east wall as they are now) The Deck: only the road side is sourced. The upper floor behind the glass, the louvred east wall and the inside
       levels need photos.
-- [ ] (in progress 2026-12-28, buildings) CL Forum aisle steps: the garden panorama (Nov 2012) shows red-paved steps with steel rails on the garden
+- [x] CL Forum aisle steps: the garden panorama (Nov 2012) shows red-paved steps with steel rails on the garden
       edge climbing about 3.3 m with a double-height opening over them; the sim's climb 1.8 m under the slab.
-- [ ] (in progress 2026-12-28, buildings) Central Library Annexe level: still at its footprint's mean ground; check it against the main block's new floors.
+  Already solved by the rebuild (checked 2026-12-28): `library-forum.ts` climbs 3.4 m in red-paved steps with steel rails on the open garden edge.
+- [ ] (blocked: needs a photo or floor plan showing how the Annexe meets the library) Central Library Annexe level: still at its footprint's mean ground; check it against the main block's new floors.
 - [ ] Kent Ridge Crescent by the CLB / AS8 stop is red-paved with white chevrons in Street View (Jul 2024, seen
       from (-448, 6)); the sim draws plain asphalt. Find how far the red surface runs.
 - [ ] (in progress 2026-12-28, paths) Lift shaft at the NUH footbridge: the level-1 link deck w1148565259 now ends at elevator n10686208824
       ((882.93, 131.28), level 0;1) behind invisible lift doors, with nothing drawn: no shaft, no doors, so the deck
       reads as stopping in mid-air. Find a photo of the lift by NUH bus stop 18071 (Lower Kent Ridge Road footbridge
       w1208965354) for its size, side and finish, then draw the shaft (plain material unless the photo gives one).
-- [ ] (in progress 2026-12-28, buildings) Indoor footways draw as outdoor ribbons: OSM highway=footway ways with indoor=yes (e.g. i4.0 corridor
+- [x] Indoor footways draw as outdoor ribbons: OSM highway=footway ways with indoor=yes (e.g. i4.0 corridor
       w1284887843, which still runs from outside its SW wall into the building) are drawn like paths, hidden inside
       solid buildings or poking out of walls. Pull the indoor=yes footways (OSM API, bbox per area), carry the tag
       into world.json, and skip or clip them to outside building footprints unless a landmark has a walk-in interior.
+  Done 2026-12-28: the indoor footways left lie inside buildings or on bridges, but for 59 m of w1132208161 beside COM1, which is open ground and stays; two basement ones at Kent Ridge MRT were drawn on the ground and are dropped.
 - [ ] (in progress 2026-12-28, paths) Steps whose OSM incline the game ground contradicts by > 0.5 m, with no step_count / level to patch from
       (osm_steps.json "_audit".opposite, 2026-12-25): w1118506762 (falls 2.5 m along incline=up, (1165, 279)),
       w933277800 (1.0 m, east of the campus over the Circle Line), w1087894374 (1.7 m), w1158481786 (0.8 m,
       (-184, 380)). Find photos / survey levels of each and add ground patches; re-run scripts/audit_osm_steps.py.
-- [ ] (in progress 2026-12-28, buildings) Frontier level 2 over Science Drive 2: w874067395 is now an open canopy (4.6 m over the highest ground) and the
+- [x] Frontier level 2 over Science Drive 2: w874067395 is now an open canopy (4.6 m over the highest ground) and the
       Phase 1 glass hall w1186359926 a 4.6 m block under it, but KartaView 8315593/1178 (2022-07-15, from (424, 8)
       looking SSE) shows a railed level-2 terrace on that slab, Frontier's curved grey roof sweeping over it, white
       round columns, a 4.5 m height-limit sign and a yellow-black height bar on the slab fascia, and vines hanging
       from the planted edge over the hall. Model the slab (thickness, railing), the terrace and the curved roof
       (the 2 storeys of w141910213 meet it), and read the soffit height off the panorama against the 4.5 m bar.
-- [ ] (in progress 2026-12-28, buildings) Frontier Phase 1 hall w1186359926 (building_overrides.json "add") draws as a generic glass box: give it the
+  Already solved by the rebuild (checked 2026-12-28): slab, railed terrace, curved roof, height bar and vines are in `campus/science/frontier.ts` (spots frontier-passage, science-frontier-bridge).
+- [x] Frontier Phase 1 hall w1186359926 (building_overrides.json "add") draws as a generic glass box: give it the
       photo's look (full-height glazing between white round columns, dark green lower band from frontier-01/02 if
       that is the same hall) and check whether its floor steps with the road (steps n11025586104 side, level 0).
-- [ ] (in progress 2026-12-28, buildings) Other OSM amenity / shop areas with a height tag but no building tag (like Frontier Phase 1, amenity=food_court
+  Already solved by the rebuild (checked 2026-12-28): full-height glazing between green-banded white columns (spot frontier-passage).
+- [x] Other OSM amenity / shop areas with a height tag but no building tag (like Frontier Phase 1, amenity=food_court
       with height 28.8) are missing from the base pull. List them with an OSM API pull (tile the campus bbox as the
       2026-12-25 building=roof audit did) and add the real enclosed ones via building_overrides.json "add".
+  Done 2026-12-28: Overpass pull 2026-12-28: every campus food or shop area without a building tag lies inside a building or is already modelled.
 - [ ] (in progress 2026-12-28, paths) Wider roof at an L corner (bake/streets/joins.ts corner()): the mitre between roofs of different widths
       (e.g. w1203478923 2.3 m clamp vs w1203478929 3.4 m at (-332, 828)) leaves the wider roof's outer corner
       past the narrower one's eave. Check a photo of a campus corner between linkways of different widths (how
@@ -496,7 +515,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
 - [ ] IT and Kent Vale stops: IT sits on a red-paved lane with white lines (Esri z19 2026-12-27, no yellow box visible)
       and Kent Vale is in building shadow; the KR Bus Terminal and PGP Foyer bays show no box or other paint. Recheck
       with clearer imagery or photos.
-- [ ] (in progress 2026-12-28, buildings) LT1 and LT2 (campus/cde/area.ts) are blank walls beside the Engineering walkway (spot walk-engineering): no exterior photo
+- [ ] (blocked: needs an exterior photo) LT1 and LT2 (campus/cde/area.ts) are blank walls beside the Engineering walkway (spot walk-engineering): no exterior photo
       was found. Needs a photo.
 - [x] Coplanar faces still flicker in small patches at LT9, the SRC, S17, the Frontier hedge, NUCOHS's upper wing, MD4A and the
       CAPT / RC4 roofs (seen 2026-12-27). Move one face at least 2 cm proud.
@@ -506,7 +525,8 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
 - [x] University Hall's drop-off should be cobble and the Central Library forecourt brick (photos in the dossiers); both are
       plain paving.
   Done 2026-12-28: the University Hall loop is laid in fanned setts and the library forecourt in brick; how far the brick runs is a guess from a 2007 photo.
-- [ ] (in progress 2026-12-28, buildings) Cameras rvrc, science-s17, frontier-bridge and nucohs do not frame their photos, so those buildings are only loosely checked.
+- [x] Cameras rvrc, science-s17, frontier-bridge and nucohs do not frame their photos, so those buildings are only loosely checked.
+  Done 2026-12-28: all four reframed. RVRC's photo shows the east face, so that face got its corridor slot and window hoods; a later pavilion blocks the exact viewpoint.
 - [ ] (in progress 2026-12-28, paths) 16 of 1,588 footpaths are blocked in the open (`node tools/check-paths.ts`, 2026-12-27): w147353523, w174774034, w1154436535,
       w469292025, w876477000, w1186360123, w1453511312, w438519962, w440207144, w1187324333, w1322638621, w1084062769,
       w141906083, w146929718, w1238323691, w847403066. Another 214 stop at a building with no doorway or passage. Find the wall in
