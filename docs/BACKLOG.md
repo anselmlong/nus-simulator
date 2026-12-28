@@ -249,8 +249,12 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       that can clip into the facade; skip the wall-side column when it falls inside a footprint.
       (2026-12-28: already solved by the rebuild. linkways.ts hitsWall drops such columns: of 5,500 linkway
       columns none touches a building footprint.)
-- [ ] (in progress 2026-12-28, scheduled run) ISB: "Prince George's Park Terminal" stop position is a carried-over guess (no OSM node / LTA
+- [x] ISB: "Prince George's Park Terminal" stop position is a carried-over guess (no OSM node / LTA
       code); find it (OSM edit history, NUS map, photos) and update scripts/data/isb_network.json.
+  Done 2026-12-28: OSM maps it as amenity=bus_station n1738410361 (missed by the bus_stop crawl), 0.6 m off the terminal
+  canopy w1084192573; NUS NextBus agrees to ~6 m. KartaView 1875950121 / 1857423529 show that building is an open truss
+  canopy, so it is now an open roof and the stop's pad and seats sit under its north-west (boarding) face. Kiosk,
+  platform paving and the bus lot are new items below.
 - [x] Bus stops: several shelters sit inside/against building footprints (Kent Ridge Bus Terminal,
       LT 27, Kent Ridge MRT); offset the shelter away from the road until its pad clears OSM footprints,
       or use OSM shelter=yes / amenity=shelter ways near each stop if they exist.
@@ -528,9 +532,11 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       of service way w526617898 off Lower Kent Ridge Road, right beside the S12 stop point (169.2, -93.5), plus a white
       arrow and bay lines on the loop. Find what the box is (LTA SDRE marking sheets; keep-clear / no-parking box?)
       before painting it.
-- [ ] PGP Terminal stop position (isb_network.json "pgpr", carried-over guess): the two yellow kerb boxes on the east
+- [x] PGP Terminal stop position (isb_network.json "pgpr", carried-over guess): the two yellow kerb boxes on the east
       kerb of Prince George's Park road (Esri z19: z ~495-511 and ~519-536) mark where buses stop, so the shelter
       probably stands on that kerb near (440, 525); check a photo / the OAM tour and move the stop.
+  Done 2026-12-28 with the item above: the stop is the OSM station node by the terminal canopy east of the road
+  (KartaView 1875950121), not on the kerb; the two kerb boxes stay as painted.
 - [ ] IT and Kent Vale stops: IT sits on a red-paved lane with white lines (Esri z19 2026-12-27, no yellow box visible)
       and Kent Vale is in building shadow; the KR Bus Terminal and PGP Foyer bays show no box or other paint. Recheck
       with clearer imagery or photos.
@@ -654,3 +660,14 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
 - [ ] Area subtitles in world.json are unsourced flavour text ("Mind the wild boars at dusk", "Cinnamon" under the
       colleges north of UTown, which has no member there) and the client no longer shows them. Drop them from
       area_overrides.json / build_world.py or replace them with sourced facts.
+- [ ] PGP Terminal kiosk: KartaView 1875950121 / 1857423529 (2022-23) show a small cream single-storey kiosk with a
+      maroon door, windows and a "Prince George's Park" fascia sign under the canopy w1084192573 (now an open roof), plus
+      a campus map board and bicycle racks (OSM bicycle_parking n12115085584, toilets n12257963138 access=private, which
+      may be in the kiosk). No OSM way maps the kiosk: read its size and place off the two panoramas before drawing it.
+- [ ] PGP Terminal ground: the canopy w1084192573 stands on grass in the game, but the panoramas show a paved concrete
+      platform with yellow-black chevron bollards along the bus-aisle edge (w451984234). The bus parking north of it
+      (OSM landuse=garages w877760977, three ISB buses parked in KartaView 1857423529, 2022-07) is drawn as lawn: it is
+      asphalt with white bay lines and "BUS ONLY" painted at the aisle mouth. Pave both from the OSM outlines.
+- [ ] PGP Terminal canopy form: the photos show a pitched white steel-truss roof on round white columns, ~3.5-4 m to the
+      eaves (no scale read yet), and a separate blue-framed curved canopy over the covered steps w1084192574 east of it;
+      the game draws a flat 3.2 m open roof. Measure from the panoramas (bus height for scale) before changing.

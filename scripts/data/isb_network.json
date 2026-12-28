@@ -149,10 +149,19 @@
    "id": "pgpr",
    "name": "Prince George's Park Terminal",
    "code": "PGP",
-   "lat": 1.29182,
-   "lon": 103.78042,
-   "source": "No OSM node or LTA code found (OSM bbox crawl 2026-12-12); position carried over from the old hand-placed stop",
-   "confidence": "low",
+   "lat": 1.2918246,
+   "lon": 103.7804209,
+   "source": "OSM node n1738410361 (amenity=bus_station, public_transport=station, name \"Prince George's Park Terminal\", short_name \"PGP Terminal\", network NUS ISB; v12 2024-02-22; OSM API read 2026-12-28): it sits 0.6 m off the north-west face of the terminal canopy w1084192573, the boarding edge on bus aisle w451984234. NUS NextBus busstops (PGP 1.291765, 103.780419, a May 2026 response kept in github.com/TanYiXun/NUSpace) agrees to ~6 m.",
+   "confidence": "high",
+   "shelter": {
+    "way": "w1084192573",
+    "at": [
+     450.3,
+     531.14
+    ],
+    "dir": 120.0,
+    "source": "OSM w1084192573 (building=transportation, building:levels=1; OSM API read 2026-12-28) is the terminal's open canopy: KartaView 1875950121 (2023-03-29) and 1857423529 (2022-07-07) show a white steel-truss roof on round white columns over the platform, with bench seats, bollards with yellow-black chevrons on the aisle edge, a campus map board, bicycle racks and a small cream kiosk signed \"Prince George's Park\" under it. It is drawn from the building data as an open roof, so the stop gets only its pad and seats, set 1.6 m inside the north-west face where buses board (along the face, low confidence)"
+   },
    "extraBusBoxes": [
     {
      "from": [

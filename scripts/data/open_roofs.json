@@ -1,5 +1,5 @@
 {
- "source": "OSM ways tagged building=roof (Overpass, 2026-12-22): roofs on posts, open underneath. Left out: roofs the landmark code draws, and bus shelters src/living/buses.ts draws at its stops (removed in building_overrides.json).",
+ "source": "OSM ways tagged building=roof (Overpass, 2026-12-22): roofs on posts, open underneath. Left out: roofs the landmark code draws, and bus shelters src/living/buses.ts draws at its stops (removed in building_overrides.json). Also w1084192573, tagged building=transportation: the PGP Terminal canopy, open on round columns in KartaView 1875950121 (2023-03-29).",
  "ids": [
   "w173224989",
   "w231917878",
@@ -11,6 +11,7 @@
   "w683302175",
   "w867325600",
   "w941790015",
+  "w1084192573",
   "w1128417182",
   "w1136122283",
   "w1148565260",
