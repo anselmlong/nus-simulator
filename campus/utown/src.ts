@@ -116,7 +116,8 @@ export default defineBuilding({
     'porch w1136122283: canopy height and the two wall-side posts (KartaView 1872629177 shows only its soffit colour and that the road side is open)',
   ],
   build(b, site) {
-    const outline = clean(site.def('w125774787').poly);
+    // OSM draws one corner across the drop-off loop (w1145117020), which KartaView 1872628681 shows clear.
+    const outline = clean(site.def('w125774787').poly.filter(([x, z]) => !(x < -480 && x > -482 && z < -872 && z > -877)));
     // --- Level 1: one paved floor for the streets, on a coursed stone base towards College Avenue West.
     b.prism(offset(outline, -0.15), 4.6, L1, PAL.stone, { top: surf('paver', '#a3a19a'), occlude: false });
     glassBlock(b);
@@ -686,7 +687,7 @@ function halls(b: Builder) {
     // corner on the street side, corner on the road side, far end on the street side
     [
       [-485.4, -968.2],
-      [-517, -966.4],
+      [-514.2, -966.6],
       [-485.4, -933.4],
     ],
     [
@@ -812,11 +813,12 @@ function lectureBlocks(b: Builder) {
 
 /** Grand stair from College Avenue West under a white teardrop canopy on four round columns. */
 function southWestEntry(b: Builder) {
-  const a = W(91.5, -47),
-    c = W(91.5, -39.6);
-  b.stairs(a, c, 21, 5.95, L1, PAL.graniteDark);
-  b.prism(rect(80.8, 102.2, -40, -30), 4.6, L1, PAL.stone, { top: surf('paver', '#a3a19a'), occlude: false });
-  for (const k of [80.4, 102.4]) {
+  // its west cheek stops at the drop-off loop
+  const a = W(88.7, -47),
+    c = W(88.7, -39.6);
+  b.stairs(a, c, 15.6, 5.95, L1, PAL.graniteDark);
+  b.prism(rect(80.8, 97, -40, -30), 4.6, L1, PAL.stone, { top: surf('paver', '#a3a19a'), occlude: false });
+  for (const k of [80.4, 97]) {
     b.prism(rect(k - 0.3, k + 0.3, -47.6, -38), 4.8, 9.6, PAL.stone, { top: PAL.kerb });
     for (let i = 0; i < 4; i++)
       b.box([W(k, -46 + i * 2.2)[0], 9.6, W(k, -46 + i * 2.2)[1]], [0.16, 0.7, 0.16], PAL.steel, { reach: 'near' });

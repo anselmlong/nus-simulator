@@ -222,6 +222,22 @@ export default defineBuilding({
     const num = new Face(F.at(57.2, D - 1), F.at(57.2, 24));
     num.text(b, '1', 4, L1 - 3.4, 3.08, surf('paint', '#d9742a'), { out: 0.08 });
 
+    // The bank north of Architecture Drive stands behind a tall plain concrete wall.
+    const RETAIN: P2[] = [
+        [-664.5, -48.9],
+        [-659.3, -45.7],
+        [-651.8, -41.1],
+        [-644.3, -36.5],
+        [-637.5, -32.3],
+      ],
+      behind = (p: P2) => site.ground(p[0] + 2.6, p[1] - 4.3);
+    for (let i = 1; i < RETAIN.length; i++) {
+      const f = new Face(RETAIN[i - 1], RETAIN[i]),
+        g = site.ground(...RETAIN[i]),
+        h = Math.max(behind(RETAIN[i - 1]), behind(RETAIN[i])) + 0.5 - g;
+      b.prism(f.rect(-0.1, f.len + 0.1, -0.2, 0.2), g - 2, g + Math.max(1.2, Math.min(5.5, h)), CONC, { top: CONC, reach: 'far' });
+    }
+
     // stairs: plaza to the bank, and one flight per level inside the void so every terrace can be reached
     for (let k = 0; k < 4; k++) {
       const u0 = k % 2 ? 46 : 58,

@@ -573,7 +573,7 @@ export default defineBuilding({
     }
 
     // TCT Wing granite monument sign on NW verge facing Lower Kent Ridge Rd (uhall-05)
-    const tctMonC: P2 = [95.0, -103.5];
+    const tctMonC: P2 = [87.2, -107.2]; // on the verge, clear of the drop-off loop (OSM w546382551)
     const tctMonU: P2 = [0.55, 0.83];
     const tctMonD: P2 = [-0.83, 0.55];
     const tctMonG = site.ground(tctMonC[0], tctMonC[1]);

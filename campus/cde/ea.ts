@@ -341,7 +341,7 @@ export default defineBuilding({
 
     // clipped hedges round the drop-off loop: green outside, maroon inside
     for (const [u0, u1, v0, v1] of [
-      [-15.5, -11.5, -8, 3],
+      [-15.5, -11.5, -4, 3],
       [-10, -8.6, -5, 4],
     ]) {
       const q = E.at((u0 + u1) / 2, (v0 + v1) / 2),

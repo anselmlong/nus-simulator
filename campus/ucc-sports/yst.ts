@@ -402,10 +402,10 @@ function buildEastElevation(b: Builder, a: P2, c: P2, low: number) {
 
   // 4. Flat white covered walkway on slim white T-posts along the east base (yst-03, yst-05)
   const walkY = PLAZA + 3.65;
-  const walkU0 = uStair0;
+  const walkU0 = 42; // no walk beside the two-lane stretch north of here (KartaView 1872643225)
   const walkU1 = len - 2.0;
   wallBox(b, a, c, walkU0, walkU1, walkY, walkY + 0.38, 0.2, 4.4, PAL.ystWhite, 'mid');
-  const nPosts = 7;
+  const nPosts = 5;
   for (let p = 0; p < nPosts; p++) {
     const u = lerp(walkU0 + 1.5, walkU1 - 1.5, p / (nPosts - 1));
     const cp = pt(u, 2.4);

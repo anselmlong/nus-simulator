@@ -665,6 +665,142 @@
     "w1132146576": {
       "deckLevel": 14.43,
       "source": "KartaView 1872629881 (2023-03-09): the junction above the Create Way underpass is one flat slab level with the plaza (LV.plaza in campus/utown/kit.ts)"
+    },
+    "w161640810": {
+      "pts": [
+        [
+          -648.33,
+          171.83
+        ],
+        [
+          -642.14,
+          173.51
+        ],
+        [
+          -639.01,
+          175.46
+        ],
+        [
+          -636.62,
+          176.95
+        ],
+        [
+          -633.34,
+          180.68
+        ],
+        [
+          -630.05,
+          184.86
+        ],
+        [
+          -628.43,
+          188.68
+        ],
+        [
+          -626.11,
+          217.09
+        ],
+        [
+          -625.27,
+          227.59
+        ],
+        [
+          -623.64,
+          233.66
+        ],
+        [
+          -620.73,
+          244.49
+        ],
+        [
+          -615.6,
+          261.7
+        ],
+        [
+          -610.3,
+          279.0
+        ],
+        [
+          -584.68,
+          300.27
+        ],
+        [
+          -560.78,
+          312.68
+        ]
+      ],
+      "source": "OSM footprint w142079835 and KartaView 1872788713: the carriageway clears AS7's south-west corner, which the OSM nodes clip by 1 m"
+    },
+    "w611878398": {
+      "pts": [
+        [
+          -419.32,
+          -15.56
+        ],
+        [
+          -416.2,
+          -13.69
+        ],
+        [
+          -401.09,
+          -11.47
+        ],
+        [
+          -395.9,
+          -13.0
+        ],
+        [
+          -392.0,
+          -14.0
+        ],
+        [
+          -388.2,
+          -14.2
+        ],
+        [
+          -378.48,
+          -13.38
+        ]
+      ],
+      "source": "The drive runs in the gap between the Chinese Library and the forum's colonnade (OSM footprints w140087374, w54583490); the OSM nodes lie on the colonnade",
+      "endAt": [
+        -388.2,
+        -14.2
+      ]
+    },
+    "w1132146575": {
+      "bridge": true,
+      "deckLevel": 14.43,
+      "source": "KartaView 1872629881 (2023-03-09): the junction above the Create Way underpass is one flat slab level with the plaza (LV.plaza in campus/utown/kit.ts)"
+    },
+    "w396880475": {
+      "pts": [
+        [
+          -398.42,
+          -807.28
+        ],
+        [
+          -379.05,
+          -806.68
+        ],
+        [
+          -374.4,
+          -810.0
+        ],
+        [
+          -359.6,
+          -834.2
+        ],
+        [
+          -347.5,
+          -855.0
+        ],
+        [
+          -344.05,
+          -863.62
+        ]
+      ],
+      "source": "KartaView 1872629481 (2023-03-09): the paved lane keeps a planted strip off the Stephen Riady Centre's wall; the OSM line runs 1 m from the wall"
     }
   },
   "shrubClear": [
@@ -1005,6 +1141,50 @@
     "w1316808631": {
       "clear": 3,
       "source": "KartaView 1872665353 (2023-03-09): IN / OUT mouth of the E6 basement car park"
+    },
+    "w142092152": {
+      "clear": 4.2,
+      "source": "KartaView 1872867401 (2023-03-09) and 1875889513: Shaw Foundation Alumni House's drop-off runs open under the upper floors on columns; headroom estimated"
+    },
+    "w526612521": {
+      "clear": 4.2,
+      "source": "KartaView 1872790921 (2023-03-09): open loading bay between The Deck and AS4; headroom estimated"
+    },
+    "w1150609344": {
+      "clear": 4.2,
+      "source": "KartaView 1872790921 (2023-03-09): open loading bay between The Deck and AS4; headroom estimated"
+    },
+    "w1316975975": {
+      "clear": 3.5,
+      "source": "KartaView 1872804905 (2023-03-09): COM3's car park mouth opens under the green terrace; headroom estimated"
+    },
+    "w1158481784": {
+      "clear": 3.5,
+      "source": "KartaView 1872804905 (2023-03-09): COM3's car park mouth opens under the green terrace; headroom estimated"
+    },
+    "w140082020": {
+      "clear": 4.5,
+      "source": "KartaView 1872656985 and 1872656905 (2023-03-09): Engineering Drive 4 turns through E5's covered drop-off"
+    },
+    "w646819931": {
+      "clear": 4.5,
+      "source": "KartaView 1872656985 and 1872656905 (2023-03-09): Engineering Drive 4 turns through E5's covered drop-off"
+    },
+    "w884570179": {
+      "clear": 4.5,
+      "source": "KartaView 1872676713 (2023-03-09): Architecture Drive passes at grade beside and under SDE4, clear across both lanes"
+    },
+    "w644393263": {
+      "clear": 4.5,
+      "source": "KartaView 1872848067 and 1872650057 (2023-03-09): Science Drive 4 runs on at grade under the buildings between S1A and S12"
+    },
+    "w645164447": {
+      "clear": 4.5,
+      "source": "KartaView 1872848067 and 1872650057 (2023-03-09): Science Drive 4 runs on at grade under the buildings between S1A and S12"
+    },
+    "w706343467": {
+      "clear": 4.5,
+      "source": "The mouth of OSM w763051495, Science Drive 1's passage round LT31"
     }
   }
 }

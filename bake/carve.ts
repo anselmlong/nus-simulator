@@ -225,7 +225,8 @@ function cutWalls(b: Builder, grid: Grid<Bay>, size: number) {
       }
       parts = next;
     }
-    for (const [s, e, lo] of parts) out.push(lerp(ax, bx, s), lerp(az, bz, s), lerp(ax, bx, e), lerp(az, bz, e), lo, y1);
+    const L = Math.hypot(bx - ax, bz - az);
+    for (const [s, e, lo] of parts) if (!hit.size || (e - s) * L > 0.02) out.push(lerp(ax, bx, s), lerp(az, bz, s), lerp(ax, bx, e), lerp(az, bz, e), lo, y1);
   }
   b.walls = out;
 }

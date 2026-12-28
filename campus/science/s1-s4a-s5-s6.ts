@@ -245,7 +245,7 @@ export default defineBuilding({
 
     // Iconic round-cornered 3-level white bay projecting on S5's NE corner (s5-s6-01.jpg!)
     const u5: P2 = [0.94, 0.34];
-    const bay5C: P2 = [398.0, 121.0];
+    const bay5C: P2 = [391.8, 118.7];
     const gBay5 = site.ground(bay5C[0], bay5C[1]); // ~24.0 m
     const bay5Ring = roundedLocalRect(bay5C, u5, -8.5, 8.5, -5.5, 5.5, 2.2, 4);
     const yB5_0 = gBay5;

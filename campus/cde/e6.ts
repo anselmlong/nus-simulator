@@ -97,13 +97,14 @@ export default defineBuilding({
     }
 
     // steel canopy over the drop-off: a tapering slab on two round columns
-    const cy = Y + 4.4,
-      can = west.rect(E1 + 3, west.len + 1.5, 1.2, 10.5);
+    const bay6 = west.at(E1 + 8, 4),
+      cy = Math.max(Y, site.ground(bay6[0], bay6[1])) + 4.4,
+      can = west.rect(E1 + 3, west.len + 1.5, 1.2, 7);
     b.prism(can, cy, cy + 0.45, STEEL, { bottom: surf('louvre', '#3b4a50'), top: STEEL });
     for (const u of [E1 + 5, west.len - 1]) {
-      const p = west.at(u, 9);
+      const p = west.at(u, 4.7);
       b.column(p[0], p[1], 0.38, site.ground(p[0], p[1]) - 0.4, cy, STEEL, 'far');
-      tube(b, west.p(u, cy - 0.2, 1.2), west.p(u, cy - 0.2, 10), 0.14, STEEL);
+      tube(b, west.p(u, cy - 0.2, 1.2), west.p(u, cy - 0.2, 6.6), 0.14, STEEL);
     }
     b.roofPlant(block, top + 1, C.greyLouvre);
   },

@@ -228,7 +228,7 @@ export default defineBuilding({
     // --- 3. Tall White Shared Stair/Lift Tower at the S14-S15 Junction (s14-01.jpg, s15-01.jpg) ---
     const gT = site.ground(397.5, -49.5);
     const uS: P2 = [0.903, -0.43];
-    const towerRing = localRect([397.5, -50.2], uS, -4.4, 4.4, -5.8, 5.8);
+    const towerRing = localRect([397.5, -50.2], uS, 0.6, 7, -5.8, 5.8);
     const yTowerTop = gT + 25.8;
     b.prism(towerRing, gT - 2.0, yTowerTop, PAL.whiteWall, { top: PAL.roofDeck, reach: 'always' });
     b.roof(towerRing, yTowerTop, 0.8, PAL.roofDeck, PAL.whiteWall);

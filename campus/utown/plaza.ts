@@ -26,7 +26,9 @@ const WHITE = surf('render', '#e4e5e1'),
 /** Service lane from Create Way to the foot of the brick steps, in the cutting west of the tower (OSM w396880475). */
 const LANE: P2[] = [
   [-379, -806.7],
-  [-361.5, -835.2],
+  [-374.4, -810],
+  [-359.6, -834.2],
+  [-347.5, -855],
   [-344, -863.6],
 ];
 const EAST_WALK: P2[] = [

@@ -1,7 +1,7 @@
 /**
- * Drives every carriageway of the assembled campus in 1 m steps: node tools/audit-roads.ts [x,z,radius]
+ * Drives every carriageway of the assembled campus in 1 m steps: node tools/audit-roads.ts [x,z,radius] [-v]
  * Reports ways that are not built at all (tunnel), run into a building's walls or under something lower than a bus,
- * climb too steeply, or stop in the open.
+ * climb too steeply. -v lists each wall in the way: its ends, and its foot and top above the road.
  */
 import { assemble } from '../bake/main.ts';
 import { Builder } from '../bake/builder.ts';
@@ -14,16 +14,17 @@ import { loadWorld } from '../bake/world.ts';
 const put = Builder.prototype.barrier,
   from = new Map<string, string>(),
   key = (x: number, z: number, y: number) => `${x.toFixed(2)},${z.toFixed(2)},${y.toFixed(2)}`;
-Error.stackTraceLimit = 7;
+Error.stackTraceLimit = 12;
 Builder.prototype.barrier = function (this: Builder, ...a: Parameters<typeof put>) {
   const n = this.walls.length;
   put.apply(this, a);
-  const file = (new Error().stack ?? '').split('\n').slice(2).map((l) => l.match(/\/([\w-]+)\.ts/)?.[1]).find((f) => f && f !== 'builder' && f !== 'solids') ?? '?';
+  const file = (new Error().stack ?? '').split('\n').slice(2).map((l) => l.match(/\/([\w-]+)\.ts:\d+/)).find((f) => f && f[1] !== 'builder' && f[1] !== 'solids' && f[1] !== 'kit')?.[0].slice(1) ?? '?';
   for (let i = n; i < this.walls.length; i += 6) for (const k of [0, 2]) from.set(key(this.walls[i + k], this.walls[i + k + 1], this.walls[i + 5]), file);
 };
 
 const HEAD = 3.2,
-  arg = process.argv[2]?.split(',').map(Number) as [number, number, number] | undefined,
+  verbose = process.argv.includes('-v'),
+  arg = process.argv.slice(2).find((a) => a !== '-v')?.split(',').map(Number) as [number, number, number] | undefined,
   world = loadWorld(),
   c = await assemble(arg),
   { builder: b, terrain: t } = c,
@@ -43,7 +44,8 @@ for (const r of drive) {
   if (!r.pts.some((p) => c.near(p[0], p[1]))) continue;
   const deck = decks.get(r.id),
     y = (p: P2) => (deck ? deckAt(deck, p[0], p[1]) : t.at(p[0], p[1])),
-    names = new Set<string>();
+    names = new Set<string>(),
+    found = new Set<string>();
   let blocked = 0,
     at: P2 | null = null,
     steep = 0,
@@ -59,7 +61,10 @@ for (const r of drive) {
       if (hits.length) {
         blocked++;
         at ??= s;
-        for (const w of hits) names.add(w.by);
+        for (const w of hits) {
+          names.add(w.by);
+          found.add(`    ${w.by} ${[...w.a, ...w.b].map((v) => v.toFixed(1))} from ${(w.y0 - g).toFixed(1)} to ${(w.y1 - g).toFixed(1)}`);
+        }
         const o = owner(s[0], s[1]) ?? world.buildings.find((u) => ringDist(u.poly, s[0], s[1]) < 2);
         if (o) names.add(`${o.id} ${o.name ?? o.style}`);
       }
@@ -76,6 +81,7 @@ for (const r of drive) {
   // A drive that ends at a door or a shutter is built as far as it goes.
   const end = r.pts.some((p, i) => (!i || i === r.pts.length - 1) && ends.get(p.join()) === 1 && dist2(p, at ?? p) < 2.5);
   if (at) tell(end && blocked < 4 ? 'ENDS AT WALL' : 'BLOCKED', at, `${blocked} m, ${[...names].join('; ')}`);
+  if (verbose && at) console.log([...found].join('\n'));
   if (steep > 0.2 && !r.tunnel) tell('STEEP', steepAt, `${(steep * 100).toFixed(0)}%`);
 }
 console.log(`${drive.length} ways`, count);
