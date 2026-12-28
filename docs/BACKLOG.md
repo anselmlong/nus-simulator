@@ -192,7 +192,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       (2026-12-27, blocked: LTA SDRE14/8 RMS1-14 (May 2019) drawings and notes say nothing about yellow lines at
       accesses (RMS1 note 1 exempts only slip roads, island edges, flyovers / underpasses and their ramps); Esri z19
       at both named entrances does not resolve the 100 mm lines; Commons still answers 429. Needs a street photo.)
-- [ ] Road bridge decks (Clementi Road over the AYE) draw as the plain grey footbridge deck with railings and
+- [ ] (in progress 2026-12-28, scheduled run) Road bridge decks (Clementi Road over the AYE) draw as the plain grey footbridge deck with railings and
       0.8 m piers every 14 m at the centreline: give road bridges lane markings / kerbs and wider pier pairs or
       a box girder, and check the real approach gradient (1:12 is the footbridge ramp limit, low confidence).
 - [ ] (blocked: photos per bridge for switchbacks, soffits and lifts, and the level of deck w174886381) Footbridge stairs: the flights up to lifted decks are straight solid plinths along each OSM steps way
