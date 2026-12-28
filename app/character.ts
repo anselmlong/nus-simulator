@@ -12,6 +12,16 @@ interface PartSpec {
   scale?: [number, number, number];
 }
 
+export interface CharacterPalette {
+  skin?: string;
+  hair?: string;
+  top?: string;
+  accent?: string;
+  pants?: string;
+  shoes?: string;
+  backpack?: string;
+}
+
 export interface CharacterMotion {
   x: number;
   y: number;
@@ -27,6 +37,33 @@ export interface CharacterMotion {
 }
 
 const hex = (h: number): RGB => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255];
+
+const parseHex = (raw?: string): RGB | null => {
+  if (!raw || typeof raw !== 'string') return null;
+  const s = raw.trim();
+  if (/^#[0-9a-fA-F]{6}$/.test(s)) {
+    return hex(parseInt(s.slice(1), 16));
+  }
+  if (/^#[0-9a-fA-F]{3}$/.test(s)) {
+    const r = parseInt(s[1] + s[1], 16) / 255;
+    const g = parseInt(s[2] + s[2], 16) / 255;
+    const b = parseInt(s[3] + s[3], 16) / 255;
+    return [r, g, b];
+  }
+  return null;
+};
+
+const scaleRgb = ([r, g, b]: RGB, k: number): RGB => [
+  Math.min(1, Math.max(0, r * k)),
+  Math.min(1, Math.max(0, g * k)),
+  Math.min(1, Math.max(0, b * k)),
+];
+
+const liftRgb = ([r, g, b]: RGB, t: number): RGB => [
+  r + (1 - r) * t,
+  g + (1 - g) * t,
+  b + (1 - b) * t,
+];
 
 // Campus-harmonious palette: NUS navy tee, subtle NUS orange accents, charcoal shorts, warm skin, backpack.
 const COL = {
@@ -45,6 +82,35 @@ const COL = {
   pack: hex(0x3f434a),
   packTrim: hex(0x2c3037),
 };
+
+type ResolvedColors = typeof COL;
+
+function resolveColors(palette?: CharacterPalette): ResolvedColors {
+  if (!palette) return COL;
+  const skin = parseHex(palette.skin);
+  const hair = parseHex(palette.hair);
+  const top = parseHex(palette.top);
+  const accent = parseHex(palette.accent);
+  const pants = parseHex(palette.pants);
+  const shoes = parseHex(palette.shoes);
+  const pack = parseHex(palette.backpack);
+  return {
+    skin: skin ?? COL.skin,
+    skinShade: skin ? scaleRgb(skin, 0.88) : COL.skinShade,
+    hair: hair ?? COL.hair,
+    hairSoft: hair ? liftRgb(hair, 0.08) : COL.hairSoft,
+    eye: COL.eye,
+    navy: top ?? COL.navy,
+    navyDark: top ? scaleRgb(top, 0.74) : COL.navyDark,
+    orange: accent ?? COL.orange,
+    shorts: pants ?? COL.shorts,
+    sock: COL.sock,
+    shoe: shoes ?? COL.shoe,
+    sole: COL.sole,
+    pack: pack ?? COL.pack,
+    packTrim: pack ? scaleRgb(pack, 0.72) : COL.packTrim,
+  };
+}
 
 const _mat = new THREE.Matrix4();
 const _pos = new THREE.Vector3();
@@ -127,11 +193,111 @@ function mergeParts(parts: PartSpec[]): THREE.BufferGeometry {
   return out;
 }
 
-const makeMesh = (parts: PartSpec[]) => {
-  const m = new THREE.Mesh(mergeParts(parts), M.character);
+const makeMeshFromGeo = (geo: THREE.BufferGeometry) => {
+  const m = new THREE.Mesh(geo, M.character);
   m.frustumCulled = false;
   return m;
 };
+
+interface LimbGeometries {
+  torso: THREE.BufferGeometry;
+  head: THREE.BufferGeometry;
+  armUpper: THREE.BufferGeometry;
+  armLower: THREE.BufferGeometry;
+  legUpper: THREE.BufferGeometry;
+  legLower: THREE.BufferGeometry;
+}
+
+function buildLimbGeometries(col: ResolvedColors): LimbGeometries {
+  const torso = mergeParts([
+    // Pelvis / shorts waistband (fuller seat bridges cleanly into shorts legs)
+    { geo: new THREE.CylinderGeometry(0.15, 0.162, 0.14, 12), col: col.shorts, ao: 0.88, pos: [0, 0.015, 0], scale: [1.08, 1, 0.78] },
+    { geo: new THREE.SphereGeometry(0.142, 12, 8), col: col.shorts, ao: 0.84, pos: [0, -0.025, 0], scale: [1.14, 0.65, 0.82] },
+    // Casual tee torso (slightly tapered athletic silhouette)
+    { geo: new THREE.CylinderGeometry(0.178, 0.146, 0.46, 14), col: col.navy, ao: 0.95, pos: [0, 0.29, 0], scale: [1.15, 1, 0.68] },
+    // Smooth rounded shoulder yoke blending cleanly into upper arms
+    { geo: new THREE.CapsuleGeometry(0.082, 0.26, 6, 10), col: col.navy, ao: 0.96, pos: [0, 0.485, 0], rot: [0, 0, Math.PI / 2], scale: [1, 1, 0.86] },
+    // Subtle accent crew collar & chest stripe
+    { geo: new THREE.CylinderGeometry(0.072, 0.08, 0.032, 12), col: col.orange, ao: 0.96, pos: [0, 0.545, 0] },
+    { geo: new THREE.BoxGeometry(0.13, 0.022, 0.014), col: col.orange, ao: 0.96, pos: [0.04, 0.39, -0.11] },
+    // Tee bottom hem
+    { geo: new THREE.CylinderGeometry(0.149, 0.153, 0.04, 12), col: col.navyDark, ao: 0.86, pos: [0, 0.078, 0], scale: [1.12, 1, 0.72] },
+    // Neck
+    { geo: new THREE.CylinderGeometry(0.052, 0.06, 0.09, 10), col: col.skinShade, ao: 0.86, pos: [0, 0.575, -0.005] },
+    // Backpack main shell on +Z (reads clearly from third-person camera behind)
+    { geo: new THREE.BoxGeometry(0.26, 0.35, 0.125), col: col.pack, ao: 0.92, pos: [0, 0.31, 0.15] },
+    { geo: new THREE.CapsuleGeometry(0.062, 0.135, 5, 10), col: col.pack, ao: 0.95, pos: [0, 0.475, 0.15], rot: [0, 0, Math.PI / 2] },
+    // Backpack lower pocket + zip trim
+    { geo: new THREE.BoxGeometry(0.22, 0.14, 0.042), col: col.packTrim, ao: 0.88, pos: [0, 0.21, 0.22] },
+    // Small accent top grab loop & badge on backpack
+    { geo: new THREE.BoxGeometry(0.065, 0.018, 0.024), col: col.orange, ao: 0.96, pos: [0, 0.54, 0.15] },
+    { geo: new THREE.BoxGeometry(0.055, 0.035, 0.014), col: col.orange, ao: 0.96, pos: [0, 0.36, 0.216] },
+    // Backpack shoulder straps sitting flush against chest and shoulders
+    { geo: new THREE.BoxGeometry(0.038, 0.3, 0.022), col: col.packTrim, ao: 0.86, pos: [-0.105, 0.36, -0.096], rot: [0.06, 0, -0.04] },
+    { geo: new THREE.BoxGeometry(0.038, 0.3, 0.022), col: col.packTrim, ao: 0.86, pos: [0.105, 0.36, -0.096], rot: [0.06, 0, 0.04] },
+    { geo: new THREE.BoxGeometry(0.038, 0.032, 0.22), col: col.packTrim, ao: 0.9, pos: [-0.105, 0.52, 0.02] },
+    { geo: new THREE.BoxGeometry(0.038, 0.032, 0.22), col: col.packTrim, ao: 0.9, pos: [0.105, 0.52, 0.02] },
+  ]);
+
+  const head = mergeParts([
+    // Head volume
+    { geo: new THREE.SphereGeometry(0.112, 14, 12), col: col.skin, ao: 0.96, pos: [0, 0.115, 0], scale: [0.92, 1.07, 0.97] },
+    // Subtle ears
+    { geo: new THREE.SphereGeometry(0.024, 8, 6), col: col.skinShade, ao: 0.88, pos: [-0.102, 0.112, 0.008], scale: [0.55, 1.15, 0.8] },
+    { geo: new THREE.SphereGeometry(0.024, 8, 6), col: col.skinShade, ao: 0.88, pos: [0.102, 0.112, 0.008], scale: [0.55, 1.15, 0.8] },
+    // Minimal clean eyes on front (-Z) so orbiting around looks friendly & finished
+    { geo: new THREE.SphereGeometry(0.012, 6, 6), col: col.eye, ao: 0.9, pos: [-0.036, 0.125, -0.101], scale: [0.9, 1.1, 0.6] },
+    { geo: new THREE.SphereGeometry(0.012, 6, 6), col: col.eye, ao: 0.9, pos: [0.036, 0.125, -0.101], scale: [0.9, 1.1, 0.6] },
+    // Sculpted hair crown + back volume + side tufts
+    { geo: new THREE.SphereGeometry(0.118, 14, 10), col: col.hair, ao: 0.94, pos: [0, 0.145, 0.018], scale: [0.96, 0.92, 1.0] },
+    { geo: new THREE.SphereGeometry(0.095, 10, 8), col: col.hairSoft, ao: 0.95, pos: [0, 0.18, -0.012], scale: [0.98, 0.62, 0.96] },
+    { geo: new THREE.BoxGeometry(0.175, 0.085, 0.065), col: col.hair, ao: 0.88, pos: [0, 0.11, 0.075] },
+    { geo: new THREE.BoxGeometry(0.03, 0.07, 0.07), col: col.hair, ao: 0.88, pos: [-0.092, 0.135, 0.018] },
+    { geo: new THREE.BoxGeometry(0.03, 0.07, 0.07), col: col.hair, ao: 0.88, pos: [0.092, 0.135, 0.018] },
+  ]);
+
+  const armUpper = mergeParts([
+    // Short tee sleeve + smooth shoulder cap
+    { geo: new THREE.SphereGeometry(0.058, 10, 8), col: col.navy, ao: 0.95, pos: [0, 0, 0] },
+    { geo: new THREE.CylinderGeometry(0.056, 0.049, 0.165, 10), col: col.navy, ao: 0.92, pos: [0, -0.082, 0] },
+    // Accent sleeve hem trim
+    { geo: new THREE.CylinderGeometry(0.05, 0.049, 0.02, 10), col: col.orange, ao: 0.94, pos: [0, -0.168, 0] },
+    // Exposed upper arm below sleeve
+    { geo: new THREE.CylinderGeometry(0.043, 0.039, 0.11, 10), col: col.skin, ao: 0.92, pos: [0, -0.22, 0] },
+  ]);
+
+  const armLower = mergeParts([
+    // Elbow joint + forearm + rounded hand
+    { geo: new THREE.SphereGeometry(0.04, 8, 6), col: col.skin, ao: 0.92, pos: [0, 0, 0] },
+    { geo: new THREE.CylinderGeometry(0.04, 0.033, 0.22, 10), col: col.skin, ao: 0.94, pos: [0, -0.11, 0] },
+    { geo: new THREE.SphereGeometry(0.038, 8, 8), col: col.skinShade, ao: 0.92, pos: [0, -0.24, -0.005], scale: [0.85, 1.15, 0.72] },
+  ]);
+
+  const legUpper = mergeParts([
+    // Hip cap + tailored shorts leg
+    { geo: new THREE.SphereGeometry(0.076, 10, 8), col: col.shorts, ao: 0.86, pos: [0, 0, 0] },
+    { geo: new THREE.CylinderGeometry(0.078, 0.066, 0.34, 12), col: col.shorts, ao: 0.9, pos: [0, -0.17, 0] },
+    // Knee / lower thigh skin peeking below shorts
+    { geo: new THREE.CylinderGeometry(0.054, 0.048, 0.11, 10), col: col.skin, ao: 0.92, pos: [0, -0.38, 0] },
+  ]);
+
+  const legLower = mergeParts([
+    // Knee cap + naturally tapered calf
+    { geo: new THREE.SphereGeometry(0.048, 8, 6), col: col.skin, ao: 0.92, pos: [0, 0, 0] },
+    { geo: new THREE.CylinderGeometry(0.051, 0.037, 0.27, 10), col: col.skin, ao: 0.93, pos: [0, -0.14, 0] },
+    // Crew sock
+    { geo: new THREE.CylinderGeometry(0.041, 0.038, 0.105, 10), col: col.sock, ao: 0.94, pos: [0, -0.325, 0] },
+    // Sneaker upper (feet touch y = -0.45 -> 0.88 - 0.43 - 0.45 = 0.000 exact)
+    { geo: new THREE.BoxGeometry(0.09, 0.068, 0.21), col: col.shoe, ao: 0.95, pos: [0, -0.4, -0.042] },
+    // Sneaker toe cap + accent heel
+    { geo: new THREE.BoxGeometry(0.086, 0.048, 0.05), col: col.shoe, ao: 0.96, pos: [0, -0.408, -0.145] },
+    { geo: new THREE.BoxGeometry(0.092, 0.036, 0.035), col: col.orange, ao: 0.94, pos: [0, -0.398, 0.048] },
+    // Dark rubber sole touching exact y = -0.45
+    { geo: new THREE.BoxGeometry(0.094, 0.022, 0.255), col: col.sole, ao: 0.8, pos: [0, -0.439, -0.046] },
+  ]);
+
+  return { torso, head, armUpper, armLower, legUpper, legLower };
+}
 
 /** Wrap angle delta to [-pi, pi]. */
 function shortestAngle(from: number, to: number): number {
@@ -147,7 +313,7 @@ const UPPER_ARM_LEN = 0.27;
 
 /**
  * Stylized articulated NUS student avatar (~1.72 m tall, feet grounded at y = 0, facing -Z).
- * Uses campus daylight + cascade shadow shader (10 limb meshes + 1 contact shadow = 11 draw calls).
+ * Uses campus daylight + cascade shadow shader (10 limb meshes sharing 6 geometries + 1 contact shadow = 11 draw calls).
  */
 export class Character {
   readonly group = new THREE.Group();
@@ -163,7 +329,19 @@ export class Character {
   private legLLower = new THREE.Group();
   private legRUpper = new THREE.Group();
   private legRLower = new THREE.Group();
+  private torsoMesh: THREE.Mesh;
+  private headMesh: THREE.Mesh;
+  private armLUpperMesh: THREE.Mesh;
+  private armLLowerMesh: THREE.Mesh;
+  private armRUpperMesh: THREE.Mesh;
+  private armRLowerMesh: THREE.Mesh;
+  private legLUpperMesh: THREE.Mesh;
+  private legLLowerMesh: THREE.Mesh;
+  private legRUpperMesh: THREE.Mesh;
+  private legRLowerMesh: THREE.Mesh;
+  private geos: LimbGeometries;
   private shadowMesh: THREE.Mesh;
+  private shadowMat: THREE.ShaderMaterial;
   private shadowAlpha = { value: 0.4 };
 
   facing = 0;
@@ -177,137 +355,106 @@ export class Character {
   private prevVy = 0;
   private turnTilt = 0;
 
-  constructor() {
+  constructor(palette?: CharacterPalette) {
     this.group.add(this.rig);
     this.bodyRoot.position.y = HIP_Y;
     this.rig.add(this.bodyRoot);
 
+    this.geos = buildLimbGeometries(resolveColors(palette));
+
     // --- Torso + Pelvis + Neck + Backpack (1 draw call) ---
-    const torsoMesh = makeMesh([
-      // Pelvis / shorts waistband (fuller seat bridges cleanly into shorts legs)
-      { geo: new THREE.CylinderGeometry(0.15, 0.162, 0.14, 12), col: COL.shorts, ao: 0.88, pos: [0, 0.015, 0], scale: [1.08, 1, 0.78] },
-      { geo: new THREE.SphereGeometry(0.142, 12, 8), col: COL.shorts, ao: 0.84, pos: [0, -0.025, 0], scale: [1.14, 0.65, 0.82] },
-      // Casual NUS navy tee torso (slightly tapered athletic silhouette)
-      { geo: new THREE.CylinderGeometry(0.178, 0.146, 0.46, 14), col: COL.navy, ao: 0.95, pos: [0, 0.29, 0], scale: [1.15, 1, 0.68] },
-      // Smooth rounded shoulder yoke blending cleanly into upper arms
-      { geo: new THREE.CapsuleGeometry(0.082, 0.26, 6, 10), col: COL.navy, ao: 0.96, pos: [0, 0.485, 0], rot: [0, 0, Math.PI / 2], scale: [1, 1, 0.86] },
-      // Subtle NUS orange crew collar & chest accent stripe
-      { geo: new THREE.CylinderGeometry(0.072, 0.08, 0.032, 12), col: COL.orange, ao: 0.96, pos: [0, 0.545, 0] },
-      { geo: new THREE.BoxGeometry(0.13, 0.022, 0.014), col: COL.orange, ao: 0.96, pos: [0.04, 0.39, -0.11] },
-      // Tee bottom hem
-      { geo: new THREE.CylinderGeometry(0.149, 0.153, 0.04, 12), col: COL.navyDark, ao: 0.86, pos: [0, 0.078, 0], scale: [1.12, 1, 0.72] },
-      // Neck
-      { geo: new THREE.CylinderGeometry(0.052, 0.06, 0.09, 10), col: COL.skinShade, ao: 0.86, pos: [0, 0.575, -0.005] },
-      // Backpack main shell on +Z (reads clearly from third-person camera behind)
-      { geo: new THREE.BoxGeometry(0.26, 0.35, 0.125), col: COL.pack, ao: 0.92, pos: [0, 0.31, 0.15] },
-      { geo: new THREE.CapsuleGeometry(0.062, 0.135, 5, 10), col: COL.pack, ao: 0.95, pos: [0, 0.475, 0.15], rot: [0, 0, Math.PI / 2] },
-      // Backpack lower pocket + zip trim
-      { geo: new THREE.BoxGeometry(0.22, 0.14, 0.042), col: COL.packTrim, ao: 0.88, pos: [0, 0.21, 0.22] },
-      // Small NUS orange top grab loop & badge on backpack
-      { geo: new THREE.BoxGeometry(0.065, 0.018, 0.024), col: COL.orange, ao: 0.96, pos: [0, 0.54, 0.15] },
-      { geo: new THREE.BoxGeometry(0.055, 0.035, 0.014), col: COL.orange, ao: 0.96, pos: [0, 0.36, 0.216] },
-      // Backpack shoulder straps sitting flush against chest and shoulders
-      { geo: new THREE.BoxGeometry(0.038, 0.3, 0.022), col: COL.packTrim, ao: 0.86, pos: [-0.105, 0.36, -0.096], rot: [0.06, 0, -0.04] },
-      { geo: new THREE.BoxGeometry(0.038, 0.3, 0.022), col: COL.packTrim, ao: 0.86, pos: [0.105, 0.36, -0.096], rot: [0.06, 0, 0.04] },
-      { geo: new THREE.BoxGeometry(0.038, 0.032, 0.22), col: COL.packTrim, ao: 0.9, pos: [-0.105, 0.52, 0.02] },
-      { geo: new THREE.BoxGeometry(0.038, 0.032, 0.22), col: COL.packTrim, ao: 0.9, pos: [0.105, 0.52, 0.02] },
-    ]);
-    this.torsoPivot.add(torsoMesh);
+    this.torsoMesh = makeMeshFromGeo(this.geos.torso);
+    this.torsoPivot.add(this.torsoMesh);
     this.bodyRoot.add(this.torsoPivot);
 
     // --- Head + Hair (1 draw call) ---
     // Head pivot at y = 0.60 above hip -> world y = 1.48; top of hair at 1.48 + 0.24 = 1.72 m
     this.headPivot.position.set(0, 0.6, -0.006);
-    const headMesh = makeMesh([
-      // Head volume
-      { geo: new THREE.SphereGeometry(0.112, 14, 12), col: COL.skin, ao: 0.96, pos: [0, 0.115, 0], scale: [0.92, 1.07, 0.97] },
-      // Subtle ears
-      { geo: new THREE.SphereGeometry(0.024, 8, 6), col: COL.skinShade, ao: 0.88, pos: [-0.102, 0.112, 0.008], scale: [0.55, 1.15, 0.8] },
-      { geo: new THREE.SphereGeometry(0.024, 8, 6), col: COL.skinShade, ao: 0.88, pos: [0.102, 0.112, 0.008], scale: [0.55, 1.15, 0.8] },
-      // Minimal clean eyes on front (-Z) so orbiting around looks friendly & finished
-      { geo: new THREE.SphereGeometry(0.012, 6, 6), col: COL.eye, ao: 0.9, pos: [-0.036, 0.125, -0.101], scale: [0.9, 1.1, 0.6] },
-      { geo: new THREE.SphereGeometry(0.012, 6, 6), col: COL.eye, ao: 0.9, pos: [0.036, 0.125, -0.101], scale: [0.9, 1.1, 0.6] },
-      // Sculpted dark hair crown + back volume + side tufts
-      { geo: new THREE.SphereGeometry(0.118, 14, 10), col: COL.hair, ao: 0.94, pos: [0, 0.145, 0.018], scale: [0.96, 0.92, 1.0] },
-      { geo: new THREE.SphereGeometry(0.095, 10, 8), col: COL.hairSoft, ao: 0.95, pos: [0, 0.18, -0.012], scale: [0.98, 0.62, 0.96] },
-      { geo: new THREE.BoxGeometry(0.175, 0.085, 0.065), col: COL.hair, ao: 0.88, pos: [0, 0.11, 0.075] },
-      { geo: new THREE.BoxGeometry(0.03, 0.07, 0.07), col: COL.hair, ao: 0.88, pos: [-0.092, 0.135, 0.018] },
-      { geo: new THREE.BoxGeometry(0.03, 0.07, 0.07), col: COL.hair, ao: 0.88, pos: [0.092, 0.135, 0.018] },
-    ]);
-    this.headPivot.add(headMesh);
+    this.headMesh = makeMeshFromGeo(this.geos.head);
+    this.headPivot.add(this.headMesh);
     this.torsoPivot.add(this.headPivot);
 
-    // --- Arms (4 draw calls: L/R upper + L/R lower) ---
-    const buildArm = (side: -1 | 1, upper: THREE.Group, lower: THREE.Group) => {
-      upper.position.set(side * 0.205, 0.478, 0);
-      upper.add(
-        makeMesh([
-          // Short tee sleeve + smooth shoulder cap
-          { geo: new THREE.SphereGeometry(0.058, 10, 8), col: COL.navy, ao: 0.95, pos: [0, 0, 0] },
-          { geo: new THREE.CylinderGeometry(0.056, 0.049, 0.165, 10), col: COL.navy, ao: 0.92, pos: [0, -0.082, 0] },
-          // Orange sleeve hem trim
-          { geo: new THREE.CylinderGeometry(0.05, 0.049, 0.02, 10), col: COL.orange, ao: 0.94, pos: [0, -0.168, 0] },
-          // Exposed upper arm below sleeve
-          { geo: new THREE.CylinderGeometry(0.043, 0.039, 0.11, 10), col: COL.skin, ao: 0.92, pos: [0, -0.22, 0] },
-        ]),
-      );
-      lower.position.set(0, -UPPER_ARM_LEN, 0);
-      lower.add(
-        makeMesh([
-          // Elbow joint + forearm + rounded hand
-          { geo: new THREE.SphereGeometry(0.04, 8, 6), col: COL.skin, ao: 0.92, pos: [0, 0, 0] },
-          { geo: new THREE.CylinderGeometry(0.04, 0.033, 0.22, 10), col: COL.skin, ao: 0.94, pos: [0, -0.11, 0] },
-          { geo: new THREE.SphereGeometry(0.038, 8, 8), col: COL.skinShade, ao: 0.92, pos: [0, -0.24, -0.005], scale: [0.85, 1.15, 0.72] },
-        ]),
-      );
-      upper.add(lower);
-      this.torsoPivot.add(upper);
-    };
-    buildArm(-1, this.armLUpper, this.armLLower);
-    buildArm(1, this.armRUpper, this.armRLower);
+    // --- Arms (4 draw calls: L/R upper + L/R lower sharing 2 geometries) ---
+    this.armLUpper.position.set(-0.205, 0.478, 0);
+    this.armLUpperMesh = makeMeshFromGeo(this.geos.armUpper);
+    this.armLUpper.add(this.armLUpperMesh);
+    this.armLLower.position.set(0, -UPPER_ARM_LEN, 0);
+    this.armLLowerMesh = makeMeshFromGeo(this.geos.armLower);
+    this.armLLower.add(this.armLLowerMesh);
+    this.armLUpper.add(this.armLLower);
+    this.torsoPivot.add(this.armLUpper);
 
-    // --- Legs (4 draw calls: L/R upper + L/R lower; bottom of sole hits exact y = 0.00) ---
-    const buildLeg = (side: -1 | 1, upper: THREE.Group, lower: THREE.Group) => {
-      upper.position.set(side * 0.09, 0, 0);
-      upper.add(
-        makeMesh([
-          // Hip cap + tailored dark shorts leg
-          { geo: new THREE.SphereGeometry(0.076, 10, 8), col: COL.shorts, ao: 0.86, pos: [0, 0, 0] },
-          { geo: new THREE.CylinderGeometry(0.078, 0.066, 0.34, 12), col: COL.shorts, ao: 0.9, pos: [0, -0.17, 0] },
-          // Knee / lower thigh skin peeking below shorts
-          { geo: new THREE.CylinderGeometry(0.054, 0.048, 0.11, 10), col: COL.skin, ao: 0.92, pos: [0, -0.38, 0] },
-        ]),
-      );
-      lower.position.set(0, -THIGH_LEN, 0);
-      lower.add(
-        makeMesh([
-          // Knee cap + naturally tapered calf
-          { geo: new THREE.SphereGeometry(0.048, 8, 6), col: COL.skin, ao: 0.92, pos: [0, 0, 0] },
-          { geo: new THREE.CylinderGeometry(0.051, 0.037, 0.27, 10), col: COL.skin, ao: 0.93, pos: [0, -0.14, 0] },
-          // Crew sock
-          { geo: new THREE.CylinderGeometry(0.041, 0.038, 0.105, 10), col: COL.sock, ao: 0.94, pos: [0, -0.325, 0] },
-          // Sneaker upper (feet touch y = -0.45 -> 0.88 - 0.43 - 0.45 = 0.000 exact)
-          { geo: new THREE.BoxGeometry(0.09, 0.068, 0.21), col: COL.shoe, ao: 0.95, pos: [0, -0.4, -0.042] },
-          // Sneaker toe cap + orange heel accent
-          { geo: new THREE.BoxGeometry(0.086, 0.048, 0.05), col: COL.shoe, ao: 0.96, pos: [0, -0.408, -0.145] },
-          { geo: new THREE.BoxGeometry(0.092, 0.036, 0.035), col: COL.orange, ao: 0.94, pos: [0, -0.398, 0.048] },
-          // Dark rubber sole touching exact y = -0.45
-          { geo: new THREE.BoxGeometry(0.094, 0.022, 0.255), col: COL.sole, ao: 0.8, pos: [0, -0.439, -0.046] },
-        ]),
-      );
-      upper.add(lower);
-      this.bodyRoot.add(upper);
-    };
-    buildLeg(-1, this.legLUpper, this.legLLower);
-    buildLeg(1, this.legRUpper, this.legRLower);
+    this.armRUpper.position.set(0.205, 0.478, 0);
+    this.armRUpperMesh = makeMeshFromGeo(this.geos.armUpper);
+    this.armRUpper.add(this.armRUpperMesh);
+    this.armRLower.position.set(0, -UPPER_ARM_LEN, 0);
+    this.armRLowerMesh = makeMeshFromGeo(this.geos.armLower);
+    this.armRLower.add(this.armRLowerMesh);
+    this.armRUpper.add(this.armRLower);
+    this.torsoPivot.add(this.armRUpper);
+
+    // --- Legs (4 draw calls: L/R upper + L/R lower sharing 2 geometries; bottom of sole hits exact y = 0.00) ---
+    this.legLUpper.position.set(-0.09, 0, 0);
+    this.legLUpperMesh = makeMeshFromGeo(this.geos.legUpper);
+    this.legLUpper.add(this.legLUpperMesh);
+    this.legLLower.position.set(0, -THIGH_LEN, 0);
+    this.legLLowerMesh = makeMeshFromGeo(this.geos.legLower);
+    this.legLLower.add(this.legLLowerMesh);
+    this.legLUpper.add(this.legLLower);
+    this.bodyRoot.add(this.legLUpper);
+
+    this.legRUpper.position.set(0.09, 0, 0);
+    this.legRUpperMesh = makeMeshFromGeo(this.geos.legUpper);
+    this.legRUpper.add(this.legRUpperMesh);
+    this.legRLower.position.set(0, -THIGH_LEN, 0);
+    this.legRLowerMesh = makeMeshFromGeo(this.geos.legLower);
+    this.legRLower.add(this.legRLowerMesh);
+    this.legRUpper.add(this.legRLower);
+    this.bodyRoot.add(this.legRUpper);
 
     // --- Grounded contact shadow (1 draw call, pinned to groundY below character) ---
     const shadowGeo = new THREE.PlaneGeometry(1, 1);
     shadowGeo.rotateX(-Math.PI / 2);
-    this.shadowMesh = new THREE.Mesh(shadowGeo, M.blobShadow(this.shadowAlpha));
+    this.shadowMat = M.blobShadow(this.shadowAlpha);
+    this.shadowMesh = new THREE.Mesh(shadowGeo, this.shadowMat);
     this.shadowMesh.frustumCulled = false;
     this.shadowMesh.renderOrder = 2;
     this.group.add(this.shadowMesh);
+  }
+
+  /** Rebuild limb vertex colours for a new appearance palette and dispose old geometries cleanly. */
+  setPalette(palette?: CharacterPalette) {
+    const prev = this.geos;
+    const next = buildLimbGeometries(resolveColors(palette));
+    this.geos = next;
+    this.torsoMesh.geometry = next.torso;
+    this.headMesh.geometry = next.head;
+    this.armLUpperMesh.geometry = next.armUpper;
+    this.armRUpperMesh.geometry = next.armUpper;
+    this.armLLowerMesh.geometry = next.armLower;
+    this.armRLowerMesh.geometry = next.armLower;
+    this.legLUpperMesh.geometry = next.legUpper;
+    this.legRUpperMesh.geometry = next.legUpper;
+    this.legLLowerMesh.geometry = next.legLower;
+    this.legRLowerMesh.geometry = next.legLower;
+    prev.torso.dispose();
+    prev.head.dispose();
+    prev.armUpper.dispose();
+    prev.armLower.dispose();
+    prev.legUpper.dispose();
+    prev.legLower.dispose();
+  }
+
+  /** Dispose all owned GPU geometries and per-instance shadow material (leaves shared M.character intact). */
+  dispose() {
+    this.geos.torso.dispose();
+    this.geos.head.dispose();
+    this.geos.armUpper.dispose();
+    this.geos.armLower.dispose();
+    this.geos.legUpper.dispose();
+    this.geos.legLower.dispose();
+    this.shadowMesh.geometry.dispose();
+    this.shadowMat.dispose();
   }
 
   setVisible(visible: boolean) {

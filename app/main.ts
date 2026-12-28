@@ -1,11 +1,15 @@
 import './ui.css';
 import * as THREE from 'three';
 import type { AreaEntry, Manifest } from '../shared/format.ts';
+import { CampusBuses, type NearbyBus } from './buses.ts';
+import { CampusCats, type NearbyCat } from './cats.ts';
 import { Character } from './character.ts';
-import { Controls, type CamMode, type Mode } from './controls.ts';
+import { ChatUI } from './chat.ts';
+import { Controls, EYE, type CamMode, type Mode } from './controls.ts';
 import { Forest } from './forest.ts';
 import { Loader } from './loader.ts';
 import * as M from './materials.ts';
+import { Multiplayer } from './multiplayer.ts';
 import { Shadows } from './shadows.ts';
 import { Tiles } from './tiles.ts';
 import { UI } from './ui.ts';
@@ -59,6 +63,10 @@ declare global {
       state(): AppState;
       walk?: Walk;
       controls?: Controls;
+      cats?: CampusCats;
+      buses?: CampusBuses;
+      mp?: Multiplayer;
+      chat?: ChatUI;
     };
   }
 }
@@ -170,6 +178,11 @@ async function boot() {
     return;
   }
 
+  const rawCtx = gl.getContext(),
+    dbg = rawCtx.getExtension('WEBGL_debug_renderer_info'),
+    glRenderer = String(rawCtx.getParameter(dbg ? dbg.UNMASKED_RENDERER_WEBGL : rawCtx.RENDERER) ?? ''),
+    softGpu = /swiftshader|llvmpipe|software/i.test(glRenderer);
+
   if (phone) M.useLite();
   gl.info.autoReset = false;
   gl.shadowMap.enabled = false;
@@ -204,17 +217,141 @@ async function boot() {
   const walk = new Walk(tiles, decodeCoarseGround(manifest.ground)),
     ctl = new Controls(canvas, walk),
     character = new Character(),
+    cats = new CampusCats(scene, walk),
+    buses = new CampusBuses(walk),
+    chat = new ChatUI({ phone }),
+    actionBtn = document.querySelector<HTMLButtonElement>('#action-btn')!,
+    toastEl = document.querySelector<HTMLDivElement>('#toast')!,
     areas = manifest.areas ?? [];
-  scene.add(character.group);
+  scene.add(character.group, buses.group);
   window.__nus.areas = areas;
 
   ctl.onTeleport = () => {
     character.snap(ctl.pos.x, ctl.feet, ctl.pos.z, ctl.groundY, ctl.yaw);
   };
 
-  let activeArea = areas.find((a) => a.id === 'utown')?.id ?? areas[0]?.id ?? '';
+  let activeArea = areas.find((a) => a.id === 'utown')?.id ?? areas[0]?.id ?? '',
+    captureMode = false,
+    nearbyCat: NearbyCat | null = null,
+    nearbyBus: NearbyBus | null = null,
+    toastTimer = 0,
+    toastHideTimer = 0,
+    actionKey = '';
+
+  const showToast = (msg: string, ms = 3200) => {
+    if (captureMode) return;
+    if (toastTimer) window.clearTimeout(toastTimer);
+    if (toastHideTimer) window.clearTimeout(toastHideTimer);
+    toastEl.textContent = msg;
+    toastEl.hidden = false;
+    toastEl.classList.remove('gone');
+    toastTimer = window.setTimeout(() => {
+      toastEl.classList.add('gone');
+      toastHideTimer = window.setTimeout(() => {
+        toastEl.hidden = true;
+      }, 280);
+    }, ms);
+  };
+
+  const mp = new Multiplayer(scene, {
+    getGroundY: (x, z, y) => walk.surfaceBelow(x, z, y + 0.35) ?? walk.approxGround(x, z),
+    onChat: (m) => chat.pushMessage(m),
+    onOnlineChange: (n, ok) => chat.setOnlineCount(n, ok),
+    onError: (msg) => chat.showError(msg),
+    onActivity: () => {
+      if (captureMode) return;
+      dirty = true;
+      wake();
+    },
+  });
+  character.setPalette(mp.localPalette);
+  chat.setName(mp.localName);
+  chat.onSend = (t) => mp.sendChat(t);
+  chat.onNameChange = (n) => {
+    const clean = mp.setName(n);
+    chat.setName(clean);
+    showToast(`Name set to ${clean}`, 2200);
+    return clean;
+  };
+  chat.onFocusChange = (focused) => {
+    ctl.paused = focused;
+    if (focused) {
+      ctl.clearInput();
+      if (document.pointerLockElement === canvas) {
+        try {
+          document.exitPointerLock?.();
+        } catch {
+          // ignore
+        }
+      }
+    }
+  };
+
+  const exitBus = (silent = false) => {
+    if (!buses.isRiding) return;
+    const prev = buses.getRidePose(),
+      out = buses.alight();
+    ctl.riding = false;
+    ctl.clearInput();
+    if (out) {
+      ctl.setPose({ x: out.x, y: out.y + EYE, z: out.z }, out.yaw, -0.1, 'walk');
+    }
+    if (!silent && prev) showToast(`Alighted from ${prev.routeId}`, 2400);
+    dirty = true;
+    wake();
+  };
+
+  const triggerInteract = () => {
+    if (captureMode || chat.isFocused() || ctl.mode !== 'walk') return;
+    if (buses.isRiding) {
+      exitBus(false);
+      return;
+    }
+    const catRes = cats.petNearest(ctl.pos);
+    if (catRes) {
+      const msg = catRes.firstTime
+        ? `Petted ${catRes.cat.name}! (${catRes.totalPetted}/${catRes.totalCats} campus cats)`
+        : `${catRes.cat.name}: ${catRes.reaction}`;
+      showToast(msg, 3000);
+      dirty = true;
+      wake();
+      return;
+    }
+    const busInfo = buses.boardNearest(ctl.pos);
+    if (busInfo) {
+      ctl.riding = true;
+      ctl.clearInput();
+      const ride = buses.getRidePose();
+      if (ride) {
+        ctl.yaw = ride.yaw;
+        ctl.pitch = -0.22;
+      }
+      const dest = busInfo.atStop && busInfo.currentStop ? busInfo.currentStop : busInfo.nextStop;
+      showToast(`Boarded ${busInfo.routeId}${dest ? ` · Next: ${dest}` : ''}`, 3000);
+      dirty = true;
+      wake();
+    }
+  };
+
+  actionBtn.addEventListener('click', () => {
+    triggerInteract();
+    actionBtn.blur();
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || chat.isFocused()) return;
+    const t = e.target;
+    if (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || (t instanceof HTMLElement && t.isContentEditable)) {
+      return;
+    }
+    if (e.code === 'KeyE' && ctl.mode === 'walk') {
+      e.preventDefault();
+      triggerInteract();
+    }
+  });
 
   const jumpToArea = (a: AreaEntry, syncUrl = true) => {
+    exitBus(true);
     activeArea = a.id;
     ctl.mode = a.mode;
     ctl.set({ x: a.pos[0], y: a.pos[1], z: a.pos[2] }, { x: a.look[0], y: a.look[1], z: a.look[2] });
@@ -256,20 +393,27 @@ async function boot() {
   ui.setCamMode(ctl.camMode);
   ui.onSelectArea = (a) => jumpToArea(a, true);
   ui.onSelectMode = (m) => {
+    if (m === 'fly') exitBus(true);
     ctl.setMode(m);
     syncAddress();
   };
-  ui.onToggleCamMode = () => ctl.toggleCamMode();
+  ui.onToggleCamMode = () => {
+    if (!buses.isRiding) ctl.toggleCamMode();
+  };
   ui.onJump = () => {
     ui.dismissHint();
-    ctl.jump();
+    if (!buses.isRiding) ctl.jump();
   };
-  ctl.onModeChange = (m) => ui.setMode(m);
+  ctl.onModeChange = (m) => {
+    if (m === 'fly') exitBus(true);
+    ui.setMode(m);
+  };
   ctl.onCamModeChange = (m) => ui.setCamMode(m);
   ctl.onStick = (s) => ui.setStick(s);
   ctl.onCanvasTap = () => {
     ui.closeList();
     ui.dismissHint();
+    if (chat.isFocused()) chat.close();
   };
 
   // Non-oscillating resolution scaler with discrete rungs, phone/desktop thresholds, and cooldown backoff.
@@ -485,9 +629,39 @@ async function boot() {
       avgFrameMs = avgFrameMs * 0.6 + rawDt * 1000 * 0.4;
     }
     prevRendered = false;
-    const moving = ctl.update(dt),
-      showChar = ctl.showCharacter;
-    if (moving && wasRaf && rawDt < 2) meter?.(rawDt);
+    const moving = ctl.riding ? false : ctl.update(dt);
+    if (!captureMode) buses.update(dt, ctl.pos);
+    const ride = !captureMode ? buses.getRidePose() : null;
+    if (ride) {
+      ctl.pos.set(ride.x, ride.y + 1.8, ride.z);
+      ctl.feet = ride.y;
+      ctl.groundY = ride.y;
+      ctl.grounded = true;
+      if (!ctl.isLooking() && ride.speed > 0.5) {
+        let diff = ride.yaw - ctl.yaw;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        ctl.yaw += diff * Math.min(1, dt * 2.2);
+      }
+      const pivotX = ride.x,
+        pivotY = ride.y + 2.45,
+        pivotZ = ride.z,
+        dist = 11.2,
+        cp = Math.cos(ctl.pitch),
+        sp = Math.sin(ctl.pitch),
+        sy = Math.sin(ctl.yaw),
+        cy = Math.cos(ctl.yaw),
+        tx = pivotX - sy * cp * dist,
+        ty = pivotY - sp * dist + 1.2,
+        tz = pivotZ + cy * cp * dist,
+        clipped = walk.clipCamera(pivotX, pivotY, pivotZ, tx, ty, tz, 0.55);
+      ctl.camPos.set(clipped.x, Math.max(ride.y + 0.9, clipped.y), clipped.z);
+      ctl.camLook.set(pivotX, pivotY, pivotZ);
+      ctl.camDir.copy(ctl.camLook).sub(ctl.camPos).normalize();
+    }
+
+    const showChar = !captureMode && !ride && ctl.showCharacter;
+    if ((moving || !!ride) && wasRaf && rawDt < 0.15) meter?.(rawDt);
     character.setVisible(showChar);
     if (showChar) {
       character.update(dt, {
@@ -504,6 +678,42 @@ async function boot() {
         moveZ: ctl.moveDir.y,
       });
     }
+
+    if (!captureMode) {
+      nearbyCat = ctl.mode === 'walk' && !ride ? cats.update(dt, ctl.pos, ctl.camPos) : null;
+      nearbyBus = ctl.mode === 'walk' && !ride ? buses.getNearest(ctl.pos) : null;
+      mp.update(
+        dt,
+        {
+          x: ride ? ride.x : ctl.pos.x,
+          y: ride ? ride.y : ctl.mode === 'walk' ? ctl.feet : ctl.pos.y - EYE,
+          z: ride ? ride.z : ctl.pos.z,
+          yaw: ride ? ride.yaw : ctl.mode === 'walk' && ctl.camMode === 'third' ? character.facing : ctl.yaw,
+          mode: ride ? 'bus' : ctl.mode === 'fly' ? 'fly' : !ctl.grounded ? 'air' : ctl.sprinting ? 'sprint' : 'walk',
+          speed: ride ? ride.speed : ctl.actualVel.length(),
+          showLocalBubble: showChar,
+        },
+        ctl.camPos,
+      );
+
+      let nextLabel = '';
+      if (ride) {
+        const stop = ride.atStop && ride.currentStop ? `At ${ride.currentStop}` : ride.nextStop ? `Next: ${ride.nextStop}` : 'In transit';
+        nextLabel = phone ? `${ride.routeId} · ${stop} · Alight` : `${ride.routeId} · ${stop} · [E] Alight`;
+      } else if (nearbyCat) {
+        nextLabel = phone ? `Pet ${nearbyCat.name}` : `[E] Pet ${nearbyCat.name}`;
+      } else if (nearbyBus) {
+        const dest = nearbyBus.atStop && nearbyBus.currentStop ? nearbyBus.currentStop : nearbyBus.nextStop;
+        nextLabel = phone
+          ? `Board ${nearbyBus.routeId}${dest ? ` · ${dest}` : ''}`
+          : `[E] Board ${nearbyBus.routeId}${dest ? ` · ${dest}` : ''}`;
+      }
+      if (nextLabel !== actionKey) {
+        actionKey = nextLabel;
+        actionBtn.hidden = !nextLabel;
+        if (nextLabel) actionBtn.textContent = nextLabel;
+      }
+    }
     const at = `${ctl.camPos.x.toFixed(3)},${ctl.camPos.y.toFixed(3)},${ctl.camPos.z.toFixed(3)},${ctl.pos.x.toFixed(3)},${ctl.pos.y.toFixed(3)},${ctl.pos.z.toFixed(3)},${ctl.yaw.toFixed(4)},${ctl.pitch.toFixed(4)},${ctl.camMode}`,
       didPump = tiles.pump(moving ? 2 : 8);
     if (didPump) {
@@ -516,8 +726,12 @@ async function boot() {
       frames = 0;
       scheduleUrlSync();
     }
-    const charBusy = showChar && character.settling;
-    if (charBusy) dirty = true;
+    const fastGpu = !softGpu && avgFrameMs < 36,
+      charBusy = showChar && character.settling,
+      liveBus = !captureMode && fastGpu && buses.group.children.some((c) => c.visible),
+      worldAnim = !captureMode && (!!ride || cats.activeAnimation || mp.active),
+      worldBusy = fastGpu && (worldAnim || liveBus);
+    if (charBusy || worldBusy) dirty = true;
 
     if (dirty) {
       dirty = false;
@@ -615,13 +829,13 @@ async function boot() {
       if ((frames < 3 && tiles.inflight === 0 && forestReady) || tiles.fading || shadows.busy) dirty = true;
     }
 
-    // Stop full-rate rendering when idle; gently breathe at ~15 Hz on fast hardware GPUs only.
-    if (dirty || didPump || ctl.active() || charBusy) {
+    // Stop full-rate rendering when idle; keep live animations smooth on fast GPUs.
+    if (dirty || didPump || ctl.active() || charBusy || worldBusy) {
       wasRaf = true;
       rafId = requestAnimationFrame(tick);
     } else {
       wasRaf = false;
-      if (showChar && avgFrameMs < 36 && !breathTimer) {
+      if (!captureMode && !softGpu && avgFrameMs < 36 && !breathTimer) {
         const scheduledAt = performance.now();
         breathTimer = window.setTimeout(() => {
           breathTimer = 0;
@@ -629,7 +843,7 @@ async function boot() {
             avgFrameMs = 100;
             return;
           }
-          if (!document.hidden && !lost && ctl.showCharacter && avgFrameMs < 36) {
+          if (!document.hidden && !lost && !captureMode && avgFrameMs < 36) {
             dirty = true;
             wake();
           }
@@ -643,8 +857,16 @@ async function boot() {
       forestReady && frames >= 3 && !tiles.inflight && !tiles.fading && !shadows.busy && !ctl.active(),
     stats: () => ({ ...stats }),
     setCamera: (p: [number, number, number], l: [number, number, number]) => {
+      captureMode = true;
+      exitBus(true);
       ctl.mode = 'fly';
       character.setVisible(false);
+      mp.setVisible(false);
+      cats.setVisible(false);
+      buses.setVisible(false);
+      chat.setHidden(true);
+      actionBtn.hidden = true;
+      toastEl.hidden = true;
       ui.setMode('fly');
       ctl.set({ x: p[0], y: p[1], z: p[2] }, { x: l[0], y: l[1], z: l[2] });
       frames = 0;
@@ -668,6 +890,10 @@ async function boot() {
     }),
     walk,
     controls: ctl,
+    cats,
+    buses,
+    mp,
+    chat,
   });
 
   resize();
