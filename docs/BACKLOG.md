@@ -120,7 +120,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       n4941538233 lies on building:part w1560211595 (3 levels), so both ends are building-relative. NUH and NCIS
       directions pages (2026) mention only the Level 8 Kent Ridge Wing -> Tower Block bridge and MRT Exit C.
       Needs a photo of the bridge / stair to read the rise.)
-- [ ] (in progress 2026-12-28, paths) Switchback rise: w1308256617 (3-leg PGPR switchback, ~46 m of flights) rises only 0.6 m on the DTM end
+- [ ] (blocked: photo or survey level of the terrace above the PGP courts) Switchback rise: w1308256617 (3-leg PGPR switchback, ~46 m of flights) rises only 0.6 m on the DTM end
       grades (13.2 -> 12.6 m), so it draws as 4 long risers; the real stair must rise several metres. Find the levels
       at its ends (photo of the round PGPR building's stair, OSM ele / level) and the real flight length (z19 shows
       white-railed flights only ~8 m wide west of a tree, vs OSM's 15.5 m legs).
@@ -138,7 +138,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       slope east of it. Needs a photo / survey level of the terrace above the PGP courts to model the step.)
       (2026-12-25: the 11-step flight w1315971827 from the PGP side down to that terrace's footway w1315971826 now has
       a 1.65 m ground patch (step_count x 0.15 m, anchor mid, low confidence); revisit it with the terrace level.)
-- [ ] (in progress 2026-12-28, paths) Hairpin ramp w1203478924's real fall and the AYE footbridge w157966993 landing: the ramp (wheelchair=yes,
+- [ ] (blocked: photo or LTA drawing of the footbridge's north landing) Hairpin ramp w1203478924's real fall and the AYE footbridge w157966993 landing: the ramp (wheelchair=yes,
       incline=down from the deck end node) is drawn at grade, but OSM starts it at the deck landing, ~6.9 m up on
       the game's 5.4 m-clearance deck: 38 m of ramp can't fall that at 1:12, so the deck is probably lower over the
       kerb, or the ramp meets a lift / the stair's landing. Esri z19 shadows (low confidence): the deck's shadow
@@ -150,7 +150,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       w479540539, w528461171), but a full-map pull finds the same 4.5 on nearly every AYE / Clementi Road / NBV Road
       segment under a structure (~50 ways): Singapore's generic vehicle height-limit sign, not a clearance, so the
       deck keeps LTA's 5.4 m. Web search finds no photo / drawing of this footbridge. Still needs a photo.)
-- [ ] (in progress 2026-12-28, paths) TLL ramp w1214527783 levels: its two legs (bridge=yes, incline=up) and the footway below stay at grade; the
+- [ ] (blocked: photo of the ramp on the greenhouse side) TLL ramp w1214527783 levels: its two legs (bridge=yes, incline=up) and the footway below stay at grade; the
       Temasek Life Sciences Lab entrance it reaches and whether the legs are ramps or stepped (the z19 strips) are
       unsourced. Find a photo of the Greenhouse-side ramp, then lift the legs (arc-length climb like stairs.ts).
       (2026-12-25, blocked: web search finds no photo of the ramp; tll.org.sg greenhouse / location pages and the
@@ -162,18 +162,18 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       bridges w142076344 / w1208965354; the 7 / 7.5 m tags elsewhere are clearly specific.
       (2026-12-25, blocked: web search for Lower Kent Ridge Road footbridge clearance / height limit finds only OSM
       way pages and LTA's generic development guide; no photo of the signs. Needs a street-level photo.)
-- [ ] (in progress 2026-12-28, paths) Stair-core enclosure: the NUH dogleg (w1561302429) is now rail-guarded with invisible parapet colliders under
+- [ ] (blocked: photo of the stair by NUH stop 18071) Stair-core enclosure: the NUH dogleg (w1561302429) is now rail-guarded with invisible parapet colliders under
       the rails, but a real core is likely walled / balustraded solid. Find a photo of the stair by NUH bus stop 18071
       (Lower Kent Ridge Road footbridge w1208965354) and, if walled, draw solid parapet panels under the rails.
       (2026-12-25, blocked: web search for the Lower Kent Ridge Road / NUH bus stop 18071 footbridge stair finds
       only OSM node pages, NUS campus maps and NUH / NCIS directions pages; no photo of the stair. Needs a photo.)
-- [ ] (in progress 2026-12-28, paths) Covered linkway ends at different levels (> 0.8 m, e.g. footbridge decks meeting grade linkways:
+- [ ] (blocked: photo of one of these joints) Covered linkway ends at different levels (> 0.8 m, e.g. footbridge decks meeting grade linkways:
       w146928003 deck end on w876477001 at (-400.5, -123.2), w991613505 deck -> w991613506 at (-788.2, -914.9),
       w142076344 -> w546382547 at (-138.5, -240.5)): roofs overlap / stack with square ends. Probably right
       (a ramp or stair landing under a step in the roof) but check a photo of one before changing.
       (2026-12-26, blocked: web search for NUS footbridge / linkway landing photos finds only campus maps and LTA
       standards; no photo of these joints. Needs a photo.)
-- [ ] (in progress 2026-12-28, paths) Linkway columns at branch openings: the dropped in-opening columns leave the through roof's bay on one
+- [ ] (blocked: photo of a campus T joint; posts now stand either side of the opening, at a guessed spacing) Linkway columns at branch openings: the dropped in-opening columns leave the through roof's bay on one
       column at that eave; real T joints likely have corner columns either side of the opening (spacing not
       sourced, needs a photo of a campus T joint, e.g. UTown (757, 155) or Town Plaza (-254.7, -785.2)).
       (2026-12-26, blocked: web search for NUS / UTown covered linkway T-junction photos finds only campus map PDFs,
@@ -198,23 +198,23 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
 - [ ] Road bridge decks (Clementi Road over the AYE) draw as the plain grey footbridge deck with railings and
       0.8 m piers every 14 m at the centreline: give road bridges lane markings / kerbs and wider pier pairs or
       a box girder, and check the real approach gradient (1:12 is the footbridge ramp limit, low confidence).
-- [ ] (in progress 2026-12-28, paths) Footbridge stairs: the flights up to lifted decks are straight solid plinths along each OSM steps way
+- [ ] (blocked: photos per bridge for switchbacks, soffits and lifts, and the level of deck w174886381) Footbridge stairs: the flights up to lifted decks are straight solid plinths along each OSM steps way
       (src/engine/stairs.ts targets), riser count from the rise; real stair towers usually switch back with
       landings and open soffits, and some POBs have lifts (w174886364 has an LTA lift). Check photos per bridge.
       w142086687 (Clementi Road at (-708, -452)) sits on 10 m of DTM fall across 50 m, so its west flight
       w597137342 climbs ~10 m: check the real ground levels there. Steps w1488826876, w173552230, w174886245,
       w1561302427 (listed against layer=1 decks in "_flatReview") do not end on a lifted deck: check each.
-- [ ] (in progress 2026-12-28, paths) Steps w685556123 (top end on SDE4 w628774809) and w628773905 (top end on building w142079254 by the Central
+- [ ] (blocked: entrance levels of SDE4 and building w142079254) Steps w685556123 (top end on SDE4 w628774809) and w628773905 (top end on building w142079254 by the Central
       Library) climb to a building the DTM puts lower; find each entrance level (OSM entrance level / photos)
       and add a ground patch if sourced (see ground_patches.json "_oppositeReview").
-- [ ] (in progress 2026-12-28, paths) KR MRT Exit B look: the enclosure (src/landmarks/central.ts, "Exit B") is a guessed grey box with a flat
+- [ ] (blocked: photo of Exit B; the enclosure now lives in campus/medicine/kr-mrt.ts) KR MRT Exit B look: the enclosure (src/landmarks/central.ts, "Exit B") is a guessed grey box with a flat
       roof (no photo: Commons "Kent Ridge MRT Station" has Exit A only; LTG has no Exit B photo). Find a photo
       (Mapillary, Google Street View-free sources, SMRT / LTA pages) and fix height, roof, cladding, door side.
-- [ ] (in progress 2026-12-28, paths) Covered steps roof form: the roofs over covered OSM steps are level 2.4 m bays stepping with the treads
+- [ ] (blocked: photo of a covered campus stair showing its roof) Covered steps roof form: the roofs over covered OSM steps are level 2.4 m bays stepping with the treads
       (src/engine/campus.ts buildCoveredWalkways), a guess; NUS covered stairs may use one sloped sheet. Check
       photos (e.g. w876477000 by the road at (-395, -99), w1181979592 at the Multi-Purpose Fields) and switch per
       way if sourced. The 6 covered steps ways tagged bridge=yes have no roof (no deck stairs are built).
-- [ ] (in progress 2026-12-28, paths) Steps w1181979592 ground levels (Carpark 10 / Multi-Purpose Fields ends) are unsourced; its 3.6 m rise is
+- [ ] (blocked: photo or survey level at Carpark 10 and the Multi-Purpose Fields) Steps w1181979592 ground levels (Carpark 10 / Multi-Purpose Fields ends) are unsourced; its 3.6 m rise is
       step_count x 0.15 m. Find a photo or survey level and adjust ground_patches.json.
 - [ ] (in progress 2026-12-28, buildings) Flavours stalls: chicken rice, yong tau foo and western (OSM n11026965729 / n11153264939 / n11026965732)
       stand 5-10 m off the inner wall in a short row square to it, just SW of the main entrance; they are on
@@ -236,16 +236,21 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
 - [ ] (in progress 2026-12-28, buildings) Audit the remaining hand-placed areas in build_world.py (engineering, fass, science, kr-mrt,
       pgpr, rc-north…) the same way: move them into scripts/data/area_overrides.json with member
       buildings so labels sit on real footprints.
-- [ ] (in progress 2026-12-28, paths) Covered linkways: older concrete flat-roof linkways (e.g. FASS AS-block bridges, references/
+- [ ] (blocked: the mapped way of the link in references/fass-as/ref_01.jpg; the only covered way there, w1284673665, runs indoors through The Deck and AS4, so nothing would be drawn) Covered linkways: older concrete flat-roof linkways (e.g. FASS AS-block bridges, references/
       fass-as/ref_01.jpg, with a service pipe on top) are all rendered in the metal style; tag
       them per OSM way/area if a source distinguishes them.
-- [ ] (in progress 2026-12-28, paths) Covered linkways: OSM 'covered' ways that run along building walls get free-standing columns
+- [x] Covered linkways: OSM 'covered' ways that run along building walls get free-standing columns
       that can clip into the facade; skip the wall-side column when it falls inside a footprint.
+      (2026-12-28: already solved by the rebuild. linkways.ts hitsWall drops such columns: of 5,500 linkway
+      columns none touches a building footprint.)
 - [ ] ISB: "Prince George's Park Terminal" stop position is a carried-over guess (no OSM node / LTA
       code); find it (OSM edit history, NUS map, photos) and update scripts/data/isb_network.json.
-- [ ] (in progress 2026-12-28, paths) Bus stops: several shelters sit inside/against building footprints (Kent Ridge Bus Terminal,
+- [x] Bus stops: several shelters sit inside/against building footprints (Kent Ridge Bus Terminal,
       LT 27, Kent Ridge MRT); offset the shelter away from the road until its pad clears OSM footprints,
       or use OSM shelter=yes / amenity=shelter ways near each stop if they exist.
+      (2026-12-28: already solved by the rebuild. busstops.ts slides each pad clear: none of the 29 pads drawn
+      touches a footprint. Kent Ridge Bus Terminal and Opp YIH now sit under their own mapped roofs, w1128417182
+      and w1151101066, instead of drawing a second shelter.)
 - [ ] Bus stops on public roads with LTA codes (LT 27, YIH, CLB, Museum, KR MRT…) also serve public
       buses (e.g. SBS 95 at LT 27, ref photo references/isb-stops/ref_02.jpg) and use LTA shelters; add
       the public services' plates (LTA DataMall / sgbusdata services per stop) and an LTA shelter style.
@@ -308,10 +313,12 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       as building=roof + highway=pedestrian (a covered plaza). Find photos of Town Plaza's ground level,
       then open the rest (the DTM rises to ~20.6 m toward the spine's east end: needs headroom) or
       record why parts are enclosed. The L2/curtain-wall mass above is from one photo (medium/low).
-- [ ] (in progress 2026-12-28, paths) Generic covered linkway w228622149 now runs ~32 m under the open Town Plaza roof (two roofs
+- [x] Generic covered linkway w228622149 now runs ~32 m under the open Town Plaza roof (two roofs
       stacked); clip the generic canopy where a covered way runs under a landmark roof.
+      (2026-12-28: already solved. campus/utown/plaza.ts replaces the way and draws one canopy; checked from above
+      and at eye level.)
 
-- [ ] (in progress 2026-12-28, paths) Ground patch w438518209 (NUH, 46 steps): the 6.9 m rise (step_count x 0.15 m) and anchor=high (top
+- [ ] (blocked: photo or level of the court below the service-road loop at NUH) Ground patch w438518209 (NUH, 46 steps): the 6.9 m rise (step_count x 0.15 m) and anchor=high (top
       kept at the service-road loop w526849477, bottom dug ~6.2 m) are guesses. Check NUH photos / wayfinding
       for whether the Mr. Bean / covered-linkway court (w438518518, w883110556) really sits a storey below the
       road; if so, widen the patch into a level lower court (the covered linkway bays now dip into the gully).
@@ -320,14 +327,21 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       w251677507 (33 x 19 m, PGP Foyer stop), and probably many more campus-wide (build_world.py keeps no OSM
       building type; "roof" only maps to style generic / 1 level). Carry building=roof (+ layer, min_height if
       tagged) into world.json and draw them as open canopies (roof slab on posts, walk-through, roof collider only).
-- [ ] (in progress 2026-12-28, paths) Bus stops whose LTA / OSM point lies inside the carriageway (shelter pad still over the kerb): pgpr (-2.0), s12 (-1.0), it (-2.6), com3 (-1.4), s17 (-0.1), utown (-0.1). Check each on
+- [x] Bus stops whose LTA / OSM point lies inside the carriageway (shelter pad still over the kerb): pgpr (-2.0), s12 (-1.0), it (-2.6), com3 (-1.4), s17 (-0.1), utown (-0.1). Check each on
       z19 imagery for a bus bay (indent the kerb) vs a kerbside stop (set the pad back like shelter_kerb_offset).
       (as5 done 2026-12-19 from its photo: mark a confirmed kerbside stop with "kerbside": {source} in
       isb_network.json and the pad is set back automatically.)
-- [ ] (in progress 2026-12-28, paths) Shelter size / alignment: the removed OSM shelter roofs were 6.6-17.5 m long (LT 27 w1151101075 17.5 m,
+      (2026-12-28: already solved by the rebuild. All 29 pads drawn clear the kerb, by 0.34 m at s12 and at least
+      0.6 m elsewhere. pgpr finds no room beside its kerb and shows only its pole; its position is a guess, see
+      the PGP Terminal item.)
+- [x] Shelter size / alignment: the removed OSM shelter roofs were 6.6-17.5 m long (LT 27 w1151101075 17.5 m,
       AS 5 12.4 m, Opp NUSS 11.8 m, LT 13 10.2 m, TCOMS 7.2 m, Ventus 6.6 m; UHC w1151101068 3.3 x 10.6 m) but
       the procedural shelter is always 8.2 m and stands square to the nearest route segment (since 2026-12-19). Size and orient each shelter
       from its OSM roof outline (keep the outlines in isb_network.json or read them from the base world).
+      (2026-12-28: 12 stops take the size and direction of their OSM shelter roof, and all but AS 5 its position;
+      AS 5 keeps its photographed set-back. The outlines came from the first world.json in git history and are in
+      isb_network.json "shelter". Linkways end at the shelter roof. Post spacing along the longer roofs is a
+      guess.)
 - [ ] Continuous centre lines, gaps: canopy hides most of Kent Ridge Road (w863022706, w640278283, w634934091 0-110),
       the SBV Road gaps between the 6 imaged runs and the other Dover Rise ways, so they keep the broken type E line;
       runs end on 11 m chunk edges. Check with clearer imagery / photos and extend or join runs (road_overrides.json
@@ -359,7 +373,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
 - [ ] (in progress 2026-12-28, buildings) Central Library Annexe level: still at its footprint's mean ground; check it against the main block's new floors.
 - [ ] Kent Ridge Crescent by the CLB / AS8 stop is red-paved with white chevrons in Street View (Jul 2024, seen
       from (-448, 6)); the sim draws plain asphalt. Find how far the red surface runs.
-- [ ] (in progress 2026-12-28, paths) Lift shaft at the NUH footbridge: the level-1 link deck w1148565259 now ends at elevator n10686208824
+- [ ] (blocked: photo of the lift by NUH stop 18071) Lift shaft at the NUH footbridge: the level-1 link deck w1148565259 now ends at elevator n10686208824
       ((882.93, 131.28), level 0;1) behind invisible lift doors, with nothing drawn: no shaft, no doors, so the deck
       reads as stopping in mid-air. Find a photo of the lift by NUH bus stop 18071 (Lower Kent Ridge Road footbridge
       w1208965354) for its size, side and finish, then draw the shaft (plain material unless the photo gives one).
@@ -367,7 +381,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       w1284887843, which still runs from outside its SW wall into the building) are drawn like paths, hidden inside
       solid buildings or poking out of walls. Pull the indoor=yes footways (OSM API, bbox per area), carry the tag
       into world.json, and skip or clip them to outside building footprints unless a landmark has a walk-in interior.
-- [ ] (in progress 2026-12-28, paths) Steps whose OSM incline the game ground contradicts by > 0.5 m, with no step_count / level to patch from
+- [ ] (blocked: photo or survey level at each of the four) Steps whose OSM incline the game ground contradicts by > 0.5 m, with no step_count / level to patch from
       (osm_steps.json "_audit".opposite, 2026-12-25): w1118506762 (falls 2.5 m along incline=up, (1165, 279)),
       w933277800 (1.0 m, east of the campus over the Circle Line), w1087894374 (1.7 m), w1158481786 (0.8 m,
       (-184, 380)). Find photos / survey levels of each and add ground patches; re-run scripts/audit_osm_steps.py.
@@ -383,18 +397,22 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
 - [ ] (in progress 2026-12-28, buildings) Other OSM amenity / shop areas with a height tag but no building tag (like Frontier Phase 1, amenity=food_court
       with height 28.8) are missing from the base pull. List them with an OSM API pull (tile the campus bbox as the
       2026-12-25 building=roof audit did) and add the real enclosed ones via building_overrides.json "add".
-- [ ] (in progress 2026-12-28, paths) Wider roof at an L corner (bake/streets/joins.ts corner()): the mitre between roofs of different widths
+- [x] Wider roof at an L corner (bake/streets/joins.ts corner()): the mitre between roofs of different widths
       (e.g. w1203478923 2.3 m clamp vs w1203478929 3.4 m at (-332, 828)) leaves the wider roof's outer corner
       past the narrower one's eave. Check a photo of a campus corner between linkways of different widths (how
       the real roofs meet: a hip, a step or a flat infill) before reshaping.
-- [ ] (in progress 2026-12-28, paths) Covered roofs turning by more than 135 deg still keep square overlapping ends (joins.ts SHARPEST): bend
+      (2026-12-28: already solved by the rebuild. joinEdge mitres roofs of unequal width edge to edge; checked in
+      a picture at (-332, 828). No campus photo of such a corner was found.)
+- [ ] (blocked: photo or level of footbridge deck w174886381 for the last pair, w991613501 / w991613502, where four roofs overlap at one level. The library module replaces w876473740, and the w1089532206 / w1198036794 double is dropped in joins.ts) Covered roofs turning by more than 135 deg still keep square overlapping ends (joins.ts SHARPEST): bend
       w876473740 at (-485.7, 33.9) (146 deg) and the end pairs w991613501 / w991613502 at (-762.3, -992.3) (24 deg
       between the ways) and w1089532206 / w1198036794 at (449.8, -1013.0) (1 deg, the ways double back). Check each
       on z19 / photos: a real hairpin roof (hip or flat infill) or an OSM doubling to drop via road_overrides.json.
-- [ ] (in progress 2026-12-28, paths) Covered steps roofs don't join the linkway roofs at their ends: coveredFlights bays sit outside planJoins
+- [x] Covered steps roofs don't join the linkway roofs at their ends: coveredFlights bays sit outside planJoins
       (bake/streets/joins.ts), so where a covered flight meets a covered walk the stepped end bay and the walk's
       roof overlap with square ends (e.g. w142077396 at (-651.8, 141.7) / (-648.3, 122.3)). Feed the flight's end
       bays into the join plan (mitre at the bay's own height, or a step in the roof where the levels differ).
+      (2026-12-28: already solved by the rebuild. linkways.ts passes the flights' bays to planJoins; w142077396
+      meets both walks with a mitre, checked in a picture.)
 - [ ] Lane-drop / lane-gain taper length (bake/streets/outline.ts narrowings, TAPER_PER_M = 10, i.e. 1:10 per side) is a
       guess: LTA SDRE14/8 RMS6 / RMS7 draw tapers at expressway acceleration / deceleration lanes but the PDF text
       gives only the parallel-lane lengths (60 / 105 / 175 m, 80 / 150 m) and a 5 m raised-kerb taper. Find the LTA
@@ -508,10 +526,18 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
 - [ ] (in progress 2026-12-28, buildings) University Hall's drop-off should be cobble and the Central Library forecourt brick (photos in the dossiers); both are
       plain paving.
 - [ ] (in progress 2026-12-28, buildings) Cameras rvrc, science-s17, frontier-bridge and nucohs do not frame their photos, so those buildings are only loosely checked.
-- [ ] (in progress 2026-12-28, paths) 16 of 1,588 footpaths are blocked in the open (`node tools/check-paths.ts`, 2026-12-27): w147353523, w174774034, w1154436535,
+- [ ] 16 of 1,588 footpaths are blocked in the open (`node tools/check-paths.ts`, 2026-12-27): w147353523, w174774034, w1154436535,
       w469292025, w876477000, w1186360123, w1453511312, w438519962, w440207144, w1187324333, w1322638621, w1084062769,
       w141906083, w146929718, w1238323691, w847403066. Another 214 stop at a building with no doorway or passage. Find the wall in
       the way, and open it where a source shows the path running through.
+      (2026-12-28: 13 left. Opened w876477000, w1453511312 and w1238323691. Eleven stop at walls of building
+      modules: w174774034 (as6), w1154436535 (as7), w469292025 (e8), w1186360123 (lkcnhm), w438519962 (utown
+      green), w440207144 (create-labs), w1187324333 (erc), w1322638621 (src), w1084062769 (com3), w141906083 (s9),
+      w146929718 (lt27-29). w147353523 meets a pool coping off campus. w847403066 runs along the South Buona Vista
+      Road parapet and needs the pavement's real position. Of the 214 that stop at a building, 137 end inside one
+      with more path beyond, 46 are dead ends inside and 31 have both ends outdoors. Eight of the 31 run 15 to 103
+      m inside a building, so look like missing passages: w1007616284, w1035571337, w876473740,
+      w438383146, w746945693, w174886375, w438846905, w1154436531. No source checked for them.)
 - [ ] Trunk (West Coast Highway) edge strips are still the guessed 0.5 m a side with LTA 2018 3.5 / 3.2 m
       lanes; CDC E/GD/09/106/A1 table 10.15 gives 3.7 / 3.4 m for other roads of two or more lanes. Check which one
       the highway was built to (imagery ruler crops like the AYE one at (-990, -1122)) before changing it.
