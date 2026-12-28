@@ -103,7 +103,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       (2026-12-19, blocked: the Commons API answers 429 (rate limit on the sandbox's shared egress) and the web
       fetch of Commons search pages needs a permission no one was there to grant; Mapillary needs a token. Needs
       a run with Commons access or someone to look at stop photos.)
-- [ ] Kent Ridge Drive north sidewalk (-580, 326) -> (-629, 278) (OSM w741897246 sidewalk=left) still undrawn: canopy
+- [ ] (in progress 2026-12-28, scheduled run) Kent Ridge Drive north sidewalk (-580, 326) -> (-629, 278) (OSM w741897246 sidewalk=left) still undrawn: canopy
       hides it on every Esri / Wayback release (a darker band in shade may carry the brick to x ~ -586). Needs a
       street-level photo (Mapillary token, Commons when not 429, or someone walking past). (blocked: needs a photo)
       (2026-12-27: KartaView 1872831529 (2023-03-09, at (-594, 314), heading 310) shows a red brick footpath between
