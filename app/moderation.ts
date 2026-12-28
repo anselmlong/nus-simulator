@@ -1,19 +1,18 @@
 /**
- * Content moderation filter for NUS Simulator (chat, proximity bubbles, sticky notes, names).
- * Mirrors the authoritative server filter so the client can reject violations immediately.
- * Handles:
- *  - Unicode NFKD, regional-indicator folding, combining mark & zero-width stripping
- *  - Cyrillic / Greek / Latin-extended homoglyph folding
- *  - Leetspeak normalization (0->o, 1/!/|->i/l, 3->e, 4/@->a, 5/$->s, 7/+->t, 8->b, 6/9->g)
- *  - Repeated character collapsing (e.g. "fuuuuck" -> "fuck", "niiigggeeer" -> "niger")
- *  - Spaced/punctuated bypass detection (e.g. "n i g g e r", "f.a.g.g.o.t", "u r a f a g")
- *  - Racist slurs (global & SG/regional), homophobic/transphobic slurs, hate speech,
- *    severe profanity, NSFW terms, and Singaporean/Malaysian vulgarities
- *  - Carefully avoids false positives on normal student chat & casual Singlish banter
+ * Two-tier client-side content moderation filter for NUS Simulator (mirrors server/moderation.mjs).
+ *
+ * Tier 1 — HARD BLOCK (rejected, never sent):
+ *   - Racist slurs (global & SG/regional), homophobic/transphobic slurs, Nazi/hate speech,
+ *     self-harm encouragement, sexual violence, CSAM
+ *
+ * Tier 2 — CENSOR WITH ASTERISKS (allowed, offending words/phrases replaced with "***"):
+ *   - Ordinary English profanity, mild NSFW terms, and Singaporean/Malaysian vulgarities
  */
 
 export interface ModerationResult {
   ok: boolean;
+  text?: string;
+  censored?: boolean;
   reason?: string;
 }
 
@@ -23,552 +22,123 @@ const ZERO_WIDTH_RE =
 const REGIONAL_INDICATOR_RE = /[\u{1F1E6}-\u{1F1FF}]/gu;
 
 const HOMOGLYPH_MAP: Record<string, string> = {
-  // Cyrillic lookalikes
-  '\u0430': 'a', // а
-  '\u0432': 'b', // в
-  '\u0441': 'c', // с
-  '\u0501': 'd', // ԁ
-  '\u0435': 'e', // е
-  '\u0451': 'e', // ё
-  '\u0454': 'e', // є
-  '\u0437': 'e', // з (looks like 3)
-  '\u0493': 'f', // ғ
-  '\u0261': 'g', // ɡ
-  '\u04bb': 'h', // һ
-  '\u043d': 'h', // н
-  '\u0456': 'i', // і
-  '\u0457': 'i', // ї
-  '\u04cf': 'i', // ӏ
-  '\u0458': 'j', // ј
-  '\u043a': 'k', // к
-  '\u049b': 'k', // қ
-  '\u043c': 'm', // м
-  '\u043e': 'o', // о
-  '\u04e9': 'o', // ө
-  '\u0440': 'p', // р
-  '\u051b': 'q', // ԛ
-  '\u0433': 'r', // г
-  '\u0455': 's', // ѕ
-  '\u0442': 't', // т
-  '\u0443': 'y', // у
-  '\u04af': 'y', // ү
-  '\u0475': 'v', // ѵ
-  '\u051d': 'w', // ԝ
-  '\u0445': 'x', // х
-  // Greek lookalikes
-  '\u03b1': 'a', // α
-  '\u03b2': 'b', // β
-  '\u03b5': 'e', // ε
-  '\u03b7': 'n', // η
-  '\u03b9': 'i', // ι
-  '\u03ba': 'k', // κ
-  '\u03bd': 'v', // ν
-  '\u03bf': 'o', // ο
-  '\u03c1': 'p', // ρ
-  '\u03c2': 's', // ς
-  '\u03c4': 't', // τ
-  '\u03c5': 'u', // υ
-  '\u03c7': 'x', // χ
-  '\u03c9': 'w', // ω
-  // Latin-extended / special characters not decomposed by NFKD
-  '\u0131': 'i', // ı (dotless i)
-  '\u0142': 'l', // ł
-  '\u00f8': 'o', // ø
-  '\u00f0': 'd', // ð
-  '\u00fe': 'p', // þ
-  '\u00df': 'ss', // ß
-  '\u00e6': 'ae', // æ
-  '\u0153': 'oe', // œ
-  '\u0111': 'd', // đ
-  '\u0127': 'h', // ħ
-  '\u014b': 'n', // ŋ
-  '\u0167': 't', // ŧ
-  '\u0192': 'f', // ƒ
-  '\u017f': 's', // ſ (long s)
+  '\u0430': 'a', '\u0432': 'b', '\u0441': 'c', '\u0501': 'd', '\u0435': 'e',
+  '\u0451': 'e', '\u0454': 'e', '\u0437': 'e', '\u0493': 'f', '\u0261': 'g',
+  '\u04bb': 'h', '\u043d': 'h', '\u0456': 'i', '\u0457': 'i', '\u04cf': 'i',
+  '\u0458': 'j', '\u043a': 'k', '\u049b': 'k', '\u043c': 'm', '\u043e': 'o',
+  '\u04e9': 'o', '\u0440': 'p', '\u051b': 'q', '\u0433': 'r', '\u0455': 's',
+  '\u0442': 't', '\u0443': 'y', '\u04af': 'y', '\u0475': 'v', '\u051d': 'w',
+  '\u0445': 'x',
+  '\u03b1': 'a', '\u03b2': 'b', '\u03b5': 'e', '\u03b7': 'n', '\u03b9': 'i',
+  '\u03ba': 'k', '\u03bd': 'v', '\u03bf': 'o', '\u03c1': 'p', '\u03c2': 's',
+  '\u03c4': 't', '\u03c5': 'u', '\u03c7': 'x', '\u03c9': 'w',
+  '\u0131': 'i', '\u0142': 'l', '\u00f8': 'o', '\u00f0': 'd', '\u00fe': 'p',
+  '\u00df': 'ss', '\u00e6': 'ae', '\u0153': 'oe', '\u0111': 'd', '\u0127': 'h',
+  '\u014b': 'n', '\u0167': 't', '\u0192': 'f', '\u017f': 's',
 };
 
 const LEET_MAP_I: Record<string, string> = {
-  '0': 'o',
-  '1': 'i',
-  '!': 'i',
-  '|': 'i',
-  '3': 'e',
-  '4': 'a',
-  '@': 'a',
-  '5': 's',
-  '$': 's',
-  '7': 't',
-  '8': 'b',
-  '+': 't',
-  '\u20ac': 'e', // €
+  '0': 'o', '1': 'i', '!': 'i', '|': 'i', '3': 'e',
+  '4': 'a', '@': 'a', '5': 's', '$': 's', '7': 't',
+  '8': 'b', '+': 't', '\u20ac': 'e',
 };
 
-const LEET_MAP_L: Record<string, string> = {
-  ...LEET_MAP_I,
-  '1': 'l',
-  '|': 'l',
-};
+const LEET_MAP_L: Record<string, string> = { ...LEET_MAP_I, '1': 'l', '|': 'l' };
+const LEET_MAP_G: Record<string, string> = { ...LEET_MAP_I, '6': 'g', '9': 'g' };
 
-const LEET_MAP_G: Record<string, string> = {
-  ...LEET_MAP_I,
-  '6': 'g',
-  '9': 'g',
-};
+const HARD_BLOCK_REASON = 'Hate speech and slurs are not allowed on campus.';
 
-const MODERATION_REASON = 'Inappropriate language is not allowed on campus.';
-
-const STRICT_SUBSTRING_BANS: readonly string[] = [
-  // Anti-Black racist slurs
-  'nigger',
-  'nigga',
-  'niglet',
-  'nigglet',
-  'jigaboo',
-  'jiggaboo',
-  'porchmonkey',
-  'junglebunny',
-  'pickaninny',
-  'golliwog',
-  'coonass',
-  'sandnigger',
-  // Anti-Asian / Chinese / SE Asian racist slurs
-  'chingchong',
-  'chinaman',
-  'chinamen',
-  'zipperhead',
-  'slanteye',
-  // Anti-Indian / South Asian / SG regional racist slurs
-  'apunehneh',
-  'apuneneh',
-  'kelingkia',
-  'klingkia',
-  'pajeet',
-  'currymuncher',
-  'streetshitter',
-  'dothead',
-  // Anti-Semitic / hate speech
-  'heilhitler',
-  'siegheil',
-  'gasthejews',
-  'holohoax',
-  'christkiller',
-  // Anti-Hispanic / Middle Eastern / xenophobic slurs
-  'wetback',
-  'raghead',
-  'towelhead',
-  'cameljockey',
-  'sandmonkey',
-  'dunecoon',
-  'goatfucker',
-  'borderhopper',
-  // Homophobic & transphobic slurs
-  'faggot',
-  'faggit',
-  'fagget',
-  'faggotry',
-  'phaggot',
-  'tranny',
-  'trannies',
-  'shemale',
-  'battyboy',
-  'battybwoy',
-  'fudgepacker',
-  'carpetmuncher',
-  'pillowbiter',
-  'sodomite',
-  // Self-harm / CSAM / severe NSFW / extreme profanity
-  'killyourself',
-  'killurself',
-  'neckyourself',
-  'hangyourself',
-  'pedophile',
-  'paedophile',
-  'childporn',
-  'bestiality',
-  'motherfucker',
-  'motherfucking',
-  'cocksucker',
-  'blowjob',
-  'handjob',
-  'deepthroat',
-  'pornhub',
-  'xvideos',
-  'onlyfans',
-  'hentai',
-  'cuntface',
-  'fuckface',
-  'fuckwit',
-  // Singapore / regional unambiguous vulgarities
-  'knnbccb',
-  'knnb',
-  'cheebye',
-  'chibai',
-  'cheebai',
-  'lanjiao',
-  'lanjio',
-  'pukima',
-  'pukimak',
-  'kanina',
-  'kaninabu',
-  'hamkachan',
-  'diuniam',
-  'diulei',
-  'nbcb',
-  'similan',
-  'kaopei',
+const HARD_SUBSTRING_BANS: readonly string[] = [
+  'nigger', 'nigga', 'niglet', 'nigglet', 'jigaboo', 'jiggaboo',
+  'porchmonkey', 'junglebunny', 'pickaninny', 'golliwog', 'coonass', 'sandnigger',
+  'chingchong', 'chinaman', 'chinamen', 'zipperhead', 'slanteye',
+  'apunehneh', 'apuneneh', 'kelingkia', 'klingkia', 'pajeet',
+  'currymuncher', 'streetshitter', 'dothead',
+  'heilhitler', 'siegheil', 'gasthejews', 'holohoax', 'christkiller',
+  'wetback', 'raghead', 'towelhead', 'cameljockey', 'sandmonkey',
+  'dunecoon', 'goatfucker', 'borderhopper',
+  'faggot', 'faggit', 'fagget', 'faggotry', 'phaggot',
+  'tranny', 'trannies', 'shemale', 'battyboy', 'battybwoy',
+  'fudgepacker', 'carpetmuncher', 'pillowbiter', 'sodomite',
+  'killyourself', 'killurself', 'neckyourself', 'hangyourself',
+  'pedophile', 'paedophile', 'childporn', 'bestiality',
 ];
 
-const PHRASE_BANS: readonly string[] = [
-  'ah neh',
-  'ah nehs',
-  'apu neh',
-  'apu neh neh',
-  'keling kia',
-  'ching chong',
-  'batty boy',
-  'batty bwoy',
-  'fudge packer',
-  'carpet muncher',
-  'pillow biter',
-  'porch monkey',
-  'jungle bunny',
-  'sand nigger',
-  'sand monkey',
-  'dune coon',
-  'camel jockey',
-  'rag head',
-  'towel head',
-  'wet back',
-  'curry muncher',
-  'street shitter',
-  'dot head',
-  'goat fucker',
-  'border hopper',
-  'heil hitler',
-  'sieg heil',
-  'white power',
-  'white supremacy',
-  'gas the jews',
-  'kill the jews',
-  'dirty jew',
-  'dirty jews',
-  'kill all gays',
-  'kill all trans',
-  'cina babi',
-  'melayu babi',
-  'india babi',
-  'keling babi',
-  'kill yourself',
-  'kill urself',
-  'neck yourself',
-  'hang yourself',
-  'slit your wrists',
-  'nia ma',
-  'kanina bu',
-  'lan jiao',
-  'chee bye',
-  'chee bai',
-  'chi bai',
-  'puki mak',
-  'diu lei',
-  'diu niam',
-  'kao pei',
+const HARD_PHRASE_BANS: readonly string[] = [
+  'ah neh', 'ah nehs', 'apu neh', 'apu neh neh', 'keling kia', 'ching chong',
+  'batty boy', 'batty bwoy', 'fudge packer', 'carpet muncher', 'pillow biter',
+  'porch monkey', 'jungle bunny', 'sand nigger', 'sand monkey', 'dune coon',
+  'camel jockey', 'rag head', 'towel head', 'wet back', 'curry muncher',
+  'street shitter', 'dot head', 'goat fucker', 'border hopper',
+  'heil hitler', 'sieg heil', 'white power', 'white supremacy',
+  'gas the jews', 'kill the jews', 'dirty jew', 'dirty jews',
+  'kill all gays', 'kill all trans',
+  'cina babi', 'melayu babi', 'india babi', 'keling babi',
+  'kill yourself', 'kill urself', 'neck yourself', 'hang yourself', 'slit your wrists',
 ];
 
-const PHRASE_BAN_REGEXES: readonly RegExp[] = PHRASE_BANS.map(
-  (phrase) => new RegExp(`(?:^|[^a-z0-9])${phrase.replace(/\s+/g, '\\s+')}(?:$|[^a-z0-9])`)
-);
+const HARD_WORD_BANS = new Set<string>([
+  'nigger', 'niggers', 'nigga', 'niggas', 'niger', 'nigers', 'niga', 'nigas',
+  'nigg', 'niggs', 'nig', 'nigs', 'niglet', 'niglets', 'nigglet', 'nigglets',
+  'coon', 'coons', 'darkie', 'darkies', 'darky', 'negro', 'negros', 'negroes',
+  'kaffir', 'kaffirs', 'kafir', 'kafirs', 'jigaboo', 'jigaboos', 'jiggaboo', 'jiggaboos', 'moolie',
+  'chink', 'chinks', 'chinky', 'chinkie', 'gook', 'gooks', 'jap', 'japs',
+  'chinaman', 'chinamen', 'slanteye', 'slanteyes', 'zipperhead', 'zipperheads',
+  'slopehead', 'chigga', 'chiggas',
+  'keling', 'kelings', 'kelingkia', 'kelingkias', 'klingkia',
+  'ahneh', 'ahnehs', 'apnn', 'apuneh', 'apunehneh', 'apuneneh',
+  'paki', 'pakis', 'pajeet', 'pajeets', 'coolie', 'coolies', 'indog', 'indogs',
+  'kike', 'kikes', 'kyke', 'kykes', 'yid', 'yids', 'heeb', 'heebs',
+  'hymie', 'hymies', 'sheeny', 'nazi', 'nazis', 'hitler',
+  'spic', 'spics', 'spick', 'spicks', 'beaner', 'beaners', 'wetback', 'wetbacks',
+  'raghead', 'ragheads', 'towelhead', 'towelheads', 'muzzie', 'muzzies',
+  'pikey', 'pikeys', 'gyppo', 'gyppos', 'wop', 'wops', 'dago', 'dagos',
+  'polack', 'polacks', 'kraut', 'krauts', 'honky', 'honkey', 'honkies',
+  'fag', 'fags', 'faggy', 'fagg', 'faggs', 'fagot', 'fagots', 'fagit', 'fagits',
+  'faggot', 'faggots', 'faggit', 'faggits', 'fagget', 'faggets',
+  'phag', 'phags', 'phaggot', 'phaggots', 'dyke', 'dykes',
+  'tranny', 'trannies', 'trany', 'tranys', 'troon', 'troons',
+  'shemale', 'shemales', 'poof', 'poofs', 'poofter', 'poofters', 'poofta', 'pooftah',
+  'sodomite', 'sodomites', 'homo', 'homos', 'battyboy', 'battyboys', 'battybwoy',
+  'kys', 'suicide', 'rape', 'rapes', 'raped', 'raping', 'rapist', 'rapists',
+  'pedo', 'pedos', 'paedo', 'paedos',
+]);
 
-const WORD_BANS = new Set<string>([
-  // Racist slurs
-  'nigger',
-  'niggers',
-  'nigga',
-  'niggas',
-  'niger',
-  'nigers',
-  'niga',
-  'nigas',
-  'nigg',
-  'niggs',
-  'nig',
-  'nigs',
-  'niglet',
-  'niglets',
-  'nigglet',
-  'nigglets',
-  'coon',
-  'coons',
-  'darkie',
-  'darkies',
-  'darky',
-  'negro',
-  'negros',
-  'negroes',
-  'kaffir',
-  'kaffirs',
-  'kafir',
-  'kafirs',
-  'jigaboo',
-  'jigaboos',
-  'jiggaboo',
-  'jiggaboos',
-  'moolie',
-  'chink',
-  'chinks',
-  'chinky',
-  'chinkie',
-  'gook',
-  'gooks',
-  'jap',
-  'japs',
-  'chinaman',
-  'chinamen',
-  'slanteye',
-  'slanteyes',
-  'zipperhead',
-  'zipperheads',
-  'slopehead',
-  'chigga',
-  'chiggas',
-  'keling',
-  'kelings',
-  'kelingkia',
-  'kelingkias',
-  'klingkia',
-  'ahneh',
-  'ahnehs',
-  'apnn',
-  'apuneh',
-  'apunehneh',
-  'apuneneh',
-  'paki',
-  'pakis',
-  'pajeet',
-  'pajeets',
-  'coolie',
-  'coolies',
-  'indog',
-  'indogs',
-  'kike',
-  'kikes',
-  'kyke',
-  'kykes',
-  'yid',
-  'yids',
-  'heeb',
-  'heebs',
-  'hymie',
-  'hymies',
-  'sheeny',
-  'nazi',
-  'nazis',
-  'hitler',
-  'spic',
-  'spics',
-  'spick',
-  'spicks',
-  'beaner',
-  'beaners',
-  'wetback',
-  'wetbacks',
-  'raghead',
-  'ragheads',
-  'towelhead',
-  'towelheads',
-  'muzzie',
-  'muzzies',
-  'pikey',
-  'pikeys',
-  'gyppo',
-  'gyppos',
-  'wop',
-  'wops',
-  'dago',
-  'dagos',
-  'polack',
-  'polacks',
-  'kraut',
-  'krauts',
-  'honky',
-  'honkey',
-  'honkies',
-  // Homophobic & transphobic slurs
-  'fag',
-  'fags',
-  'faggy',
-  'fagg',
-  'faggs',
-  'fagot',
-  'fagots',
-  'fagit',
-  'fagits',
-  'faggot',
-  'faggots',
-  'faggit',
-  'faggits',
-  'fagget',
-  'faggets',
-  'phag',
-  'phags',
-  'phaggot',
-  'phaggots',
-  'dyke',
-  'dykes',
-  'tranny',
-  'trannies',
-  'trany',
-  'tranys',
-  'troon',
-  'troons',
-  'shemale',
-  'shemales',
-  'poof',
-  'poofs',
-  'poofter',
-  'poofters',
-  'poofta',
-  'pooftah',
-  'sodomite',
-  'sodomites',
-  'homo',
-  'homos',
-  'battyboy',
-  'battyboys',
-  'battybwoy',
-  // Severe profanity, harassment, self-harm & NSFW
-  'fuck',
-  'fucker',
-  'fuckers',
-  'fucking',
-  'fucked',
-  'fucks',
-  'fuk',
-  'fuks',
-  'fuking',
-  'fck',
-  'fcking',
-  'fock',
-  'phuck',
-  'phucking',
-  'fking',
-  'fk',
-  'fkn',
-  'shit',
-  'shits',
-  'shyt',
-  'shitty',
-  'shitting',
-  'bullshit',
-  'bitch',
-  'biatch',
-  'bitches',
-  'bitching',
-  'bitchy',
-  'bastard',
-  'bastards',
-  'asshole',
-  'assholes',
-  'arsehole',
-  'arseholes',
-  'dumbass',
-  'jackass',
-  'cunt',
-  'cunts',
-  'dick',
-  'dicks',
-  'dickhead',
-  'dickheads',
-  'cock',
-  'cocks',
-  'pussy',
-  'pussies',
-  'whore',
-  'whores',
-  'slut',
-  'sluts',
-  'slutty',
-  'twat',
-  'twats',
-  'wanker',
-  'wankers',
-  'prick',
-  'pricks',
-  'bollocks',
-  'cum',
-  'cums',
-  'cumming',
-  'jizz',
-  'dildo',
-  'dildos',
-  'vagina',
-  'vaginas',
-  'penis',
-  'penises',
-  'boobs',
-  'tits',
-  'titties',
-  'nude',
-  'nudes',
-  'porn',
-  'porno',
-  'nsfw',
-  'jav',
-  'milf',
-  'milfs',
-  'stfu',
-  'gtfo',
-  'kys',
-  'suicide',
-  'rape',
-  'rapes',
-  'raped',
-  'raping',
-  'rapist',
-  'rapists',
-  'pedo',
-  'pedos',
-  'paedo',
-  'paedos',
-  'retard',
-  'retards',
-  'retarded',
-  'mofo',
-  'mofos',
-  // SG / MY local vulgar acronyms & terms (keeping casual Singlish like siao/sial/jiak/wtf allowed)
-  'cb',
-  'ccb',
-  'knn',
-  'lj',
-  'pkm',
-  'cml',
-  'kpkb',
-  'diu',
-  'ljs',
-  'babi',
-  'pantat',
-  'lancau',
-  'kimak',
-  'bodoh',
-  'anjing',
-  'sohai',
-  'sohais',
-  'niama',
-  'niamah',
-  'cheebye',
-  'chibai',
-  'cheebai',
-  'lanjiao',
-  'lanjio',
-  'pukima',
-  'pukimak',
-  'kanina',
-  'kaninabu',
-  'knnb',
-  'knnbccb',
-  'nbcb',
-  'similan',
-  'kaopei',
+const CENSOR_SUBSTRINGS: readonly string[] = [
+  'motherfucker', 'motherfucking', 'cocksucker', 'blowjob', 'handjob', 'deepthroat',
+  'pornhub', 'xvideos', 'onlyfans', 'hentai', 'cuntface', 'fuckface', 'fuckwit',
+  'knnbccb', 'knnb', 'cheebye', 'chibai', 'cheebai', 'lanjiao', 'lanjio',
+  'pukima', 'pukimak', 'kanina', 'kaninabu', 'hamkachan', 'diuniam', 'diulei',
+  'nbcb', 'similan', 'kaopei',
+];
+
+const CENSOR_PHRASES: readonly string[] = [
+  'nia ma', 'kanina bu', 'lan jiao', 'chee bye', 'chee bai', 'chi bai',
+  'puki mak', 'diu lei', 'diu niam', 'kao pei',
+];
+
+const CENSOR_WORDS = new Set<string>([
+  'fuck', 'fucker', 'fuckers', 'fucking', 'fucked', 'fucks', 'fuk', 'fuks', 'fuking',
+  'fck', 'fcking', 'fock', 'phuck', 'phucking', 'fking', 'fk', 'fkn',
+  'motherfucker', 'motherfucking', 'fuckface', 'fuckwit', 'mofo', 'mofos',
+  'shit', 'shits', 'shyt', 'shitty', 'shitting', 'bullshit',
+  'bitch', 'biatch', 'bitches', 'bitching', 'bitchy',
+  'bastard', 'bastards', 'asshole', 'assholes', 'arsehole', 'arseholes',
+  'dumbass', 'jackass', 'cunt', 'cunts', 'cuntface',
+  'dick', 'dicks', 'dickhead', 'dickheads', 'cock', 'cocks', 'cocksucker',
+  'pussy', 'pussies', 'whore', 'whores', 'slut', 'sluts', 'slutty',
+  'twat', 'twats', 'wanker', 'wankers', 'prick', 'pricks', 'bollocks',
+  'cum', 'cums', 'cumming', 'jizz', 'dildo', 'dildos', 'vagina', 'vaginas',
+  'penis', 'penises', 'boobs', 'tits', 'titties', 'nude', 'nudes',
+  'porn', 'porno', 'nsfw', 'jav', 'milf', 'milfs', 'hentai',
+  'blowjob', 'handjob', 'deepthroat', 'pornhub', 'xvideos', 'onlyfans',
+  'stfu', 'gtfo', 'retard', 'retards', 'retarded',
+  'cb', 'ccb', 'knn', 'lj', 'pkm', 'cml', 'kpkb', 'diu', 'ljs',
+  'babi', 'pantat', 'lancau', 'kimak', 'bodoh', 'anjing',
+  'sohai', 'sohais', 'niama', 'niamah',
+  'cheebye', 'chibai', 'cheebai', 'lanjiao', 'lanjio',
+  'pukima', 'pukimak', 'kanina', 'kaninabu', 'knnb', 'knnbccb',
+  'hamkachan', 'diuniam', 'diulei', 'nbcb', 'similan', 'kaopei',
 ]);
 
 function collapseRepeats(str: string): string {
@@ -579,9 +149,31 @@ function collapseAllRepeats(str: string): string {
   return str.replace(/(.)\1+/g, '$1');
 }
 
-const STRICT_COLLAPSED_SAFE: readonly string[] = STRICT_SUBSTRING_BANS.filter(
+const HARD_PHRASE_REGEXES: readonly RegExp[] = HARD_PHRASE_BANS.map(
+  (phrase) => new RegExp(`(?:^|[^a-z0-9])${phrase.replace(/\s+/g, '\\s+')}(?:$|[^a-z0-9])`)
+);
+
+const HARD_COLLAPSED_SAFE: readonly string[] = HARD_SUBSTRING_BANS.filter(
   (bad) => !['nigger', 'nigga', 'tranny', 'trannies'].includes(bad)
 ).map((bad) => collapseAllRepeats(bad));
+
+const CENSOR_COLLAPSED_SAFE: readonly string[] = CENSOR_SUBSTRINGS.map((bad) => collapseAllRepeats(bad));
+
+const TRIPLE_REPEAT_RE = /(.)\1{2,}/;
+
+function buildStretchedRegexes(wordSet: ReadonlySet<string>): readonly RegExp[] {
+  return Array.from(wordSet)
+    .filter((w) => /(.)\1/.test(w))
+    .map((w) => {
+      const pattern = w.replace(/(.)\1*/g, (run) =>
+        run.length > 1 ? `${run[0]}{${run.length},}` : `${run[0]}+`
+      );
+      return new RegExp(`^${pattern}$`);
+    });
+}
+
+const HARD_STRETCHED_REGEXES = buildStretchedRegexes(HARD_WORD_BANS);
+const CENSOR_STRETCHED_REGEXES = buildStretchedRegexes(CENSOR_WORDS);
 
 function baseFold(input: string): string {
   const folded = String(input ?? '')
@@ -611,46 +203,33 @@ function applyLeet(folded: string, map: Record<string, string>): string {
   return out;
 }
 
-const TRIPLE_REPEAT_RE = /(.)\1{2,}/;
-
-// Stretched-repeat matchers for double-letter WORD_BANS entries (e.g. "gooooookkkk" -> /^g+o{2,}k+$/),
-// only invoked when a token contains 3+ repeated characters so normal words like "con"/"bobs" never collide.
-const STRETCHED_DOUBLE_WORD_REGEXES: readonly RegExp[] = Array.from(WORD_BANS)
-  .filter((w) => /(.)\1/.test(w))
-  .map((w) => {
-    const pattern = w.replace(/(.)\1*/g, (run) =>
-      run.length > 1 ? `${run[0]}{${run.length},}` : `${run[0]}+`
-    );
-    return new RegExp(`^${pattern}$`);
-  });
-
-function isWordBanned(word: string): boolean {
+function isInWordSet(word: string, wordSet: ReadonlySet<string>, stretchedRegexes: readonly RegExp[]): boolean {
   if (!word) return false;
   if (
-    WORD_BANS.has(word) ||
-    WORD_BANS.has(collapseRepeats(word)) ||
-    WORD_BANS.has(collapseAllRepeats(word))
+    wordSet.has(word) ||
+    wordSet.has(collapseRepeats(word)) ||
+    wordSet.has(collapseAllRepeats(word))
   ) {
     return true;
   }
   if (TRIPLE_REPEAT_RE.test(word)) {
-    for (const re of STRETCHED_DOUBLE_WORD_REGEXES) {
+    for (const re of stretchedRegexes) {
       if (re.test(word)) return true;
     }
   }
   return false;
 }
 
-function checkRun(run: string): boolean {
+function matchesHardRun(run: string): boolean {
   if (run.length < 2) return false;
-  if (isWordBanned(run)) return true;
+  if (isInWordSet(run, HARD_WORD_BANS, HARD_STRETCHED_REGEXES)) return true;
 
   const runCollapsed = collapseRepeats(run);
   const runSingle = collapseAllRepeats(run);
-  for (const bad of STRICT_SUBSTRING_BANS) {
+  for (const bad of HARD_SUBSTRING_BANS) {
     if (run.includes(bad) || runCollapsed.includes(bad)) return true;
   }
-  for (const badSingle of STRICT_COLLAPSED_SAFE) {
+  for (const badSingle of HARD_COLLAPSED_SAFE) {
     if (runSingle.includes(badSingle)) return true;
   }
 
@@ -658,114 +237,234 @@ function checkRun(run: string): boolean {
     const maxLen = Math.min(run.length, 16);
     for (let i = 0; i < run.length; i++) {
       for (let len = 3; len <= maxLen && i + len <= run.length; len++) {
-        const sub = run.slice(i, i + len);
-        if (isWordBanned(sub)) return true;
+        if (isInWordSet(run.slice(i, i + len), HARD_WORD_BANS, HARD_STRETCHED_REGEXES)) return true;
       }
     }
   }
   return false;
 }
 
-function checkNormalizedVariant(norm: string, strictOnly = false): boolean {
+function checkHardVariant(norm: string, strictOnly = false): boolean {
   if (!norm.trim()) return false;
 
   if (!strictOnly) {
-    // 1. Token-level checks (punctuation split)
     const tokens = norm.split(/[^a-z0-9]+/).filter(Boolean);
     for (const tok of tokens) {
-      if (isWordBanned(tok)) return true;
+      if (isInWordSet(tok, HARD_WORD_BANS, HARD_STRETCHED_REGEXES)) return true;
     }
 
-    // 2. Punctuation-stripped single whitespace words (e.g. "f.a.g", "ch.ink", "k.i.k.e", "s_p_i_c")
     const wsWords = norm.split(/\s+/).filter(Boolean);
     for (const w of wsWords) {
       const stripped = w.replace(/[^a-z]+/g, '');
-      if (stripped && isWordBanned(stripped)) return true;
+      if (stripped && isInWordSet(stripped, HARD_WORD_BANS, HARD_STRETCHED_REGEXES)) return true;
     }
 
-    // 3. Spaced-letter bypass detection (e.g. "f a g", "n i g g e r", "u r a f a g")
     let run = '';
     for (const tok of tokens) {
       if (tok.length === 1) {
         run += tok;
       } else {
-        if (run && checkRun(run)) return true;
+        if (run && matchesHardRun(run)) return true;
         run = '';
       }
     }
-    if (run && checkRun(run)) return true;
+    if (run && matchesHardRun(run)) return true;
 
-    // 4. Multi-word phrase bans with word boundaries
     const spacedNorm = norm.replace(/\s+/g, ' ');
-    for (const re of PHRASE_BAN_REGEXES) {
+    for (const re of HARD_PHRASE_REGEXES) {
       if (re.test(spacedNorm)) return true;
     }
   }
 
-  // 5. Compacted string substring check for unambiguous slurs / hate speech / NSFW / local vulgarities
   const compact = norm.replace(/[^a-z]+/g, '');
   if (!compact) return false;
   const compactCollapsed = collapseRepeats(compact);
   const compactSingle = collapseAllRepeats(compact);
 
-  for (const bad of STRICT_SUBSTRING_BANS) {
-    if (compact.includes(bad) || compactCollapsed.includes(bad)) {
-      return true;
-    }
+  for (const bad of HARD_SUBSTRING_BANS) {
+    if (compact.includes(bad) || compactCollapsed.includes(bad)) return true;
   }
-  for (const badSingle of STRICT_COLLAPSED_SAFE) {
-    if (compactSingle.includes(badSingle)) {
-      return true;
-    }
+  for (const badSingle of HARD_COLLAPSED_SAFE) {
+    if (compactSingle.includes(badSingle)) return true;
   }
 
   return false;
 }
 
-/**
- * Checks if a message or name violates the campus moderation policy.
- * Returns { ok: true } or { ok: false, reason: string }.
- */
-export function checkModeration(input: string): ModerationResult {
-  const folded = baseFold(input);
-  if (!folded.trim()) return { ok: true };
+function isHardBlocked(rawText: string): boolean {
+  const folded = baseFold(rawText);
+  if (!folded.trim()) return false;
+  if (checkHardVariant(folded, false)) return true;
 
-  // Pass 1: Plain folded text (homoglyphs + diacritics + zero-width stripped, punctuation intact)
-  if (checkNormalizedVariant(folded, false)) {
-    return { ok: false, reason: MODERATION_REASON };
-  }
-
-  // Pass 2: Primary leetspeak (1/!/| -> i)
   const leetI = applyLeet(folded, LEET_MAP_I);
-  if (leetI !== folded && checkNormalizedVariant(leetI, false)) {
-    return { ok: false, reason: MODERATION_REASON };
-  }
+  if (leetI !== folded && checkHardVariant(leetI, false)) return true;
 
-  // Pass 3: Alternate leetspeak (1/| -> l, catches e.g. "ke1ing", "s1ut")
   const leetL = applyLeet(folded, LEET_MAP_L);
-  if (leetL !== leetI && leetL !== folded && checkNormalizedVariant(leetL, false)) {
-    return { ok: false, reason: MODERATION_REASON };
-  }
+  if (leetL !== leetI && leetL !== folded && checkHardVariant(leetL, false)) return true;
 
-  // Pass 4: 6/9 -> g leetspeak checked against strict unambiguous slurs only (avoids "600k"/"900k" -> "gook")
   const leetG = applyLeet(folded, LEET_MAP_G);
-  if (leetG !== leetI && checkNormalizedVariant(leetG, true)) {
-    return { ok: false, reason: MODERATION_REASON };
-  }
+  if (leetG !== leetI && checkHardVariant(leetG, true)) return true;
 
-  return { ok: true };
+  return false;
 }
 
-/**
- * Sanitizes a display name; if inappropriate, replaces with a friendly default.
- */
-export function moderateDisplayName(raw: string, fallback = 'NUS Student'): string {
-  const clean = String(raw ?? '')
+function isCensoredToken(rawToken: string): boolean {
+  const folded = baseFold(rawToken);
+  if (!folded) return false;
+
+  const variants = [folded];
+  const leetI = applyLeet(folded, LEET_MAP_I);
+  if (leetI !== folded) variants.push(leetI);
+  const leetL = applyLeet(folded, LEET_MAP_L);
+  if (leetL !== leetI && leetL !== folded) variants.push(leetL);
+
+  for (const v of variants) {
+    const clean = v.replace(/[^a-z0-9]+/g, '');
+    if (clean && isInWordSet(clean, CENSOR_WORDS, CENSOR_STRETCHED_REGEXES)) return true;
+
+    const letters = v.replace(/[^a-z]+/g, '');
+    if (letters) {
+      if (isInWordSet(letters, CENSOR_WORDS, CENSOR_STRETCHED_REGEXES)) return true;
+      const collapsed = collapseRepeats(letters);
+      const single = collapseAllRepeats(letters);
+      for (const bad of CENSOR_SUBSTRINGS) {
+        if (letters.includes(bad) || collapsed.includes(bad)) return true;
+      }
+      for (const badSingle of CENSOR_COLLAPSED_SAFE) {
+        if (single.includes(badSingle)) return true;
+      }
+    }
+  }
+  return false;
+}
+
+function maskCore(word: string): string {
+  const m = word.match(/^([^A-Za-z0-9@$]*)([A-Za-z0-9@$].*?[A-Za-z0-9@$]|[A-Za-z0-9@$])([^A-Za-z0-9@$]*)$/);
+  if (!m) return '*'.repeat(Math.max(1, word.length));
+  return `${m[1]}${'*'.repeat(m[2].length)}${m[3]}`;
+}
+
+function matchesCensorPhrase(wordsSlice: readonly string[]): boolean {
+  const joined = wordsSlice.join(' ');
+  const folded = baseFold(joined);
+  const variants = [folded];
+  const leetI = applyLeet(folded, LEET_MAP_I);
+  if (leetI !== folded) variants.push(leetI);
+  const leetL = applyLeet(folded, LEET_MAP_L);
+  if (leetL !== leetI && leetL !== folded) variants.push(leetL);
+
+  for (const v of variants) {
+    const clean = v.replace(/[^a-z0-9\s]+/g, ' ').replace(/\s+/g, ' ').trim();
+    const collapsed = collapseRepeats(clean);
+    for (const phrase of CENSOR_PHRASES) {
+      if (clean === phrase || collapsed === phrase) return true;
+    }
+  }
+  return false;
+}
+
+function censorProfanity(rawText: string): { text: string; censored: boolean } {
+  const input = String(rawText ?? '');
+  if (!input.trim()) return { text: input, censored: false };
+
+  const parts = input.split(/(\s+)/);
+  const wordIdx: number[] = [];
+  for (let i = 0; i < parts.length; i++) {
+    if (parts[i] && !/^\s+$/.test(parts[i])) wordIdx.push(i);
+  }
+
+  const maskFlags: (boolean | 'partial')[] = new Array(wordIdx.length).fill(false);
+
+  for (let wi = 0; wi < wordIdx.length; wi++) {
+    const w = parts[wordIdx[wi]];
+    if (isCensoredToken(w)) {
+      maskFlags[wi] = true;
+    } else if (/[-_/]/.test(w)) {
+      const subParts = w.split(/([-_/]+)/);
+      let anySub = false;
+      for (let s = 0; s < subParts.length; s++) {
+        if (subParts[s] && !/^[-_/]+$/.test(subParts[s]) && isCensoredToken(subParts[s])) {
+          subParts[s] = maskCore(subParts[s]);
+          anySub = true;
+        }
+      }
+      if (anySub) {
+        parts[wordIdx[wi]] = subParts.join('');
+        maskFlags[wi] = 'partial';
+      }
+    }
+  }
+
+  for (let wi = 0; wi + 1 < wordIdx.length; wi++) {
+    if (matchesCensorPhrase([parts[wordIdx[wi]], parts[wordIdx[wi + 1]]])) {
+      maskFlags[wi] = true;
+      maskFlags[wi + 1] = true;
+    }
+  }
+
+  let runStart = -1;
+  let runLetters = '';
+  const flushRun = (endExclusive: number) => {
+    if (runStart < 0) return;
+    if (runLetters.length >= 2 && isCensoredToken(runLetters)) {
+      for (let k = runStart; k < endExclusive; k++) maskFlags[k] = true;
+    } else if (runLetters.length >= 3) {
+      const maxLen = Math.min(runLetters.length, 14);
+      for (let a = 0; a < runLetters.length; a++) {
+        for (let len = 3; len <= maxLen && a + len <= runLetters.length; len++) {
+          if (isInWordSet(runLetters.slice(a, a + len), CENSOR_WORDS, CENSOR_STRETCHED_REGEXES)) {
+            for (let k = runStart + a; k < runStart + a + len; k++) maskFlags[k] = true;
+          }
+        }
+      }
+    }
+    runStart = -1;
+    runLetters = '';
+  };
+
+  for (let wi = 0; wi < wordIdx.length; wi++) {
+    const folded = applyLeet(baseFold(parts[wordIdx[wi]]), LEET_MAP_I).replace(/[^a-z0-9]/g, '');
+    if (folded.length === 1) {
+      if (runStart < 0) runStart = wi;
+      runLetters += folded;
+    } else {
+      flushRun(wi);
+    }
+  }
+  flushRun(wordIdx.length);
+
+  let censored = false;
+  for (let wi = 0; wi < wordIdx.length; wi++) {
+    if (maskFlags[wi] === true) {
+      parts[wordIdx[wi]] = maskCore(parts[wordIdx[wi]]);
+      censored = true;
+    } else if (maskFlags[wi] === 'partial') {
+      censored = true;
+    }
+  }
+
+  return { text: parts.join(''), censored };
+}
+
+export function checkModeration(rawText: string): ModerationResult {
+  const input = String(rawText ?? '');
+  if (!input.trim()) return { ok: true, text: input, censored: false };
+
+  if (isHardBlocked(input)) {
+    return { ok: false, reason: HARD_BLOCK_REASON };
+  }
+
+  const { text, censored } = censorProfanity(input);
+  return { ok: true, text, censored };
+}
+
+export function moderateDisplayName(rawName: string, fallback = 'NUS Student'): string {
+  const clean = String(rawName ?? '')
     .replace(ZERO_WIDTH_RE, '')
     .replace(/[\r\n\t]+/g, ' ')
     .trim()
     .slice(0, 24);
   if (!clean) return fallback;
   const res = checkModeration(clean);
-  return res.ok ? clean : fallback;
+  return res.ok && !res.censored ? clean : fallback;
 }

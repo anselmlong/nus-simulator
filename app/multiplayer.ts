@@ -600,13 +600,14 @@ export class Multiplayer {
   }
 
   sendChat(rawText: string): { ok: boolean; reason?: string } {
-    const text = sanitizeText(rawText, CHAT_MAX_LEN);
-    if (!text) return { ok: false, reason: 'Message cannot be empty.' };
+    const raw = sanitizeText(rawText, CHAT_MAX_LEN);
+    if (!raw) return { ok: false, reason: 'Message cannot be empty.' };
 
-    const mod = checkModeration(text);
+    const mod = checkModeration(raw);
     if (!mod.ok) {
       return { ok: false, reason: mod.reason || 'Message blocked by chat filter.' };
     }
+    const text = mod.text ?? raw;
 
     const now = performance.now();
     if (now - this.lastChatSentAt < CHAT_COOLDOWN_MS) {
