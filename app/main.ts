@@ -13,6 +13,7 @@ import * as M from './materials.ts';
 import { Multiplayer } from './multiplayer.ts';
 import { Shadows } from './shadows.ts';
 import { Tiles } from './tiles.ts';
+import { Toys } from './toys.ts';
 import { UI } from './ui.ts';
 import { readUrl, writeUrl } from './url.ts';
 import { Walk, type CoarseGround } from './walk.ts';
@@ -70,6 +71,7 @@ declare global {
       buses?: CampusBuses;
       mp?: Multiplayer;
       chat?: ChatUI;
+      toys?: Toys;
     };
   }
 }
@@ -248,6 +250,7 @@ async function boot() {
     if (toastTimer) window.clearTimeout(toastTimer);
     if (toastHideTimer) window.clearTimeout(toastHideTimer);
     toastEl.textContent = msg;
+    toys.sound.toast();
     toastEl.hidden = false;
     toastEl.classList.remove('gone');
     toastTimer = window.setTimeout(() => {
@@ -257,6 +260,8 @@ async function boot() {
       }, 280);
     }, ms);
   };
+
+  const toys = new Toys({ scene, cam, walk, ctl, cats, character, areas, phone, toast: showToast, wake: () => ctl.onActivity?.() });
 
   const mp = new Multiplayer(scene, {
     getGroundY: (x, z, y) => walk.surfaceBelow(x, z, y + 0.35) ?? walk.approxGround(x, z),
@@ -342,6 +347,7 @@ async function boot() {
       wake();
       return;
     }
+    if (toys.interact()) return;
     const busInfo = buses.boardNearest(ctl.pos);
     if (busInfo) {
       setBiking(false, true);
@@ -381,7 +387,6 @@ async function boot() {
       triggerInteract();
     } else if (e.code === 'KeyB' && ctl.mode === 'walk' && !buses.isRiding) {
       e.preventDefault();
-      ui.dismissHint();
       setBiking(!ctl.biking, false);
     } else if (e.code === 'KeyG' && ctl.mode === 'walk' && ctl.biking && !buses.isRiding) {
       e.preventDefault();
@@ -447,7 +452,6 @@ async function boot() {
     if (!buses.isRiding) ctl.toggleCamMode();
   };
   ui.onJump = () => {
-    ui.dismissHint();
     if (!buses.isRiding) ctl.jump();
   };
   ui.onFlyVertical = (dir) => ctl.setFlyVertical(dir);
@@ -462,7 +466,6 @@ async function boot() {
   ctl.onStick = (s) => ui.setStick(s);
   ctl.onCanvasTap = () => {
     const closedList = ui.closeList();
-    ui.dismissHint();
     const closedChat = chat.closeAll();
     return closedList || closedChat;
   };
@@ -605,7 +608,6 @@ async function boot() {
   };
 
   ctl.onActivity = () => {
-    ui.dismissHint();
     dirty = true;
     wake();
   };
@@ -738,6 +740,7 @@ async function boot() {
       const catHit = cats.update(dt, ctl.pos, ctl.camPos);
       nearbyCat = ctl.mode === 'walk' && !ride ? catHit : null;
       nearbyBus = ctl.mode === 'walk' && !ride ? buses.getNearest(ctl.pos) : null;
+      toys.update(dt, ride, nearbyCat);
       mp.update(
         dt,
         {
@@ -746,7 +749,7 @@ async function boot() {
           z: ride ? ride.z : ctl.pos.z,
           yaw: ride ? ride.yaw : ctl.mode === 'walk' && ctl.camMode === 'third' ? character.facing : ctl.yaw,
           mode: ride ? 'bus' : ctl.mode === 'fly' ? 'fly' : ctl.biking ? 'bike' : !ctl.grounded ? 'air' : ctl.sprinting ? 'sprint' : 'walk',
-          speed: ride ? ride.speed : ctl.actualVel.length(),
+          speed: ride ? ride.speed : toys.netSpeed(ctl.actualVel.length()),
           showLocalBubble: showChar,
         },
         ctl.camPos,
@@ -758,6 +761,8 @@ async function boot() {
         nextLabel = phone ? `${ride.routeId} · ${stop} · Alight` : `${ride.routeId} · ${stop} · [E] Alight`;
       } else if (nearbyCat) {
         nextLabel = phone ? `Pet ${nearbyCat.name}` : `[E] Pet ${nearbyCat.name}`;
+      } else if (toys.prompt) {
+        nextLabel = phone ? toys.prompt : `[E] ${toys.prompt}`;
       } else if (nearbyBus) {
         const dest = nearbyBus.atStop && nearbyBus.currentStop ? nearbyBus.currentStop : nearbyBus.nextStop;
         nextLabel = phone
@@ -789,7 +794,7 @@ async function boot() {
       liveBus = !captureMode && fastGpu && buses.group.children.some((c) => c.visible),
       worldAnim = !captureMode && (cats.activeAnimation || mp.active),
       worldBusy = (!captureMode && !!ride) || (fastGpu && (worldAnim || liveBus));
-    if (charBusy || worldBusy) dirty = true;
+    if (charBusy || worldBusy || toys.busy) dirty = true;
 
     if (dirty) {
       dirty = false;
@@ -888,7 +893,7 @@ async function boot() {
     }
 
     // Stop full-rate rendering when idle; keep live animations smooth on fast GPUs.
-    if (dirty || didPump || ctl.active() || charBusy || worldBusy) {
+    if (dirty || didPump || ctl.active() || charBusy || worldBusy || toys.busy) {
       wasRaf = true;
       rafId = requestAnimationFrame(tick);
     } else {
@@ -924,6 +929,7 @@ async function boot() {
       cats.setVisible(false);
       buses.setVisible(false);
       chat.setHidden(true);
+      toys.hide();
       actionBtn.hidden = true;
       toastEl.hidden = true;
       ui.setMode('fly');
@@ -955,6 +961,7 @@ async function boot() {
     buses,
     mp,
     chat,
+    toys,
   });
 
   resize();

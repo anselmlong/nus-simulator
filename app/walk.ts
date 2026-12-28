@@ -204,6 +204,15 @@ export class Walk {
       at = (d: number) => Math.max(0, Math.min(m - 1, Math.floor(d / RAISE_CELL)));
     return y + l.collision.raise[at(z - oz) * m + at(x - ox)] / 100;
   }
+  /** What feet at height y stand on here: a floor above the terrain, road or paving, or grass. */
+  surface(x: number, z: number, y: number): 'deck' | 'road' | 'grass' {
+    const l = this.leaf(x, z),
+      g = this.ground(x, z);
+    if (!l || g === null) return 'road';
+    if (y > g + 0.25) return 'deck';
+    const [ox, oz] = tileOrigin(0, l.ix, l.iz);
+    return l.hard?.[Math.floor(z - oz) * LEAF + Math.floor(x - ox)] === 0 ? 'grass' : 'road';
+  }
   /** Exact leaf ground when loaded, otherwise coarse manifest height. */
   approxGround(x: number, z: number): number | null {
     return this.ground(x, z) ?? this.coarseGround(x, z);

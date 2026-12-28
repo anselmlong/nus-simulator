@@ -1,0 +1,305 @@
+/* Second row of the top edge: where to go next on the left, sound and toys on the right. */
+#goal {
+  position: fixed;
+  left: max(12px, env(safe-area-inset-left));
+  top: calc(max(12px, env(safe-area-inset-top)) + 52px);
+  z-index: 17;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  max-width: min(290px, calc(100vw - 132px));
+  padding: 6px 14px 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+}
+
+#goal:hover {
+  background: var(--surface-hover);
+}
+
+#goal svg {
+  flex: none;
+}
+
+#goal-far {
+  flex: none;
+  min-width: 46px;
+  text-align: right;
+  color: var(--ink-muted);
+}
+
+#goal-far:empty {
+  display: none;
+}
+
+/* While the first minute is being taught */
+#goal.lesson {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--bg);
+}
+
+#goal.lesson #goal-far {
+  color: inherit;
+}
+
+#toy-bar {
+  position: fixed;
+  right: max(12px, env(safe-area-inset-right));
+  top: calc(max(12px, env(safe-area-inset-top)) + 52px);
+  z-index: 17;
+  display: grid;
+  grid-template-columns: 44px 44px;
+  gap: 8px;
+  justify-content: end;
+}
+
+#fps ~ #toy-bar {
+  top: calc(max(12px, env(safe-area-inset-top)) + 104px);
+}
+
+#toy-bar > button,
+#toy-tray button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+#toy-bar button:hover {
+  background: var(--surface-hover);
+}
+
+#toy-bar > button[aria-expanded='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--bg);
+}
+
+#mute-btn[aria-pressed='true'] .waves,
+#mute-btn:not([aria-pressed='true']) .cross {
+  display: none;
+}
+
+#toy-tray {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 4px;
+}
+
+#toy-tray button {
+  justify-content: space-between;
+  padding: 0 12px;
+}
+
+#toy-tray kbd {
+  font: inherit;
+  color: var(--ink-muted);
+}
+
+@media (pointer: coarse) {
+  #toy-tray kbd {
+    display: none;
+  }
+}
+
+#goal[hidden],
+#toy-bar[hidden],
+#toy-tray[hidden],
+#passport[hidden],
+#card[hidden],
+body.toys-off #goal,
+body.toys-off #toy-bar,
+body.toys-off #passport,
+body.toys-off #card {
+  display: none;
+}
+
+#passport {
+  position: fixed;
+  left: max(12px, env(safe-area-inset-left));
+  top: calc(max(12px, env(safe-area-inset-top)) + 104px);
+  z-index: 22;
+  width: min(340px, calc(100vw - 24px));
+  max-height: min(560px, calc(100dvh - 128px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--surface);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+}
+
+#passport header {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 14px;
+  background: var(--surface);
+}
+
+#passport h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+#passport p {
+  margin: 0;
+  padding: 0 14px 10px;
+  color: var(--ink-muted);
+}
+
+#passport header button {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+#passport summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 0 14px;
+  cursor: pointer;
+}
+
+#passport summary::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  margin-left: 12px;
+  border: solid var(--ink-muted);
+  border-width: 0 1.8px 1.8px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+
+#passport details[open] summary::after {
+  transform: translateY(2px) rotate(225deg);
+}
+
+#passport summary span {
+  margin-left: auto;
+  color: var(--ink-muted);
+}
+
+#passport ul {
+  margin: 0;
+  padding: 0 0 8px;
+  list-style: none;
+}
+
+.stamp-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 2px 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+}
+
+button.stamp-row {
+  cursor: pointer;
+}
+
+button.stamp-row:hover {
+  background: var(--surface-hover);
+}
+
+.stamp-row small {
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.stamp-row.got svg {
+  color: var(--accent);
+}
+
+/* The stamp that lands when something is found or a stunt comes off */
+#card {
+  position: fixed;
+  left: 50%;
+  top: 27%;
+  z-index: 24;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  max-width: calc(100vw - 40px);
+  padding: 12px 22px 13px;
+  border-radius: 3px;
+  background: var(--ink);
+  color: #b3330a;
+  outline: 3px double #b3330a;
+  outline-offset: -8px;
+  text-align: center;
+  pointer-events: none;
+  transform: translateX(-50%) rotate(-4deg);
+  transition: opacity 0.25s ease-out;
+}
+
+#card b {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+#card span {
+  color: var(--bg);
+}
+
+#card.gone {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #card.thump {
+    animation: thump 0.22s cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+}
+
+@keyframes thump {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) rotate(3deg) scale(1.9);
+  }
+}
+
+/* Messages drop below the second row where they would cover it. */
+@media (max-width: 900px), (pointer: coarse) {
+  #toast {
+    top: calc(max(12px, env(safe-area-inset-top)) + 108px);
+  }
+}
+
+@media (max-height: 440px) {
+  #card {
+    top: 18%;
+  }
+}

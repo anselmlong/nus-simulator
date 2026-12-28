@@ -1,3 +1,5 @@
+import { sfx } from './audio.ts';
+
 export interface ChatMessage {
   id?: string;
   name: string;
@@ -162,10 +164,6 @@ const CHAT_CSS = /* css */ `
   gap: 6px;
   max-width: min(340px, calc(100vw - 24px));
   pointer-events: none;
-}
-
-.nus-mp-chat-wrap.above-hint {
-  bottom: calc(max(12px, env(safe-area-inset-bottom)) + 52px);
 }
 
 .nus-mp-feed {
@@ -385,7 +383,6 @@ export class ChatUI {
   private currentName: string;
   private errorTimer = 0;
   private idleTickTimer = 0;
-  private hintObserver: MutationObserver | null = null;
   private keydownHandler: (e: KeyboardEvent) => void;
   private outsideClickHandler: (e: PointerEvent) => void;
 
@@ -601,14 +598,6 @@ export class ChatUI {
     };
     window.addEventListener('pointerdown', this.outsideClickHandler);
 
-    // Stay clear of the one-time bottom-left hint while it is visible.
-    this.syncHintOffset();
-    const hint = document.getElementById('hint');
-    if (hint) {
-      this.hintObserver = new MutationObserver(() => this.syncHintOffset());
-      this.hintObserver.observe(hint, { attributes: true, attributeFilter: ['hidden', 'class'] });
-    }
-
     // Periodically fade idle messages cleanly when chat is closed.
     this.idleTickTimer = window.setInterval(() => {
       if (!this.chatOpen && this.history.length > 0) this.renderFeed();
@@ -664,6 +653,7 @@ export class ChatUI {
 
   pushMessage(msg: ChatMessage): void {
     this.history.push({ ...msg, arrivedAt: performance.now() });
+    sfx.playChatPop(!!msg.isSelf);
     if (this.history.length > MAX_HISTORY) {
       this.history.splice(0, this.history.length - MAX_HISTORY);
     }
@@ -703,8 +693,6 @@ export class ChatUI {
   dispose(): void {
     window.removeEventListener('keydown', this.keydownHandler);
     window.removeEventListener('pointerdown', this.outsideClickHandler);
-    this.hintObserver?.disconnect();
-    this.hintObserver = null;
     if (this.errorTimer) window.clearTimeout(this.errorTimer);
     if (this.idleTickTimer) window.clearInterval(this.idleTickTimer);
     this.onlineWrap.remove();
@@ -750,12 +738,6 @@ export class ChatUI {
     }
     this.errorEl.hidden = true;
     this.errorEl.textContent = '';
-  }
-
-  private syncHintOffset() {
-    const hint = document.getElementById('hint');
-    const hintVisible = !!hint && !hint.hidden && !hint.classList.contains('gone');
-    this.chatWrap.classList.toggle('above-hint', hintVisible);
   }
 
   private renderFeed() {

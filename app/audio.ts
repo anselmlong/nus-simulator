@@ -13,6 +13,7 @@ export type ToastSoundKind = 'info' | 'good' | 'warn';
 
 const MUTE_STORAGE_KEY = 'nus-audio-muted';
 const MUTE_RAMP_SECONDS = 0.06;
+const GESTURES = ['pointerdown', 'pointerup', 'click', 'keydown'] as const;
 const DEFAULT_MASTER_VOLUME = 0.85;
 
 function clamp(value: number, min: number, max: number): number {
@@ -111,6 +112,7 @@ export class CampusAudio {
   private _muted: boolean = readStoredMute();
   private masterVolume: number = DEFAULT_MASTER_VOLUME;
   private unlocked = false;
+  private muteTimer = 0;
   private suspendedByPause = false;
   private disposed = false;
 
@@ -164,6 +166,9 @@ export class CampusAudio {
     this._muted = next;
     writeStoredMute(next);
     this.applyMuteGain(true);
+    if (this.muteTimer) window.clearTimeout(this.muteTimer);
+    // Muted sound costs nothing: the whole context sleeps once the fade is done.
+    this.muteTimer = next ? window.setTimeout(() => this.pauseAll(), MUTE_RAMP_SECONDS * 1000 + 40) : 0;
   }
 
   toggleMute(): boolean {
@@ -185,26 +190,27 @@ export class CampusAudio {
   }
 
   unlock(): void {
-    if (this.disposed) return;
+    if (this.disposed || this._muted || document.hidden) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
 
     this.unlocked = true;
     this.suspendedByPause = false;
-    this.detachInteractionListeners();
-
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {
-        // Autoplay policy may still block if called outside a user gesture.
-      });
+    // A touch only counts as a gesture when it ends, so keep listening until the context really runs.
+    if (ctx.state === 'running') this.detachInteractionListeners();
+    else {
+      ctx.resume().then(
+        () => this.detachInteractionListeners(),
+        () => {},
+      );
     }
     this.applyMuteGain(true);
   }
 
   resume(): void {
-    if (this.disposed || !this.unlocked || !this.ctx) return;
+    if (this.disposed || !this.unlocked || !this.ctx || this._muted) return;
     this.suspendedByPause = false;
-    if (this.ctx.state === 'suspended') {
+    if (this.ctx.state !== 'running') {
       this.ctx.resume().catch(() => {});
     }
     this.applyMuteGain(true);
@@ -494,31 +500,23 @@ export class CampusAudio {
         break;
       }
       case 'deck': {
-        // Warm hollow timber knock
-        this.playNoiseBurst(ctx, this.pinkNoise, {
+        // Tiled floors, stairs and bridges: a harder, shorter tap than the road
+        this.playNoiseBurst(ctx, this.whiteNoise, {
           startTime: now,
-          duration: 0.036,
+          duration: 0.026,
           filterType: 'bandpass',
-          freqStart: 640 * pitchVar,
-          freqEnd: 480 * pitchVar,
-          q: 2.8,
-          gain: 0.095 * gainScale,
+          freqStart: 1750 * pitchVar,
+          freqEnd: 1100 * pitchVar,
+          q: 1.8,
+          gain: 0.075 * gainScale,
         });
         this.playToneSweep(ctx, {
           type: 'triangle',
           startTime: now,
-          duration: 0.068,
-          freqStart: 172 * pitchVar,
-          freqEnd: 118 * pitchVar,
-          gain: 0.12 * gainScale,
-        });
-        this.playToneSweep(ctx, {
-          type: 'sine',
-          startTime: now,
-          duration: 0.042,
-          freqStart: 355 * pitchVar,
-          freqEnd: 260 * pitchVar,
-          gain: 0.048 * gainScale,
+          duration: 0.052,
+          freqStart: 190 * pitchVar,
+          freqEnd: 105 * pitchVar,
+          gain: 0.1 * gainScale,
         });
         break;
       }
@@ -1355,6 +1353,106 @@ export class CampusAudio {
     }
   }
 
+  /** Mala hits: a sizzle that swells, then a yelp. */
+  playSizzle(): void {
+    const ctx = this.readyContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    this.playNoiseBurst(ctx, this.whiteNoise, {
+      startTime: now,
+      duration: 0.75,
+      filterType: 'bandpass',
+      freqStart: 2600,
+      freqEnd: 4200,
+      q: 0.9,
+      gain: 0.07,
+      attack: 0.12,
+    });
+    for (let i = 0; i < 3; i++) {
+      this.playToneSweep(ctx, {
+        type: 'triangle',
+        startTime: now + 0.34 + i * 0.13,
+        duration: 0.11,
+        freqStart: 430 + i * 60,
+        freqEnd: 760 + i * 90,
+        gain: 0.1,
+        attack: 0.01,
+      });
+    }
+  }
+
+  /** A rubber stamp hitting paper. The caller adds the chime. */
+  playStamp(): void {
+    const ctx = this.readyContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    this.playToneSweep(ctx, { type: 'sine', startTime: now, duration: 0.11, freqStart: 150, freqEnd: 48, gain: 0.26 });
+    this.playNoiseBurst(ctx, this.pinkNoise, {
+      startTime: now,
+      duration: 0.06,
+      filterType: 'lowpass',
+      freqStart: 1300,
+      freqEnd: 400,
+      q: 0.8,
+      gain: 0.12,
+    });
+  }
+
+  /** Bad bike landing: tyre scrub and a rattle that dies away. */
+  playWobble(): void {
+    const ctx = this.readyContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    this.playNoiseBurst(ctx, this.pinkNoise, {
+      startTime: now,
+      duration: 0.34,
+      filterType: 'bandpass',
+      freqStart: 1150,
+      freqEnd: 520,
+      q: 2.4,
+      gain: 0.13,
+    });
+    for (let i = 0; i < 5; i++) {
+      this.playToneSweep(ctx, {
+        type: 'triangle',
+        startTime: now + 0.05 + i * (0.07 + i * 0.014),
+        duration: 0.05,
+        freqStart: i % 2 ? 620 : 480,
+        freqEnd: 300,
+        gain: 0.07 * (1 - i * 0.16),
+      });
+    }
+  }
+
+  /** Two to four quick clucks. `alarm` ends in a squawk. */
+  playCluck(alarm: boolean): void {
+    const ctx = this.readyContext();
+    if (!ctx) return;
+    const now = ctx.currentTime,
+      n = alarm ? 2 : 2 + Math.floor(Math.random() * 3),
+      f = 520 + Math.random() * 120;
+    for (let i = 0; i < n; i++) {
+      this.playToneSweep(ctx, {
+        type: 'triangle',
+        startTime: now + i * 0.1,
+        duration: 0.06,
+        freqStart: f * (1 + Math.random() * 0.1),
+        freqEnd: f * 0.62,
+        gain: 0.075,
+      });
+    }
+    if (!alarm) return;
+    this.playToneSweep(ctx, {
+      type: 'sawtooth',
+      startTime: now + n * 0.1,
+      duration: 0.26,
+      freqStart: f * 1.35,
+      freqEnd: f * 1.9,
+      gain: 0.035,
+      attack: 0.05,
+    });
+  }
+
   playChope(): void {
     const ctx = this.readyContext();
     if (!ctx || !this.masterPreGain) return;
@@ -1544,14 +1642,7 @@ export class CampusAudio {
     if (typeof window.addEventListener !== 'function') return;
 
     this.listenersAttached = true;
-    window.addEventListener('pointerdown', this.handleFirstInteraction, {
-      capture: true,
-      passive: true,
-    });
-    window.addEventListener('keydown', this.handleFirstInteraction, {
-      capture: true,
-      passive: true,
-    });
+    for (const type of GESTURES) window.addEventListener(type, this.handleFirstInteraction, { capture: true, passive: true });
     window.addEventListener('focus', this.handleWindowFocus, { passive: true });
     if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
       document.addEventListener('visibilitychange', this.handleVisibilityChange);
@@ -1560,8 +1651,7 @@ export class CampusAudio {
 
   private detachInteractionListeners(): void {
     if (typeof window === 'undefined' || typeof window.removeEventListener !== 'function') return;
-    window.removeEventListener('pointerdown', this.handleFirstInteraction, { capture: true });
-    window.removeEventListener('keydown', this.handleFirstInteraction, { capture: true });
+    for (const type of GESTURES) window.removeEventListener(type, this.handleFirstInteraction, { capture: true });
   }
 
   private detachAllListeners(): void {

@@ -6,7 +6,7 @@ type RGB = [number, number, number];
 type Species = 'cat' | 'dog';
 type CoatPattern = 'solid' | 'tuxedo-tabby' | 'marble' | 'spotted';
 
-interface PartSpec {
+export interface PartSpec {
   geo: THREE.BufferGeometry;
   col: RGB;
   ao?: number;
@@ -39,6 +39,16 @@ export interface NearbyCat {
   spot: string;
   dist: number;
   petted: boolean;
+}
+
+export interface Resident {
+  id: string;
+  name: string;
+  spot: string;
+  dog: boolean;
+  x: number;
+  z: number;
+  met: boolean;
 }
 
 export interface PetResult {
@@ -446,7 +456,7 @@ function lerpAngle(a: number, b: number, t: number): number {
 }
 
 /** Merge primitives into a single indexed BufferGeometry matching M.character (position, normal, aCol). */
-function mergeParts(parts: PartSpec[]): THREE.BufferGeometry {
+export function mergeParts(parts: PartSpec[]): THREE.BufferGeometry {
   let vertCount = 0;
   let indexCount = 0;
   for (const p of parts) {
@@ -568,6 +578,7 @@ function savePettedIds(ids: Set<string>): void {
  * distance-culling residents beyond 120 m so distant residents cost 0 draw calls.
  */
 export class CampusCats {
+  onPet?: (id: string, firstTime: boolean) => void;
   private scene: THREE.Scene;
   private walk: Walk;
   private root = new THREE.Group();
@@ -1765,6 +1776,7 @@ export class CampusCats {
 
     cat.hopTimer = cat.hopDuration;
     this.spawnHeartBurst(cat.spec.x, cat.baseY, cat.spec.z, isDog);
+    this.onPet?.(cat.spec.id, firstTime);
 
     return {
       cat: {
@@ -1779,6 +1791,19 @@ export class CampusCats {
       firstTime,
       reaction,
     };
+  }
+
+  /** Everyone who can be petted, and whether you have met them yet. */
+  get residents(): Resident[] {
+    return this.cats.map(({ spec: s }) => ({
+      id: s.id,
+      name: s.name,
+      spot: s.spot,
+      dog: s.species === 'dog',
+      x: s.x,
+      z: s.z,
+      met: this.pettedIds.has(s.id),
+    }));
   }
 
   /** Toggle visibility of all residents, shadows, nameplates, speech bubbles, and hearts (e.g. during captures). */
