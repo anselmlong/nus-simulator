@@ -249,7 +249,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       that can clip into the facade; skip the wall-side column when it falls inside a footprint.
       (2026-12-28: already solved by the rebuild. linkways.ts hitsWall drops such columns: of 5,500 linkway
       columns none touches a building footprint.)
-- [ ] ISB: "Prince George's Park Terminal" stop position is a carried-over guess (no OSM node / LTA
+- [ ] (in progress 2026-12-28, scheduled run) ISB: "Prince George's Park Terminal" stop position is a carried-over guess (no OSM node / LTA
       code); find it (OSM edit history, NUS map, photos) and update scripts/data/isb_network.json.
 - [x] Bus stops: several shelters sit inside/against building footprints (Kent Ridge Bus Terminal,
       LT 27, Kent Ridge MRT); offset the shelter away from the road until its pad clears OSM footprints,
