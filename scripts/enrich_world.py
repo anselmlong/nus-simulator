@@ -643,6 +643,7 @@ def apply_road_overrides(world: dict) -> None:
     """scripts/data/road_overrides.json ids.<way id>: "landmark": true marks a way a hand-built
     landmark draws itself (src/landmarks/*), so the generic linkway/canopy builder skips it;
     "maxheight": metres is OSM's signed height limit on a road under a bridge (src/engine/bridges.ts);
+    "deckLevel": metres is the least height of a bridge deck that lies on a modelled structure (the Create Way underpass);
     "bridge": true carries a way on a deck though OSM gives it only a level (a level-1 link off a footbridge);
     "liftEnd": [x, z] (one of the way's end nodes) is an OSM highway=elevator there: bake/streets/decks.ts holds the
     deck level to that end instead of landing it on the ground;
@@ -675,6 +676,8 @@ def apply_road_overrides(world: dict) -> None:
             r["landmark"] = True
         if isinstance(src.get("maxheight"), (int, float)) and 2 <= src["maxheight"] <= 12:
             r["maxheight"] = src["maxheight"]
+        if "deckLevel" in src:
+            r["deckLevel"] = src["deckLevel"]
         if src.get("bridge") is True:
             r["bridge"] = True
         if isinstance(src.get("liftEnd"), list):

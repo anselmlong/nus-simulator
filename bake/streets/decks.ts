@@ -128,7 +128,7 @@ export function planDecks(world: WorldData, ground: (x: number, z: number) => nu
   const needs = new Map<Deck, Need[]>();
   for (const d of decks) {
     if (side.has(d)) continue;
-    const list: Need[] = [];
+    const list: Need[] = d.road.deckLevel ? [{ s0: 0, s1: last(d.s), y: d.road.deckLevel }] : [];
     for (let i = 1; i < d.pts.length; i++) {
       const a = d.pts[i - 1],
         b = d.pts[i],

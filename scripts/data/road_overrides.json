@@ -625,6 +625,46 @@
       "drop": true,
       "source": "2026-12-25: OSM w1284887844 (highway=footway, indoor=yes, v2 2024-07-13 API pull) is a corridor spur inside i4.0 (w54619703): from its own end (-81.45, 251.3) to corridor w1284887843 (also indoor=yes), 14 m west out to entrance n11252774940 on the wall and back 14 m to w1284887843 3.6 m further south, a folded triangle that drew as overlapping ribbons inside the building. i4.0 has no walk-in interior, so the indoor spur is dropped.",
       "confidence": "high"
+    },
+    "w1317522268": {
+      "maxheight": 4.3,
+      "source": "KartaView 1872629881 (2023-03-09): portal under the College Link junction; headroom estimated from the photo, not signed in OSM"
+    },
+    "w161889659": {
+      "maxheight": 4.3,
+      "source": "KartaView 1872629881 (2023-03-09): portal under the College Link junction; headroom estimated from the photo, not signed in OSM"
+    },
+    "w1317522267": {
+      "maxheight": 4.3,
+      "source": "KartaView 1872629881 (2023-03-09): portal under the College Link junction; headroom estimated from the photo, not signed in OSM"
+    },
+    "w1317522266": {
+      "maxheight": 4.3,
+      "source": "KartaView 1872629881 (2023-03-09): portal under the College Link junction; headroom estimated from the photo, not signed in OSM"
+    },
+    "w1317516799": {
+      "maxheight": 4.3,
+      "source": "KartaView 1872629881 (2023-03-09): portal under the College Link junction; headroom estimated from the photo, not signed in OSM"
+    },
+    "w1317516798": {
+      "maxheight": 4.3,
+      "source": "KartaView 1872629881 (2023-03-09): portal under the College Link junction; headroom estimated from the photo, not signed in OSM"
+    },
+    "w440207146": {
+      "deckLevel": 14.43,
+      "source": "KartaView 1872629881 (2023-03-09): the junction above the Create Way underpass is one flat slab level with the plaza (LV.plaza in campus/utown/kit.ts)"
+    },
+    "w664261660": {
+      "deckLevel": 14.43,
+      "source": "KartaView 1872629881 (2023-03-09): the junction above the Create Way underpass is one flat slab level with the plaza (LV.plaza in campus/utown/kit.ts)"
+    },
+    "w664261661": {
+      "deckLevel": 14.43,
+      "source": "KartaView 1872629881 (2023-03-09): the junction above the Create Way underpass is one flat slab level with the plaza (LV.plaza in campus/utown/kit.ts)"
+    },
+    "w1132146576": {
+      "deckLevel": 14.43,
+      "source": "KartaView 1872629881 (2023-03-09): the junction above the Create Way underpass is one flat slab level with the plaza (LV.plaza in campus/utown/kit.ts)"
     }
   },
   "shrubClear": [
@@ -887,28 +927,28 @@
   },
   "passages": {
     "w1317522268": {
-      "clear": 4.3,
-      "source": "KartaView 1872629769 / 1872629881 (2023-03-09): Create Way runs under the College Link junction between round columns, both ends open to daylight"
+      "built": true,
+      "source": "KartaView 1872629769 / 1872629881 (2023-03-09): Create Way runs under the College Link junction between round columns, both ends open to daylight; the opening is drawn by campus/utown/plaza.ts"
     },
     "w161889659": {
-      "clear": 4.3,
-      "source": "KartaView 1872629769 / 1872629881 (2023-03-09): Create Way runs under the College Link junction between round columns, both ends open to daylight"
+      "built": true,
+      "source": "KartaView 1872629769 / 1872629881 (2023-03-09): Create Way runs under the College Link junction between round columns, both ends open to daylight; the opening is drawn by campus/utown/plaza.ts"
     },
     "w1317522267": {
-      "clear": 4.3,
-      "source": "KartaView 1872629769 / 1872629881 (2023-03-09): Create Way runs under the College Link junction between round columns, both ends open to daylight"
+      "built": true,
+      "source": "KartaView 1872629769 / 1872629881 (2023-03-09): Create Way runs under the College Link junction between round columns, both ends open to daylight; the opening is drawn by campus/utown/plaza.ts"
     },
     "w1317522266": {
-      "clear": 4.3,
-      "source": "KartaView 1872629769 / 1872629881 (2023-03-09): Create Way runs under the College Link junction between round columns, both ends open to daylight"
+      "built": true,
+      "source": "KartaView 1872629769 / 1872629881 (2023-03-09): Create Way runs under the College Link junction between round columns, both ends open to daylight; the opening is drawn by campus/utown/plaza.ts"
     },
     "w1317516799": {
-      "clear": 4.3,
-      "source": "KartaView 1872629769 / 1872629881 (2023-03-09): Create Way runs under the College Link junction between round columns, both ends open to daylight"
+      "built": true,
+      "source": "KartaView 1872629769 / 1872629881 (2023-03-09): Create Way runs under the College Link junction between round columns, both ends open to daylight; the opening is drawn by campus/utown/plaza.ts"
     },
     "w1317516798": {
-      "clear": 4.3,
-      "source": "KartaView 1872629769 / 1872629881 (2023-03-09): Create Way runs under the College Link junction between round columns, both ends open to daylight"
+      "built": true,
+      "source": "KartaView 1872629769 / 1872629881 (2023-03-09): Create Way runs under the College Link junction between round columns, both ends open to daylight; the opening is drawn by campus/utown/plaza.ts"
     },
     "w646978243": {
       "clear": 4.5,

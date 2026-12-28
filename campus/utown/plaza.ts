@@ -1,4 +1,5 @@
 import {
+  clamp,
   clean,
   defineBuilding,
   dist2,
@@ -10,7 +11,7 @@ import {
   type P2,
 } from '../../bake/builder.ts';
 import { shelter } from './link.ts';
-import { band, cell, frame, LV, PAL, sign, strut } from './kit.ts';
+import { band, cell, frame, LV, PAL, shift, sign, strut } from './kit.ts';
 
 /**
  * Town Plaza: an open granite deck between CREATE Tower and the research wings, under a high steel and glass canopy.
@@ -60,6 +61,23 @@ const CANOPY = clean([
   [-281.6, -808],
 ]);
 const HIGH = 29.4;
+/** Create Way in the underpass below the College Link junction (OSM w1317522268 to w1317516798), and its fall. */
+const UNDER: P2[] = [
+  [-300.7, -754.2],
+  [-286.5, -753.3],
+  [-273.6, -754.1],
+  [-266.2, -755.1],
+  [-246.4, -759],
+  [-235.6, -762],
+  [-229, -764.3],
+  [-213, -769.7],
+  [-197, -775.2],
+];
+const underY = (x: number) =>
+    x < -215 ? 8 + clamp((x + 266) / 51, 0, 1) : 9 + 1.1 * clamp((x + 215) / 18, 0, 1),
+  /** Half the clear width between the walls, and the soffit. */
+  CLEAR = 5.2,
+  SOFFIT = G - 1.1;
 
 export default defineBuilding({
   id: 'utown-plaza',
@@ -69,11 +87,13 @@ export default defineBuilding({
     'dossiers/utown-core/create-05.jpg, town-plaza-02.jpg: canopy three storeys up on tall white square columns, lamps, banners, trees',
     'dossiers/utown-core/town-plaza-01.jpg: grey granite planks, long granite benches, shallow pool with jets',
     'dossiers/utown-core/create-01.jpg: low sloping canopies on the south side',
+    'KartaView 1872629769 and 1872629881 (2023-03-09): Create Way passes under the College Link junction, round columns beside the lanes, both ends open',
     'OSM r15314907 plaza, w1151101087 link roof, plaza pools',
   ],
   guesses: [
     'canopy outline in plan and its column positions',
     'plaza level 14.4 m, set to meet the footbridge, the College Link deck and the storey heights either side',
+    'underpass: 10.4 m between the walls, 4.3 m headroom, column spacing, plain closed walls (the photo shows part of the south side open to planting)',
     'positions of benches, lamps and trees',
   ],
   grades: [
@@ -139,6 +159,8 @@ export default defineBuilding({
       y: 8.2,
       falloff: 1.2,
     },
+    // the underpass, cut back out of the raised plaza
+    { ring: band(UNDER.slice(2), -CLEAR - 1.3, CLEAR + 1.3), y: underY, falloff: 1.5 },
     { ring: band(LANE, -2.6, 2.6), y: (x) => 9 + 0.6 * Math.max(0, Math.min(1, (-344 - x) / 35)), falloff: 4 },
   ],
   clearTrees: [
@@ -176,7 +198,8 @@ export default defineBuilding({
       [-246, -761],
       [-262, -760],
     ];
-    b.prism(south, 6, G - 0.004, PAL.stone, { top: PAL.granite, occlude: false });
+    b.prism(south, SOFFIT, G - 0.004, PAL.stone, { top: PAL.granite, occlude: false });
+    underpass(b);
     // rail where the apron looks over the service lane
     b.railing(
       [
@@ -234,6 +257,40 @@ export default defineBuilding({
     furniture(b, plaza);
   },
 });
+
+/** Walls, round columns and roof of the Create Way underpass; the junction above lies on the roof. */
+function underpass(b: Builder) {
+  const roofed = resample([...UNDER.slice(3, 7), [-219.5, -767.5] as P2], 6),
+    WALL = surf('render', '#c4c1b9');
+  // wide enough to cover the banks behind the walls, but clear of the ramp that falls away on the north-east
+  for (const [path, half] of [
+    [UNDER.slice(3, 6), CLEAR + 3.8],
+    [roofed.slice(-4), CLEAR + 0.4],
+  ] as const)
+    b.prism(clean(band(path, -half, half)), SOFFIT, G - 0.16, WALL, { top: PAL.granite, bottom: PAL.whiteShade, occlude: false });
+  for (const s of [-1, 1]) {
+    b.prism(clean(band(roofed, s * CLEAR, s * (CLEAR + 0.4))), 6.5, SOFFIT, WALL, { occlude: false });
+    shift(roofed, s * (CLEAR - 0.55)).forEach((p, i) => i % 2 || b.column(p[0], p[1], 0.4, 7, SOFFIT, WALL, 'far'));
+  }
+  // the plaza's own edge wall south of the portal
+  b.prism(
+    clean(
+      band(
+        [
+          [-211.4, -790],
+          [-210.6, -779],
+          [-213.5, -775.5],
+        ],
+        -0.2,
+        0.2,
+      ),
+    ),
+    6,
+    SOFFIT,
+    PAL.stone,
+    { occlude: false },
+  );
+}
 
 function highCanopy(b: Builder) {
   const u: P2 = [0.9, -0.436],
