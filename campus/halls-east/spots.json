@@ -12,6 +12,11 @@
     "photo": ".audit/dossiers/uhall/uhall-06.jpg"
   },
   {
+    "id": "halls-east-uhall-setts",
+    "pos": [167.5, 22.0, -92.0],
+    "look": [160.0, 20.2, -80.0]
+  },
+  {
     "id": "halls-east-uhall-tct",
     "pos": [96.0, 15.0, -124.0],
     "look": [124.0, 34.5, -78.0],

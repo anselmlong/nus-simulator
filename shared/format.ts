@@ -10,7 +10,7 @@ export const LEVELS = 4;
 export const GROUND_TEX = 512;
 /** The map of what each ground surface is made of (bake/ground.ts), two bytes a texel. */
 export const GROUND_KIND_TEX = 256;
-export const DRIVE_KIND = { asphalt: 0, carpark: 1, red: 2 } as const;
+export const DRIVE_KIND = { asphalt: 0, carpark: 1, red: 2, setts: 3 } as const;
 export const PAVE_KIND = { concrete: 0, brick: 1, stone: 2, apron: 3 } as const;
 export const GREEN_KIND = { bed: 0, forest: 1, turf: 2 } as const;
 /** Ground heights are kept on one global lattice; collision and drawing read the same numbers. */

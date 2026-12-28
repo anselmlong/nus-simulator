@@ -498,12 +498,14 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       with clearer imagery or photos.
 - [ ] (in progress 2026-12-28, buildings) LT1 and LT2 (campus/cde/area.ts) are blank walls beside the Engineering walkway (spot walk-engineering): no exterior photo
       was found. Needs a photo.
-- [ ] (in progress 2026-12-28, buildings) Coplanar faces still flicker in small patches at LT9, the SRC, S17, the Frontier hedge, NUCOHS's upper wing, MD4A and the
+- [x] Coplanar faces still flicker in small patches at LT9, the SRC, S17, the Frontier hedge, NUCOHS's upper wing, MD4A and the
       CAPT / RC4 roofs (seen 2026-12-27). Move one face at least 2 cm proud.
+  Done 2026-12-28: `bake/proud.ts` moves the later of two coplanar faces 1 to 2 cm out on every bake; `node tools/flicker.ts` lists what is left.
 - [ ] (in progress 2026-12-28, paths) Kerbs bump where a building module's `grades` meet a road, e.g. (-358, -185). The road bed is levelled before the module's
       ground is applied.
-- [ ] (in progress 2026-12-28, buildings) University Hall's drop-off should be cobble and the Central Library forecourt brick (photos in the dossiers); both are
+- [x] University Hall's drop-off should be cobble and the Central Library forecourt brick (photos in the dossiers); both are
       plain paving.
+  Done 2026-12-28: the University Hall loop is laid in fanned setts and the library forecourt in brick; how far the brick runs is a guess from a 2007 photo.
 - [ ] (in progress 2026-12-28, buildings) Cameras rvrc, science-s17, frontier-bridge and nucohs do not frame their photos, so those buildings are only loosely checked.
 - [ ] (in progress 2026-12-28, paths) 16 of 1,588 footpaths are blocked in the open (`node tools/check-paths.ts`, 2026-12-27): w147353523, w174774034, w1154436535,
       w469292025, w876477000, w1186360123, w1453511312, w438519962, w440207144, w1187324333, w1322638621, w1084062769,

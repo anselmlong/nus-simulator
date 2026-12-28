@@ -122,6 +122,8 @@ export function forum(b: Builder, d: Draft) {
   b.prism(bank, L1 - 0.8, L1 + 1.5, BRICK, { top: surf('hedge', '#4b5a2e') });
   b.planting(LIB.ring([[-382.7, 144.4], [-378.4, 144.4], [-378.4, 160], [-387.8, 160], [-387.8, 147.6]]), { y: L1 + 1.45, size: 1.4, density: 1.1 });
   for (let i = 0; i < 9; i++) d.box(-394.6 - 0.01 * i, 147.3 + i * 0.42, -388.4, 158, L1 - 0.3, L1 + (i + 1) * 0.15, STAIR, { reach: 'near', collide: true });
+  // Grey band between the pale strip and the brick (clb-03).
+  d.bit(-385.7, 117.6, -385.3, 143.6, L1 - 0.3, L1 - 0.085, surf('paver', '#97948d'), 'mid');
   // Globe lamps on the forecourt.
   for (const [u, v] of [[-386.8, 144.8], [-383.4, 131]]) {
     const p = LIB.at(u, v);

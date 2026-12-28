@@ -76,6 +76,7 @@ export default defineBuilding({
     'Level 1 positions are read off a schematic plan',
     'rises of the Forum tiers and second flight (0.5 m a tier)',
     'one south column is left out below Level 4 where the mapped steps leave the Forum',
+    'how far the forecourt brick runs north and west of what clb-03 shows, and that it is still there (2007 photo)',
     'furniture counts, shop and cafe fit-outs, the lift tower glazing',
     'roof equipment; the solar panels reported in 2021 are not drawn because no photo shows them',
   ],
@@ -95,7 +96,13 @@ export default defineBuilding({
       falloff: 2.6,
     },
   ],
-  paving: [at([[-398, 117.6], [-377, 117.6], [-377, 150], [-390, 150]]), at([[-416.8, 154.3], [-411.7, 161.7], [-403.3, 165.5], [-396.7, 162.8], [-395.4, 154.2], [-388.5, 147.1], [-378.9, 142.1], [-376.8, 178.3], [-382, 178.4], [-386.3, 187.6], [-426.8, 188.4], [-443, 189.2], [-432.6, 178.2], [-424.8, 168.3]]), at([[-324, 112], [-304, 116], [-318, 152], [-324, 152]])],
+  paving: [
+    // clb-03 resected: a pale strip about 8.5 m wide along the columns, then red-brown brick.
+    at([[-385.5, 117.6], [-377, 117.6], [-377, 150], [-385.5, 150]]),
+    { ring: at([[-398, 117.6], [-385.5, 117.6], [-385.5, 150], [-390, 150]]), kind: 'brick' },
+    at([[-416.8, 154.3], [-411.7, 161.7], [-403.3, 165.5], [-396.7, 162.8], [-395.4, 154.2], [-388.5, 147.1], [-378.9, 142.1], [-376.8, 178.3], [-382, 178.4], [-386.3, 187.6], [-426.8, 188.4], [-443, 189.2], [-432.6, 178.2], [-424.8, 168.3]]),
+    at([[-324, 112], [-304, 116], [-318, 152], [-324, 152]]),
+  ],
   clearTrees: [at([[-406, 108], [-376, 108], [-376, 158], [-406, 158]]), at([[-324, 118], [-316, 118], [-316, 160], [-324, 160]])],
   build(b) {
     const d = new Draft(b, LIB);
