@@ -549,8 +549,8 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       w469292025, w876477000, w1186360123, w1453511312, w438519962, w440207144, w1187324333, w1322638621, w1084062769,
       w141906083, w146929718, w1238323691, w847403066. Another 214 stop at a building with no doorway or passage. Find the wall in
       the way, and open it where a source shows the path running through.
-      (2026-12-28: 13 left. Opened w876477000, w1453511312 and w1238323691. Eleven stop at walls of building
-      modules: w174774034 (as6), w1154436535 (as7), w469292025 (e8), w1186360123 (lkcnhm), w438519962 (utown
+      (2026-12-28: 12 left. Opened w876477000, w1453511312 and w1238323691; the museum rebuild opened w1186360123. Ten stop at walls of building
+      modules: w174774034 (as6), w1154436535 (as7), w469292025 (e8), w438519962 (utown
       green), w440207144 (create-labs), w1187324333 (erc), w1322638621 (src), w1084062769 (com3), w141906083 (s9),
       w146929718 (lt27-29). w147353523 meets a pool coping off campus. w847403066 runs along the South Buona Vista
       Road parapet and needs the pavement's real position. Of the 214 that stop at a building, 137 end inside one
