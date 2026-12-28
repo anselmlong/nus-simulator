@@ -31,7 +31,7 @@ def to_xz(lat: float, lon: float) -> tuple[float, float]:
 
 
 def get_json(url: str) -> dict:
-    return json.load(urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "nus-simulator"}), timeout=60))
+    return json.load(urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "campus-map-fetch/1.0"}), timeout=60))
 
 
 def near(x: float, z: float, radius: float = 30, n: int = 50) -> list[dict]:
@@ -50,7 +50,7 @@ def image(photo_id: str):
     from PIL import Image
     Image.MAX_IMAGE_PIXELS = None
     p = get_json(f"{API}{photo_id}")["result"]["data"]
-    raw = urllib.request.urlopen(urllib.request.Request(p["imageProcUrl"], headers={"User-Agent": "nus-simulator"}), timeout=120).read()
+    raw = urllib.request.urlopen(urllib.request.Request(p["imageProcUrl"], headers={"User-Agent": "campus-map-fetch/1.0"}), timeout=120).read()
     return Image.open(io.BytesIO(raw)), p
 
 

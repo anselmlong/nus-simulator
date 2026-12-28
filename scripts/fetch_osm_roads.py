@@ -41,7 +41,7 @@ def main() -> None:
     ways: dict[str, dict] = {}
     for i in range(0, len(ids), 100):
         url = "https://api.openstreetmap.org/api/0.6/ways?ways=" + ",".join(ids[i : i + 100])
-        req = urllib.request.Request(url, headers={"User-Agent": "nus-simulator-build/1.0"})
+        req = urllib.request.Request(url, headers={"User-Agent": "campus-map-fetch/1.0"})
         try:
             body = urllib.request.urlopen(req, timeout=60).read()
         except Exception as e:  # a deleted way 404s the whole batch: fall back to one by one
@@ -51,7 +51,7 @@ def main() -> None:
                 try:
                     one = urllib.request.urlopen(urllib.request.Request(
                         f"https://api.openstreetmap.org/api/0.6/way/{wid}",
-                        headers={"User-Agent": "nus-simulator-build/1.0"}), timeout=60).read()
+                        headers={"User-Agent": "campus-map-fetch/1.0"}), timeout=60).read()
                     body += ET.tostring(ET.fromstring(one).find("way"))
                 except Exception:
                     pass

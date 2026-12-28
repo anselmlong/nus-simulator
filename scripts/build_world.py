@@ -55,7 +55,7 @@ def fetch_osm_tiles() -> tuple[dict, dict, dict]:
     ways: dict[str, tuple[list[str], dict]] = {}
     relations: dict[str, tuple[list[tuple[str, str, str]], dict]] = {}
 
-    headers = {"User-Agent": "nus-simulator-builder/1.0 (https://nus.anselmlong.com)"}
+    headers = {"User-Agent": "campus-map-fetch/1.0"}
 
     for ix in range(nx):
         for iy in range(ny):

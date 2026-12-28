@@ -36,7 +36,7 @@ BASE = ROOT / "scripts" / "data" / "world_osm_base.json.gz"
 OUT = ROOT / "scripts" / "data" / "road_nodes.json"
 SPACING = 1.5  # build_world.py section 2 `simp`
 TOL = 0.5  # m off the simplified line before a dropped node counts as a real corner
-UA = {"User-Agent": "nus-simulator-build/1.0"}
+UA = {"User-Agent": "campus-map-fetch/1.0"}
 
 
 def get(url: str) -> bytes:

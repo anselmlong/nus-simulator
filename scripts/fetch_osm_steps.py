@@ -62,7 +62,7 @@ def main() -> None:
     ways: dict[str, dict] = {}
     for i in range(0, len(ids), 100):
         url = "https://api.openstreetmap.org/api/0.6/ways?ways=" + ",".join(ids[i : i + 100])
-        req = urllib.request.Request(url, headers={"User-Agent": "nus-simulator-build/1.0"})
+        req = urllib.request.Request(url, headers={"User-Agent": "campus-map-fetch/1.0"})
         root = ET.fromstring(urllib.request.urlopen(req, timeout=60).read())
         for w in root.findall("way"):
             tags = {t.get("k"): t.get("v") for t in w.findall("tag")}

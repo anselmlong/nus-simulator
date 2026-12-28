@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 REF_DIR = ROOT / "references"
 REF_DIR.mkdir(parents=True, exist_ok=True)
 
-HEADERS = {"User-Agent": "nus-simulator-ref-fetcher/1.0 (https://nus.anselmlong.com)"}
+HEADERS = {"User-Agent": "campus-map-fetch/1.0"}
 
 LANDMARK_QUERIES = {
     "utown-erc-green": {
