@@ -251,9 +251,19 @@ export function planDecks(world: WorldData, ground: (x: number, z: number) => nu
   for (const f of flights) {
     const h = [f.pts[0], last(f.pts)].map((p) => {
       let y: number | null = null;
-      for (const d of decks) for (const k of [0, d.pts.length - 1]) if (d.lifted && near(d.pts[k], p) && d.y[k] > ground(p[0], p[1]) + 0.3) y = Math.max(y ?? -Infinity, d.y[k]);
+      for (const d of decks) {
+        if (!d.lifted) continue;
+        // Steps may also leave a deck part way along, from a node the two ways share.
+        const ends = [d.pts[0], last(d.pts)].filter((q) => near(q, p)),
+          node = ends[0] ?? d.road.pts.find((q) => dist2(q, p) < 0.3);
+        if (!node) continue;
+        const h = deckAt(d, node[0], node[1]);
+        if (h > ground(p[0], p[1]) + 0.3) y = Math.max(y ?? -Infinity, h);
+      }
       return y;
     }) as [number | null, number | null];
+    // Both ends at one deck: the way folds back under it, and only its high end is up there.
+    if (h[0] !== null && h[0] === h[1] && f.incline) h[f.incline === 'down' ? 1 : 0] = null;
     if (h[0] !== null || h[1] !== null) steps.set(f.id, h);
   }
   return { decks: new Map(decks.map((d) => [d.road.id, d])), steps, short };

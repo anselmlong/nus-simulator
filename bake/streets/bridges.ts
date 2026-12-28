@@ -11,7 +11,8 @@ import { DRIVE, Grid, PATHS, type Outline } from './outline.ts';
 import { RAIL } from './parts.ts';
 import { closed, type Passages } from './passages.ts';
 import { Track } from './path.ts';
-import { cuboid, extrude, flat, frame, railing, rect } from './solids.ts';
+import type { Flight } from './stairs.ts';
+import { cuboid, extrude, frame, guard, railing, rect } from './solids.ts';
 
 const asphalt = surf('membrane', '#5d5f61'),
   /** ucc-sports.md section 5: deck #ABA9A6, parapet pale concrete. */
@@ -36,7 +37,7 @@ function varSides(p: readonly P2[], off: readonly number[]): P2[] {
   });
 }
 
-export function bridges(b: Builder, plan: DeckPlan, t: Terrain, o: Outline, roads: readonly RoadDef[], ways: Passages, near: (x: number, z: number, pad?: number) => boolean) {
+export function bridges(b: Builder, plan: DeckPlan, t: Terrain, o: Outline, roads: readonly RoadDef[], ways: Passages, flights: readonly Flight[], near: (x: number, z: number, pad?: number) => boolean) {
   const all = [...plan.decks.values()],
     grid = new Grid<{ d: Deck; a: P2; b: P2; half: number }>(16),
     below = new Grid<{ a: P2; b: P2; half: number }>(16),
@@ -158,6 +159,11 @@ export function bridges(b: Builder, plan: DeckPlan, t: Terrain, o: Outline, road
     }
     if (d.lifted && !carried.every(Boolean)) abutments(b, d, L, R);
     edges(b, d, hw, (off) => beside(d, off), shared, o, ways);
+    // Nothing carries on from an end right above the foot of a flight: rail it off.
+    if (d.lifted && !d.vehicle)
+      for (const k of [0, d.pts.length - 1])
+        if (flights.some((f) => [f.treads[0].a, f.treads[f.treads.length - 1].b].some((p, i) => dist2(p, d.pts[k]) < 1 && d.y[k] - f.treads[i ? f.treads.length - 1 : 0].y > 2)))
+          railing(b, [L[k], R[k]].map((p): P3 => [p[0], d.y[k], p[1]]), RAIL.bridge);
     // The lift's doors close a deck that ends at an elevator (the shaft itself has no footprint to draw).
     if (d.lifted && d.road.liftEnd)
       for (const k of [0, d.pts.length - 1])
@@ -268,8 +274,7 @@ function edges(
         extrude([b.lods[0]], run, rect(0, -0.02, 0.2, 0.17), slab);
         railing(b, run.map((p): P3 => [p[0], p[1] + 0.15, p[2]]), RAIL.bridge, false);
       }
-      const walls = simplify3(part, 0.12);
-      for (let i = 1; i < walls.length; i++) b.barrier([flat(walls[i - 1]), flat(walls[i])], Math.min(walls[i - 1][1], walls[i][1]) - 0.3, Math.max(walls[i - 1][1], walls[i][1]) + 1.1);
+      guard(b, simplify3(part, 0.12), 0.3, 1.1);
     }
   }
 }

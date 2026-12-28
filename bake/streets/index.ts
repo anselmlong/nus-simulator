@@ -64,7 +64,7 @@ export function streets(b: Builder, occ: Occluders, mapped: WorldData, t: Terrai
     cross = zebras(byId);
   markings(b, world, t, near, zebraCuts(cross), outline, stones);
   crossings(b, place, cross);
-  bridges(b, plan, t, outline, world.roads, ways, near);
+  bridges(b, plan, t, outline, world.roads, ways, flights, near);
   for (const f of flights) if (f.road.pts.some((p) => near(p[0], p[1]))) flight(b, t, f, ways);
   linkways(b, occ, t, { roads, plan, flights: flights.filter((f) => f.road.pts.some((p) => near(p[0], p[1]))), outline, inBuilding, ways, near });
   busStops(b, { world, terrain: t, outline, inBuilding, roofed, near });

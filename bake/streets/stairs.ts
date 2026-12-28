@@ -5,7 +5,7 @@ import type { Terrain } from '../terrain.ts';
 import type { RoadDef, WorldData } from '../world.ts';
 import { groundAt, simplify3 } from './drape.ts';
 import { KERB } from './kerbs.ts';
-import type { Outline } from './outline.ts';
+import { atGrade, PATHS, type Outline } from './outline.ts';
 import { RAIL } from './parts.ts';
 import { closed, type Passages } from './passages.ts';
 import { Track } from './path.ts';
@@ -80,7 +80,8 @@ export function planFlights(
   o: Outline,
 ): Flight[] {
   const out: Flight[] = [],
-    bridgeRoads = world.roads.filter((q) => q.bridge && !q.tunnel && q.pts.length >= 2);
+    bridgeRoads = world.roads.filter((q) => q.bridge && !q.tunnel && q.pts.length >= 2),
+    paths = world.roads.filter((q) => PATHS.has(q.kind) && q.kind !== 'steps' && atGrade(q));
   for (const r of world.roads) {
     if (r.kind !== 'steps' || r.tunnel || r.landmark || r.conveying || r.indoor || r.underground || skip.has(r.id)) continue;
     const goal = targets.get(r.id),
@@ -105,7 +106,7 @@ export function planFlights(
         let best = 0;
         for (const d of bridgeRoads) {
           if (d.id === r.id) continue;
-          if (dist2(d.pts[0], endPt) > 1.2 && dist2(d.pts[d.pts.length - 1], endPt) > 1.2) continue;
+          if (!d.pts.some((q) => dist2(q, endPt) < 1.2)) continue;
           const dw = d.width / 2 + 0.08;
           let sIn = 0;
           for (let s = 0.05; s <= Math.min(tr.length * 0.45, dw + 0.35); s += 0.05) {
@@ -136,11 +137,17 @@ export function planFlights(
       };
       const padStart = !r.switchback && goal[0] !== null ? deckOverlap(false) : 0,
         padEnd = !r.switchback && goal[1] !== null ? deckOverlap(true) : 0,
-        climbSpan = Math.max(0.5, tr.length - padStart - padEnd),
-        a = goal[0] ?? h[0],
-        b = goal[1] ?? h[n];
+        // A path on the ground that joins part way marks the foot of the climb. The rest of the way lies on the ground.
+        feet = r.switchback ? [] : r.pts.slice(1, -1).filter((p) => paths.some((q) => q.pts.some((e) => dist2(e, p) < 0.3))).map((p) => tr.nearest(p[0], p[1]).s),
+        foot = goal[1] === null ? Math.min(tr.length, ...feet) : goal[0] === null ? Math.max(0, ...feet) : null,
+        from = goal[0] === null ? (foot ?? 0) : 0,
+        to = goal[1] === null ? (foot ?? tr.length) : tr.length,
+        climbSpan = Math.max(0.5, to - from - padStart - padEnd),
+        a = goal[0] ?? h[Math.round((from / tr.length) * n)],
+        b = goal[1] ?? h[Math.round((to / tr.length) * n)];
       for (let i = 0; i <= n; i++) {
-        const f = r.switchback ? climbed(at(i)) : clamp((at(i) - padStart) / climbSpan, 0, 1);
+        if (at(i) < from || at(i) > to) continue;
+        const f = r.switchback ? climbed(at(i)) : clamp((at(i) - from - padStart) / climbSpan, 0, 1);
         h[i] = Math.max(r.switchback ? -Infinity : h[i], lerp(a, b, f));
       }
     } else if (r.switchback) {

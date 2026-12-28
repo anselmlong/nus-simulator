@@ -123,9 +123,26 @@ export interface RailStyle {
   rails?: number[];
   posts: number;
 }
+/**
+ * The wall that keeps people behind a sloping rail or parapet, from `below` under its foot to `above` over it. Each piece
+ * spans little height: one box over a long slope would block the way beneath its high end.
+ */
+export function guard(b: Builder, path: readonly P3[], below: number, above: number) {
+  for (let i = 1; i < path.length; i++) {
+    const [a, e] = [path[i - 1], path[i]],
+      n = Math.max(1, Math.ceil(Math.abs(e[1] - a[1]) / 0.3)),
+      at = (k: number): P3 => [lerp(a[0], e[0], k / n), lerp(a[1], e[1], k / n), lerp(a[2], e[2], k / n)];
+    for (let k = 0; k < n; k++) {
+      const [p, q] = [at(k), at(k + 1)];
+      b.barrier([flat(p), flat(q)], Math.min(p[1], q[1]) - below, Math.max(p[1], q[1]) + above);
+    }
+  }
+}
+
 /** A railing whose foot follows `path`: posts, a top rail, and bars or rails between. */
 export function railing(b: Builder, path: readonly P3[], o: RailStyle, collide = true) {
   if (path.length < 2) return;
+  if (collide) guard(b, path, 0.1, o.height);
   const near = b.lods[0],
     up = (p: P3, y: number): P3 => [p[0], p[1] + y, p[2]];
   extrude([near], path, rect(0, o.height - 0.05, 0.06, 0.05), o.surface);
@@ -138,7 +155,6 @@ export function railing(b: Builder, path: readonly P3[], o: RailStyle, collide =
       n = edgeNormal(flat(a), flat(e));
     b.lods[1].quad(up(a, o.height - 0.08), up(e, o.height - 0.08), up(e, o.height), up(a, o.height), [n[0], 0, n[1]], c);
     b.lods[1].quad(up(a, o.height - 0.08), up(e, o.height - 0.08), up(e, o.height), up(a, o.height), [-n[0], 0, -n[1]], c);
-    if (collide) b.barrier([flat(a), flat(e)], Math.min(a[1], e[1]) - 0.1, Math.max(a[1], e[1]) + o.height);
     const L = dist2(flat(a), flat(e)),
       at = (t: number, y: number): P3 => [lerp(a[0], e[0], t), lerp(a[1], e[1], t) + y, lerp(a[2], e[2], t)];
     if (o.bars) {

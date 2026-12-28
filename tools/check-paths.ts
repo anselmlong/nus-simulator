@@ -2,12 +2,13 @@
  * Walks every mapped footpath and flight of steps on the baked campus with the app's own Walk class:
  * node tools/check-paths.ts. A path counts as blocked when no try from either end, on the ground or on a deck above
  * it, gets through. Paths that stop at a building are listed apart: most of them lead to a door.
+ * With --json every path that does not get through is printed as one line of JSON, with the walls it stopped at.
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { inflateRawSync } from 'node:zlib';
 import type { LoadedLeaf } from '../app/tiles.ts';
 import { Walk } from '../app/walk.ts';
-import { inside, ringDist, type P2 } from '../bake/geom.ts';
+import { inside, ringDist, segDist, type P2 } from '../bake/geom.ts';
 import { loadWorld } from '../bake/world.ts';
 import { GROUND_CELL, LEAF, RAISE_CELL, type TileHeader } from '../shared/format.ts';
 
@@ -39,8 +40,8 @@ const walk = new Walk({ leaves }),
   REACH = 0.5;
 let metres = 0;
 
-/** Null when the far end is reached, else where the walker stuck. */
-function follow(pts: P2[], y: number): P2 | null {
+/** Null when the far end is reached, else where the walker stuck and the height of the feet. */
+function follow(pts: P2[], y: number): [number, number, number] | null {
   let [x, z] = pts[0];
   for (const [tx, tz] of pts.slice(1)) {
     let best = Infinity,
@@ -49,7 +50,7 @@ function follow(pts: P2[], y: number): P2 | null {
       const d = Math.hypot(tx - x, tz - z);
       if (d < REACH) break;
       if (d > best - 0.005) {
-        if (++still > 40) return [x, z];
+        if (++still > 40) return [x, z, y];
       } else {
         best = d;
         still = 0;
@@ -63,6 +64,18 @@ function follow(pts: P2[], y: number): P2 | null {
   return null;
 }
 
+/** Walls that stop feet at `y` within reach of a point: x0, z0, x1, z1, bottom, top. */
+function wallsAt([x, z, y]: readonly number[]): number[][] {
+  const out: number[][] = [];
+  for (const l of leaves.values())
+    for (let i = 0, W = l.collision.walls; i < W.length; i += 6) {
+      const w = [...W.subarray(i, i + 6)];
+      if (w[5] > y + Walk.STEP && w[4] < y + Walk.TALL && segDist(x, z, [w[0], w[1]], [w[2], w[3]]) < Walk.RADIUS + 0.15) out.push(w.map((v) => +v.toFixed(2)));
+    }
+  return [...new Map(out.map((w) => [`${w}`, w])).values()];
+}
+
+const json = process.argv.includes('--json');
 let paths = 0,
   atBuilding = 0;
 const blocked: string[] = [];
@@ -70,7 +83,7 @@ for (const r of world.roads) {
   if (!['footway', 'covered', 'cycleway', 'steps'].includes(r.kind) || r.tunnel || r.underground || r.indoor || r.bridge) continue;
   if (!r.pts.every(([x, z]) => walk.loaded(x, z))) continue;
   paths++;
-  const stuck: P2[] = [];
+  const stuck: [number, number, number][] = [];
   const through = [r.pts, [...r.pts].reverse()].some((pts) => {
     const g = walk.ground(...pts[0])!;
     return [g, walk.surfaceBelow(...pts[0], g + 7)!].some((y) => {
@@ -80,8 +93,10 @@ for (const r of world.roads) {
     });
   });
   if (through) continue;
-  if (world.buildings.some((b) => stuck.some((p) => inside(b.poly, ...p) || ringDist(b.poly, ...p) < 1))) atBuilding++;
+  const building = world.buildings.find((b) => stuck.some(([x, z]) => inside(b.poly, x, z) || ringDist(b.poly, x, z) < 1));
+  if (json) console.log(JSON.stringify({ id: r.id, kind: r.kind, building: building?.id, name: building?.name, pts: r.pts, stuck: stuck.map((p) => ({ p, walls: wallsAt(p) })) }));
+  if (building) atBuilding++;
   else blocked.push(`${r.id} ${r.kind} at ${stuck[0].map((v) => v.toFixed(1)).join(', ')}`);
 }
-console.log(`${paths} paths, ${(metres / 1000).toFixed(1)} km walked, ${atBuilding} stop at a building, ${blocked.length} blocked in the open`);
-console.log(blocked.join('\n'));
+if (!json) console.log(`${paths} paths, ${(metres / 1000).toFixed(1)} km walked, ${atBuilding} stop at a building, ${blocked.length} blocked in the open`);
+if (!json) console.log(blocked.join('\n'));

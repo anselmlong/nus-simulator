@@ -12,15 +12,24 @@ import { Track } from '../bake/streets/path.ts';
 import { loadWorld } from '../bake/world.ts';
 import { GROUND_CELL, LEAF, tileOrigin, tilesAcross, WORLD } from '../shared/format.ts';
 
-// Remember which file put up each wall, to say what is in the way.
+// Remember which file put up each wall and laid each floor, to say what is in the way.
 const source: number[] = [],
   names: string[] = [],
-  put = Builder.prototype.barrier;
+  laid: { y: number; ring: P2[]; by: string }[] = [],
+  put = Builder.prototype.barrier,
+  lay = Builder.prototype.floor;
 Error.stackTraceLimit = 6;
+const caller = () => {
+  const from = (new Error().stack ?? '').split('\n').slice(3).filter((l) => !l.includes('/builder.ts') && !l.includes('/solids.ts'))[0]?.match(/at (\S+).*\/(\w[\w-]*)\.ts/);
+  return from ? `${from[2]}:${from[1]}` : '?';
+};
+Builder.prototype.floor = function (this: Builder, ...a: Parameters<typeof lay>) {
+  lay.apply(this, a);
+  laid.push({ y: a[1], ring: [...a[0]] as P2[], by: caller() });
+};
 Builder.prototype.barrier = function (this: Builder, ...a: Parameters<typeof put>) {
   put.apply(this, a);
-  const from = (new Error().stack ?? '').split('\n').slice(2).filter((l) => !l.includes('/builder.ts') && !l.includes('/solids.ts'))[0]?.match(/at (\S+).*\/(\w[\w-]*)\.ts/);
-  const name = from ? `${from[2]}:${from[1]}` : '?';
+  const name = caller();
   if (!names.includes(name)) names.push(name);
   const id = names.indexOf(name);
   while (source.length < this.walls.length / 6) source.push(id);
@@ -84,7 +93,10 @@ function follow(path: readonly P2[], y: number, high: (p: P2) => number | null):
       y = next;
     }
     const want = high(to);
-    if (want !== null && Math.abs(want - y) > 1) return { at: to, y, why: `expected height ${want.toFixed(2)}` };
+    if (want !== null && Math.abs(want - y) > 1) {
+      const on = laid.find((f) => Math.abs(f.y - y) < 0.01 && inside(f.ring, x, z));
+      return { at: to, y, why: on ? `blocked by the floor of ${on.by}, expected height ${want.toFixed(2)}` : `expected height ${want.toFixed(2)}` };
+    }
   }
   return null;
 }

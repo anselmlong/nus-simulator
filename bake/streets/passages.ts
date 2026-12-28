@@ -19,8 +19,10 @@ export class Passages {
       ...flights.flatMap((f) => f.treads.flatMap((q) => [q.a, q.b].map((p) => ({ p, half: f.half })))),
       ...[...plan.decks.values()].flatMap((d) => (d.vehicle ? [] : [0, d.pts.length - 1].map((i) => ({ p: d.pts[i], half: d.road.width / 2 })))),
     ];
+    // Steps too shallow to need a riser are a path on the ground.
+    const drawn = new Set(flights.map((f) => f.road.id));
     for (const r of world.roads)
-      if (PATHS.has(r.kind) && r.kind !== 'steps' && atGrade(r))
+      if (PATHS.has(r.kind) && !drawn.has(r.id) && atGrade(r))
         for (let i = 1; i < r.pts.length; i++) {
           const [a, b] = [r.pts[i - 1], r.pts[i]];
           if (ends.some((e) => segDist(e.p[0], e.p[1], a, b) < e.half + 0.35)) add(r.id, a, b, r.width / 2, (x, z) => t.at(x, z));
