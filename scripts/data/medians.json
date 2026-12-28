@@ -1,0 +1,34 @@
+{
+  "_comment": "Planting on the medians between paired one-way carriageways, read off KartaView street panoramas (CC BY-SA 4.0; scripts/kartaview.py). Each entry names the carriageway ways of one run and a box [x0, z0, x1, z1] (world metres); the median is the strip between any two of those ways that run opposite ways (headings within ~37 deg of anti-parallel), wider than minGap m, inside the box. planting: 'grass' clears the generic planter shrubs from the strip (photos show plain kerbed lawn), 'hedge' fills it with clipped shrub rows (enrich_shrubs kind 1, 1.6 m along, rows 1.4 m apart, 0.7 m off each kerb), 'row' puts one loose shrub row (kind 0) on its centre line. trees: {species, radius, spacing} adds one tree per spacing m on the centre line where the strip is at least minTreeGap m wide. Applied by enrich_world.py apply_medians after planting, entries in order, so the rng stream is unchanged. Railings, paved refuges and raised planter walls on medians are not drawn (backlog).",
+  "minGap": 0.8,
+  "medians": [
+    {
+      "name": "Kent Ridge Crescent, Clementi Road to AS8",
+      "box": [-738, 10, -486, 70],
+      "ways": ["w161647494", "w75042702", "w161647492", "w738258064", "w161886034", "w738258072", "w635736189",
+               "w161888197", "w635370041", "w738258066", "w479342452", "w738258065"],
+      "planting": "hedge",
+      "trees": {"species": 4, "radius": 2.6, "spacing": 12, "minTreeGap": 2.5},
+      "confidence": "medium (planting); low (tree spacing, read by eye: young trees every ~10-15 m)",
+      "source": "KartaView 1875463097, 1875463065, 1875463017, 1875463033 (2023-03-28), 1875587753, 1875587737 (2023-03-22), 1872655337, 1872701193, 1872701097, 1872701113, 1872655001, 1872855177, 1872836441 (2023-03-09): black-and-white kerbed median planted end to end with low clipped shrubs (light green box hedging, purple-leaved shrubs, orange / red ixora, lilies) and young trees standing in the bed from ~x -665 to -520; east of ~-540 the bed sits in a raised concrete-walled planter (wall not drawn)."
+    },
+    {
+      "name": "Lower Kent Ridge Road, NUH stretch (x 698-970)",
+      "box": [698, -45, 970, 345],
+      "ways": ["w46648190", "w46648191", "w109044021", "w573272648", "w744709420", "w711062910", "w847051687",
+               "w573272651", "w573272643", "w634717899", "w690617296", "w479379761", "w824418429", "w635327762",
+               "w161886045", "w479379760", "w651866871"],
+      "planting": "grass",
+      "confidence": "medium",
+      "source": "KartaView 1857574313, 1857582089, 1857582201, 1857582025, 1857581657 (2022-07-15), 1857446681, 1857446649, 1857446553 (2022-07-07), 1857690185 (2022-07-26): kerbed grass medians and islands with a few palms / trees and no shrub beds; a concrete U-drain crosses the median at ~(783, 18); a green steel pedestrian railing runs along the median from ~(880, 160) to (935, 230) (not drawn)."
+    },
+    {
+      "name": "Lower Kent Ridge Road, bougainvillea row by the MD carpark entrance",
+      "box": [734, -24, 753, -8],
+      "ways": ["w109044021", "w573272648"],
+      "planting": "row",
+      "confidence": "medium",
+      "source": "KartaView 1857446441 (2022-07-07): a row of flowering bougainvillea bushes along the middle of the grass median, ending before ~(762, -1) where 1857446681 shows a single clump."
+    }
+  ]
+}

@@ -156,8 +156,17 @@ export default defineBuilding({
       depth: 0.16,
       reach: 'mid',
     });
-    b.text('& Social', {
+    b.text('&', {
       at: signFace(0.1, gSign + 1.60),
+      along: readDir,
+      font: 'helvetiker_bold',
+      height: 0.56,
+      surface: PAL.signGreen,
+      depth: 0.16,
+      reach: 'mid',
+    });
+    b.text('Social', {
+      at: signFace(0.87, gSign + 1.60),
       along: readDir,
       font: 'helvetiker_bold',
       height: 0.56,

@@ -278,8 +278,9 @@ function runs(
           mz = (p.z + q.z) / 2,
           d = Math.hypot(q.x - p.x, q.z - p.z);
         if (clipped) {
-          put('hedge', mx, mz, Math.max(0.85, d / 1.9), -Math.atan2(q.z - p.z, q.x - p.x), tint);
-          hedge(b, terrain, p, q, tint, [p.links.length < 2, q.links.length < 2]);
+          const size = Math.max(0.85, d / 1.9);
+          put('hedge', mx, mz, size, Math.atan2(q.z - p.z, q.x - p.x), tint);
+          hedge(b, terrain, p, q, size, tint, [p.links.length < 2, q.links.length < 2]);
         } else {
           put('mound', mx, mz, p.size * 1.3, mx * 5.3, shade(tint, mx, mz));
           strips.push([[p.x, p.z], [q.x, q.z], 0.65]);
@@ -295,14 +296,16 @@ interface Spot {
   z: number;
 }
 const HEDGE = [surf('hedge', '#5f7a35'), surf('hedge', '#b3b541'), surf('hedge', '#6b3a45')];
-/** The solid heart of a hedge, 0.7 m wide and 0.62 m high (EA tiers read as 0.4 to 0.8 m). Leaves cover it close up. */
-function hedge(b: Builder, terrain: Terrain, p: Spot, q: Spot, tint: number, ends: boolean[]) {
+/** The solid heart of a hedge, 0.7 m wide and 0.62 m high (EA tiers read as 0.4 to 0.8 m). Shorter lengths have
+ * smaller leaves, so the heart shrinks with them and stays covered close up. */
+function hedge(b: Builder, terrain: Terrain, p: Spot, q: Spot, size: number, tint: number, ends: boolean[]) {
   const d = Math.hypot(q.x - p.x, q.z - p.z),
     dx = (q.x - p.x) / d,
     dz = (q.z - p.z) / d,
     s = HEDGE[tint >= 2 ? 2 : tint >= 1 ? 1 : 0],
-    W = 0.33,
-    H = 0.6;
+    fit = Math.min(1, size / 1.05),
+    W = 0.33 * fit,
+    H = 0.6 * fit;
   const at = (o: Spot, side: number, up: number) => {
     const x = o.x - dz * side * W,
       z = o.z + dx * side * W;
