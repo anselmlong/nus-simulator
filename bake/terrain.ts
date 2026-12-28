@@ -69,18 +69,22 @@ export class Terrain {
         const row = (k: number) => cr(at(a - 1, k), at(a, k), at(a + 1, k), at(a + 2, k), s);
         this.h[j * N + i] = cr(row(b - 1), row(b), row(b + 1), row(b + 2), t);
       }
+    let roads: Float32Array | undefined;
     if (world) {
       const patches = world.groundPatches ?? [];
       const gradePatches = patches.filter((p) => p.mode === 'grade');
       const stepPatches = patches.filter((p) => p.mode !== 'grade');
       // Grade cuttings/embankments run before road levelling so cut roads inherit the cut profile.
       if (gradePatches.length) this.applyPatches(gradePatches);
-      const roadProtect = this.shapeRoads(world.roads, world.busStops, world.landuse);
+      const roadProtect = (roads = this.shapeRoads(world.roads, world.busStops, world.landuse));
       this.shapeFlatLanduse(world.landuse, world.buildings, roadProtect);
       // Steps patches run after path levelling so adjoining footpaths never wash out a sourced flight rise.
       if (stepPatches.length) this.applyPatches(stepPatches);
     }
-    for (const g of grades) this.apply(g);
+    const before = this.h.slice(),
+      inRing = new Uint8Array(N * N);
+    for (const g of grades) this.apply(g, inRing);
+    if (roads && grades.length) this.settleRoads(before, roads, inRing);
   }
 
   /** Port of old src/engine/terrain.ts groundPatches semantics: steps ramps, linear and polyline grade cuttings/fills. */
@@ -485,7 +489,43 @@ export class Terrain {
     }
   }
 
-  private apply(g: Grade) {
+  /**
+   * A building's ground blends out over a few metres, which would dent or tilt a road beside it. A road bed only gives way
+   * inside the building's own ring, and from there it ramps back to its own level along the road, at a guessed 1:8.
+   */
+  private settleRoads(before: Float32Array, roads: Float32Array, inRing: Uint8Array) {
+    const RAMP = 0.125,
+      shift = new Float32Array(N * N),
+      queue: number[] = [];
+    for (let k = 0; k < shift.length; k++)
+      if (inRing[k] && roads[k] > 0 && this.h[k] !== before[k]) {
+        shift[k] = this.h[k] - before[k];
+        queue.push(k);
+      }
+    const around = [1, -1, N, -N, N + 1, N - 1, 1 - N, -N - 1];
+    for (const k of queue)
+      for (const d of around) {
+        const m = k + d;
+        if (!(roads[m] > 0) || inRing[m] || roads[m] > roads[k]) continue;
+        const left = Math.abs(shift[k]) - RAMP * GROUND_CELL * (Math.abs(d) === 1 || Math.abs(d) === N ? 1 : Math.SQRT2);
+        if (left <= Math.abs(shift[m]) + 1e-4) continue;
+        shift[m] = Math.sign(shift[k]) * left;
+        queue.push(m);
+      }
+    // Round off the foot and the head of each ramp.
+    const cells: number[] = [];
+    for (let k = 0; k < shift.length; k++) if (roads[k] > 0 && !inRing[k]) cells.push(k);
+    for (let pass = 0; pass < 10; pass++) {
+      const next = cells.map((k) => {
+        const n = around.filter((d) => roads[k + d] > 0);
+        return n.length ? (shift[k] + n.reduce((s, d) => s + shift[k + d], 0) / n.length) / 2 : shift[k];
+      });
+      cells.forEach((k, i) => (shift[k] = next[i]));
+    }
+    for (const k of cells) this.h[k] = lerp(this.h[k], before[k] + shift[k], roads[k]);
+  }
+
+  private apply(g: Grade, inRing: Uint8Array) {
     const [x0, z0, x1, z1] = bbox(g.ring),
       f = g.falloff;
     const lo = (v: number, m: number) => clamp(Math.floor((v - m) / GROUND_CELL), 0, N - 1);
@@ -497,6 +537,7 @@ export class Terrain {
         if (d >= f && d > 0) continue;
         const y = typeof g.y === 'number' ? g.y : g.y(x, z),
           k = j * N + i;
+        if (d === 0) inRing[k] = 1;
         this.h[k] = d === 0 ? y : lerp(y, this.h[k], smooth(d / f));
       }
   }

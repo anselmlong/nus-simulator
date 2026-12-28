@@ -500,8 +500,11 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       was found. Needs a photo.
 - [ ] (in progress 2026-12-28, buildings) Coplanar faces still flicker in small patches at LT9, the SRC, S17, the Frontier hedge, NUCOHS's upper wing, MD4A and the
       CAPT / RC4 roofs (seen 2026-12-27). Move one face at least 2 cm proud.
-- [ ] (in progress 2026-12-28, paths) Kerbs bump where a building module's `grades` meet a road, e.g. (-358, -185). The road bed is levelled before the module's
+- [x] Kerbs bump where a building module's `grades` meet a road, e.g. (-358, -185). The road bed is levelled before the module's
       ground is applied.
+      (2026-12-28: a road bed now yields only inside a module's own ring and ramps back at a guessed 1:8 along the
+      road (terrain.ts settleRoads). Kerb points kinked by grades: 305 to 127 of about 1,480. The worst left,
+      (-420, -1020), is two ERC grades of different height side by side on one ramp.)
 - [ ] (in progress 2026-12-28, buildings) University Hall's drop-off should be cobble and the Central Library forecourt brick (photos in the dossiers); both are
       plain paving.
 - [ ] (in progress 2026-12-28, buildings) Cameras rvrc, science-s17, frontier-bridge and nucohs do not frame their photos, so those buildings are only loosely checked.
