@@ -90,13 +90,13 @@ export default defineBuilding({
   replaces: ['w546382548', 'w427077072'],
   sources: [
     'dossiers/halls/rvrc-rva-01.jpg: RVA N elevation (3-storey red face-brick piers, white horizontal parapet bands, L3 glazing with raking steel columns, overhanging charcoal flat roof, east brick pavilion with huge cantilevered steel canopy & open deck, coloured house banners)',
-    'dossiers/halls/rvrc-01.jpg: Ridge View Tower N elevation (8 storeys, coral-terracotta L1-L3, white L4-L8, paired dark casement windows with white angled awning hoods, central recessed corridor slot, terracotta hipped tiled roof)',
+    'dossiers/halls/rvrc-01.jpg: Ridge View Tower east elevation (8 storeys, coral-terracotta L1-L3, white L4-L8, paired dark casement windows with white angled awning hoods, central recessed corridor slot, terracotta hipped tiled roof)',
     'dossiers/halls/rvrc-02.jpg: Ridge View Tower twin-pier entrance, curved coral canopy on twin columns, RIDGE VIEW RESIDENCES sign, steps & stainless ramp',
     'OSM w546382548 (RVA) and w427077072 (Ridge View Tower) footprints and w1238323701 footpath',
   ],
   guesses: [
     'south hillside rear elevation of RVA repeats the red-brick pier and white spandrel gallery rhythm',
-    'east and west narrow ends of Ridge View Tower repeat the coral/white two-tone banded window pattern',
+    'north, south and west sides of Ridge View Tower repeat the coral/white two-tone banded window pattern',
     'placement of the rvrc-02 twin-pier entrance on the north central projecting bay meeting footpath w1238323701',
     'exact interior layout of RVA L3 studio behind the glazed curtain wall',
   ],
@@ -278,7 +278,15 @@ export default defineBuilding({
     // =========================================================================
     // 2. RIDGE VIEW TOWER (w427077072) — 8 storeys, coral L1-L3, white L4-L8, hip roof
     // =========================================================================
-    const rvtPoly = clean(site.def('w427077072').poly);
+    // The east face is one plane with a 2 m corridor slot (rvrc-01); OSM draws a wide shallow notch there instead.
+    const RVT_SE: P2 = [62.1, -125.88],
+      RVT_NE: P2 = [70.24, -150.44];
+    const eastAt = (u: number, d: number) => framePt(RVT_SE, [0.3146, -0.9492], [-0.9492, -0.3146], u, d);
+    const SLOT = [11.2, 13.2];
+    const osmTower = site.def('w427077072').poly;
+    const k = osmTower.findIndex((p) => dist2(p, RVT_SE) < 0.1);
+    if (dist2(osmTower[k + 5], RVT_NE) > 0.1) throw new Error('Ridge View Tower outline changed');
+    const rvtPoly = clean([...osmTower.slice(0, k + 1), eastAt(SLOT[0], 0), eastAt(SLOT[0], 2), eastAt(SLOT[1], 2), eastAt(SLOT[1], 0), ...osmTower.slice(k + 5)]);
     const rvtG = groundRange(site, rvtPoly);
     const rvtDatum = rvtG.min + 0.1; // ~15.2 m
     const rvtFlH = 3.0;
@@ -290,14 +298,13 @@ export default defineBuilding({
       wall: PAL.rvtCoral,
       spandrel: PAL.rvtCoral,
       glass: PAL.glassDark,
-      bay: 3.4,
-      open: 0.56,
+      bay: 2.7,
+      open: 0.5,
       sill: 0.85,
       head: 2.15,
       reveal: 0.25,
       endPier: 0.6,
       mullion: { width: 0.08, depth: 0.04, surface: PAL.rvtWhite },
-      ledge: { depth: 0.65, thick: 0.14, at: 2.22, surface: PAL.rvtHood },
     };
     const whiteRecipe: FacadeRecipe = {
       ...coralRecipe,
@@ -312,11 +319,13 @@ export default defineBuilding({
       return dist2([mx, mz], [46.5, -162.6]) < 2.0;
     };
 
+    const inSlot = (a: P2, c: P2) => dist2([(a[0] + c[0]) / 2, (a[1] + c[1]) / 2], eastAt(12.2, 1.3)) < 1.3;
+
     // Lower 3 coral-terracotta storeys (L1..L3)
     b.storeys(rvtPoly, { y0: rvtDatum, floors: 3, floorH: rvtFlH, base: rvtG.min - 2.0 }, (a, c, len) => {
-      if (isEntranceFace(a, c)) return { ...coralRecipe, kind: 'blank', ledge: undefined };
-      if (len < 3.6) return { ...coralRecipe, kind: 'blank', ledge: undefined };
-      if (len < 8.5) return { ...coralRecipe, ledge: undefined };
+      if (inSlot(a, c)) return { ...whiteRecipe, kind: 'blank' };
+      if (isEntranceFace(a, c)) return { ...coralRecipe, kind: 'blank' };
+      if (len < 3.6) return { ...coralRecipe, kind: 'blank' };
       return coralRecipe;
     });
     // Projecting coral-terracotta band ledge capping Level 3 (very crisp in rvrc-01 & rvrc-02!)
@@ -329,11 +338,34 @@ export default defineBuilding({
 
     // Upper 5 crisp white storeys (L4..L8)
     b.storeys(rvtPoly, { y0: rvtMidY, floors: 5, floorH: rvtFlH }, (a, c, len) => {
-      if (isEntranceFace(a, c)) return { ...whiteRecipe, kind: 'blank', ledge: undefined };
-      if (len < 3.6) return { ...whiteRecipe, kind: 'blank', ledge: undefined };
-      if (len < 8.5) return { ...whiteRecipe, ledge: undefined };
+      if (isEntranceFace(a, c)) return { ...whiteRecipe, kind: 'blank' };
+      if (len < 3.6) return { ...whiteRecipe, kind: 'blank' };
       return whiteRecipe;
     });
+
+    // A white hood over every window, and railed openings up the corridor slot with a breeze-block screen at its foot (rvrc-01)
+    rvtPoly.forEach((a, i) => {
+      const c = rvtPoly[(i + 1) % rvtPoly.length],
+        len = dist2(a, c);
+      if (len < 3.6 || isEntranceFace(a, c)) return;
+      const n = Math.max(1, Math.round((len - 1.2) / 2.7)),
+        w = (len - 1.2) / n;
+      for (let f = 0; f < 8; f++)
+        for (let j = 0; j < n; j++) {
+          const m = 0.6 + (j + 0.5) * w,
+            y = rvtDatum + f * rvtFlH + 2.17;
+          wallBox(b, a, c, m - w * 0.27, m + w * 0.27, y, y + 0.09, 0, 0.6, PAL.rvtHood, 'near', false);
+        }
+    });
+    const slotA = eastAt(SLOT[1], 1.95),
+      slotC = eastAt(SLOT[0], 1.95);
+    for (let f = 0; f < 8; f++) {
+      const y = rvtDatum + f * rvtFlH;
+      wallBox(b, slotA, slotC, 0, 2, y + (f ? 1 : 0.3), y + 2.6, 0, 0.04, f ? PAL.glassDark : PAL.rvaBand, 'mid', false);
+      if (!f) continue;
+      wallBox(b, slotA, slotC, 0, 2, y - 0.1, y + 0.6, 1.7, 1.95, PAL.rvtWhite, 'far', false);
+      b.railing([eastAt(SLOT[0], 0.1), eastAt(SLOT[1], 0.1)], y + 0.6, 0.45, PAL.steel);
+    }
 
     // Hipped terracotta clay-tile roof crowning Ridge View Tower (rvrc-01)
     // Compose main hipped roof over the tower OBB + small cross-hip over the central projecting bay
