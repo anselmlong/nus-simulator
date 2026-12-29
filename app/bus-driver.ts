@@ -146,6 +146,7 @@ export class BusDriver {
     this.d.onEnter();
     const guide = (this.guide = new BusGuide(bus.route)),
       { body } = this;
+    this.next = bus.stopIdx;
     guide.find(bus.x, bus.z, bus.yaw, bus.stopIdx);
     body.others.length = 0;
     body.place(bus.x, bus.y, bus.z, bus.yaw, Math.min(bus.speed, 5));
@@ -154,7 +155,7 @@ export class BusDriver {
       this.toLane();
     this.throttle = this.wheel = 0;
     this.camYaw = this.setYaw = controls.yaw = body.yaw;
-    this.setPitch = controls.pitch = -0.2;
+    this.setPitch = controls.pitch = -0.14;
     this.lookYaw = this.shake = 0;
     this.camFar = 9;
     this.camY = body.y;
@@ -557,7 +558,7 @@ export class BusDriver {
       ox = body.x,
       oy = this.camY + 3.7,
       oz = body.z,
-      want = 13.2 + Math.max(0, body.speed) * 0.16,
+      want = 14 + Math.max(0, body.speed) * 0.16,
       c = walk.clipCamera(
         ox,
         oy,
@@ -576,7 +577,7 @@ export class BusDriver {
       Math.max(body.y + 1, oy + (c.y - oy) * k + Math.sin(this.clock * 83) * j),
       oz + (c.z - oz) * k,
     );
-    controls.camLook.set(ox + sy * 5, this.camY + 2.6 + Math.sin(controls.pitch + 0.2) * 5, oz - cy * 5);
+    controls.camLook.set(ox + sy * 5, this.camY + 1.9 + Math.sin(controls.pitch + 0.14) * 5, oz - cy * 5);
     controls.camDir.copy(controls.camLook).sub(controls.camPos).normalize();
     controls.pos.set(body.x, body.y + 1.8, body.z);
     controls.feet = controls.groundY = body.y;
