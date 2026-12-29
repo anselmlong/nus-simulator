@@ -347,7 +347,7 @@ const CAT_SPECS: readonly CatSpec[] = [
     yaw: 0.9,
     coat: '#18181b',
     accent: '#ffffff',
-    collar: '#8b5cf6',
+    collar: '#facc15',
     earInner: '#f9a8d4',
     reactions: ['*achoo!* ♥', '*cuddles up*', '*calm purrs*'],
   },
