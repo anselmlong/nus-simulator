@@ -134,6 +134,8 @@ function facets(b: Builder, p: P2, q: P2, y0: number, y1: number) {
 function rear(b: Builder) {
   const ring = clean(REAR);
   b.prism(ring, 17, FLOOR, WHITE);
+  // solid behind the facade, so the drop-off cut through it (OSM w142092152) is closed at the back
+  b.prism(offset(ring, -0.4), FLOOR, ROOF, WHITE, { top: false, collide: false });
   ring.forEach((p, i) => {
     const q = ring[(i + 1) % ring.length]!;
     wall(b, p, q, FLOOR, 4, 3.65, ROOF + 0.6, {
