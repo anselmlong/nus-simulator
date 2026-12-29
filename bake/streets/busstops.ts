@@ -28,7 +28,12 @@ const slab = surf('concrete', '#b9b7b0'),
   white = surf('paint', '#efefec'),
   ink = surf('paint', '#26292e'),
   bench = surf('concrete', '#a8a59c'),
-  band = surf('render', '#dfe0dd');
+  band = surf('render', '#dfe0dd'),
+  // LTA pole plates: colours read off KartaView 1872658201 / 1872659145 (2023-03-09, IT and Opp YIH), lifted out of shade.
+  ltaTeal = surf('paint', '#1f6676'),
+  ltaPale = surf('paint', '#a8cdbf'),
+  ltaStrip = surf('paint', '#d3dcdb'),
+  ltaYellow = surf('paint', '#e2a83e');
 
 const PAD_WIDTH = 3.1;
 
@@ -192,7 +197,7 @@ export function busStops(b: Builder, c: StopContext, sites: readonly StopSite[])
         ]
       : [[hl + 0.5, hw - 0.3], [-hl - 0.5, hw - 0.3], [hl + 0.5, hw - 0.75], [-hl - 0.5, hw - 0.75], [hl - 0.3, hw - 0.2], [0.3 - hl, hw - 0.2]];
     const at = poleCandidates.map(([u, v]) => f.at(u, 0, v)).find((p) => !c.inBuilding(p[0], p[2]) && kerbDist(p[0], p[2]) < -0.3) ?? f.at(hl + 0.5, 0, hw - 0.3);
-    sign(b, frame(at[0], c.terrain.at(at[0], at[2]), at[2], yaw), s);
+    (s.ltaCode ? ltaSign : sign)(b, frame(at[0], c.terrain.at(at[0], at[2]), at[2], yaw), s);
     for (const [gx, gz, gy] of s.gratings?.at ?? []) grating(b, c.terrain, gx, gz, gy, s.gratings!.l, s.gratings!.w, s.gratings!.bars === 'along', true);
     if (s.cover) cover(b, c.terrain, s.cover);
   }
@@ -334,6 +339,53 @@ function sign(b: Builder, f: Frame, s: BusStopDef) {
     if (s.ltaCode) letters(m, s.ltaCode, at(2.66), right, 0.05, ink, 0.72);
     const rows = s.routes.length > 3 ? [s.routes.slice(0, 3), s.routes.slice(3)] : [s.routes];
     rows.forEach((r, i) => letters(m, r.join('  '), at(2.51 - i * 0.14), right, 0.095, blue, 0.72));
+  }
+  stop(b, f, 0, 0, 0.06, 3.4);
+}
+
+/**
+ * Public stops (LTA code): the pole of KartaView 1872658201 (IT, 2023-03-09) and 1872659145 (Opp YIH, same day). A
+ * teal square with a white bus on top; flagged across the road below it, a plate with a teal head carrying the yellow
+ * public-bus emblem over a pale green panel of service numbers (plain numbers in one row, lettered short workings in a
+ * smaller row: IT reads "95 96 151" over a smaller row), and on the other side a plate with the stop code in a teal
+ * head, a light strip and a teal band over a plain pale panel; a pale green case lower down. Sizes are scaled off the
+ * photos from a guessed 0.55 m plate width, and which plate faces the road is a guess. The stop name on the light strip
+ * is LTA's description of the stop (ltaName), too small to read in the photos. Neither photo shows an ISB plate on this pole.
+ */
+function ltaSign(b: Builder, f: Frame, s: BusStopDef) {
+  const m = b.lods[0],
+    p = f.at(0, 0, 0);
+  pole([m], p[0], p[2], 0.045, 0.045, p[1] - 0.3, p[1] + 3.05, steel, 8, true);
+  pole([m], p[0], p[2], 0.075, 0.075, p[1] - 0.1, p[1] + 0.08, dark, 8, true);
+  pole([b.lods[1]], p[0], p[2], 0.045, 0.045, p[1], p[1] + 3.05, steel, 3);
+  // Bus picto square on top of the pole.
+  cuboid(b.lods.slice(0, 2), f, [-0.02, 0.02], [3.05, 3.41], [-0.16, 0.16], ltaTeal, true);
+  // Services plate on the road side, code plate behind the pole.
+  cuboid(b.lods.slice(0, 2), f, [-0.015, 0.015], [2.28, 3.0], [0.05, 0.6], ltaTeal, true);
+  cuboid(b.lods.slice(0, 2), f, [-0.015, 0.015], [2.28, 3.0], [-0.6, -0.05], ltaTeal, true);
+  cuboid([m], f, [-0.06, 0.06], [0.9, 2.0], [-0.12, 0.12], ltaPale, true);
+  const services = s.publicServices ?? [],
+    plain = services.filter((n) => /^\d+$/.test(n)),
+    lettered = services.filter((n) => !/^\d+$/.test(n));
+  for (const side of [1, -1]) {
+    const right: P3 = [-f.front[0] * side, 0, -f.front[2] * side],
+      at = (h: number, v: number) => f.at(0.021 * side, h, v),
+      face = (u0: number, u1: number, h0: number, h1: number, surface: typeof white, out = 0.02) =>
+        cuboid([m], f, side > 0 ? [0.015, out] : [-out, -0.015], [h0, h1], [u0, u1], surface);
+    // Picto: white bus front (body, windscreen, bumper) on the teal square.
+    face(-0.1, 0.1, 3.12, 3.35, white, 0.024);
+    face(-0.075, 0.075, 3.22, 3.31, ltaTeal, 0.026);
+    face(-0.08, 0.08, 3.15, 3.17, ltaTeal, 0.026);
+    // Services plate: emblem in the head, numbers on the pale panel.
+    face(0.2, 0.45, 2.79, 2.93, ltaYellow);
+    face(0.08, 0.57, 2.31, 2.72, ltaPale);
+    if (plain.length) letters(m, plain.join('  '), at(2.57, 0.325), right, 0.1, ink, 0.45);
+    if (lettered.length) letters(m, lettered.join('  '), at(2.42, 0.325), right, 0.06, ink, 0.45);
+    // Code plate: code in the head, name strip, band, plain panel.
+    letters(m, s.ltaCode!, at(2.89, -0.325), right, 0.07, white, 0.45);
+    face(-0.57, -0.08, 2.72, 2.83, ltaStrip);
+    if (s.ltaName) letters(m, s.ltaName, at(2.75, -0.325), right, 0.045, ink, 0.45);
+    face(-0.57, -0.08, 2.31, 2.62, ltaPale);
   }
   stop(b, f, 0, 0, 0.06, 3.4);
 }
