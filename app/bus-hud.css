@@ -69,6 +69,7 @@
 }
 
 #bus-speed {
+  white-space: nowrap;
   grid-column: 2;
   grid-row: 2;
   min-width: 58px;
@@ -93,6 +94,7 @@
   font: inherit;
   text-decoration: underline;
   text-underline-offset: 3px;
+  white-space: nowrap;
   cursor: pointer;
   pointer-events: auto;
 }
@@ -301,8 +303,8 @@ body.driving #card {
   #bus-panel {
     width: calc(100vw - 24px - 104px);
     grid-template-columns: 30px auto 1fr auto;
-    column-gap: 8px;
-    padding-left: 6px;
+    column-gap: 6px;
+    padding: 8px 8px 13px 6px;
   }
 
   #bus-title,
@@ -354,7 +356,7 @@ body.driving #card {
   }
 
   #bus-card:not([hidden]) {
-    width: 320px;
+    width: 300px;
     padding: 12px;
   }
 
@@ -368,6 +370,7 @@ body.driving #card {
 
   #bus-card button {
     width: calc(50% - 4px);
+    padding: 0;
     margin-top: 0;
   }
 

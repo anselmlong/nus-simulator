@@ -257,7 +257,7 @@ export class BusHud {
     const free = add('button', 'Free drive');
     free.type = 'button';
     free.addEventListener('click', () => this.onFree?.());
-    this.gain.hidden = true;
+    this.gain.hidden = this.line.hidden = true;
     card.hidden = false;
   }
 
