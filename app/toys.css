@@ -136,7 +136,7 @@ body.toys-off #card {
   position: fixed;
   left: max(12px, env(safe-area-inset-left));
   top: calc(max(12px, env(safe-area-inset-top)) + 104px);
-  z-index: 22;
+  z-index: 26;
   width: min(340px, calc(100vw - 24px));
   max-height: min(540px, calc(100dvh - 128px));
   overflow-y: auto;

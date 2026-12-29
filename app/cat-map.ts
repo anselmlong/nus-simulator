@@ -99,7 +99,7 @@ export class Tracker {
     }
     const turn = Math.round(((Math.atan2(dx, -dz) - yaw) * 180) / Math.PI / 15) * 15,
       far = d < 20 ? Math.round(d) : Math.round(d / 10) * 10,
-      say = `${t.label}, ${far} m`,
+      say = `${t.label}, ${far}\u00a0m`,
       key = `${say}${turn}`;
     if (key === this.shown) return;
     this.shown = key;

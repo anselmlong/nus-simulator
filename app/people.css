@@ -34,9 +34,9 @@
   z-index: 17;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
   max-width: min(290px, calc(100vw - 184px));
-  padding-left: 14px;
+  padding-left: 10px;
   border: 1px solid var(--border);
   border-radius: 3px;
   background: var(--bg);
