@@ -203,6 +203,13 @@ function legs(from: Berth, to: Berth[], cost: (e: Edge) => number): ({ cost: num
 }
 
 const STEP = 2;
+/** Tight bends with a lamp post on the outside, where the front of the bus swings into it: x, z, and how far to pull the line in. */
+const PULL = [
+  [-278.3, 510.2, 1, -1.2],
+  [-62.3, 317.2, 0, 1.5],
+  [796.8, 551.1, 0, 1],
+] as const,
+  PULL_R = 12;
 const lines: string[] = [];
 for (const route of BUS_ROUTES) {
   const near = new Map<Edge, number>();
@@ -370,7 +377,15 @@ for (const route of BUS_ROUTES) {
       w += g;
     }
     o /= w;
-    return [p.x + p.dz * o, p.z - p.dx * o] as P2;
+    let x = p.x + p.dz * o,
+      z = p.z - p.dx * o;
+    for (const [px, pz, dx, dz] of PULL) {
+      const d = Math.hypot(p.x + p.dz * o - px, p.z - p.dx * o - pz),
+        share = d < PULL_R ? 0.5 + 0.5 * Math.cos((Math.PI * d) / PULL_R) : 0;
+      x += dx * share;
+      z += dz * share;
+    }
+    return [x, z] as P2;
   });
   // A long bus cannot stand straight in a corner, so slide such a stop along to where the road is straight.
   const way = (a: number, b: number) => {

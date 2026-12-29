@@ -1,6 +1,7 @@
 /** Take the wheel of a shuttle bus: input, chase camera, and a shift of four stops with points for how well it went. */
 import * as THREE from 'three';
 import { sfx } from './audio.ts';
+import { ChaseCamera } from './bus-camera.ts';
 import { BusGuide, OFF_ROUTE } from './bus-guide.ts';
 import { BusHud, type PanelState } from './bus-hud.ts';
 import { LINES, type Moment } from './bus-lines.ts';
@@ -50,6 +51,7 @@ export class BusDriver {
   /** Set by tests to steer without keys. */
   auto: DriveInput | null = null;
   readonly body: BusBody;
+  private readonly chase: ChaseCamera;
   guide: BusGuide | null = null;
   shift: Shift | null = null;
   /** The stop the driver is heading for, as an index into the route. */
@@ -84,11 +86,11 @@ export class BusDriver {
   private setYaw = 0;
   private setPitch = 0;
   private lookIdle = 0;
-  private camFar = 0;
-  private camY = 0;
   private shake = 0;
   private readonly still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   private readonly spot = { x: 0, z: 0, dx: 0, dz: 0 };
+  /** The road surface where the bus is along its route, so that under a bridge the way back is still onto the bridge. */
+  private readonly road = { at: 0, y: 0 };
   /** The bus against the next bay: metres past the mark, metres left of it, radians off. */
   private readonly bay = { along: 0, left: 0, turn: 0 };
   private readonly state: PanelState = { turn: null, title: '', far: '', kmh: 0, stop: '', points: '', ride: null };
@@ -96,6 +98,7 @@ export class BusDriver {
   constructor(d: Deps) {
     this.d = d;
     this.body = new BusBody(d.walk);
+    this.chase = new ChaseCamera(d.walk);
     this.hud = new BusHud(d.phone);
     this.hud.onOffer = () => this.take();
     this.hud.onShift = () => this.startShift();
@@ -150,6 +153,9 @@ export class BusDriver {
     guide.join(bus.x, bus.z, bus.yaw);
     body.others.length = 0;
     body.place(bus.x, bus.y, bus.z, bus.yaw, Math.min(bus.speed, 5));
+    guide.point(guide.at, this.spot);
+    this.road.at = guide.at;
+    this.road.y = walk.surfaceBelow(this.spot.x, this.spot.z, body.y + 3) ?? body.y;
     // The timetable runs down the middle of the road and through some walls. A driver starts in the lane.
     if (
       body.probe() > 0.05 ||
@@ -163,8 +169,7 @@ export class BusDriver {
     this.camYaw = this.setYaw = controls.yaw = body.yaw;
     this.setPitch = controls.pitch = -0.14;
     this.lookYaw = this.shake = 0;
-    this.camFar = 9;
-    this.camY = body.y;
+    this.chase.place(body.y);
     this.quietFor = this.stuckFor = this.lostFor = this.horns = 0;
     this.marks = new BusMarks(walk);
     this.d.scene.add(this.marks.group);
@@ -247,11 +252,25 @@ export class BusDriver {
     return Math.atan2(p.dx, -p.dz);
   }
 
+  /** Walk the road along the line to where the bus is now. */
+  private trackRoad() {
+    const { guide, road, spot } = this,
+      on = guide!.ahead(road.at, guide!.at),
+      way = on > guide!.length / 2 ? on - guide!.length : on,
+      n = Math.ceil(Math.abs(way) / 1.5),
+      from = road.at;
+    for (let k = 1; k <= n; k++) {
+      guide!.point(from + (way * k) / n, spot);
+      road.y = this.d.walk.surfaceBelow(spot.x, spot.z, road.y + 1.4) ?? road.y;
+    }
+    road.at = guide!.at;
+  }
+
   private toLane() {
-    const { body, guide, spot } = this;
+    const { body, guide, spot, road } = this;
+    this.trackRoad();
     guide!.point(guide!.at, spot);
-    const y = this.d.walk.surfaceBelow(spot.x, spot.z, body.y + 3) ?? body.y;
-    body.place(spot.x, y, spot.z, Math.atan2(spot.dx, -spot.dz));
+    body.place(spot.x, road.y, spot.z, Math.atan2(spot.dx, -spot.dz));
   }
 
   /** Back onto the road at the nearest point of the route. */
@@ -428,6 +447,7 @@ export class BusDriver {
     if (g.away > OFF_ROUTE && !this.shift) g.join(body.x, body.z, body.yaw);
     else if (g.away > OFF_ROUTE) g.find(body.x, body.z, body.yaw, this.next);
     else g.follow(body.x, body.z, body.yaw);
+    this.trackRoad();
     g.point(g.stops[this.next], spot);
     const x = body.x - spot.x,
       z = body.z - spot.z;
@@ -555,8 +575,8 @@ export class BusDriver {
   }
 
   private camera(dt: number) {
-    const { controls, walk } = this.d,
-      { body } = this,
+    const { controls } = this.d,
+      { body, chase } = this,
       // Whatever turned the view since the last frame was the player.
       dy = wrap(controls.yaw - this.setYaw);
     if (Math.abs(dy) > 1e-5 || Math.abs(controls.pitch - this.setPitch) > 1e-5) this.lookIdle = 0;
@@ -567,34 +587,21 @@ export class BusDriver {
     controls.yaw = this.setYaw = wrap(this.camYaw + this.lookYaw);
     controls.pitch = this.setPitch = clamp(controls.pitch, -1.1, 0.25);
 
-    this.camY += (body.y - this.camY) * ease(7, dt);
+    chase.update(dt, body, controls.yaw, controls.pitch);
+    this.shake *= 1 - ease(5, dt);
     const sy = Math.sin(controls.yaw),
       cy = Math.cos(controls.yaw),
-      cp = Math.cos(controls.pitch),
-      // Look over the roof and a little down the road.
-      ox = body.x,
-      oy = this.camY + 3.7,
-      oz = body.z,
-      want = 14 + Math.max(0, body.speed) * 0.16,
-      c = walk.clipCamera(
-        ox,
-        oy,
-        oz,
-        ox - sy * cp * want,
-        oy - Math.sin(controls.pitch) * want + 0.8,
-        oz + cy * cp * want,
-        0.5,
-      );
-    this.camFar = c.dist < this.camFar ? c.dist : this.camFar + (c.dist - this.camFar) * ease(3, dt);
-    const k = c.dist > 0.01 ? this.camFar / c.dist : 1;
-    this.shake *= 1 - ease(5, dt);
-    const j = this.still ? 0 : this.shake;
+      j = this.still ? 0 : this.shake;
     controls.camPos.set(
-      ox + (c.x - ox) * k + Math.sin(this.clock * 61) * j,
-      Math.max(body.y + 1, oy + (c.y - oy) * k + Math.sin(this.clock * 83) * j),
-      oz + (c.z - oz) * k,
+      chase.x + Math.sin(this.clock * 61) * j,
+      Math.max(body.y + 1, chase.y + Math.sin(this.clock * 83) * j),
+      chase.z,
     );
-    controls.camLook.set(ox + sy * 5, this.camY + 1.9 + Math.sin(controls.pitch + 0.14) * 5, oz - cy * 5);
+    controls.camLook.set(
+      body.x + sy * 5,
+      chase.base + 1.9 + Math.sin(controls.pitch + 0.14) * 5,
+      body.z - cy * 5,
+    );
     controls.camDir.copy(controls.camLook).sub(controls.camPos).normalize();
     controls.pos.set(body.x, body.y + 1.8, body.z);
     controls.feet = controls.groundY = body.y;
