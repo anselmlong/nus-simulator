@@ -12,5 +12,6 @@
   {"id": "lt3-steps", "building": "LT 3", "walk": [[-324, -118.5], [-327.7, -114], [-329.2, -111.0], [-332.4, -100.8], [-333.5, -99.3], [-342.8, -102.7], [-350, -105.4]], "floor": 46.5, "open": true, "from": 50.2},
   {"id": "terrace-from-com2", "building": "COM3 The Terrace", "walk": [[-257.3, 255.2], [-251, 243.5], [-245.8, 245.5], [-231, 255.5]], "floor": 26.2, "from": 26.13, "open": true},
   {"id": "terrace-stairs", "building": "COM3 The Terrace", "walk": [[-198, 259.5], [-206, 259.5], [-209, 250], [-229.8, 240]], "floor": 26.2},
-  {"id": "deck", "building": "The Deck", "walk": [[-467, 214], [-456, 213], [-441, 216]], "floor": 39.8, "open": true}
+  {"id": "deck", "building": "The Deck", "walk": [[-467, 214], [-456, 213], [-441, 216]], "floor": 39.8, "open": true},
+  {"id": "medicine-library", "building": "Medicine+Science Library", "walk": [[576.8, -43], [580.35, -41.6], [586.9, -39], [604.6, -32.1], [612.5, -30.5]], "floor": 13.4}
 ]
