@@ -45,6 +45,8 @@ interface Deps {
   onEnter(): void;
   /** The player wants out: step off the bus and call stop(). */
   leave(): void;
+  /** The horn went. */
+  onHorn(): void;
 }
 
 export class BusDriver {
@@ -199,6 +201,7 @@ export class BusDriver {
     this.marks = null;
     this.hud.setDriving(false);
     sfx.updateBusEngine(false, 0, 0);
+    sfx.playBusDoor(true);
   }
 
   dispose() {
@@ -289,6 +292,7 @@ export class BusDriver {
   horn(silly: boolean) {
     if (!this.active) return;
     sfx.playBusHorn(silly);
+    this.d.onHorn();
     if (silly && ++this.horns % 3 === 1) this.say('silly', true);
   }
 
@@ -470,7 +474,7 @@ export class BusDriver {
     const { body, marks, bay, shift } = this,
       speed = Math.abs(body.speed);
     if (body.hit > 1.2) {
-      sfx.playLand(Math.min(11, body.hit * 1.3));
+      sfx.playCrash(body.hit);
       this.comfort -= 6 + body.hit * 2.2;
       this.shake = Math.max(this.shake, Math.min(0.5, body.hit * 0.05));
       this.say(body.hitBus ? 'bus' : 'hit');

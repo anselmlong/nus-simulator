@@ -292,10 +292,17 @@ in vec3 vD; out vec4 o; void main() { vec3 d = normalize(vD), c = skyColor(d); f
 export const characterVert = /* glsl */ `
 in vec4 aCol; out vec3 vW; out vec3 vN; out vec4 vC;
 void main() {
-  vec4 w = modelMatrix * vec4(position, 1.0);
-  vW = w.xyz;
-  vN = normalize(mat3(modelMatrix) * normal);
+  mat4 place = modelMatrix;
   vC = aCol;
+#ifdef USE_INSTANCING
+  place = modelMatrix * instanceMatrix;
+#endif
+#ifdef USE_INSTANCING_COLOR
+  vC.rgb *= instanceColor;
+#endif
+  vec4 w = place * vec4(position, 1.0);
+  vW = w.xyz;
+  vN = normalize(mat3(place) * normal);
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 
