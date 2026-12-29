@@ -14,6 +14,7 @@ Written by `node tools/guesses.ts` from the building modules. Guesses about stre
 - **cde-ea**: exact corner position of the wedge, solved from ea-02; south ends of both wings and the roof equipment; canopy tilt and node spacing; lobby depth and the planted atrium floor; ground along the east side of LT7A, lowered to match ea-06
 - **cde-ew1**: EW1 eaves at 41 m, scaled from the doors in ew1-01 and ew1-02; EW1 south end; EW1A north end; laboratory interior
 - **cde-links**: deck levels, set to the floors at either end; which ground-level links are open covered ways; colours other than the E4 to E4A link
+- **cde-lt2-lt7**: outside walls, drawn after LT6: no photo of the outside of LT2 or LT7; row count and the drop from the back row to the stage; which way LT7 faces, from its outline and the slope; the stage doors are left shut
 - **cde-lt6**: top at 50 m; roof; the sides away from the car park
 - **cde-sde1-sde3**: east bar of SDE1: veil on its outer long side and galleries to the courtyard; south end of SDE1 in plain grey with ribbon windows; window rhythm behind the veil; roof equipment
 - **cde-sde2**: north and west sides repeat the south-east; floor heights; roof
@@ -29,6 +30,7 @@ Written by `node tools/guesses.ts` from the building modules. Guesses about stre
 - **hon-sui-sen-memorial-library**: the named cube is the 15.5 m wide block on the west side: only that part of the footprint fits its width, its neighbours and the lawn in front; heights: front cube 13 m tall over a 4 m glazed floor, scaled from its width in hssml-03; south and north walls, roof lights
 - **central-library-link**: two storeys on columns with the footway passing under; no photo shows it
 - **central-library**: north and east walls repeat the west terraces; Level 1 positions are read off a schematic plan; rises of the Forum tiers and second flight (0.5 m a tier); one south column is left out below Level 4 where the mapped steps leave the Forum; how far the forecourt brick runs north and west of what clb-03 shows, and that it is still there (2007 photo); furniture counts, shop and cafe fit-outs, the lift tower glazing; roof equipment; the solar panels reported in 2021 are not drawn because no photo shows them
+- **central-lt3-lt4**: outside walls: only seen behind the Chinese Library in chinese-lib-01; width and ceiling of the covered way under LT4; which corner of LT3 has the open door, its row count, and the shut stage doors; LT4 has two photos of the inside but no mapped or pictured way in, so it is shut
 - **shaw-foundation-alumni-house**: heights scaled from OSM levels; the photos give proportions only; north side facing the Guild House; the triangles follow the photo in size and colours, not one by one
 - **university-health-centre**: six metre gables: the front of 24 m shows four; roofs behind the front row run through to the back of each block; eaves 6 m above the lower ground, set from two storeys
 - **ventus**: west and north walls; bands of colour in the planted wall follow the photo loosely; the open wind passage in the middle is left out: no photo shows it
@@ -41,6 +43,7 @@ Written by `node tools/guesses.ts` from the building modules. Guesses about stre
 - **fass-as7**: east rear and south courtyard elevations repeat the white gridded panels and blue ribbon/punched windows; exact interior lobby doors inside the recessed blue glass atrium
 - **fass-as8**: south courtyard elevation facing AS1 and east elevation facing Central Library repeat the dark glass + horizontal fin cladding; exact depth of the L4-L5 sky terrace cutout (~5.5 m) and interior planting; rooftop plant enclosure layout behind the louvred parapet
 - **fass-lt13**: north and east back walls repeat the plain windowless off-white tile cladding and cornice; the FASS monument sign is placed and sized (4 m plinth, 3.6 m high) by resecting fass-sign-01.jpg, good to about 1 m
+- **fass-lt8-lt10**: the level of the corridor between LT9 and LT10 and the slope up to the service road; outside walls: no photo of the outside of LT8, LT9 or LT10; tile and height follow LT13; row count and the drop from the back row to the stage; LT9 faces away from its mapped door and is cut into the slope; the inside width of LT9
 - **fass-the-deck**: east hillside retaining wall retains rough dark face-brick from 2006 photo; exact interior stall layout (9 stalls arranged radially along east/NE perimeter) and table grid; flat metal membrane outer roof deck outside the circular clerestory lantern
 
 ## halls-east
@@ -63,6 +66,7 @@ Written by `node tools/guesses.ts` from the building modules. Guesses about stre
 
 - **medicine-dso**: lower storeys behind MD10/MD11 continue the silver porthole and balcony facades; west and south faces repeat the porthole slab and balcony wing articulation
 - **medicine-kr-mrt**: Exit B (w167631174) exterior look (4.2 m granite walls, flat overhanging fascia, dark escalator mouth) — no exterior photo; underground concourse depth past the open Exit A & Exit B stairwell mouths
+- **medicine-library-atrium**: the hall runs straight in from the main entrance; its length, width and height are read from the perspective of one photo; rooms off the hall, its far doors and the spiral stair are shut or cannot be climbed; floor level 13.4 m, from the ground at the entrance
 - **medicine-md1**: south and west upper elevations repeat the vertical white fin curtain from the north face; rooftop mechanical enclosure behind the extended fin parapet; uphill south retaining base below the podium datum
 - **medicine-md10**: north, west and south faces repeat the pale mint-grey render and balcony corridor articulation; whether MD10 was repainted after the Nov 2006 photograph
 - **medicine-md11**: west rear facade facing MD7 repeats the white composite panel ribbon windows; exact interior depth of the recessed ground lobby behind the porte-cochère
@@ -72,6 +76,10 @@ Written by `node tools/guesses.ts` from the building modules. Guesses about stre
 - **medicine-nuh-main**: interior rear ward blocks retain the 1986 concrete fin articulation from nuh-main-04.jpg; exact skylight oculus diameter (9 m) and Lobby F interior depth behind the glazed shopfront
 - **medicine-nuh-mc**: north courtyard elevation facing NUH Main Building repeats the blue-grey curtain wall; exact carpark ramp interior depth behind the open south white slab bands
 - **medicine-nuhs-tower**: north elevation facing Kent Ridge Wing repeats the blue-grey curtain wall; exact recessed depth of the podium drop-off porch under w1560211600
+
+## rooms
+
+- **passages**: width, ceiling height, lining and lights of the ground-level ways through buildings, and which of them are open on one side
 
 ## science
 
@@ -88,14 +96,14 @@ Written by `node tools/guesses.ts` from the building modules. Guesses about stre
 ## soc-biz
 
 - **soc-as6**: west elevation facing Central Library/AS8 and north end toward LT 14/15 repeat the white horizontal balcony/ribbon-window bays; barrel-vault metal roof runs along the main 67 m NNW-SSE spine
-- **biz-biz1**: north rear elevation facing Hon Sui Sen Memorial Library repeats the curved blue-green curtain wall & branching white columns; exact branching node geometry of the white diagonal exoskeleton approximates the rhythm and density seen in biz1-02.jpg; flat roof deck behind the continuous glazed parapet rim
+- **biz-biz1**: north rear elevation facing Hon Sui Sen Memorial Library repeats the curved blue-green curtain wall & branching white columns; exact branching node geometry of the white diagonal exoskeleton approximates the rhythm and density seen in biz1-02.jpg; the atrium runs straight back from the open portal; its plan (24 x 19 m) and which wall carries what are guessed from three photos, and it stops at the level 4 soffit with light panels where the real one goes on up to the roof; flat roof deck behind the continuous glazed parapet rim
 - **biz-biz2**: north-west courtyard face abutting COM3 and LT 18/19 repeats the off-white pier & dark horizontal parapet rhythm; flat roof deck with standard rooftop plant enclosures behind the thick white parapet fascia
 - **soc-com1**: east rear courtyard facade facing COM3 repeats the cream rendered structural bay & teal awning rhythm; exact interior layout of the Computing Gallery display panels, cases, and student desks ported from old com1.ts; flat roof deck with standard rooftop plant enclosures
 - **soc-com2**: the plan of the Level 1 hall between its mapped doors, footway, shop and steps, and which way the counter and signs of Cool Spot face; the flight down to the LT17 doors drops 2.1 m, scaled from the door heads seen below the upper rail on page 7 of the walking tour; the brown doors in the hall are drawn shut: nothing shows what is behind them; east rear courtyard elevation facing COM3 repeats the west structural frame & horizontal louvre rhythm; north main west wing retains warm pinkish-beige render & light louvres from 2010 while south wing shows 2023 darker louvres; shallow curved metal roof spans both the north entrance wing and the long south academic bar
-- **soc-com3-terrace**: west facade of COM3 facing COM1/COM2 repeats the stratified curved dark-fascia, wood-soffit & ribbon-glass bands; interior layout of The Terrace (north stall row along z=248, two circular ceiling light wells, dining tables) synthesized from old canteens.ts and NUS News revamp text; flat green-bordered roof deck with rooftop plant enclosures
+- **soc-com3-terrace**: west facade of COM3 facing COM1/COM2 repeats the stratified curved dark-fascia, wood-soffit & ribbon-glass bands; The Terrace: the plan has no scale and fits the outline to about 5 m, so walls, stalls, columns and tables stand roughly; stall names and their order, which side the big screen and the yoghurt kiosk are on, and table counts; flat green-bordered roof deck with rooftop plant enclosures
 - **soc-com4**: east and south rear elevations repeat the modular curtain-glass, dark spandrel & sand-beige pier grid; ground-level entrance/landscaping behind the March 2023 hoarding continues the dark glazed lobby base; flat roof deck with standard rooftop plant
 - **soc-i3-i4**: north & east rear elevations of i3 repeat the flush dark smoky glass curtain wall & white core contrast; east uphill rear elevation of i4.0 repeats the crisp white panelled & blue-glazed bays; flat roofs with standard rooftop plant enclosures
-- **biz-lts-courtyard**: LT 16 and LT 18 (no direct exterior photos) share the same windowless off-white trapezoidal auditorium typology as LT 17/19; roof deck behind the dark slate fascia trim is low-slope membrane with rooftop plant
+- **biz-lts-courtyard**: the rake (2.8 m, as the ground falls), row count and chair colour order inside LT 16 and LT 17, and their shut stage doors; LT 16 and LT 18 (no direct exterior photos) share the same windowless off-white trapezoidal auditorium typology as LT 17/19; roof deck behind the dark slate fascia trim is low-slope membrane with rooftop plant
 - **soc-ssls**: north/west rear curve facing Kent Ridge slope repeats the pinkish-brown drum & dark blue-grey ribbed fascia; east rectangular wing ([3]->[6]) is a matching 2-storey concrete/brown service & office annex; low flat/domed central roof cap above the storage ring hall
 
 ## ucc-sports

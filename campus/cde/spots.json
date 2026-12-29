@@ -6,5 +6,7 @@
   {"id": "cde-techno-edge-hall", "pos": [-540, 42.3, -165], "look": [-540, 42, -140]},
   {"id": "cde-e1", "pos": [-617.5, 40.4, -241], "look": [-608, 41.6, -236.5], "photo": ".audit/dossiers/cde/e1-01.jpg"},
   {"id": "cde-e7", "pos": [-386, 31.8, -242], "look": [-369, 34.2, -232.5], "photo": ".audit/dossiers/cde/e7-01.jpg"},
-  {"id": "cde-tlab", "pos": [-462, 23.1, -414], "look": [-473, 29.5, -370], "photo": ".audit/dossiers/cde/tlab-02.jpg"}
+  {"id": "cde-tlab", "pos": [-462, 23.1, -414], "look": [-473, 29.5, -370], "photo": ".audit/dossiers/cde/tlab-02.jpg"},
+  {"id": "in-lt2", "pos": [-551.0, 48.65, -293.5], "look": [-561.2, 45.7, -314.8], "photo": "commons.wikimedia.org/wiki/File:NUS_Lecture_Theatre_2_20240409_145650.jpg"},
+  {"id": "in-lt7", "pos": [-588.0, 42.05, -374.7], "look": [-599.8, 39.35, -400.7], "photo": "commons.wikimedia.org/wiki/File:NUS_Lecture_Theatre_7_20240319_121453.jpg"}
 ]
