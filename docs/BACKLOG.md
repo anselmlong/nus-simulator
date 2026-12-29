@@ -749,3 +749,9 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
 - [ ] Slopes above 30% on driven ways: w1166292704 (-291, -66) 45%, w146920389 (-272, -15) 35%, w465013273 (860, 414) 32%.
 - [ ] Ways left as real tunnels: Science Park w789255812 and w11277088xx, w543411711, w1167289505, w745655698,
       w1317380250, w1311975810, w799230157 and condominium car parks. They are not drawn. No photo shows their mouths.
+- [ ] Kent Ridge Road by the reservoir: KartaView 1872727161 (2023-03-09, from (298, 197)) shows a bare grass bank with
+      only the white tank on it. The model shows a cream block with windows in front of the tank. Check its outline and height.
+- [ ] COM3 car park mouth (-195, 227): the photo shows ivy hanging over the opening. Cutting the opening left a plain wall there.
+- [ ] Two mapped walks that used to stop at a building now stop in the open: w852236774 at the west cheek of the Stephen
+      Riady Centre stair (-477, -866), and w228622149, which reaches the Create Way wall at (-247, -763).
+- [ ] The walk w1207742837 into S16 now stops at the side wall of the Science Drive 1 passage (449, -25). It needs a door.
