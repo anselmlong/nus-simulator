@@ -8,7 +8,9 @@ const FAR = 14,
   /** How high the camera stays under a building or a bridge. Passages for buses are 4.5 m and up. */
   LOW = 3.95,
   /** Overhead is whatever a bus fits under. */
-  HEADROOM = 3.4;
+  HEADROOM = 3.4,
+  /** The canopy over the road at Prince George's Park, 5.6 m up, which is drawn but not in the collision. */
+  CANOPY = { x: 441, z: 545, r: 9 };
 
 const ease = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);
 
@@ -45,7 +47,7 @@ export class ChaseCamera {
       high = this.base + PIVOT + 0.8 - Math.sin(pitch) * want,
       roof = this.ceiling(body, tx, tz);
     // Down before the bus is under the roof, and up again slowly once the camera is out.
-    const drop = Math.max(0, high - Math.min(this.base + LOW, roof));
+    const drop = roof < Infinity ? Math.max(0, high - Math.min(this.base + LOW, roof)) : 0;
     this.drop += (drop - this.drop) * ease(drop > this.drop ? 6 : 2.5, dt);
     const pivot = this.base + PIVOT,
       c = walk.clipCamera(body.x, pivot, body.z, tx, high - this.drop, tz, 0.5);
@@ -76,6 +78,7 @@ export class ChaseCamera {
         ground = walk.surfaceBelow(x, z, body.y + 1.5),
         top = ground === null ? null : walk.ceiling(x, z, ground + HEADROOM, Infinity);
       if (top !== null) low = Math.min(low, ground! + LOW, top - 0.8);
+      else if (Math.hypot(x - CANOPY.x, z - CANOPY.z) < CANOPY.r) low = Math.min(low, this.base + LOW);
     }
     return low;
   }
