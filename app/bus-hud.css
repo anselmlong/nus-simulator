@@ -293,7 +293,7 @@ body.driving #card {
     width: calc(100vw - 24px);
   }
 
-  /* Leaves room for the sound and toy buttons */
+  /* Leaves room for the sound and toy buttons. A stop's name needs the whole first row. */
   #bus-panel {
     width: calc(100vw - 24px - 104px);
     grid-template-columns: 30px auto 1fr auto;
@@ -301,32 +301,73 @@ body.driving #card {
     padding-left: 6px;
   }
 
-  #bus-title {
-    grid-column: 2 / 4;
+  #bus-title,
+  #bus-arrow[hidden] ~ #bus-title {
+    grid-column: 2 / 5;
     font-size: 15px;
   }
 
   #bus-far {
-    grid-column: 4;
-    font-size: 15px;
+    grid-column: 2;
+    grid-row: 2;
+    font-size: inherit;
+  }
+
+  #bus-speed,
+  #bus-arrow[hidden] ~ #bus-speed {
+    grid-column: 3;
+    text-align: center;
   }
 
   #bus-toggle {
     grid-column: 4;
   }
 
-  #bus-count {
+  #bus-count,
+  #bus-points {
     display: none;
-  }
-
-  #bus-gain,
-  #bus-line {
-    max-width: 100%;
   }
 }
 
 @media (pointer: coarse) {
   #drive-btn {
     bottom: calc(max(14px, env(safe-area-inset-bottom)) + 220px);
+  }
+
+  /* Out of the way of the bus, between the joystick and the mode switch */
+  body.driving #action-btn {
+    left: calc(max(12px, env(safe-area-inset-left)) + 112px);
+    bottom: max(14px, env(safe-area-inset-bottom));
+    transform: none;
+    padding: 0 12px;
+  }
+}
+
+/* Phones on their side */
+@media (max-height: 440px) {
+  #bus-top:has(#bus-card:not([hidden])) {
+    top: 8px;
+  }
+
+  #bus-card:not([hidden]) {
+    width: 320px;
+    padding: 12px;
+  }
+
+  #bus-panel:has(~ #bus-card:not([hidden])) {
+    display: none;
+  }
+
+  #bus-card dl {
+    margin: 8px 0;
+  }
+
+  #bus-card button {
+    width: calc(50% - 4px);
+    margin-top: 0;
+  }
+
+  #bus-card button + button {
+    margin-left: 8px;
   }
 }

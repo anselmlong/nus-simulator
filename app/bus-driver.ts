@@ -75,7 +75,8 @@ export class BusDriver {
   private panelTimer = 0;
   private squealAt = 0;
   private horns = 0;
-  private lastLine: string | null = null;
+  /** Lines heard lately, so that nobody repeats themselves. */
+  private readonly heard: string[] = [];
   private clock = 0;
 
   private camYaw = 0;
@@ -146,12 +147,17 @@ export class BusDriver {
     this.d.onEnter();
     const guide = (this.guide = new BusGuide(bus.route)),
       { body } = this;
-    this.next = bus.stopIdx;
-    guide.find(bus.x, bus.z, bus.yaw, bus.stopIdx);
+    guide.join(bus.x, bus.z, bus.yaw);
     body.others.length = 0;
     body.place(bus.x, bus.y, bus.z, bus.yaw, Math.min(bus.speed, 5));
     // The timetable runs down the middle of the road and through some walls. A driver starts in the lane.
-    if (body.probe() > 0.05 || (fromTimetable && (guide.away > 3 || walk.isInsideBuilding(bus.x, bus.z, bus.y))))
+    if (
+      body.probe() > 0.05 ||
+      (fromTimetable &&
+        (guide.away > 3 ||
+          Math.abs(wrap(bus.yaw - this.laneYaw())) > 0.4 ||
+          walk.isInsideBuilding(bus.x, bus.z, bus.y)))
+    )
       this.toLane();
     this.throttle = this.wheel = 0;
     this.camYaw = this.setYaw = controls.yaw = body.yaw;
@@ -201,7 +207,7 @@ export class BusDriver {
     if (!g) return;
     this.hud.closeCard();
     this.shift = { done: 0, parking: 0, ride: 0, time: 0 };
-    g.find(this.body.x, this.body.z, this.body.yaw, this.next);
+    g.join(this.body.x, this.body.z, this.body.yaw);
     // The first stop is far enough on to get going.
     let best = Infinity;
     g.stops.forEach((s, i) => {
@@ -236,6 +242,11 @@ export class BusDriver {
     this.marks!.setStop(g, stop, 3 + (stop % 3), this.body.y);
   }
 
+  private laneYaw(): number {
+    const p = this.guide!.point(this.guide!.at, this.spot);
+    return Math.atan2(p.dx, -p.dz);
+  }
+
   private toLane() {
     const { body, guide, spot } = this;
     guide!.point(guide!.at, spot);
@@ -248,7 +259,8 @@ export class BusDriver {
     const g = this.guide,
       { body } = this;
     if (!g || this.doors) return;
-    g.find(body.x, body.z, body.yaw, this.next);
+    if (this.shift) g.find(body.x, body.z, body.yaw, this.next);
+    else g.join(body.x, body.z, body.yaw);
     this.toLane();
     this.camYaw = body.yaw;
     this.stuckFor = this.lostFor = 0;
@@ -264,10 +276,12 @@ export class BusDriver {
   private say(m: Moment, always = false) {
     if (!always && this.quietFor > 0) return;
     this.quietFor = 7;
-    const all = LINES[m];
-    let pick = all[Math.floor(Math.random() * all.length)];
-    if (pick[1] === this.lastLine) pick = all[(all.indexOf(pick) + 1) % all.length];
-    this.lastLine = pick[1];
+    const all = LINES[m],
+      fresh = all.filter((l) => !this.heard.includes(l[1])),
+      from = fresh.length ? fresh : all,
+      pick = from[Math.floor(Math.random() * from.length)];
+    this.heard.push(pick[1]);
+    if (this.heard.length > 12) this.heard.shift();
     if (pick[0] === 'Control') sfx.playRadioBeep();
     this.hud.say(pick[0], pick[1]);
   }
@@ -411,7 +425,8 @@ export class BusDriver {
   private follow(dt: number) {
     const g = this.guide!,
       { body, spot, bay } = this;
-    if (g.away > OFF_ROUTE) g.find(body.x, body.z, body.yaw, this.next);
+    if (g.away > OFF_ROUTE && !this.shift) g.join(body.x, body.z, body.yaw);
+    else if (g.away > OFF_ROUTE) g.find(body.x, body.z, body.yaw, this.next);
     else g.follow(body.x, body.z, body.yaw);
     g.point(g.stops[this.next], spot);
     const x = body.x - spot.x,
@@ -425,7 +440,9 @@ export class BusDriver {
         ? this.stuckFor + dt
         : Math.max(0, this.stuckFor - dt * 0.5);
     this.lostFor = g.away > OFF_ROUTE ? this.lostFor + dt : 0;
-    this.hud.setRecover(!this.doors && (this.stuckFor > 2 || (this.shift !== null && this.lostFor > 4)));
+    this.hud.setRecover(
+      !this.doors && !this.hud.cardOpen && (this.stuckFor > 2 || (this.shift !== null && this.lostFor > 4)),
+    );
   }
 
   /** The job: comfort, the bay, the passengers. */
@@ -521,9 +538,9 @@ export class BusDriver {
           ? 'Open the doors'
           : 'Space to open doors'
         : g.away > OFF_ROUTE
-          ? 'Back to the route'
+          ? 'Off route'
           : close && Math.abs(bay.along) > BAY.along && bay.along > 0
-            ? 'Reverse to the bay'
+            ? 'Reverse a bit'
             : close && this.inBay
               ? 'Stop here'
               : g.route.stops[this.next].name;

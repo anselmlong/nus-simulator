@@ -372,6 +372,22 @@ for (const route of BUS_ROUTES) {
     o /= w;
     return [p.x + p.dz * o, p.z - p.dx * o] as P2;
   });
+  // A long bus cannot stand straight in a corner, so slide such a stop along to where the road is straight.
+  const way = (a: number, b: number) => {
+    const [p, q] = [lane[(a + lane.length) % lane.length], lane[(b + lane.length) % lane.length]];
+    return Math.atan2(q[0] - p[0], p[1] - q[1]);
+  };
+  stopIdx.forEach((s, k) => {
+    let best = Infinity;
+    for (let d = -8; d <= 8; d++) {
+      const i = (s + d + lane.length) % lane.length,
+        turn = way(i - 4, i) - way(i, i + 4),
+        c = Math.max(0, Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn))) - 0.12) * 40 + Math.abs(d);
+      if (c < best) [best, stopIdx[k]] = [c, i];
+    }
+    if (stopIdx[k] !== s)
+      console.log(route.id, route.stops[k].id, 'moved', (stopIdx[k] - s) * STEP, 'm to straight road');
+  });
   // Drop points that a straight line already covers to within 12 cm, but keep every stop.
   const keep = new Set<number>([0, lane.length - 1, ...stopIdx]);
   const thin = (a: number, b: number) => {

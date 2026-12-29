@@ -83,8 +83,6 @@ export interface DrivenBus {
   z: number;
   yaw: number;
   speed: number;
-  /** The stop it is at, or the one it was on its way to. */
-  stopIdx: number;
 }
 
 export interface DrivenPose {
@@ -1339,8 +1337,8 @@ export class CampusBuses {
     bus.groundInit = bus.yawInit = true;
     bus.group.visible = true;
     this._ridingBusId = id;
-    const { x, y, z, yaw, speed, stopIdx } = bus;
-    return { id, route: bus.route.def, x, y, z, yaw, speed, stopIdx };
+    const { x, y, z, yaw, speed } = bus;
+    return { id, route: bus.route.def, x, y, z, yaw, speed };
   }
 
   /** Left somewhere by a driver, so off its timetable. */

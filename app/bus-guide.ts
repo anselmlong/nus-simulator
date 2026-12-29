@@ -71,6 +71,11 @@ export class BusGuide {
     return out;
   }
 
+  /** Join the loop at the closest place that goes the driver's way, wherever on it that is. */
+  join(x: number, z: number, yaw: number): void {
+    this.search(x, z, yaw, 0, this.length);
+  }
+
   /** Start again from the closest place on the loop that goes the driver's way, no farther on than the next stop. */
   find(x: number, z: number, yaw: number, stop: number): void {
     const end = this.stops[stop],
