@@ -85,7 +85,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
   Flavours court (14.4 m) to the roof garden (22.7 m), as the architect plans and create-02 show; the straight
   18-riser flight and the 8.6 m foot above are from the pre-rebuild client. Plans now cited in utown-src's sources,
   geometry and step count listed as guesses; tools/check-walk.ts walks both flights; new spot utown-src-east-stair.
-- [ ] (in progress 2026-12-29, scheduled run) Bridge decks part 2b: link bridges over service roads with no OSM maxheight are still at grade + 0.35 m:
+- [x] Bridge decks part 2b: link bridges over service roads with no OSM maxheight are still at grade + 0.35 m:
       NUH / Medical Drive (w109013194, w109013195, w883108098 level=1, w1561302413, w1561302422, w1561302424),
       Hon Sui Sen Drive w142086194 (indoor=yes), Science Park car-park aisles w159814824 / w159814825, and
       w142221859, w1167145239 (level:ref 1).
@@ -103,6 +103,14 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       too coarse to place those floors (w109013194 ends 48.7 / 42.9 m). SFAH venue kit (UCI Apr 2025), SFAH
       directions PDF, Alumni Complex page and the OSA BIZ/COM access routes map (May 2026, text layer only) give
       no bridge levels or headroom. Needs NUH / SFAH floor elevations or photos of the bridges.)
+  Done 2026-12-29: the list was stale. Since the rebuild bake/streets/decks.ts lifts every one of them over its service
+  road at its 4.5 m campus-clearance guess (w109013194, w109013195, w1561302413, w1561302422, w159814824/5, w142221859);
+  w1561302424, w142086194 and w1167145239 are drawn by campus/medicine/nuh-link.ts, central/sfah.ts, soc-biz/com3.ts.
+  Only w883108098 (Medical Drive) still lay at grade: its north end now joins its OSM level-1 arm w1561302420 to
+  elevator n14206033731 (road_overrides.json bridge + liftEnd), so the deck stands level at 34.1 m, 4.5 m over the road;
+  KartaView 393704498 / 393704526 (2019) show it well above Medical Drive. KartaView 1854130073 (2022) shows a 4.5 m
+  height-limit sign on w159814824's fascia, now a sourced maxheight on aisle w464985763 (no move). The other clearances
+  stay the 4.5 m guess. New spots nuh-medical-drive-bridge(-aerial); audit-roads clean there.
 - [ ] SBV flyover shortfalls (bridges.ts keeps the deck at the DTM / 1:12 cap, less than LTA 5.4 m): the
       northbound carriageway w121762747 / w633827050 clears the AYE by ~4 m (the DTM has no hump on its side),
       and the southbound deck's south abutment (w22278342 end (1040, 279)) is ~10 m from collector road
@@ -147,6 +155,11 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       n4941538233 lies on building:part w1560211595 (3 levels), so both ends are building-relative. NUH and NCIS
       directions pages (2026) mention only the Level 8 Kent Ridge Wing -> Tower Block bridge and MRT Exit C.
       Needs a photo of the bridge / stair to read the rise.)
+      (2026-12-29: the deck is now lifted (4.5 m campus guess over Medical Drive, level to the lift arm w1561302420,
+      ~6.9 m over the level-0 linkway at the landing), so the open part is the dogleg w1561302418: its top no longer
+      touches the deck (connector w1561302419 dropped) and it stays at grade; KartaView 393704498 shows the span but
+      not the north landing. A ~6.9 m rise is more than two 4.96 m flights fit, so the deck may sit lower over a road
+      that dips more than the DTM shows (the photos show a steep fall toward the bridge).)
 - [ ] (blocked: photo or survey level of the terrace above the PGP courts) Switchback rise: w1308256617 (3-leg PGPR switchback, ~46 m of flights) rises only 0.6 m on the DTM end
       grades (13.2 -> 12.6 m), so it draws as 4 long risers; the real stair must rise several metres. Find the levels
       at its ends (photo of the round PGPR building's stair, OSM ele / level) and the real flight length (z19 shows
@@ -782,3 +795,10 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       (level 1 to 14.4 m) has ~0.5 m treads at mid-radius and the upper ~0.3 m. Find a photo or the plan's step count to
       confirm whether the lower flight starts further round (or has a landing) and whether the space under it is enclosed
       by the white wall seen at grade in references/utown-create-plaza/ref_04.jpg; spot utown-src-east-stair.
+- [ ] Medical Drive footbridge w883108098 look: KartaView 393704498 / 393704526 (2019-03-12) show an enclosed span with
+      a white barrel-vault roof and dark glazed sides (a stair climbs beside its south end), but the bake draws the
+      generic open covered deck with railings. Draw it enclosed (bridges.ts or a campus/medicine module); the photos
+      are distant and flat, so vault rise and glazing bays stay low confidence. Spot nuh-medical-drive-bridge.
+- [ ] Ayer Rajah link bridge w159814824 look: KartaView 1854130073 (2022) shows a grey deck with long bougainvillea
+      planter boxes on both parapets and a light metal roof on round posts, one round pier at the east side; the bake
+      draws the generic covered deck. Add planters / roof form if that look is worth it outside campus (low priority).

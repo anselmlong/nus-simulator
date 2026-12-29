@@ -343,7 +343,7 @@
         ]
       ],
       "width": 2.8,
-      "source": "OSM w1561302418 (covered=yes, highway=steps, incline=down, level=0;1; v1 2026-09-22, API pull 2026-12-24) is a U of 4 nodes: n14206033730 (718.45, 391.69, on level-1 footway w1561302419 from the bridge w883108098 landing) -> 4.96 m east -> 1.37 m north -> 4.96 m back west -> n14206033727 (718.49, 390.34, on level-0 footway w1561302417), i.e. a dogleg stair whose two side-by-side flights (centrelines 1.37 m apart) turn at an east landing; the base build dropped the NE corner node, so it drew as a twisted triangle with a doubled stepped roof. Both connectors are gone after the (716.4, 391.0) nodeMerges, so the stair is redrawn as one 2.8 m way along the U's centreline (one roof over both flights). Esri World Imagery z19 (2026-12-24) shows a dark grey roof east of the white N-S linkway roof there (consistent with covered, but shadowed and offset). The flights' rise (level 0 -> 1) is not modelled: the DTM is flat there (~27.1-27.4 m) and the bridge deck end sits at grade.",
+      "source": "OSM w1561302418 (covered=yes, highway=steps, incline=down, level=0;1; v1 2026-09-22, API pull 2026-12-24) is a U of 4 nodes: n14206033730 (718.45, 391.69, on level-1 footway w1561302419 from the bridge w883108098 landing) -> 4.96 m east -> 1.37 m north -> 4.96 m back west -> n14206033727 (718.49, 390.34, on level-0 footway w1561302417), i.e. a dogleg stair whose two side-by-side flights (centrelines 1.37 m apart) turn at an east landing; the base build dropped the NE corner node, so it drew as a twisted triangle with a doubled stepped roof. Both connectors are gone after the (716.4, 391.0) nodeMerges, so the stair is redrawn as one 2.8 m way along the U's centreline (one roof over both flights). Esri World Imagery z19 (2026-12-24) shows a dark grey roof east of the white N-S linkway roof there (consistent with covered, but shadowed and offset). The flights' rise (level 0 -> 1) is not modelled: the DTM is flat there (~27.1-27.4 m), and since 2026-12-29 the bridge deck end is lifted (w1561302420 liftEnd) but this stair's top no longer touches it (connector w1561302419 dropped), so it stays at grade.",
       "confidence": "medium"
     },
     "w1308256617": {
@@ -817,6 +817,20 @@
     "w1092511086": {
       "underground": true,
       "source": "OSM w1092511086 (highway=service, service=driveway, access=private, layer -1, API pull 2026-12-29): part of a loop below ground that runs under Blocks 8-14 and the plaza of Prince George's Park Residences; pgpr-02 shows the paved plaza over it."
+    },
+    "w1561302420": {
+      "bridge": true,
+      "liftEnd": [
+        712.59,
+        390.98
+      ],
+      "source": "OSM w1561302420 (highway=footway, covered=yes, level=1, v1 2026-09-22; 2026-12-29 API pull) runs 3.8 m west from the north end n8212296565 of covered footbridge w883108098 (Medical Drive, level 1) to elevator n14206033731 (highway=elevator, level=0;1); level-0 footway w1561302416 (dropped as its duplicate) reaches the same lift from below. So it is the footbridge's level-1 arm to the lift, carried as a level deck at the footbridge's height (bake/streets/decks.ts liftEnd), as w1148565259. KartaView 393704498 / 393704526 (2019-03-12, flat photos down Medical Drive from ~(749, 398)) show the bridge: an enclosed span with a white barrel-vault roof and dark glazed sides, well above the road, which dips steeply under it. The deck height is still decks.ts's 4.5 m campus clearance over the DTM road (no signed limit is readable in the photos; the 23 m DTM misses the dip, so the real deck may sit lower over a lower road). The lift shaft is not drawn.",
+      "confidence": "low"
+    },
+    "w464985763": {
+      "maxheight": 4.5,
+      "source": "KartaView 1854130073 (2022-06-22, 360 panorama from (1189.5, 20.9) on this aisle, Ayer Rajah / Blk 69-71) shows a 4.5 m height-limit sign on the fascia of covered link bridge w159814824 over this car-park aisle (bougainvillea planters on its parapet, metal roof on posts). bake/streets/decks.ts holds the deck soffit this far over the aisle (signed limit, so the real clearance may be a little more); it already used its 4.5 m campus-road guess here, so the deck does not move.",
+      "confidence": "medium"
     }
   },
   "shrubClear": [
