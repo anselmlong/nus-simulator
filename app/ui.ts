@@ -1,8 +1,6 @@
 import type { AreaEntry } from '../shared/format.ts';
 import type { CamMode, Mode, StickState } from './controls.ts';
 
-const HINT_KEY = 'nus-hint-seen-v1';
-
 export class UI {
   private placesBtn: HTMLButtonElement;
   private placesLabel: HTMLSpanElement;
@@ -19,16 +17,15 @@ export class UI {
   private statusEl: HTMLDivElement;
   private statusText: HTMLParagraphElement;
   private statusRetry: HTMLButtonElement;
-  private hintEl: HTMLParagraphElement;
   private joystickZone: HTMLDivElement;
   private stickEl: HTMLDivElement;
   private stickKnob: HTMLDivElement;
   private items = new Map<string, HTMLButtonElement>();
   private open = false;
-  private hintDismissed = false;
   private phone: boolean;
   private mode: Mode = 'walk';
   private riding = false;
+  private driving = false;
   private retryFn: (() => void) | null = null;
   private flyUpHeld = false;
   private flyDownHeld = false;
@@ -56,7 +53,6 @@ export class UI {
     this.flyDownBtn = document.querySelector<HTMLButtonElement>('#fly-down-btn')!;
     this.walkBtn = document.querySelector<HTMLButtonElement>('#mode-walk')!;
     this.flyBtn = document.querySelector<HTMLButtonElement>('#mode-fly')!;
-    this.hintEl = document.querySelector<HTMLParagraphElement>('#hint')!;
     this.joystickZone = document.querySelector<HTMLDivElement>('#joystick-zone')!;
     this.stickEl = document.querySelector<HTMLDivElement>('#stick')!;
     this.stickKnob = document.querySelector<HTMLDivElement>('#stick-knob')!;
@@ -80,7 +76,6 @@ export class UI {
       this.flyBtn.blur();
     });
     this.bikeBtn.addEventListener('click', () => {
-      this.dismissHint();
       this.onToggleBike?.();
       this.bikeBtn.blur();
     });
@@ -109,23 +104,6 @@ export class UI {
     this.statusRetry.addEventListener('click', () => {
       this.retryFn?.();
     });
-
-    // Show the brief one-time hint only if the user has not seen it yet.
-    let seen = false;
-    try {
-      seen = localStorage.getItem(HINT_KEY) === '1';
-    } catch {
-      // storage may be unavailable
-    }
-    if (seen) {
-      this.hintDismissed = true;
-      this.hintEl.hidden = true;
-    } else {
-      this.hintEl.textContent = phone
-        ? 'Joystick moves · drag right to look'
-        : 'Click to look · WASD move · Space jump (2× fly) · B bike · E interact · / chat';
-      window.setTimeout(() => this.dismissHint(), 6500);
-    }
   }
 
   private bindFlyHold(btn: HTMLButtonElement, dir: 1 | -1) {
@@ -143,7 +121,6 @@ export class UI {
       } catch {
         // ignore synthetic events
       }
-      this.dismissHint();
       setHeld(true);
     });
     const end = (e: PointerEvent) => {
@@ -242,9 +219,11 @@ export class UI {
     this.bikeBtn.title = biking ? 'Dismount bicycle (B)' : 'Ride bicycle (B)';
   }
 
-  setRiding(riding: boolean) {
-    if (this.riding === riding) return;
+  /** A driver keeps the joystick, a passenger has nothing to steer. */
+  setRiding(riding: boolean, driving = false) {
+    if (this.riding === riding && this.driving === driving) return;
     this.riding = riding;
+    this.driving = driving;
     this.syncWalkControls();
   }
 
@@ -256,8 +235,9 @@ export class UI {
     this.viewBtn.hidden = !(walking && !this.riding);
     this.jumpBtn.hidden = !(walking && !this.riding && this.phone);
     this.flyPad.hidden = !(flying && this.phone);
-    this.joystickZone.hidden = !(this.phone && ready && !this.riding);
-    document.body.classList.toggle('has-joystick', this.phone && ready && !this.riding);
+    const stick = this.phone && ready && (!this.riding || this.driving);
+    this.joystickZone.hidden = !stick;
+    document.body.classList.toggle('has-joystick', stick);
   }
 
   setStick(s: StickState) {
@@ -284,20 +264,6 @@ export class UI {
     this.statusEl.classList.toggle('blocking', !!opts?.blocking);
     this.retryFn = opts?.retry ?? null;
     this.statusRetry.hidden = !this.retryFn;
-  }
-
-  dismissHint() {
-    if (this.hintDismissed) return;
-    this.hintDismissed = true;
-    this.hintEl.classList.add('gone');
-    try {
-      localStorage.setItem(HINT_KEY, '1');
-    } catch {
-      // ignore
-    }
-    window.setTimeout(() => {
-      this.hintEl.hidden = true;
-    }, 300);
   }
 
   closeList(): boolean {

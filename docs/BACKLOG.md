@@ -18,6 +18,7 @@ Each run takes the first unchecked item that is not marked `(in progress ...)`, 
 1. `npm run build` typechecks, bakes the campus and builds the site. `node bake/main.ts --around x,z,radius` bakes one spot while working.
 2. `tools/shoot.sh x,z,radius spots.json outdir` photographs fixed cameras. Compare the pictures with the reference photo and look at them yourself.
 3. `node tools/check-walk.ts` tests walking, stairs and floors. `node tools/check-paths.ts` walks every mapped footpath on the baked campus. `node tools/audit-verge.ts` checks no raised verge lies on asphalt. `tools/tour.py` walks and flies through every area in a browser.
+   `node tools/audit-roads.ts [x,z,radius] [-v]` lists roads that are not built, run into walls or are too steep.
 4. `node tools/guesses.ts` rewrites `docs/GUESSES.md` after a module's `guesses` change.
 5. World coordinates are metres, x east and z south.
 6. Street-level photos: `python3 scripts/kartaview.py near x z [r]` lists KartaView photos (CC BY-SA, mostly 2022-23
@@ -28,7 +29,7 @@ Each run takes the first unchecked item that is not marked `(in progress ...)`, 
 
 Items written before the rebuild name files under `src/`. Those files are gone. The facts and coordinates still hold, and the matching code is in `campus/` or `bake/`.
 
-- [ ] SRC level-1 west lobby: OSM puts a covered drop-off on the SRC's College Avenue West face (roof w1136122283
+- [x] SRC level-1 west lobby: OSM puts a covered drop-off on the SRC's College Avenue West face (roof w1136122283
       over the facade at (-441, -846), taxi stand n1396660243, map board n10591242270, bench, SOS phone n1396660396)
       and level-1 rooms between it and the Flavours lobby (toilets n8071633688 level 1 at (-436.8, -862.2), UTown
       Auditorium 2 n5870572392 = UT25-01-19 at (-434.4, -866.2), ATM n1396652467 at (-422.5, -852.0)). Join the
@@ -49,6 +50,13 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       dark double door at drive level, no steps visible; a white blade wall and a straight stair climbing the
       north-east wall further east. Porch now has a brown soffit, no road-side posts and a blue map board. Still
       unknown: what lies behind the tan wall and how the doors reach the Flavours L1 floor.)
+  Done 2026-12-29 (KartaView 1872629177 rear view, 1872629113): the tan wall is the edge of the SRC level-1 terrace
+  (L1 9.15 m vs bay ground ~6.4-7.0 m, so ~2.3 m), with a tiled upstand and three round white columns on the terrace
+  behind it up to the soffit; the east end of the bay is a white wall with a dark double door at drive level (likely
+  the lift/stair core; no steps or ramp seen from the road). Modelled in src.ts; soffit raised to L1 + 3.3 m (was
+  ~3.15 m over the plinth), the two guessed wall-side posts dropped. Lengths, spacing and soffit height are read off one
+  panorama (low confidence). The route from the door to the Flavours lobby is split off below; the 2019 flat photo
+  394169822 at the porch (-442.8, -846.0) answers HTTP 500 from the CDN, retry it.
 - [ ] Flavours east passage: confirm or move it. No OSM entrance node / photo backs the opening (only bridges
       w1317516794 + w1136122284 ending at both corners of the SRC east face, n4369032386 / n10591242272); check
       the OAM UTown virtual tour (nus.edu.sg/oam/virtual-tour/utown) or Mapillary for the real doors and width.
@@ -267,18 +275,27 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       (2026-12-28: already solved by the rebuild. busstops.ts slides each pad clear: none of the 29 pads drawn
       touches a footprint. Kent Ridge Bus Terminal and Opp YIH now sit under their own mapped roofs, w1128417182
       and w1151101066, instead of drawing a second shelter.)
-- [ ] Bus stops on public roads with LTA codes (LT 27, YIH, CLB, Museum, KR MRT…) also serve public
+- [x] Bus stops on public roads with LTA codes (LT 27, YIH, CLB, Museum, KR MRT…) also serve public
       buses (e.g. SBS 95 at LT 27, ref photo references/isb-stops/ref_02.jpg) and use LTA shelters; add
       the public services' plates (LTA DataMall / sgbusdata services per stop) and an LTA shelter style.
+  Plates done 2026-12-28: the 17 coded stops get the current LTA pole (KartaView 1872658201 / 1872659145, IT and Opp
+  YIH, 2023-03-09) with their boarding services from sgbusdata (new scripts/fetch_lta_services.py ->
+  isb_network.json publicServices; IT reads "95 96 151" in the photo, matching). The shelter style is split off below.
 - [x] Frontier floor still follows the slope (DTM falls ~6.4 m across the hall, with a strong
       cross-slope: straight terrace bands would need 4 m fills). Find a source for its real floor
       levels (NUS OED/Science pages, photos) or terrace it in 2-D (bands along both axes).
   Already solved by the rebuild (checked 2026-12-28): the hall is graded level at 15.95 m in `campus/science/frontier.ts` (spot science-frontier-interior).
-- [ ] Plazas: OSM plaza polygons drape on the DTM (e.g. -284,160 falls 18 m; 485,124 12 m;
+- [x] Plazas: OSM plaza polygons drape on the DTM (e.g. -284,160 falls 18 m; 485,124 12 m;
       -56,-351 9 m). Terracing them needs terrain support: cut/fill the base terrain mesh
       (192-seg grid, ~11.6 m cells) under level pads, or punch it and add a local fine patch.
       (2026-12-13: cuts exist now: TerrainSystem.addTerrainCuts hides terrain/landuse/paths/roads
       above y inside a polygon, max 6 cuts / 96 vertices in total; fills still need geometry.)
+  Done 2026-12-29: re-measured on the rebuilt terrain (module grades in): the worst cases are gone (Town Plaza 6.3 -> 1.4 m,
+  USC 5.5 -> 0.5 m via their modules) and nothing falls more than 8.3 m. New scripts/data/plaza_levels.json + enrich_world.py
+  apply_plaza_levels mark plazas that bake/terrain.ts shapeFlatLanduse grades level like the courts; SDE3 Plaza (2.0 m) and two
+  small paved squares (0.9 / 0.7 m) are levelled (no OSM steps in or beside them; level pad is a low-confidence guess). The
+  other 13 drape on purpose, each reason in the file's _audit (mapped steps carry the change, or a long stepless ramp).
+  Spots cde-sde3-plaza / -eye added. The three long stepless slopes are split off below.
 - [ ] (blocked: needs a floor plan or photos of Level 2) COM1 Level 2: the lobby stair/lifts are scenery (blocked). Sources: L2 is a "large open area"
       with Seminar Room 1 "directly ahead on the opposite side" (ALT 2023 venue page), the SoC main
       hallway (SUTD guide) and the rest of the Computing Gallery (comgallery.nus.edu.sg; NUS News
@@ -700,3 +717,64 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       at 20.1 m) meets a podium drawn 0.6 m above the path; fix the podium level first.
 - [ ] BIZ1 atrium stops at the level 4 soffit (22.3 m) with light panels; the real one rises to a well in the roof. Open the
       upper floors above it once a photo or plan gives the well's outline.
+- [ ] LTA shelter style at public stops: the coded stops on Kent Ridge Crescent / Lower Kent Ridge Road / Clementi
+      Road still get the AS 5 slim shelter (or their mapped OSM roof). KartaView 1872658201 (IT, 2023) shows a
+      grey curved-vault roof on dark posts; read each coded stop's shelter off its nearest 2022-23 panorama
+      (`scripts/kartaview.py near`) before giving them a shared LTA style (some are NUS-built, e.g. LT 27's blue one).
+- [ ] ISB plates at public stops: in KartaView 1872658201 / 1872659145 (2023) the LTA pole at IT and Opp YIH carries
+      no orange NUS INTERNAL SHUTTLE BUS plate (the 2007 photo references/isb-stops/ref_02.jpg had them on the same
+      pole), so ltaSign draws none and those stops no longer show their ISB routes. Find where the ISB plates are now
+      (a second pole? the code plate's plain lower panel?) on closer photos and draw them.
+- [ ] LTA pole plates, details to read off a closer photo: plate size (0.55 m wide is a guess scaled to the
+      photos), which plate faces the road, what the code plate's plain lower panel and the services panel's small
+      rows say, and whether Kent Ridge Terminal (16009, an end-of-line terminal) and the Clementi Road stops use the
+      same pole (only IT and Opp YIH are seen).
+- [ ] SRC drop-off door to the Flavours lobby: the dark double door at the east end of the College Avenue West bay
+      (drawn in src.ts from KartaView 1872629177) sits ~2.3 m below SRC level 1; the residents' guides say "lift from
+      SRC car park (orange lobby) to Level 1". Find whether that door is the orange lift lobby (KartaView 394169822,
+      2019, at the porch, CDN gave HTTP 500 on 2026-12-29; or a photo from inside) and then join the porch to the
+      Flavours lobby (ends u 80.5) with the real route (lift core, stair) instead of leaving them apart.
+- [ ] SRC level-1 terrace behind the porch: the columns now stand on the 2.6 m L1 strip between the outline and the
+      lecture block's road face, but the photo shows a recessed glazed lobby with planting behind them, while
+      lectureBlocks still draws solid beige stone with slot windows there. Fold this into the "SRC College Avenue West
+      face" item when it is done.
+- [ ] Plaza slopes with no mapped steps (plaza_levels.json _audit): AS3 / LT 12-13 forecourt (-623, 190) falls 4.2 m over
+      38 m, MD1-MD4 (475, 122) 4.9 m over 81 m, CL / AS8 forecourt (-438, 25) 8.3 m over 83 m (central.md describes stepped
+      stairs and brick retaining walls there that OSM doesn't map). They drape on the DTM. Find photos (KartaView where a road
+      passes, references/clb-forum) or survey levels and either map the terraces as module grades or confirm the ramps.
+- [ ] Roads cut through buildings use a guessed 4.5 m headroom, plain side walls and a flat soffit wherever OSM has no
+      `maxheight` and no photo shows the inside (`passage` in data/world.json, `bake/carve.ts`). Check the campus ones
+      against KartaView: the Alumni House drop-off (-328, 350), S14 (396, -46), The Deck (-466, 216), T-Lab (-456, -352).
+- [ ] The lane between the SRC corner and the Create Way ramp (-379, -808) is about 1 m wide at its mouth and two rails
+      cross it. OSM w396880475 has it 5 m wide. The SRC outline or the ramp wall is out by a few metres.
+- [ ] PGP Residences: aisles that OSM puts at layer -1 but which reach daylight still run into Blocks 5, 6 and 7
+      (w1092511079 (597, 617), w1092511084 (566, 661), w1092511082 (592, 726), w1310455569 and w444145333 (407, 524)),
+      and the south lane into its amenity blocks (w1092511083, w1092511085, w1092511087, (457, 685) to (568, 669)).
+      Find the car park mouths in a photo. The basement loop itself is off the surface (`underground`).
+- [ ] Engineering roads that end in walls: the turning circle w1316808635 (-630, -169) overlaps EW1 by 17 m (OSM drew it
+      in 2024, so the building may have changed), and the corner of EW1A stands on w140087012 (-680, -331).
+- [ ] NUH roads that run into the drawn buildings: Service Block (737, 128) 22 m, Main Building (651, 187) and (853, 189),
+      Medical Centre (840, 372) and (860, 414), oral health centre (777, 40), Kent Ridge Wing (824, 322) and (824, 355).
+      The Main Building and Kent Ridge Wing arrivals are covered drop-offs, so the modules need open ground floors.
+- [ ] Other campus roads that still touch a wall: DSO and MD10 lane (557, 13) 10 m, Kent Ridge Hall Block D
+      (-230, 573) 9 m, tennis court lane (-85, 817) 9 m, Guild House side (-425, 357), BIZ1 canopy (-253, 476) 4 m,
+      Science Drive 4 at S3 (238, 111), Science library drive (554, -26), CeLS circle (535, 241), ISS drive (0, 526),
+      Temasek Life Sciences (116, 258), Greenhouse (-6, 302), IT loop (-450, -94).
+- [ ] Science Drive 2 has only about 3 m of headroom under the S5 and MD1 links at (402, 119). Buses use this road.
+- [ ] Eusoff Hall porch (-694, 310): KartaView 1872833849 / 1872833601 show a pitched porch on white columns over the
+      road. The model has a plain four-storey block there.
+- [ ] The UTown flyover (College Link) has a gantry and a barrier in the 2023 photos and a white parapet with a rail on
+      top. The model has a planted trough and no gantry.
+- [ ] No traffic signals stand at Clementi Road / Kent Ridge Crescent or at Kent Ridge Road / PGP. The photos show them.
+- [ ] Red-painted road surfaces near LT27, Central Library and AS5 are missing. They may need a new ground class in the
+      shader (`bake/ground.ts` and `app/`).
+- [ ] The ERC arrival circle (-420, -1007) is paved in setts with one tree in OSM and photos. The model has asphalt and lawn.
+- [ ] Slopes above 30% on driven ways: w1166292704 (-291, -66) 45%, w146920389 (-272, -15) 35%, w465013273 (860, 414) 32%.
+- [ ] Ways left as real tunnels: Science Park w789255812 and w11277088xx, w543411711, w1167289505, w745655698,
+      w1317380250, w1311975810, w799230157 and condominium car parks. They are not drawn. No photo shows their mouths.
+- [ ] Kent Ridge Road by the reservoir: KartaView 1872727161 (2023-03-09, from (298, 197)) shows a bare grass bank with
+      only the white tank on it. The model shows a cream block with windows in front of the tank. Check its outline and height.
+- [ ] COM3 car park mouth (-195, 227): the photo shows ivy hanging over the opening. Cutting the opening left a plain wall there.
+- [ ] Two mapped walks that used to stop at a building now stop in the open: w852236774 at the west cheek of the Stephen
+      Riady Centre stair (-477, -866), and w228622149, which reaches the Create Way wall at (-247, -763).
+- [ ] The walk w1207742837 into S16 now stops at the side wall of the Science Drive 1 passage (449, -25). It needs a door.

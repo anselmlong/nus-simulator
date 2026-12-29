@@ -100,7 +100,7 @@ export default defineBuilding({
       for (let k = 0; k <= 5; k++) west.bar(b, u + k * 1.38 - 0.04, u + k * 1.38 + 0.04, YA - 2, YA + 3.6, 0.03, 0.1, C.steel, 'near');
       west.bar(b, u, u + 6.9, YA + 3, YA + 3.07, 0.03, 0.1, C.steel, 'near');
     }
-    const sp = west.at(5, 4.2);
+    const sp = west.at(5, 1.4);
     bladeSign(b, site, sp, west.at(5, 20), 'E1A', '11 Engineering Drive 1');
 
     // ---- E2: three louvred floors over an open ground floor

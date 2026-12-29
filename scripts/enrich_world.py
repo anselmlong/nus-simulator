@@ -643,7 +643,9 @@ def apply_road_overrides(world: dict) -> None:
     """scripts/data/road_overrides.json ids.<way id>: "landmark": true marks a way a hand-built
     landmark draws itself (src/landmarks/*), so the generic linkway/canopy builder skips it;
     "maxheight": metres is OSM's signed height limit on a road under a bridge (src/engine/bridges.ts);
+    "deckLevel": metres is the least height of a bridge deck that lies on a modelled structure (the Create Way underpass);
     "bridge": true carries a way on a deck though OSM gives it only a level (a level-1 link off a footbridge);
+    "underground": true takes a basement car park aisle (OSM layer < 0) off the surface;
     "liftEnd": [x, z] (one of the way's end nodes) is an OSM highway=elevator there: bake/streets/decks.ts holds the
     deck level to that end instead of landing it on the ground;
     "pts": [[x, z], ...] replaces the way's polyline where imagery shows a different curve than the OSM nodes (a
@@ -675,8 +677,12 @@ def apply_road_overrides(world: dict) -> None:
             r["landmark"] = True
         if isinstance(src.get("maxheight"), (int, float)) and 2 <= src["maxheight"] <= 12:
             r["maxheight"] = src["maxheight"]
+        if "deckLevel" in src:
+            r["deckLevel"] = src["deckLevel"]
         if src.get("bridge") is True:
             r["bridge"] = True
+        if src.get("underground") is True:
+            r["underground"] = True
         if isinstance(src.get("liftEnd"), list):
             q = [float(src["liftEnd"][0]), float(src["liftEnd"][1])]
             if q not in (list(r["pts"][0]), list(r["pts"][-1])):
@@ -684,6 +690,41 @@ def apply_road_overrides(world: dict) -> None:
             r["liftEnd"] = q
         hit += 1
     print(f"[roads] {hit} overrides")
+
+
+PASSAGES = ROOT / "scripts" / "data" / "passages.json"
+PASSAGE_CLEAR = 4.5  # m, the height limit signed at most campus passages; a guess where OSM has no maxheight
+
+
+def apply_passages(world: dict) -> None:
+    """Roads at grade that run through or under a building: OSM tunnel=building_passage or covered=yes
+    (scripts/data/passages.json), plus the tunnel=yes ways that road_overrides.json "passages" lists with a photo.
+    They get "passage": headroom in metres instead of "tunnel", so the baker paves them and opens the building.
+    road_overrides.json passages.<way>: {"clear": m, "source": ...} adds or corrects one, {"skip": why} leaves it, and {"built": true} says that the building's module already draws the
+    opening, so the road is only paved."""
+    osm = json.loads(PASSAGES.read_text())["ways"]
+    ours = json.loads(ROAD_OVERRIDES.read_text()).get("passages", {})
+    n = 0
+    for r in world["roads"]:
+        if r["kind"] not in ("expressway", "primary", "secondary", "campus", "service") or r.get("bridge"):
+            continue
+        tags, own = osm.get(r["id"], {}), ours.get(r["id"])
+        if own and own.get("skip"):
+            continue
+        if not own and not (tags.get("tunnel") == "building_passage" or (not tags.get("tunnel") and tags.get("covered"))):
+            continue
+        try:
+            signed = float(tags.get("maxheight", ""))
+        except ValueError:
+            signed = 0
+        if not (own or {}).get("built"):
+            r["passage"] = (own or {}).get("clear") or (signed + 0.2 if signed else PASSAGE_CLEAR)
+        r.pop("tunnel", None)
+        n += 1
+    missing = set(ours) - {r["id"] for r in world["roads"]}
+    if missing:
+        raise SystemExit(f"road_overrides passages: not in the world: {sorted(missing)}")
+    print(f"[roads] {n} passages through or under buildings")
 
 
 def apply_road_merges(world: dict) -> None:
@@ -1798,6 +1839,7 @@ def apply_kerbside_footpaths(world: dict) -> None:
 
 
 LANDUSE_OVERRIDES = ROOT / "scripts" / "data" / "landuse_overrides.json"
+PLAZA_LEVELS = ROOT / "scripts" / "data" / "plaza_levels.json"
 
 
 def dtm_sampler(world: dict):
@@ -2209,6 +2251,22 @@ def apply_landuse_overrides(world: dict) -> None:
     print(f"[landuse] {done} polygon overrides")
 
 
+def apply_plaza_levels(world: dict) -> None:
+    """Mark OSM plazas that bake/terrain.ts grades level (plaza_levels.json): landuse.level = bank width in metres.
+    Matched by "at", a vertex of the OSM ring within 0.5 m; every other plaza drapes on the terrain."""
+    spec = json.loads(PLAZA_LEVELS.read_text())["plazas"]
+    done = 0
+    for ov in spec:
+        hits = [lu for lu in world["landuse"] if lu["kind"] == "plaza"
+                and any(math.dist(p, ov["at"]) < 0.5 for p in lu["poly"])]
+        if len(hits) != 1:
+            print(f"[plaza] WARN {ov.get('name') or ov['at']}: {len(hits)} polygons match")
+            continue
+        hits[0]["level"] = ov["bank"]
+        done += 1
+    print(f"[plaza] {done} plazas graded level")
+
+
 def apply_osm_steps(world: dict) -> None:
     """scripts/data/osm_steps.json (scripts/fetch_osm_steps.py): OSM step_count / incline /
     handrail / conveying / covered / indoor / underground tags on highway=steps ways, for the stair builder
@@ -2606,6 +2664,10 @@ def apply_isb_network(world: dict) -> None:
             stop["code"] = s["code"]
         if s.get("ltaCode"):
             stop["ltaCode"] = s["ltaCode"]
+        if s.get("publicServices"):  # LTA DataMall via sgbusdata (scripts/fetch_lta_services.py) -> pole plates
+            stop["publicServices"] = s["publicServices"]
+        if s.get("ltaName"):
+            stop["ltaName"] = s["ltaName"]
         bus_stops.append(stop)
 
     def route_legs(seq: list[str], svc: str, pts: list, markers: list) -> None:
@@ -2809,9 +2871,11 @@ def main():
     apply_gutter_gratings(world)
     apply_kerbside_footpaths(world)  # after planting: no hedge runs along it, rng stream unchanged
     apply_landuse_overrides(world)  # after planting too: rng stream unchanged
+    apply_plaza_levels(world)
     clear_bus_stop_planting(world)
     clear_kerb_return_planting(world)
     apply_medians(world)  # after planting too: rng stream unchanged
+    apply_passages(world)
     enrich_signs(world)
     world["v"] = 2
     js = json.dumps(world, separators=(",", ":"))

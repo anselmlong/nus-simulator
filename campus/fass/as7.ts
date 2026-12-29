@@ -339,7 +339,9 @@ export default defineBuilding({
 
     // --- 9. Driveway apron, stepped footpath, NW palm cluster & trimmed shrub beds (as7-01.jpg) ---
     // Undercroft paved plaza + sloping driveway apron
-    b.prism(rect(13.5, 48.0, -7.5, 12.0), yBase, yDrive, PAL.paverBrick, {
+    // cut along the kerb of Arts Link (OSM w161640810; KartaView 1872788713)
+    const apron = [pt(13.5, -7.5), pt(32, -7.5), pt(36.6, -4.2), pt(48, 5.5), pt(48, 12), pt(13.5, 12)];
+    b.prism(clean(apron), yBase, yDrive, PAL.paverBrick, {
       reach: 'mid',
       occlude: false,
     });

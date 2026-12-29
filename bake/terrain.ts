@@ -435,7 +435,8 @@ export class Terrain {
         l.kind !== 'tennis' &&
         l.kind !== 'basketball' &&
         l.kind !== 'pool' &&
-        l.kind !== 'water'
+        l.kind !== 'water' &&
+        !(l.kind === 'plaza' && l.level)
       )
         continue;
       const ring = clean(l.poly);
@@ -453,7 +454,7 @@ export class Terrain {
       cx /= ring.length;
       cz /= ring.length;
       if (inBuilding(cx, cz)) continue; // skip rooftop/indoor pools and courts
-      const bankW = l.kind === 'track' || l.kind === 'pitch' ? 8 : 5;
+      const bankW = l.kind === 'plaza' ? l.level! : l.kind === 'track' || l.kind === 'pitch' ? 8 : 5;
       items.push({ kind: l.kind, ring, area: a, bankW });
     }
     items.sort((a, b) => b.area - a.area);

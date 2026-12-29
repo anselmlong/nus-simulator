@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { BIKE_WHEEL_RADIUS } from './bike.ts';
-import { Character, type CharacterPalette } from './character.ts';
+import { Character, type CharacterPalette, type Emote } from './character.ts';
 import { checkModeration, moderateDisplayName } from './moderation.ts';
 
 export type NetworkMode = 'walk' | 'sprint' | 'air' | 'fly' | 'bus' | 'bike';
@@ -33,6 +33,8 @@ export interface MultiplayerOptions {
   offline?: boolean;
   /** Optional ground height lookup so remote characters get accurate contact shadows when jumping/flying. */
   getGroundY?: (x: number, z: number, y: number) => number | null;
+  /** Draw a bus round a player in bus mode, called every frame for each one in sight. */
+  drawBus?: (x: number, y: number, z: number, yaw: number) => void;
   /** Called whenever a chat message arrives (including your own confirmed messages). */
   onChat?: (msg: ChatEvent) => void;
   /** Called when online player count or connection state changes. */
@@ -42,6 +44,13 @@ export interface MultiplayerOptions {
   /** Called when remote activity requires the on-demand renderer to wake up. */
   onActivity?: () => void;
 }
+
+/**
+ * Emotes travel in the pose the server already relays: a player standing still sends a speed of 0.01 to 0.03, which
+ * names the emote and which older clients draw as standing still.
+ */
+export const emoteSpeed = (e: Emote) => e / 100;
+const emoteOf = (speed: number): Emote => (speed > 0.005 && speed < 0.035 ? (Math.round(speed * 100) as Emote) : 0);
 
 interface PlayerAppearance {
   name: string;
@@ -527,6 +536,7 @@ export class Multiplayer {
   private lastSentZ = NaN;
   private lastSentYaw = NaN;
   private lastSentMode: NetworkMode = 'walk';
+  private lastSentEmote: Emote = 0;
   private lastLocalPose: LocalPose = { x: 0, y: 0, z: 0, yaw: 0, mode: 'walk', speed: 0 };
   private lastChatSentAt = 0;
   private lastAppearanceSentAt = 0;
@@ -673,7 +683,8 @@ export class Multiplayer {
         Math.abs(local.y - this.lastSentY) > 0.03 ||
         Math.abs(local.z - this.lastSentZ) > 0.03 ||
         Math.abs(shortestAngle(this.lastSentYaw, local.yaw)) > 0.03 ||
-        local.mode !== this.lastSentMode;
+        local.mode !== this.lastSentMode ||
+        emoteOf(local.speed) !== this.lastSentEmote;
       const interval = moved ? POSE_INTERVAL_MOVING_MS : POSE_INTERVAL_IDLE_MS;
       if (now - this.lastPoseSentAt >= interval) {
         this.lastPoseSentAt = now;
@@ -682,6 +693,7 @@ export class Multiplayer {
         this.lastSentZ = local.z;
         this.lastSentYaw = local.yaw;
         this.lastSentMode = local.mode;
+        this.lastSentEmote = emoteOf(local.speed);
         this.sendJson({
           type: 'pos',
           x: round2(local.x),
@@ -789,7 +801,9 @@ export class Multiplayer {
       const groundY = this.resolveRemoteGround(r);
 
       // When stationary, turn smoothly toward their network look yaw; when moving, face travel direction.
-      if (!isBus) {
+      if (isBus) {
+        this.opts.drawBus?.(r.curX, r.curY, r.curZ, r.curYaw);
+      } else {
         if (horizSpeed <= 0.2) {
           r.character.facing += shortestAngle(r.character.facing, r.curYaw) * yawK;
         }
@@ -812,6 +826,7 @@ export class Multiplayer {
           r.prevHeading = r.curYaw;
         }
 
+        r.character.emote = r.mode === 'walk' && horizSpeed < 0.2 ? emoteOf(r.netSpeed) : 0;
         r.character.update(safeDt, {
           x: r.curX,
           y: renderY,

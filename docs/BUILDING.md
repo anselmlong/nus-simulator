@@ -19,6 +19,12 @@ The baker finds modules by listing `campus/`, so there is no registry. Two modul
 - `site.def(id)` returns the surveyed footprint. `site.ground(x, z)` returns the ground height. Seat a building on its **lowest** ground and count storeys from there.
 - `clean(ring)` before using a footprint. The outward normal of edge a to b is then `(dz, -dx)`.
 
+## Roads through buildings
+
+- A road that runs through or under a building at ground level carries `passage`, its headroom in metres. `bake/carve.ts` cuts the opening after the buildings are drawn, so a module need not leave a gap.
+- OSM `tunnel=building_passage` and `covered=yes` ways get it by themselves. Add or correct one, with its photo, under `passages` in `scripts/data/road_overrides.json`. Set `"built": true` there if the module draws the opening.
+- `node tools/audit-roads.ts x,z,radius -v` lists the walls and columns that stand on a carriageway, with the line of code that put them there. Run it after placing a building beside a road.
+
 ## Sources
 
 - `sources` lists the evidence behind the shape. `guesses` lists everything a source does not back. Both are required, and an honest `guesses` list is part of the work.

@@ -67,6 +67,7 @@ export default defineBuilding({
     'rear and hidden faces repeat the documented white-slab and strip-window treatment',
     'S6 seated from low NW ground up to 58 m so 3 full storeys clear the 45.6 m SE hill',
     'obsolete "SCIENCE LIBRARY S6" sign omitted (moved to Medicine+Science Library in 2023)',
+    'S5 bay and columns stand where they clear the mapped carriageway',
   ],
   build(b: Builder, site: Site) {
     // --- 1. S4A (3 storeys, overhanging curved barrel-vault roof, SCIENCE S4A, yellow-soffit bridge) ---
@@ -245,7 +246,7 @@ export default defineBuilding({
 
     // Iconic round-cornered 3-level white bay projecting on S5's NE corner (s5-s6-01.jpg!)
     const u5: P2 = [0.94, 0.34];
-    const bay5C: P2 = [398.0, 121.0];
+    const bay5C: P2 = [391.8, 118.7];
     const gBay5 = site.ground(bay5C[0], bay5C[1]); // ~24.0 m
     const bay5Ring = roundedLocalRect(bay5C, u5, -8.5, 8.5, -5.5, 5.5, 2.2, 4);
     const yB5_0 = gBay5;
@@ -257,8 +258,8 @@ export default defineBuilding({
     for (const [cu, cv] of [
       [-7.5, -4.5],
       [0, -4.8],
-      [7.5, -4.5],
-      [7.5, 4.5],
+      [4.6, -4.5],
+      [4.6, 4.5],
     ]) {
       const v5: P2 = [-u5[1], u5[0]];
       const px = bay5C[0] + u5[0] * cu + v5[0] * cv;

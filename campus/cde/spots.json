@@ -1,4 +1,6 @@
 [
+  {"id": "cde-sde3-plaza-eye", "pos": [-640, 34.3, -142], "look": [-622, 33.4, -126]},
+  {"id": "cde-sde3-plaza", "pos": [-600, 70, -175], "look": [-631, 32.6, -135]},
   {"id": "cde-sde4", "pos": [-733, 21.9, -94], "look": [-702, 30, -54], "photo": ".audit/dossiers/cde/sde4-03.jpg"},
   {"id": "cde-sde1", "pos": [-691, 28, -121], "look": [-677, 31, -116.5], "photo": ".audit/dossiers/cde/sde1-01.jpg"},
   {"id": "cde-ea", "pos": [-619.5, 24.6, -479], "look": [-627, 35, -445], "photo": ".audit/dossiers/cde/ea-02.jpg"},

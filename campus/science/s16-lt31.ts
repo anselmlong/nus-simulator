@@ -224,12 +224,14 @@ export default defineBuilding({
     const yPodBow = yPod1 + 1.0; // central bowed bay rises ~1 m higher for the "S16" crown!
 
     // Main rectangular podium body filling the V-angle cleanly up to both S16 wings
-    const podMain = clean([pPt(-15.5, -5.0), pPt(14.5, -5.0), pPt(14.5, 11.2), pPt(-15.5, 11.2)]);
+    // with its corner cut back along Science Drive 1, which passes it on the north-west (OSM w141907431, w706343460)
+    const cut = (r: number): P2 => pPt(r, 18.2 - 1.15 * r);
+    const podMain = clean([pPt(-15.5, -5.0), pPt(14.5, -5.0), cut(14.5), cut(6.1), pPt(-15.5, 11.2)]);
     b.prism(podMain, yBase, yPod1, PAL.panelWhite, { top: PAL.roofDeck, reach: 'always' });
     b.roof(podMain, yPod1, 0.85, PAL.roofDeck, PAL.panelWhite);
 
     // Right podium wing box (facing NNE, carrying "SCIENCE AUDITORIUM / LT31", s16-lt31-01.jpg)
-    const rightWing = clean([pPt(4.2, 9.5), pPt(13.6, 9.5), pPt(13.6, 12.8), pPt(4.2, 12.8)]);
+    const rightWing = clean([pPt(4.2, 2), cut(14.1), cut(4.8), pPt(4.2, 12.8)]);
     b.prism(rightWing, yBase, yPod1 + 0.3, PAL.panelWhite, { top: PAL.roofDeck, reach: 'always' });
 
     // Central slightly bowed front bay (projecting forward, carrying "S16", two dark glass bands, recessed entrance!)
@@ -286,7 +288,7 @@ export default defineBuilding({
     }
 
     // Horizontal blue-grey trim bands wrapping the podium front (s16-lt31-01.jpg, s16-lt31-02.jpg)
-    const [rwA, rwB] = [pPt(13.6, 12.8), pPt(4.2, 12.8)]; // outward normal = fwd (NNE)
+    const [rwA, rwB] = [cut(13.6), cut(5)]; // faces the drive
     const [lwA, lwB] = [pPt(-4.8, 11.2), pPt(-14.0, 11.2)];
     for (const fy of [yPod0 + 4.3, yPod0 + 8.9, yPod0 + 13.1]) {
       wallBox(b, rwA, rwB, 0, dist2(rwA, rwB), fy, fy + 0.16, 0.01, 0.08, PAL.s16BlueBand, 'mid');
@@ -324,10 +326,10 @@ export default defineBuilding({
       reach: 'mid',
     });
 
-    // Landscaped clipped hedge bed & fan palm right in front of the right podium wing (s16-lt31-01.jpg, 02.jpg)
-    const hedgeRing = clean([pPt(5.0, 14.2), pPt(13.5, 14.2), pPt(13.5, 16.5), pPt(5.0, 16.5)]);
+    // Landscaped clipped hedge bed & fan palm in front of the podium, on the side away from the drive (s16-lt31-01.jpg, 02.jpg)
+    const hedgeRing = clean([pPt(-13.5, 12.2), pPt(-6.5, 12.2), pPt(-6.5, 14), pPt(-13.5, 14)]);
     b.planting(hedgeRing, { size: 0.85, density: 1.4 });
-    const palmPt = pPt(8.2, 15.2);
+    const palmPt = pPt(-8.2, 13.6);
     b.tree({ x: palmPt[0], z: palmPt[1], radius: 2.4, species: 'palm' });
 
     // --- 3. Covered linkway canopy w1207742839 between S16 SE face and Frontier ---

@@ -5,7 +5,7 @@ import type { Walk } from './walk.ts';
 
 type RGB = [number, number, number];
 
-interface PartSpec {
+export interface PartSpec {
   geo: THREE.BufferGeometry;
   col: RGB;
   ao?: number;
@@ -74,36 +74,26 @@ export interface AlightPose {
   yaw: number;
 }
 
-export interface HijackedBusPose {
+/** What someone taking the wheel needs to know. */
+export interface DrivenBus {
+  id: string;
+  route: BusRouteDef;
   x: number;
   y: number;
   z: number;
-  /** Forward heading in Controls.yaw convention: fwd = (sin(yaw), 0, -cos(yaw)). */
+  yaw: number;
+  speed: number;
+}
+
+export interface DrivenPose {
+  x: number;
+  y: number;
+  z: number;
   yaw: number;
   pitch: number;
   roll: number;
   speed: number;
   wheelAngle: number;
-  stopIdx: number;
-  stopLabel: string;
-  doorsOpen: boolean;
-}
-
-export interface HijackedBusHandle {
-  readonly id: string;
-  readonly route: BusRouteDef;
-  readonly root: THREE.Group;
-  readonly x: number;
-  readonly y: number;
-  readonly z: number;
-  readonly yaw: number;
-  readonly pitch: number;
-  readonly roll: number;
-  readonly speed: number;
-  readonly stopIdx: number;
-  readonly atStop: boolean;
-  /** Update the hijacked bus transform, wheels, LED sign, and internal pose. */
-  syncPose(pose: HijackedBusPose): void;
 }
 
 export interface CampusBusesOptions {
@@ -132,6 +122,8 @@ const LANE_OFFSET = 1.55; // left-hand Singapore road lane offset (m)
 const BOARD_RADIUS = 6.5; // generous boarding range from bus exterior (m)
 const ALIGHT_LEFT_OFFSET = 2.6; // kerbside exit offset from bus centre (m)
 const DEFAULT_CULL_DIST = 380;
+const OUT_OF_SIGHT = 130; // a bus left standing goes back to its timetable once nobody is this close to it (m)
+const MAX_GUESTS = 4; // buses drawn round other players who are driving
 
 const SIM_STEP = 0.1; // seconds per integration tick when baking deterministic loop schedule
 const SAMPLE_DT = 0.25; // seconds per baked schedule keyframe
@@ -182,7 +174,7 @@ const _n = new THREE.Vector3();
 const _nmat = new THREE.Matrix3();
 
 /** Merge primitives into one indexed BufferGeometry with per-vertex sRGB + AO (matching M.character). */
-function mergeParts(parts: PartSpec[]): THREE.BufferGeometry {
+export function mergeParts(parts: PartSpec[]): THREE.BufferGeometry {
   let vertCount = 0;
   let indexCount = 0;
   for (const p of parts) {
@@ -491,14 +483,16 @@ function fitText(ctx: CanvasRenderingContext2D, text: string, weight: string, st
 interface LedCanvasHandle {
   texture: THREE.Texture;
   draw(stopText: string, atStop: boolean): void;
+  /** What it shows now, so that it is only drawn again on a change. */
   lastKey: string;
+  open: boolean;
 }
 
 function createLedAtlas(route: BusRouteDef): LedCanvasHandle {
   if (typeof document === 'undefined') {
     const tex = new THREE.DataTexture(new Uint8Array([12, 16, 24, 255]), 1, 1);
     tex.needsUpdate = true;
-    return { texture: tex, draw: () => {}, lastKey: '' };
+    return { texture: tex, draw: () => {}, lastKey: '', open: false };
   }
 
   const canvas = document.createElement('canvas');
@@ -584,7 +578,7 @@ function createLedAtlas(route: BusRouteDef): LedCanvasHandle {
     texture.needsUpdate = true;
   };
 
-  return { texture, draw, lastKey: '' };
+  return { texture, draw, lastKey: '', open: false };
 }
 
 interface RouteSchedule {
@@ -603,10 +597,13 @@ interface PreparedRoute {
   totalLen: number;
   stops: readonly BusStopDef[];
   schedule: RouteSchedule;
+  bodyGeo: THREE.BufferGeometry;
 }
 
 interface BusEntity {
   id: string;
+  /** Who moves it: the timetable, the player at the wheel, or nobody since the player left it. */
+  by: 'timetable' | 'player' | 'nobody';
   route: PreparedRoute;
   phaseSec: number;
   group: THREE.Group;
@@ -839,7 +836,9 @@ export class CampusBuses {
   private visible = true;
   private localTime = 0;
   private _ridingBusId: string | null = null;
-  private _hijackedBusId: string | null = null;
+  private readonly guests: BusEntity[] = [];
+  private guestsUsed = 0;
+  private makeBus!: (route: PreparedRoute, id: string, phaseSec: number) => BusEntity;
 
   constructor(walk: Walk, options: CampusBusesOptions = {}) {
     this.walk = walk;
@@ -859,6 +858,64 @@ export class CampusBuses {
     this.ownedGeos.push(axleGeo, ledGeo, shadowGeo);
     this.ownedMats.push(shadowMat);
 
+    this.makeBus = (route, id, phaseSec) => {
+      const busGroup = new THREE.Group();
+      busGroup.name = `ISB_${id}`;
+      busGroup.rotation.order = 'YXZ';
+
+      const bodyMesh = new THREE.Mesh(route.bodyGeo, M.character);
+      busGroup.add(bodyMesh);
+
+      const frontAxle = new THREE.Mesh(axleGeo, M.character);
+    frontAxle.position.set(0, WHEEL_RADIUS, -HALF_WHEELBASE);
+      busGroup.add(frontAxle);
+
+      const rearAxle = new THREE.Mesh(axleGeo, M.character);
+    rearAxle.position.set(0, WHEEL_RADIUS, HALF_WHEELBASE);
+      busGroup.add(rearAxle);
+
+      const led = createLedAtlas(route.def);
+    this.ownedTexs.push(led.texture);
+      const ledMat = new THREE.MeshBasicMaterial({ map: led.texture });
+    this.ownedMats.push(ledMat);
+      const ledMesh = new THREE.Mesh(ledGeo, ledMat);
+      busGroup.add(ledMesh);
+
+      const shadowMesh = new THREE.Mesh(shadowGeo, shadowMat);
+    shadowMesh.position.set(0, 0.035, 0);
+    shadowMesh.scale.set(3.4, 1, 12.6);
+    shadowMesh.renderOrder = 2;
+      busGroup.add(shadowMesh);
+
+      const bus: BusEntity = {
+      id,
+      by: 'timetable',
+      route,
+      phaseSec,
+      group: busGroup,
+      frontAxle,
+      rearAxle,
+      led,
+      ledMat,
+      dist: 0,
+      speed: 0,
+      stopIdx: 0,
+      atStop: false,
+      dwellRemaining: 0,
+      x: route.def.pts[0][0],
+      y: 0,
+      z: route.def.pts[0][1],
+      yaw: 0,
+      pitch: 0,
+      roll: 0,
+      wheelAngle: 0,
+      groundInit: false,
+      yawInit: false,
+    };
+      this.group.add(busGroup);
+      return bus;
+    };
+
     for (const def of BUS_ROUTES) {
       if (def.pts.length < 2) continue;
       const cumDist = new Float64Array(def.pts.length);
@@ -870,73 +927,16 @@ export class CampusBuses {
       if (totalLen < 20) continue;
 
       const schedule = buildRouteSchedule(def.pts, cumDist, totalLen, def.stops);
-      const route: PreparedRoute = { def, cumDist, totalLen, stops: def.stops, schedule };
-      this.routes.push(route);
-
       // One merged body geometry shared by the buses on this route
       const bodyGeo = buildBusBodyGeometry(def.color);
       this.ownedGeos.push(bodyGeo);
+      const route: PreparedRoute = { def, cumDist, totalLen, stops: def.stops, schedule, bodyGeo };
+      this.routes.push(route);
 
-      const basePhase = ROUTE_PHASE[def.id] ?? 0;
       for (let k = 0; k < perRoute; k++) {
-        const id = `${def.id}-${k + 1}`;
-        const busGroup = new THREE.Group();
-        busGroup.name = `ISB_${id}`;
-        busGroup.rotation.order = 'YXZ';
-
-        const bodyMesh = new THREE.Mesh(bodyGeo, M.character);
-        busGroup.add(bodyMesh);
-
-        const frontAxle = new THREE.Mesh(axleGeo, M.character);
-        frontAxle.position.set(0, WHEEL_RADIUS, -HALF_WHEELBASE);
-        busGroup.add(frontAxle);
-
-        const rearAxle = new THREE.Mesh(axleGeo, M.character);
-        rearAxle.position.set(0, WHEEL_RADIUS, HALF_WHEELBASE);
-        busGroup.add(rearAxle);
-
-        const led = createLedAtlas(def);
-        this.ownedTexs.push(led.texture);
-        const ledMat = new THREE.MeshBasicMaterial({ map: led.texture });
-        this.ownedMats.push(ledMat);
-        const ledMesh = new THREE.Mesh(ledGeo, ledMat);
-        busGroup.add(ledMesh);
-
-        const shadowMesh = new THREE.Mesh(shadowGeo, shadowMat);
-        shadowMesh.position.set(0, 0.035, 0);
-        shadowMesh.scale.set(3.4, 1, 12.6);
-        shadowMesh.renderOrder = 2;
-        busGroup.add(shadowMesh);
-
-        const phaseSec = ((basePhase + k / perRoute) % 1) * schedule.cycleDuration;
-        const bus: BusEntity = {
-          id,
-          route,
-          phaseSec,
-          group: busGroup,
-          frontAxle,
-          rearAxle,
-          led,
-          ledMat,
-          dist: 0,
-          speed: 0,
-          stopIdx: 0,
-          atStop: false,
-          dwellRemaining: 0,
-          x: def.pts[0][0],
-          y: 0,
-          z: def.pts[0][1],
-          yaw: 0,
-          pitch: 0,
-          roll: 0,
-          wheelAngle: 0,
-          groundInit: false,
-          yawInit: false,
-        };
-
-        this.group.add(busGroup);
+        const bus = this.makeBus(route, `${def.id}-${k + 1}`, (((ROUTE_PHASE[def.id] ?? 0) + k / perRoute) % 1) * schedule.cycleDuration);
         this.buses.push(bus);
-        this.busById.set(id, bus);
+        this.busById.set(bus.id, bus);
       }
     }
 
@@ -958,10 +958,6 @@ export class CampusBuses {
 
   get ridingBusId(): string | null {
     return this._ridingBusId;
-  }
-
-  get hijackedBusId(): string | null {
-    return this._hijackedBusId;
   }
 
   /** Hide or show all buses and LED signs (used during automated window.__nus.setCamera captures). */
@@ -1019,6 +1015,48 @@ export class CampusBuses {
     };
   }
 
+  /** Put a bus where its timetable has it now, with the place on the centreline in _sample. Returns metres along the loop. */
+  private followTimetable(bus: BusEntity, nowSec: number): number {
+    const { route } = bus;
+    const sch = route.schedule;
+    const cycle = sch.cycleDuration;
+
+    // Exact O(1) lookup in the deterministic schedule
+    const rawT = nowSec + bus.phaseSec;
+    let u = rawT % cycle;
+    if (u < 0) u += cycle;
+    const fIdx = u / sch.sampleDt;
+    const i0 = Math.min(sch.count - 2, Math.floor(fIdx));
+    const i1 = i0 + 1;
+    const frac = Math.max(0, Math.min(1, fIdx - i0));
+
+    const d0 = sch.dists[i0];
+    let d1 = sch.dists[i1];
+    if (d1 < d0 - route.totalLen * 0.5) d1 += route.totalLen;
+
+    const dw0 = sch.dwellRem[i0];
+    const dw1 = sch.dwellRem[i1];
+    let distCont: number;
+    if (dw0 > 0) {
+      bus.atStop = true;
+      bus.dwellRemaining = Math.max(0, dw0 + (dw1 - dw0) * frac);
+      bus.stopIdx = sch.stopIndices[i0];
+      bus.speed = 0;
+      distCont = d0;
+    } else {
+      bus.atStop = false;
+      bus.dwellRemaining = 0;
+      bus.stopIdx = sch.stopIndices[i0];
+      bus.speed = sch.speeds[i0] + (sch.speeds[i1] - sch.speeds[i0]) * frac;
+      distCont = d0 + (d1 - d0) * frac;
+    }
+    bus.dist = distCont % route.totalLen;
+
+    // Sample centreline position & forward direction
+    samplePolyline(route.def.pts, route.cumDist, route.totalLen, bus.dist, this._sample);
+    return distCont;
+  }
+
   /** Advance all buses along their deterministic campus loops, ground nearby buses, and distance-cull far ones. */
   update(dt: number, focusPos?: THREE.Vector3Like): void {
     const clampedDt = Math.min(Math.max(dt, 0), 0.25);
@@ -1028,47 +1066,17 @@ export class CampusBuses {
 
     for (let i = 0; i < this.buses.length; i++) {
       const bus = this.buses[i];
-      if (bus.id === this._hijackedBusId) {
-        bus.group.visible = true;
-        continue;
+      if (bus.by === 'player') continue;
+      const distCont = this.followTimetable(bus, nowSec);
+      if (bus.by === 'nobody') {
+        bus.speed = 0;
+        const { x, z } = this._sample;
+        if (!focusPos || Math.min(Math.hypot(bus.x - focusPos.x, bus.z - focusPos.z), Math.hypot(x - focusPos.x, z - focusPos.z)) < OUT_OF_SIGHT) continue;
+        bus.by = 'timetable';
+        bus.groundInit = bus.yawInit = false;
+        bus.led.lastKey = '';
       }
       const { route } = bus;
-      const sch = route.schedule;
-      const cycle = sch.cycleDuration;
-
-      // Exact O(1) lookup in the deterministic schedule
-      const rawT = nowSec + bus.phaseSec;
-      let u = rawT % cycle;
-      if (u < 0) u += cycle;
-      const fIdx = u / sch.sampleDt;
-      const i0 = Math.min(sch.count - 2, Math.floor(fIdx));
-      const i1 = i0 + 1;
-      const frac = Math.max(0, Math.min(1, fIdx - i0));
-
-      const d0 = sch.dists[i0];
-      let d1 = sch.dists[i1];
-      if (d1 < d0 - route.totalLen * 0.5) d1 += route.totalLen;
-
-      const dw0 = sch.dwellRem[i0];
-      const dw1 = sch.dwellRem[i1];
-      let distCont: number;
-      if (dw0 > 0) {
-        bus.atStop = true;
-        bus.dwellRemaining = Math.max(0, dw0 + (dw1 - dw0) * frac);
-        bus.stopIdx = sch.stopIndices[i0];
-        bus.speed = 0;
-        distCont = d0;
-      } else {
-        bus.atStop = false;
-        bus.dwellRemaining = 0;
-        bus.stopIdx = sch.stopIndices[i0];
-        bus.speed = sch.speeds[i0] + (sch.speeds[i1] - sch.speeds[i0]) * frac;
-        distCont = d0 + (d1 - d0) * frac;
-      }
-      bus.dist = distCont % route.totalLen;
-
-      // Sample centreline position & forward direction
-      samplePolyline(route.def.pts, route.cumDist, route.totalLen, bus.dist, this._sample);
       const targetYaw = Math.atan2(this._sample.dx, -this._sample.dz);
       if (!bus.yawInit) {
         bus.yaw = targetYaw;
@@ -1127,11 +1135,8 @@ export class CampusBuses {
       }
 
       // Spin wheels forward (facing -Z -> negative X rotation rolls top toward -Z)
-      const loops = Math.floor(rawT / cycle);
+      const loops = Math.floor((nowSec + bus.phaseSec) / route.schedule.cycleDuration);
       bus.wheelAngle = -((loops * route.totalLen + distCont) / WHEEL_RADIUS);
-      bus.frontAxle.rotation.x = bus.wheelAngle;
-      bus.rearAxle.rotation.x = bus.wheelAngle;
-
       // Refresh LED canvas only when stop or door state changes
       const { currentStop, nextStop } = this.resolveStopNames(bus);
       const stopLabel = bus.atStop ? (currentStop ?? nextStop) : nextStop;
@@ -1141,11 +1146,53 @@ export class CampusBuses {
         bus.led.draw(stopLabel, bus.atStop);
       }
 
-      bus.group.position.set(bus.x, bus.y, bus.z);
-      bus.group.rotation.set(bus.pitch, -bus.yaw, bus.roll, 'YXZ');
+      this.pose(bus);
     }
 
     this.group.visible = this.visible;
+    for (let i = this.guestsUsed; i < this.guests.length; i++) this.guests[i].group.visible = false;
+    this.guestsUsed = 0;
+  }
+
+  /**
+   * Draw a bus round another player who is driving. Call it every frame for each player in bus mode: passengers of a bus
+   * on the timetable already have one.
+   */
+  showDriverBus(x: number, y: number, z: number, yaw: number): void {
+    if (!this.visible || this.guestsUsed >= MAX_GUESTS) return;
+    for (const b of this.buses)
+      if (b.by === 'timetable' && Math.hypot(b.x - x, b.z - z) < 7 && Math.abs(wrapAngle(b.yaw - yaw)) < 0.8) return;
+    const k = this.guestsUsed++;
+    let g = this.guests[k];
+    if (!g) {
+      g = this.makeBus(this.routes[k % this.routes.length], `guest-${k}`, 0);
+      g.led.draw('Learner driver', false);
+      this.guests.push(g);
+    }
+    const travelled = (x - g.x) * Math.sin(yaw) - (z - g.z) * Math.cos(yaw),
+      half = HALF_WHEELBASE,
+      front = this.walk.surfaceBelow(x + Math.sin(yaw) * half, z - Math.cos(yaw) * half, y + 1.4) ?? y,
+      back = this.walk.surfaceBelow(x - Math.sin(yaw) * half, z + Math.cos(yaw) * half, y + 1.4) ?? y;
+    g.pitch += (THREE.MathUtils.clamp(Math.atan2(front - back, half * 2), -0.35, 0.35) - g.pitch) * 0.2;
+    if (Math.abs(travelled) < 5) g.wheelAngle -= travelled / WHEEL_RADIUS;
+    g.x = x;
+    g.y = y;
+    g.z = z;
+    g.yaw = yaw;
+    this.pose(g);
+    g.group.visible = true;
+  }
+
+  private pose(bus: BusEntity) {
+    bus.frontAxle.rotation.x = bus.rearAxle.rotation.x = bus.wheelAngle;
+    bus.group.position.set(bus.x, bus.y, bus.z);
+    bus.group.rotation.set(bus.pitch, -bus.yaw, bus.roll, 'YXZ');
+  }
+
+  /** Buses close enough to drive into, other than the player's own. */
+  nearBuses(x: number, z: number, out: { x: number; y: number; z: number; yaw: number }[]): void {
+    out.length = 0;
+    for (const b of this.buses) if (b.by !== 'player' && b.group.visible && Math.hypot(b.x - x, b.z - z) < 30) out.push(b);
   }
 
   /** Horizontal distance from point (px, pz) to the oriented rectangular footprint of a bus. */
@@ -1164,15 +1211,15 @@ export class CampusBuses {
     return Math.hypot(ex, ez);
   }
 
-  /** Find the nearest boardable ISB bus within maxDist (default 6.5 m from bus exterior). */
-  getNearest(playerPos: THREE.Vector3Like, maxDist = BOARD_RADIUS): NearbyBus | null {
+  /** Find the nearest ISB bus within maxDist (default 6.5 m from bus exterior): one to board, or with `standing` one to drive. */
+  getNearest(playerPos: THREE.Vector3Like, maxDist = BOARD_RADIUS, standing = false): NearbyBus | null {
     let best: BusEntity | null = null;
     let bestDist = Infinity;
     let bestScore = Infinity;
 
     for (let i = 0; i < this.buses.length; i++) {
       const bus = this.buses[i];
-      if (bus.id === this._hijackedBusId) continue;
+      if (bus.by === 'player' || (bus.by === 'nobody' && !standing)) continue;
       // Quick coarse reject before trig
       const dx = playerPos.x - bus.x;
       const dz = playerPos.z - bus.z;
@@ -1240,178 +1287,85 @@ export class CampusBuses {
     return this.board(near.id);
   }
 
+  /** A free spot beside the bus that a passenger can walk to from the door, kerbside first. */
   private computeAlightPose(bus: BusEntity): AlightPose {
-    const fwdX = Math.sin(bus.yaw);
-    const fwdZ = -Math.cos(bus.yaw);
-    const leftX = -Math.cos(bus.yaw);
-    const leftZ = -Math.sin(bus.yaw);
-
-    // Preferred exit candidates: kerbside left (2.6 m) at mid/front doors, then nudged if blocked.
-    const candidates: readonly [number, number][] = [
-      [ALIGHT_LEFT_OFFSET, 0.4], // middle door kerbside
-      [ALIGHT_LEFT_OFFSET, 3.6], // front door kerbside
-      [ALIGHT_LEFT_OFFSET + 0.8, 0.4],
-      [2.1, 0.4],
-      [ALIGHT_LEFT_OFFSET, -2.5],
-      [-ALIGHT_LEFT_OFFSET, 0.4], // opposite side fallback if left is walled
-    ];
-
-    for (const [side, along] of candidates) {
-      const rawX = bus.x + leftX * side + fwdX * along;
-      const rawZ = bus.z + leftZ * side + fwdZ * along;
-      const rawY = this.walk.surfaceBelow(rawX, rawZ, bus.y + 2.5) ?? this.walk.approxGround(rawX, rawZ) ?? bus.y;
-      if (Math.abs(rawY - bus.y) > 2.5) continue;
-
-      const [rx, rz] = this.walk.resolve(rawX, rawZ, rawY);
-      const ry = this.walk.floor(rx, rz, rawY) ?? this.walk.surfaceBelow(rx, rz, bus.y + 2.5) ?? rawY;
-      if (this.walk.isInsideBuilding(rx, rz, ry)) continue;
-      if (Math.abs(ry - bus.y) > 2.5) continue;
-
-      return { x: rx, y: ry, z: rz, yaw: bus.yaw };
+    const fwdX = Math.sin(bus.yaw),
+      fwdZ = -Math.cos(bus.yaw);
+    for (const side of [ALIGHT_LEFT_OFFSET, -ALIGHT_LEFT_OFFSET])
+      for (const along of [3.6, 0.4, 2, -2, -4]) {
+        const x0 = bus.x + fwdX * along,
+          z0 = bus.z + fwdZ * along,
+          y0 = this.walk.surfaceBelow(x0, z0, bus.y + 1.2) ?? bus.y,
+          out = this.walk.move(x0, z0, x0 - Math.cos(bus.yaw) * side, z0 - Math.sin(bus.yaw) * side, y0),
+          away = Math.abs((out.x - bus.x) * Math.cos(bus.yaw) + (out.z - bus.z) * Math.sin(bus.yaw));
+        // Short of the side of the bus means a wall or a parapet is in the way.
+        if (out.unloaded || away < BUS_HALF_WID + 0.35 || Math.abs(out.y - bus.y) > 1.6) continue;
+        return { x: out.x, y: this.walk.floor(out.x, out.z, out.y) ?? out.y, z: out.z, yaw: bus.yaw };
+      }
+    // Hemmed in on both sides, so out through the front or the back.
+    for (const along of [BUS_HALF_LEN + 1, -BUS_HALF_LEN - 1]) {
+      const out = this.walk.move(bus.x, bus.z, bus.x + fwdX * along, bus.z + fwdZ * along, bus.y);
+      if (Math.hypot(out.x - bus.x, out.z - bus.z) > BUS_HALF_LEN + 0.4 && Math.abs(out.y - bus.y) < 2.5)
+        return { x: out.x, y: this.walk.floor(out.x, out.z, out.y) ?? out.y, z: out.z, yaw: bus.yaw };
     }
-
-    // Guaranteed fallback right beside the front left door
-    const fx = bus.x + leftX * ALIGHT_LEFT_OFFSET;
-    const fz = bus.z + leftZ * ALIGHT_LEFT_OFFSET;
-    const fy = this.walk.surfaceBelow(fx, fz, bus.y + 2.5) ?? this.walk.approxGround(fx, fz) ?? bus.y;
-    const [rx, rz] = this.walk.resolve(fx, fz, fy);
-    return { x: rx, y: fy, z: rz, yaw: bus.yaw };
+    const land = this.walk.land(bus.x, bus.z, bus.y + 1.2);
+    return land ? { ...land, yaw: bus.yaw } : { x: bus.x, y: bus.y, z: bus.z, yaw: bus.yaw };
   }
 
   /**
-   * Alight from the currently ridden bus 2.6 m to the left (Singapore kerbside),
-   * grounded cleanly onto the walkable kerb/pavement and nudged clear of walls/buildings.
+   * Alight from the bus being ridden or driven, onto ground a passenger can walk to. A driven bus stays where it was
+   * left until nobody is near it or near the place its timetable has it.
    */
   alight(): AlightPose | null {
     if (!this._ridingBusId) return null;
     const bus = this.busById.get(this._ridingBusId);
     this._ridingBusId = null;
     if (!bus) return null;
+    if (bus.by === 'player') {
+      bus.by = 'nobody';
+      bus.speed = 0;
+    }
     return this.computeAlightPose(bus);
   }
 
-  /**
-   * Take manual driver control of the currently ridden bus, or the nearest bus within maxDist (default 10 m).
-   * Pauses AI schedule updates for that bus while keeping its live Group in the scene without duplicating meshes.
-   */
-  hijackBus(playerPos: THREE.Vector3Like, maxDist = 10): HijackedBusHandle | null {
-    if (this._hijackedBusId !== null) return null;
-
-    let bus: BusEntity | undefined;
-    if (this._ridingBusId) {
-      bus = this.busById.get(this._ridingBusId);
-      this._ridingBusId = null;
-    } else {
-      const near = this.getNearest(playerPos, maxDist);
-      if (near) bus = this.busById.get(near.id);
-    }
+  /** Take the wheel of a bus. It leaves its timetable and moves only through moveDriven, and the player rides in it. */
+  drive(id: string): DrivenBus | null {
+    const bus = this.busById.get(id);
     if (!bus) return null;
-
-    if (!bus.groundInit) {
-      bus.y = this.sampleGround(bus.x, bus.z, bus.y);
-      bus.groundInit = true;
-    }
-    this._hijackedBusId = bus.id;
+    if (!bus.groundInit) bus.y = this.sampleGround(bus.x, bus.z, bus.y);
+    bus.by = 'player';
+    bus.groundInit = bus.yawInit = true;
     bus.group.visible = true;
-
-    const target = bus;
-    return {
-      id: target.id,
-      route: target.route.def,
-      root: target.group,
-      x: target.x,
-      y: target.y,
-      z: target.z,
-      yaw: target.yaw,
-      pitch: target.pitch,
-      roll: target.roll,
-      speed: target.speed,
-      stopIdx: target.stopIdx,
-      atStop: target.atStop,
-      syncPose: (pose: HijackedBusPose) => {
-        if (this._hijackedBusId !== target.id) return;
-        target.x = pose.x;
-        target.y = pose.y;
-        target.z = pose.z;
-        target.yaw = pose.yaw;
-        target.pitch = pose.pitch;
-        target.roll = pose.roll;
-        target.speed = pose.speed;
-        target.wheelAngle = pose.wheelAngle;
-        target.stopIdx = pose.stopIdx;
-        target.atStop = pose.doorsOpen;
-        target.dwellRemaining = 0;
-
-        target.frontAxle.rotation.x = pose.wheelAngle;
-        target.rearAxle.rotation.x = pose.wheelAngle;
-
-        const ledKey = `drv:${pose.doorsOpen ? 1 : 0}:${pose.stopLabel}`;
-        if (target.led.lastKey !== ledKey) {
-          target.led.lastKey = ledKey;
-          target.led.draw(pose.stopLabel, pose.doorsOpen);
-        }
-
-        target.group.position.set(pose.x, pose.y, pose.z);
-        target.group.rotation.set(pose.pitch, -pose.yaw, pose.roll, 'YXZ');
-      },
-    };
+    this._ridingBusId = id;
+    const { x, y, z, yaw, speed } = bus;
+    return { id, route: bus.route.def, x, y, z, yaw, speed };
   }
 
-  /**
-   * Release a hijacked bus back to AI autopilot and return a safe kerbside exit pose for the driver.
-   */
-  releaseBus(busId?: string): AlightPose | null {
-    const id = busId ?? this._hijackedBusId;
-    if (!id || id !== this._hijackedBusId) return null;
-    const bus = this.busById.get(id);
-    this._hijackedBusId = null;
-    if (!bus) return null;
+  /** Left somewhere by a driver, so off its timetable. */
+  isStanding(id: string): boolean {
+    return this.busById.get(id)?.by === 'nobody';
+  }
 
-    const exitPose = this.computeAlightPose(bus);
-    bus.led.lastKey = '';
-
-    // If parked near its route polyline, re-phase smoothly so autopilot continues from nearby.
-    const { route } = bus;
-    const pts = route.def.pts;
-    let bestSq = Infinity;
-    let bestDist = 0;
-    for (let i = 0; i < pts.length; i++) {
-      const dx = bus.x - pts[i][0];
-      const dz = bus.z - pts[i][1];
-      const sq = dx * dx + dz * dz;
-      if (sq < bestSq) {
-        bestSq = sq;
-        bestDist = route.cumDist[i];
-      }
+  moveDriven(p: DrivenPose, stopIdx: number, sign: string, doorsOpen: boolean): void {
+    const bus = this._ridingBusId === null ? undefined : this.busById.get(this._ridingBusId);
+    if (bus?.by !== 'player') return;
+    bus.x = p.x;
+    bus.y = p.y;
+    bus.z = p.z;
+    bus.yaw = p.yaw;
+    bus.pitch = p.pitch;
+    bus.roll = p.roll;
+    bus.speed = p.speed;
+    bus.wheelAngle = p.wheelAngle;
+    bus.stopIdx = stopIdx;
+    bus.atStop = doorsOpen;
+    bus.dwellRemaining = 0;
+    this.pose(bus);
+    if (bus.led.lastKey !== sign || bus.led.open !== doorsOpen) {
+      bus.led.lastKey = sign;
+      bus.led.open = doorsOpen;
+      bus.led.draw(sign, doorsOpen);
     }
-
-    if (bestSq <= 25 * 25) {
-      const sch = route.schedule;
-      const cycle = sch.cycleDuration;
-      let bestIdx = 0;
-      let bestDiff = Infinity;
-      for (let i = 0; i < sch.count; i++) {
-        let diff = Math.abs(sch.dists[i] - bestDist);
-        if (diff > route.totalLen * 0.5) diff = route.totalLen - diff;
-        if (sch.dwellRem[i] > 0) diff += 5;
-        if (diff < bestDiff) {
-          bestDiff = diff;
-          bestIdx = i;
-        }
-      }
-      const nowSec = this.syncClock ? Date.now() / 1000 : this.localTime;
-      const targetPhase = (bestIdx * sch.sampleDt - nowSec) % cycle;
-      bus.phaseSec = targetPhase < 0 ? targetPhase + cycle : targetPhase;
-      if (bestSq > 8 * 8) {
-        bus.groundInit = false;
-        bus.yawInit = false;
-      }
-    } else {
-      bus.groundInit = false;
-      bus.yawInit = false;
-    }
-
-    return exitPose;
   }
 
   /** Current pose and stop status of the bus being ridden (null if on foot). */
@@ -1449,7 +1403,6 @@ export class CampusBuses {
 
   dispose(): void {
     this._ridingBusId = null;
-    this._hijackedBusId = null;
     for (const g of this.ownedGeos) g.dispose();
     for (const m of this.ownedMats) m.dispose();
     for (const t of this.ownedTexs) t.dispose();

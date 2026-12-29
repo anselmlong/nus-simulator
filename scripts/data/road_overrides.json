@@ -625,6 +625,198 @@
       "drop": true,
       "source": "2026-12-25: OSM w1284887844 (highway=footway, indoor=yes, v2 2024-07-13 API pull) is a corridor spur inside i4.0 (w54619703): from its own end (-81.45, 251.3) to corridor w1284887843 (also indoor=yes), 14 m west out to entrance n11252774940 on the wall and back 14 m to w1284887843 3.6 m further south, a folded triangle that drew as overlapping ribbons inside the building. i4.0 has no walk-in interior, so the indoor spur is dropped.",
       "confidence": "high"
+    },
+    "w1317522268": {
+      "maxheight": 4.3,
+      "source": "KartaView 1872629881 (2023-03-09): portal under the College Link junction; headroom estimated from the photo, not signed in OSM"
+    },
+    "w161889659": {
+      "maxheight": 4.3,
+      "source": "KartaView 1872629881 (2023-03-09): portal under the College Link junction; headroom estimated from the photo, not signed in OSM"
+    },
+    "w1317522267": {
+      "maxheight": 4.3,
+      "source": "KartaView 1872629881 (2023-03-09): portal under the College Link junction; headroom estimated from the photo, not signed in OSM"
+    },
+    "w1317522266": {
+      "maxheight": 4.3,
+      "source": "KartaView 1872629881 (2023-03-09): portal under the College Link junction; headroom estimated from the photo, not signed in OSM"
+    },
+    "w1317516799": {
+      "maxheight": 4.3,
+      "source": "KartaView 1872629881 (2023-03-09): portal under the College Link junction; headroom estimated from the photo, not signed in OSM"
+    },
+    "w1317516798": {
+      "maxheight": 4.3,
+      "source": "KartaView 1872629881 (2023-03-09): portal under the College Link junction; headroom estimated from the photo, not signed in OSM"
+    },
+    "w440207146": {
+      "deckLevel": 14.43,
+      "source": "KartaView 1872629881 (2023-03-09): the junction above the Create Way underpass is one flat slab level with the plaza (LV.plaza in campus/utown/kit.ts)"
+    },
+    "w664261660": {
+      "deckLevel": 14.43,
+      "source": "KartaView 1872629881 (2023-03-09): the junction above the Create Way underpass is one flat slab level with the plaza (LV.plaza in campus/utown/kit.ts)"
+    },
+    "w664261661": {
+      "deckLevel": 14.43,
+      "source": "KartaView 1872629881 (2023-03-09): the junction above the Create Way underpass is one flat slab level with the plaza (LV.plaza in campus/utown/kit.ts)"
+    },
+    "w1132146576": {
+      "deckLevel": 14.43,
+      "source": "KartaView 1872629881 (2023-03-09): the junction above the Create Way underpass is one flat slab level with the plaza (LV.plaza in campus/utown/kit.ts)"
+    },
+    "w161640810": {
+      "pts": [
+        [
+          -648.33,
+          171.83
+        ],
+        [
+          -642.14,
+          173.51
+        ],
+        [
+          -639.01,
+          175.46
+        ],
+        [
+          -636.62,
+          176.95
+        ],
+        [
+          -633.34,
+          180.68
+        ],
+        [
+          -630.05,
+          184.86
+        ],
+        [
+          -628.43,
+          188.68
+        ],
+        [
+          -626.11,
+          217.09
+        ],
+        [
+          -625.27,
+          227.59
+        ],
+        [
+          -623.64,
+          233.66
+        ],
+        [
+          -620.73,
+          244.49
+        ],
+        [
+          -615.6,
+          261.7
+        ],
+        [
+          -610.3,
+          279.0
+        ],
+        [
+          -584.68,
+          300.27
+        ],
+        [
+          -560.78,
+          312.68
+        ]
+      ],
+      "source": "OSM footprint w142079835 and KartaView 1872788713: the carriageway clears AS7's south-west corner, which the OSM nodes clip by 1 m"
+    },
+    "w611878398": {
+      "pts": [
+        [
+          -419.32,
+          -15.56
+        ],
+        [
+          -416.2,
+          -13.69
+        ],
+        [
+          -401.09,
+          -11.47
+        ],
+        [
+          -395.9,
+          -13.0
+        ],
+        [
+          -392.0,
+          -14.0
+        ],
+        [
+          -388.2,
+          -14.2
+        ],
+        [
+          -378.48,
+          -13.38
+        ]
+      ],
+      "source": "The drive runs in the gap between the Chinese Library and the forum's colonnade (OSM footprints w140087374, w54583490); the OSM nodes lie on the colonnade",
+      "endAt": [
+        -388.2,
+        -14.2
+      ]
+    },
+    "w1132146575": {
+      "bridge": true,
+      "deckLevel": 14.43,
+      "source": "KartaView 1872629881 (2023-03-09): the junction above the Create Way underpass is one flat slab level with the plaza (LV.plaza in campus/utown/kit.ts)"
+    },
+    "w396880475": {
+      "pts": [
+        [
+          -398.42,
+          -807.28
+        ],
+        [
+          -379.05,
+          -806.68
+        ],
+        [
+          -374.4,
+          -810.0
+        ],
+        [
+          -359.6,
+          -834.2
+        ],
+        [
+          -347.5,
+          -855.0
+        ],
+        [
+          -344.05,
+          -863.62
+        ]
+      ],
+      "source": "KartaView 1872629481 (2023-03-09): the paved lane keeps a planted strip off the Stephen Riady Centre's wall; the OSM line runs 1 m from the wall"
+    },
+    "w1092511076": {
+      "underground": true,
+      "source": "OSM w1092511076 (highway=service, service=driveway, access=private, layer -2, API pull 2026-12-29): part of a loop below ground that runs under Blocks 8-14 and the plaza of Prince George's Park Residences; pgpr-02 shows the paved plaza over it."
+    },
+    "w1092511077": {
+      "underground": true,
+      "source": "OSM w1092511077 (highway=service, service=driveway, access=private, layer -1, API pull 2026-12-29): part of a loop below ground that runs under Blocks 8-14 and the plaza of Prince George's Park Residences; pgpr-02 shows the paved plaza over it."
+    },
+    "w1092511078": {
+      "underground": true,
+      "source": "OSM w1092511078 (highway=service, service=driveway, access=private, layer -1, API pull 2026-12-29): part of a loop below ground that runs under Blocks 8-14 and the plaza of Prince George's Park Residences; pgpr-02 shows the paved plaza over it."
+    },
+    "w1092511086": {
+      "underground": true,
+      "source": "OSM w1092511086 (highway=service, service=driveway, access=private, layer -1, API pull 2026-12-29): part of a loop below ground that runs under Blocks 8-14 and the plaza of Prince George's Park Residences; pgpr-02 shows the paved plaza over it."
     }
   },
   "shrubClear": [
@@ -883,6 +1075,128 @@
         "w647086580"
       ],
       "source": "KartaView 2022-07 / 2023-03 panoramas on each way: no centre line (car-park aisles, arrows, red staff-lot lines, yellow kerb lines only; Science Park Drive w46640111 is kerbed-island divided), or mixed: Engineering Drive 2 w140075865 has a double white line on its bend (1872673689) and none by the parked cars (1872673833); Engineering Drive 1 w635339798 continuous one way and dashed the other (1872671593); Research Link w638966143 / Medical Drive w647086580 unreadable at junctions."
+    }
+  },
+  "passages": {
+    "w1317522268": {
+      "built": true,
+      "source": "KartaView 1872629769 / 1872629881 (2023-03-09): Create Way runs under the College Link junction between round columns, both ends open to daylight; the opening is drawn by campus/utown/plaza.ts"
+    },
+    "w161889659": {
+      "built": true,
+      "source": "KartaView 1872629769 / 1872629881 (2023-03-09): Create Way runs under the College Link junction between round columns, both ends open to daylight; the opening is drawn by campus/utown/plaza.ts"
+    },
+    "w1317522267": {
+      "built": true,
+      "source": "KartaView 1872629769 / 1872629881 (2023-03-09): Create Way runs under the College Link junction between round columns, both ends open to daylight; the opening is drawn by campus/utown/plaza.ts"
+    },
+    "w1317522266": {
+      "built": true,
+      "source": "KartaView 1872629769 / 1872629881 (2023-03-09): Create Way runs under the College Link junction between round columns, both ends open to daylight; the opening is drawn by campus/utown/plaza.ts"
+    },
+    "w1317516799": {
+      "built": true,
+      "source": "KartaView 1872629769 / 1872629881 (2023-03-09): Create Way runs under the College Link junction between round columns, both ends open to daylight; the opening is drawn by campus/utown/plaza.ts"
+    },
+    "w1317516798": {
+      "built": true,
+      "source": "KartaView 1872629769 / 1872629881 (2023-03-09): Create Way runs under the College Link junction between round columns, both ends open to daylight; the opening is drawn by campus/utown/plaza.ts"
+    },
+    "w646978243": {
+      "clear": 4.5,
+      "source": "KartaView 1872633385 / 1872643385 (2023-03-09): Conservatory Drive passes at grade under the white block, paved in setts"
+    },
+    "w644246500": {
+      "clear": 4.6,
+      "source": "KartaView 1872803365 / 1872803785 (2023-03-09): Research Link passes at grade under COM3, 4.5 m limit signed on the fascia"
+    },
+    "w1167145244": {
+      "clear": 4.6,
+      "source": "KartaView 1872803365 / 1872803785 (2023-03-09): Research Link passes at grade under COM3, 4.5 m limit signed on the fascia"
+    },
+    "w1084197821": {
+      "clear": 4.7,
+      "source": "OSM maxheight=4.5; KartaView 1875950953 / 1875950665 (2023-03-29): the service road passes at grade under Prince George's Park blocks"
+    },
+    "w1084197823": {
+      "clear": 4.7,
+      "source": "OSM maxheight=4.5; KartaView 1875950953 / 1875950665 (2023-03-29): the service road passes at grade under Prince George's Park blocks"
+    },
+    "w1084197825": {
+      "clear": 4.7,
+      "source": "OSM maxheight=4.5; KartaView 1875950953 / 1875950665 (2023-03-29): the service road passes at grade under Prince George's Park blocks"
+    },
+    "w1317068062": {
+      "clear": 4.5,
+      "source": "KartaView 1875928777 (2023-03-29): the drive enters at grade under the forecourt, beside the round-about"
+    },
+    "w1317068063": {
+      "clear": 4.5,
+      "source": "KartaView 1875928777 (2023-03-29): the drive enters at grade under the forecourt, beside the round-about"
+    },
+    "w1317068065": {
+      "clear": 4.5,
+      "source": "KartaView 1875928777 (2023-03-29): the drive enters at grade under the forecourt, beside the round-about"
+    },
+    "w1564343667": {
+      "clear": 4.5,
+      "source": "OSM: a service road at grade under the Clementi Road flyover"
+    },
+    "w859503830": {
+      "built": true,
+      "source": "campus/soc-biz/biz2.ts draws the two arches and the pier between them (KartaView 1872812633)"
+    },
+    "w543548335": {
+      "built": true,
+      "source": "campus/central/yih.ts draws the drive's columns and side walls"
+    },
+    "w1317097128": {
+      "clear": 4.5,
+      "source": "KartaView 1872848067 / 1872650057 (2023-03-09): the drive climbs into the car park under the block at its south-west corner"
+    },
+    "w1316808631": {
+      "clear": 3,
+      "source": "KartaView 1872665353 (2023-03-09): IN / OUT mouth of the E6 basement car park"
+    },
+    "w142092152": {
+      "clear": 4.2,
+      "source": "KartaView 1872867401 (2023-03-09) and 1875889513: Shaw Foundation Alumni House's drop-off runs open under the upper floors on columns; headroom estimated"
+    },
+    "w526612521": {
+      "clear": 4.2,
+      "source": "KartaView 1872790921 (2023-03-09): open loading bay between The Deck and AS4; headroom estimated"
+    },
+    "w1150609344": {
+      "clear": 4.2,
+      "source": "KartaView 1872790921 (2023-03-09): open loading bay between The Deck and AS4; headroom estimated"
+    },
+    "w1316975975": {
+      "clear": 3.5,
+      "source": "KartaView 1872804905 (2023-03-09): COM3's car park mouth opens under the green terrace; headroom estimated"
+    },
+    "w1158481784": {
+      "clear": 3.5,
+      "source": "KartaView 1872804905 (2023-03-09): COM3's car park mouth opens under the green terrace; headroom estimated"
+    },
+    "w140082020": {
+      "clear": 4.5,
+      "source": "KartaView 1872656985 and 1872656905 (2023-03-09): Engineering Drive 4 turns through E5's covered drop-off"
+    },
+    "w646819931": {
+      "clear": 4.5,
+      "source": "KartaView 1872656985 and 1872656905 (2023-03-09): Engineering Drive 4 turns through E5's covered drop-off"
+    },
+    "w644393263": {
+      "clear": 4.5,
+      "source": "KartaView 1872848067 and 1872650057 (2023-03-09): Science Drive 4 runs on at grade under the buildings between S1A and S12"
+    },
+    "w645164447": {
+      "clear": 4.5,
+      "source": "KartaView 1872848067 and 1872650057 (2023-03-09): Science Drive 4 runs on at grade under the buildings between S1A and S12"
+    },
+    "w706343467": {
+      "clear": 4.5,
+      "source": "The mouth of OSM w763051495, Science Drive 1's passage round LT31"
     }
   }
 }

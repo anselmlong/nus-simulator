@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {
   GROUND_KIND_TEX,
   GROUND_TEX,
+  LEAF,
   LEVELS,
   posStep,
   sdfRange,
@@ -52,6 +53,8 @@ export interface LoadedLeaf {
   iz: number;
   collision: CollisionData;
   shrubs: Float32Array;
+  /** One byte a square metre, row-major: 1 where the ground is road or paving, 0 on grass and beds. */
+  hard?: Uint8Array;
 }
 
 /** Seconds a swap between two levels of detail takes. */
@@ -225,6 +228,17 @@ export class Tiles {
     g.scale.setScalar(step);
     g.updateMatrixWorld(true);
     g.matrixAutoUpdate = false;
+    // The texture drops its CPU copy on upload, so keep what footsteps need.
+    let hard: Uint8Array | undefined;
+    if (l === 0) {
+      hard = new Uint8Array(LEAF * LEAF);
+      for (let j = 0; j < LEAF; j++)
+        for (let i = 0; i < LEAF; i++) {
+          const at = (v: number) => Math.round(((v + 0.5) / LEAF) * (GROUND_TEX - 1)),
+            o = (at(j) * GROUND_TEX + at(i)) * 4;
+          hard[j * LEAF + i] = d.tex[o] > 127 || d.tex[o + 1] > 127 ? 1 : 0;
+        }
+    }
     n.tex = new THREE.DataTexture(d.tex, GROUND_TEX, GROUND_TEX);
     n.tex.magFilter = THREE.LinearFilter;
     n.tex.minFilter = THREE.LinearMipmapLinearFilter;
@@ -255,7 +269,7 @@ export class Tiles {
       this.shadowScene.add(n.shadow);
     }
     add(geometry(d.ground), M.ground(n.tex, n.kinds, ox, oz, s, sdfRange(l)));
-    if (d.collision && d.shrubs) this.leaves.set(n.key, { ix: x, iz: z, collision: d.collision, shrubs: d.shrubs });
+    if (d.collision && d.shrubs) this.leaves.set(n.key, { ix: x, iz: z, collision: d.collision, shrubs: d.shrubs, hard });
     n.group = g;
     n.state = 'ready';
     n.fade = 0;

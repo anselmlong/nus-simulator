@@ -8,7 +8,7 @@ Written by `node tools/guesses.ts` from the building modules. Guesses about stre
 - **cde-e3**: E3 main part: white slab bands as on E1 and E2; E3A north and west sides (under scaffold nets in e3a-02); floor heights
 - **cde-e4**: E4 has five floors above Engineering Drive 3 side ground; E4A colours after the 2023 repaint; E4 south side repeats the north
 - **cde-e5**: north side repeats the south; ENGINEERING E5 is on the east end; floor heights
-- **cde-e6**: the curtain section and drum are at the north end; floor heights; east side ground floor
+- **cde-e6**: the curtain section and drum are at the north end; floor heights; east side ground floor; canopy height and column places, set clear of the mapped lane
 - **cde-e7**: the other three sides repeat the fins of the west corner; the taller block at the north-east; roof; floor heights
 - **cde-e8**: east side repeats the south; seven floors of 3.7 m; roof
 - **cde-ea**: exact corner position of the wedge, solved from ea-02; south ends of both wings and the roof equipment; canopy tilt and node spacing; lobby depth and the planted atrium floor; ground along the east side of LT7A, lowered to match ea-06
@@ -18,7 +18,7 @@ Written by `node tools/guesses.ts` from the building modules. Guesses about stre
 - **cde-lt6**: top at 50 m; roof; the sides away from the car park
 - **cde-sde1-sde3**: east bar of SDE1: veil on its outer long side and galleries to the courtyard; south end of SDE1 in plain grey with ribbon windows; window rhythm behind the veil; roof equipment
 - **cde-sde2**: north and west sides repeat the south-east; floor heights; roof
-- **cde-sde4**: where the glazed rooms and open terraces fall on each level; east screen repeats the west one; north wall openings; the turf bank slope on the south; stair positions between levels
+- **cde-sde4**: where the glazed rooms and open terraces fall on each level; east screen repeats the west one; north wall openings; the turf bank slope on the south; stair positions between levels; the plinth edge and retaining wall along the lane, set back to clear the mapped road
 - **cde-techno-edge**: east and south walls in plain white with a window band; stall order and hall furniture; stairs between the three floors; depth of the glass box
 - **cde-tlab**: west side above the canopy; roof; floor heights
 
@@ -73,6 +73,7 @@ Written by `node tools/guesses.ts` from the building modules. Guesses about stre
 - **medicine-md6**: north elevation facing MD5/MD11 repeats the glazed lab facade; 9-storey academic wing step-down mapped onto the projecting west lobe of w141912974; rooftop chiller bay layout behind the open-grid mechanical crowns
 - **medicine-nucohs**: north rear elevation facing Service Block repeats the blue-grey curtain wall; ground-level drop-off bay layout behind roadside trees
 - **medicine-nuh-krw**: north elevation linking toward Main Building repeats the blue-glass curtain wall; whether facade signage or cladding changed after the 2010 photograph
+- **medicine-nuh-link**: width 5.2 m; soffit 5 m over the road and 6.6 m of glass, scaled by eye
 - **medicine-nuh-main**: interior rear ward blocks retain the 1986 concrete fin articulation from nuh-main-04.jpg; exact skylight oculus diameter (9 m) and Lobby F interior depth behind the glazed shopfront
 - **medicine-nuh-mc**: north courtyard elevation facing NUH Main Building repeats the blue-grey curtain wall; exact carpark ramp interior depth behind the open south white slab bands
 - **medicine-nuhs-tower**: north elevation facing Kent Ridge Wing repeats the blue-grey curtain wall; exact recessed depth of the podium drop-off porch under w1560211600
@@ -85,9 +86,10 @@ Written by `node tools/guesses.ts` from the building modules. Guesses about stre
 
 - **science-frontier**: exact placement of the curved dark-grey floor strip and dining table grid inside w141910213; Level 2 PitStop@FoS glazed pavilion footprint and curved roof profile above the dining hall; stairs connecting Level 1 dining hall to Level 2 PitStop@FoS and to the Science Drive 2 bridge deck; south side of Phase 1 air-con hall w1186359926 repeats the glazed shopfront and white column colonnade; plain white utility/linkway treatment for adjacent annexes w141910524 and w1086101788
 - **science-lt27-29**: rear south/SE faces of LT27, LT28, LT29 repeat plain white-tiled cladding with triple fascia; exact interior layout of the 1-storey concourse w141907703 linking LT27-29; 2007 NUS Co-op bookshop text omitted (possibly removed); recessed dark glazing kept
-- **science-s1-s4a-s5-s6**: rear and hidden faces repeat the documented white-slab and strip-window treatment; S6 seated from low NW ground up to 58 m so 3 full storeys clear the 45.6 m SE hill; obsolete "SCIENCE LIBRARY S6" sign omitted (moved to Medicine+Science Library in 2023)
+- **science-reservoir**: tank height 12 m, scaled by eye from the photo; the two ends of the stone wall, and its height of 1.6 m
+- **science-s1-s4a-s5-s6**: rear and hidden faces repeat the documented white-slab and strip-window treatment; S6 seated from low NW ground up to 58 m so 3 full storeys clear the 45.6 m SE hill; obsolete "SCIENCE LIBRARY S6" sign omitted (moved to Medicine+Science Library in 2023); S5 bay and columns stand where they clear the mapped carriageway
 - **science-s12-s13**: south faces of S12 and S13 repeat the documented north white-slab and louvre facade; exact interior clear heights of the three enclosed S12-S13 bridges over Science Drive 3
-- **science-s14-s15**: south facades of S14 and S15 repeat the documented north white-slab and louvre pattern; exact deck elevation of the S14-S15 Science Drive 2 enclosed link bridge
+- **science-s14-s15**: south facades of S14 and S15 repeat the documented north white-slab and louvre pattern; exact deck elevation of the S14-S15 Science Drive 2 enclosed link bridge; stair tower place beside Science Drive 2, set clear of the carriageway
 - **science-s16-lt31**: SE rear face repeats the documented comb ribbon-window and blue-grey band pattern; exact depth of LT31 podium recessed ground drop-off portico and rear auditorium roof deck; rooftop pergola plant-screen framing dimensions scaled from s16-lt31-02.jpg
 - **science-s17-lt33-lt34**: north rear face of S17 repeats the punched square blue window facade; rooftop mechanical penthouse on S17 (2006 satellite dish omitted as unconfirmed in 2022); exact LT34/LT33 step heights scaled from s17-01.jpg and s17-02.jpg
 - **science-s1a-s7-s8**: S1A upper floor elevation starts at road datum (27.5 m) with basement plinth seated below lowest ground (20.4 m) so 7 storeys match s4a-s8-01.jpg and clear the 38 m SW hill; LT32 uses matching S1A white aluminium panel cladding (no separate exterior photo); north faces of S7 and S8 repeat the documented south louvre-band facade
@@ -129,7 +131,7 @@ Written by `node tools/guesses.ts` from the building modules. Guesses about stre
 - **utown-entrance**: exact spot on the verge, good to about 10 m; sizes: 5.9 m long and 1.35 m high, scaled on the lamp post and car behind
 - **utown-erc**: north and east elevations repeat the south-west front; roof build-up behind the eaves; upper floors are dark cores; the courtyard floor is level with the café terrace and is reached by a passage beside the café; which courtyard the photos show, and where the ring, beds and red stair sit in it
 - **utown-green**: ground levels: the survey grid is 23 m wide here, so the flat of the green, the plaza at 14.4 m and College Avenue West at 6 m come from storey heights and stair counts; length of the bench arms and pillar text; width of the brick steps
-- **utown-college-link**: deck widths 8.6 m and 5 m; profile: level at 14.4 m over the expressway, then down to the ground at Kent Ridge Crescent; pier spacing; walkway roof
-- **utown-plaza**: canopy outline in plan and its column positions; plaza level 14.4 m, set to meet the footbridge, the College Link deck and the storey heights either side; positions of benches, lamps and trees
+- **utown-college-link**: deck widths 8.6 m and 5 m; profile: from the ground at Kent Ridge Crescent to 13.7 m past Estate Office Drive, then 14.4 m over the expressway; pier spacing; walkway roof
+- **utown-plaza**: canopy outline in plan and its column positions; plaza level 14.4 m, set to meet the footbridge, the College Link deck and the storey heights either side; underpass: 10.4 m between the walls, 4.3 m headroom, column spacing, plain closed walls (the photo shows part of the south side open to planting); positions of benches, lamps and trees
 - **utown-flavours**: stall order beyond the OSM nodes, stall fronts, tables, ceiling height; position of the stair from the street to the gallery and of the one in the south passage; stall names are dishes, not tenants
-- **utown-src**: elevations of the lecture and rehearsal blocks and both sports halls towards the streets and College Avenue West; height and exact outline of the south-west entry canopy; inside of the pool office and the gallery floors behind the hollow wall; porch w1136122283: canopy height and the two wall-side posts (KartaView 1872629177 shows only its soffit colour and that the road side is open)
+- **utown-src**: elevations of the lecture and rehearsal blocks and both sports halls towards the streets and College Avenue West; height and exact outline of the south-west entry canopy; inside of the pool office and the gallery floors behind the hollow wall; porch w1136122283: canopy height (~L1 + 3.3 m), tan wall length, column spacing and door width, all read off one panorama (KartaView 1872629177)

@@ -61,7 +61,7 @@ export default defineBuilding({
     b.prism([...lip, east.at(46, -0.1), east.at(20, -0.1)], Y - 0.7, Y - 0.1, C.offWhite, { bottom: surf('metal', '#b8bcba'), top: C.deck });
     const mid = east.at(32, 1),
       door = Math.max(G, site.ground(mid[0], mid[1]) + 0.05);
-    const deck = Array.from({ length: 13 }, (_, i): P2 => east.at(21 + (22 * i) / 12, 1.6 + 3.8 * Math.sin((i / 12) * Math.PI)));
+    const deck = Array.from({ length: 13 }, (_, i): P2 => east.at(21 + (22 * i) / 12, 1.4 + 1.4 * Math.sin((i / 12) * Math.PI)));
     b.prism([...deck, east.at(43, -0.1), east.at(21, -0.1)], 22, door, C.granite, { top: surf('paver', '#c9c7c0') });
     for (const u of [22, 42]) {
       const p = east.at(u, 3);

@@ -1,4 +1,5 @@
 import {
+  clamp,
   clean,
   defineBuilding,
   fillet,
@@ -35,6 +36,19 @@ const RIBBON = surf('glass', '#5d7684'),
   CLEAR = surf('glass', '#71807c');
 const FRAME = surf('metal', '#b5b7b5'),
   IRON = surf('metal', '#3a3d3f');
+
+/** The drop-off circle (OSM w124836365, w647112564). */
+const ARRIVAL: P2[] = [
+  [-446, -1000],
+  [-443, -1013],
+  [-435, -1020],
+  [-427, -1022],
+  [-419, -1020],
+  [-414.5, -1015],
+  [-415, -1007],
+  [-423, -1001],
+  [-434, -996.5],
+];
 
 // OSM w124549217, with the notch beside the auditorium redrawn to the sweeping nose in ref_05, and the west end to its
 // unbroken eaves line (px 90-240).
@@ -228,6 +242,12 @@ export default defineBuilding({
     // the data's shrubs stand on the ground: keep them under the deck
     { ring: offset(WING, -4), y: DECK - 1.2, falloff: 2 },
     { ring: offset(clean(UNDER), 2.2), y: T - 0.4, falloff: 0.8 },
+    // the drop-off circle, level with the lobby (KartaView 1872627817)
+    {
+      ring: ARRIVAL,
+      y: (x) => 10 + 0.6 * clamp((x + 443) / 20, 0, 1),
+      falloff: 1.5,
+    },
   ],
   clearTrees: [
     [

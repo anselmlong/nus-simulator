@@ -199,13 +199,24 @@ export function theatre(b: Builder, t: Theatre) {
     }
   }
   const up = y + (L.stage ? 0.2 : 0);
+  /** Where the wall behind the stage stands, `v` metres off the middle line. */
+  const wallAt = (v: number) =>
+    Math.max(
+      ...t.ring.flatMap((p, i): number[] => {
+        const [a, c] = [f.inv(p), f.inv(t.ring[(i + 1) % t.ring.length]!)];
+        return a[1] > v !== c[1] > v ? [a[0] + ((c[0] - a[0]) * (v - a[1])) / (c[1] - a[1])] : [];
+      }),
+    );
   for (let k = 0; k < n; k++) {
     const v = (k - (n - 1) / 2) * (wide + 0.3),
-      scr = new Face(b, f.at(D - 0.06, v - wide / 2), f.at(D - 0.06, v + wide / 2)),
+      [left, right] = [v - wide / 2, v + wide / 2],
+      off = Math.min(0, wallAt(v) - (wallAt(left) + wallAt(right)) / 2) - 0.06,
+      [P, Q] = [f.at(wallAt(left) + off, left), f.at(wallAt(right) + off, right)],
+      scr = new Face(b, P, Q),
       h0 = Math.min(up + 1.3, t.ceil - high - 0.35);
-    const face = scr.n[0] * f.u[0] + scr.n[1] * f.u[1] < 0 ? scr : new Face(b, f.at(D - 0.06, v + wide / 2), f.at(D - 0.06, v - wide / 2));
-    face.panel(-0.06, wide + 0.06, h0 - 0.06, h0 + high + 0.06, shell, 0.02);
-    face.panel(0, wide, h0, h0 + high, s('#f1f2f0', 'sign'), 0.04);
+    const face = scr.n[0] * f.u[0] + scr.n[1] * f.u[1] < 0 ? scr : new Face(b, Q, P);
+    face.panel(-0.06, face.L + 0.06, h0 - 0.06, h0 + high + 0.06, shell, 0.02);
+    face.panel(0, face.L, h0, h0 + high, s('#f1f2f0', 'sign'), 0.04);
   }
   const block = (u: number, v: number, w: number, d: number, h: number, c: Surface) => {
     const [x, z] = f.at(u, v);
