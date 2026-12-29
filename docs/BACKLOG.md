@@ -85,7 +85,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
   Flavours court (14.4 m) to the roof garden (22.7 m), as the architect plans and create-02 show; the straight
   18-riser flight and the 8.6 m foot above are from the pre-rebuild client. Plans now cited in utown-src's sources,
   geometry and step count listed as guesses; tools/check-walk.ts walks both flights; new spot utown-src-east-stair.
-- [ ] Bridge decks part 2b: link bridges over service roads with no OSM maxheight are still at grade + 0.35 m:
+- [ ] (in progress 2026-12-29, scheduled run) Bridge decks part 2b: link bridges over service roads with no OSM maxheight are still at grade + 0.35 m:
       NUH / Medical Drive (w109013194, w109013195, w883108098 level=1, w1561302413, w1561302422, w1561302424),
       Hon Sui Sen Drive w142086194 (indoor=yes), Science Park car-park aisles w159814824 / w159814825, and
       w142221859, w1167145239 (level:ref 1).
