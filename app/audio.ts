@@ -794,14 +794,14 @@ export class CampusAudio {
 
     // Warm low-frequency diesel firing frequency + simulated automatic gear shift warmth
     const gearMod = 1 - 0.18 * Math.floor(speedNorm * 2.9) / 2;
-    const baseFreq = (34 + speedNorm * 46 * gearMod) + thr * 14;
+    const baseFreq = (52 + speedNorm * 52 * gearMod) + thr * 16;
 
     nodes.oscMain.frequency.setTargetAtTime(baseFreq, now, 0.08);
     nodes.oscSub.frequency.setTargetAtTime(baseFreq * 0.5, now, 0.08);
     nodes.oscChug.frequency.setTargetAtTime(baseFreq * 1.506, now, 0.08);
 
     // Filter opens under throttle for warm diesel growl
-    const cutoff = 135 + speedNorm * 165 + thr * 150;
+    const cutoff = 300 + speedNorm * 200 + thr * 180;
     nodes.filter.frequency.setTargetAtTime(cutoff, now, 0.08);
 
     // Subtle diesel air-intake rumble scales with throttle
@@ -809,7 +809,7 @@ export class CampusAudio {
     nodes.intakeGain.gain.setTargetAtTime(0.06 + thr * 0.11, now, 0.09);
 
     // Overall comfortable warm engine level
-    const targetLevel = 0.095 + speedNorm * 0.045 + thr * 0.055;
+    const targetLevel = 0.08 + speedNorm * 0.045 + thr * 0.055;
     nodes.masterGain.gain.setTargetAtTime(targetLevel, now, 0.09);
   }
 
@@ -1867,7 +1867,7 @@ export class CampusAudio {
     oscMainGain.gain.setValueAtTime(0.45, now);
 
     const oscSubGain = ctx.createGain();
-    oscSubGain.gain.setValueAtTime(0.55, now);
+    oscSubGain.gain.setValueAtTime(0.25, now);
 
     const oscChugGain = ctx.createGain();
     oscChugGain.gain.setValueAtTime(0.22, now);
