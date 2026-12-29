@@ -126,7 +126,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
   (1089, 208) and (1061, 301) fall below 5.4 m, past the carriageways). KartaView 1872762233 / 1875485929 (2023, on the
   collector under both decks) show the same: ~6 m to the soffit, read against a van (low confidence). New spots
   sbv-collector-under(-se). The look of the decks and the bank beside the collector are new items at the end.
-- [ ] AYE cutting profile under the SBV flyover ("aye-sbv-cutting", ground_patches.json) is a guessed straight
+- [ ] (in progress 2026-12-29, scheduled run) AYE cutting profile under the SBV flyover ("aye-sbv-cutting", ground_patches.json) is a guessed straight
       6.6% grade between the DTM heights at (969, 146) and (1093, 291); expressways are usually far flatter.
       Find the real AYE levels (LTA / SLA spot heights, OneMap 3D, photos) and the real cutting width.
       (2026-12-17, blocked: same search as the item above, no AYE levels found.)
