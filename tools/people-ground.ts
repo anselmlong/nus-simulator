@@ -85,7 +85,7 @@ const clear = (x: number, z: number, y: number) => {
 };
 
 /** Nearest open ground to a wished-for place. */
-function open(x: number, z: number, hint?: number): { x: number; z: number; y: number; off: number } {
+function open(x: number, z: number): { x: number; z: number; y: number; off: number } {
   for (let r = 0; r <= 30; r += 0.5)
     for (let k = 0; k < Math.max(1, r * 8); k++) {
       const a = (k / Math.max(1, r * 8)) * Math.PI * 2,
@@ -93,7 +93,7 @@ function open(x: number, z: number, hint?: number): { x: number; z: number; y: n
         pz = Math.round((z + Math.sin(a) * r) * 10) / 10,
         g = walk.ground(px, pz);
       if (g === null) continue;
-      const y = walk.surfaceBelow(px, pz, hint ?? g + 0.6)!;
+      const y = walk.surfaceBelow(px, pz, g + 0.6)!;
       // Clear of the animals too, so the same key never has two answers.
       if (!clear(px, pz, y) || CAT_SPECS.some((c) => Math.hypot(c.x - px, c.z - pz) < 6)) continue;
       // Room for a body, and for you to stand in front of it.
@@ -109,7 +109,15 @@ function open(x: number, z: number, hint?: number): { x: number; z: number; y: n
 
 const people: Record<string, { x: number; z: number; y: number; cells: string }> = {};
 for (const c of CAST) {
-  const at = open(c.x, c.z, c.y === undefined ? undefined : c.y + 0.6),
+  if (c.y !== undefined) {
+    const y = walk.surfaceBelow(c.x, c.z, c.y + 0.6),
+      [rx, rz] = walk.resolve(c.x, c.z, c.y);
+    if (y === null || Math.abs(y - c.y) > 0.08 || Math.hypot(rx - c.x, rz - c.z) > 0.01) throw new Error(`no floor for ${c.name}`);
+    people[c.id] = { x: c.x, z: c.z, y: c.y, cells: '' };
+    console.log(c.id.padEnd(12), c.x, c.z, c.y, 'indoors');
+    continue;
+  }
+  const at = open(c.x, c.z),
     bits = new Uint8Array((GRID * GRID) / 8),
     half = GRID / 2,
     ys = new Map<number, number>([[half * GRID + half, at.y]]),
@@ -276,7 +284,7 @@ function trouble(p: number[]): string | null {
       metres += s;
       sinceCheck += s;
       [x, z, y] = [m.x, m.z, f];
-      if (sinceCheck < 2) continue;
+      if (sinceCheck < 0.8) continue;
       sinceCheck = 0;
       if (walk.isInsideBuilding(x, z, y)) return 'indoors';
       if (roadway(x, z)) return 'road';

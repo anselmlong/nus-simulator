@@ -5,11 +5,11 @@
  */
 
 /**
- * Where Bro stands. Cool Spot is inside COM2 Level 1, outside LT 16 (OSM node 11210351494, x -257.1 z 255.5). That
- * hall is not walk-in yet, so he waits outside the COM2 entrance. When it opens, set x, z and the floor height y,
- * then run `node tools/people-ground.ts`.
+ * Where Bro stands: behind the Cool Spot counter in COM2 Level 1, outside LT 16 (OSM node 11210351494), as built by
+ * campus/soc-biz/com2-hall.ts. If that floor is missing from the bake he waits outside the COM2 entrance instead.
+ * After moving him, run `node tools/people-ground.ts`.
  */
-export const BRO_AT: { x: number; z: number; y?: number } = { x: -267, z: 247 };
+export const BRO_AT = { x: -254.68, z: 256.11, y: 26.13, yaw: -1.18, reach: 4.2, fallback: { x: -268.3, z: 246.3 } };
 
 /** People move inside a square of GRID by GRID cells around where they stand (tools/people-ground.ts). */
 export const GRID = 64;
@@ -74,8 +74,13 @@ export interface NpcSpec {
   spot: string;
   x: number;
   z: number;
-  y?: number;
   yaw: number;
+  /** Height of the floor for someone indoors, who then keeps exactly to x and z. */
+  y?: number;
+  /** Where to stand when that floor does not exist. */
+  fallback?: { x: number; z: number };
+  /** How far away you can talk to them, metres. */
+  reach?: number;
   look: Look;
   idle: Idle;
   /** dash: sprints off and jogs back. flee: runs from you a few times. */
@@ -97,7 +102,6 @@ export const CAST: readonly NpcSpec[] = [
     name: 'Bro',
     spot: 'Cool Spot, COM2',
     ...BRO_AT,
-    yaw: -1.9,
     look: { skin: '#c99a6b', hair: '#26211f', top: '#2f8fb8', accent: '#ffffff', pants: '#30343d', shoes: '#3b3f47', extra: '#8a5a33', wear: W.human | W.trousers | W.cup },
     idle: 'serve',
     visits: [

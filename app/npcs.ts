@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import * as M from './materials.ts';
 import { Bodies, P, palette, POSE, type Palette } from './npc-body.ts';
 import { CAST, CROWD_BARKS, GRID, GRID_CELL, WEAR, type Errand, type Idle, type NpcSpec } from './npc-cast.ts';
 import { readStats, writeStats } from './stats.ts';
@@ -581,7 +582,8 @@ export class People {
     a.x = m.x;
     a.z = m.z;
     const f = this.walk.floor(a.x, a.z, m.y);
-    if (f !== null) a.y += (f - a.y) * Math.min(1, dt * 14);
+    // Smooth over kerbs and steps, but never leave the floor by more than a sole.
+    if (f !== null) a.y = clamp(a.y + (f - a.y) * Math.min(1, dt * 14), f - 0.12, f + 0.12);
     a.speed = speed;
     this.turn(a, Math.atan2(dx, -dz), dt, 9);
     return d - s < 0.12;
@@ -596,11 +598,12 @@ export class People {
     this.time += dt;
     this.near = this.nearest = null;
     this.active = false;
-    if (!this.shown || !this.residents.length) return;
+    // Until the first shadow map exists there is nothing to light people with.
+    if (!this.shown || !this.residents.length || !M.shared.uShadow0.value) return;
     this.bodies.start();
     const jumped = !me.flying && !me.grounded && this.lastY < me.pos.y - 0.01;
     this.lastY = me.pos.y;
-    let best = REACH;
+    let best = Infinity;
     for (const r of this.residents) {
       const dx = me.pos.x - r.x,
         dz = me.pos.z - r.z,
@@ -610,11 +613,17 @@ export class People {
         if (!this.walk.loaded(r.x, r.z)) continue;
         const f = this.walk.surfaceBelow(r.x, r.z, r.home.y + 0.6);
         if (f === null) continue;
+        const { y, fallback } = r.spec;
+        if (y !== undefined && fallback && Math.abs(f - y) > 0.08 && r.home.x !== fallback.x) {
+          r.home.x = r.x = fallback.x;
+          r.home.z = r.z = fallback.z;
+          continue;
+        }
         r.y = r.home.y = f;
         r.ready = true;
       }
       this.live(r, dt, me, d, dx, dz, jumped);
-      if (!me.flying && d < best && Math.abs(me.pos.y - 1.6 - r.y) < 2.5) {
+      if (!me.flying && d < best && d < (r.spec.reach ?? REACH) && Math.abs(me.pos.y - 1.6 - r.y) < 2.5) {
         best = d;
         this.nearest = r;
       }
