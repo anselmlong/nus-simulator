@@ -696,6 +696,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
 - [ ] Mapped ways still shut at a building: w1007616284 (UCC, stops at (-391.6, -531.7) and (-368.1, -574.3), no photo of the
       foyer), w876473740 (under the west end of the Central Library, 33.4 to 36.4 m, close under the library hall),
       w228622149 (Town Plaza, 86 m at 12.9 to 14.3 m). w1154436531 only clips two corners of LT13. Opened 2026-12-29 in
-      `campus/rooms/passages.ts`: w438846905, w746945693, w1035571337 (the MD11 stretch), w438383146, w174886375.
+      `campus/rooms/passages.ts`: w438846905, w746945693, w1035571337 (the MD11 stretch), w438383146. w174886375 (NUH main building, 20 m
+      at 20.1 m) meets a podium drawn 0.6 m above the path; fix the podium level first.
 - [ ] BIZ1 atrium stops at the level 4 soffit (22.3 m) with light panels; the real one rises to a well in the roof. Open the
       upper floors above it once a photo or plan gives the well's outline.

@@ -32,7 +32,6 @@ No photo of these: the OSM way gives the line, and the finish is plain.
 | MD11 | w1035571337 |
 | Chinese Library | w438383146 |
 | AS5 to LT8 | w1430299787, w1284673668 |
-| NUH main building | w174886375 |
 
 ## Open before this pass
 

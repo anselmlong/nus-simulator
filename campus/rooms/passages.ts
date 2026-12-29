@@ -28,10 +28,9 @@ const PAVE = surf('paver', '#a8a49b'),
 export const PASSAGES: Passage[] = [
   { way: 'w438846905', building: 'UTown Residence North Tower', line: [[-255.4, -967.5], [-260.6, -965.9], [-255.2, -948], [-251.2, -949.1]], width: 3, y: [18.4, 17.7, 17.9, 18.4], head: 3, open: [true, false] },
   { way: 'w746945693', building: 'BIZ2', line: [[-98.9, 366], [-98.3, 376.1], [-96.6, 390.5]], width: 3.2, y: [19.75, 20.6, 21.85], head: 2.8 },
-  { way: 'w1035571337', building: 'MD11', line: [[568.2, 84], [605.7, 97.6], [610.2, 99.2]], width: 3.2, y: 20.42, head: 3.2 },
+  { way: 'w1035571337', building: 'MD11', line: [[568.2, 84], [605.7, 97.6], [610.2, 99.2]], width: 3.2, y: 20.42, head: 3.2, open: [false, true] },
   { way: 'w438383146', building: 'Chinese Library', line: [[-341.2, -68.6], [-309.6, -57.6]], width: 3, y: [44.35, 42], head: 2.8, open: [true, false] },
   { way: 'w1430299787 and w1284673668', building: 'AS5', line: [[-514.2, 237.8], [-507.6, 251.6], [-500.6, 261.8], [-499.57, 264.5]], width: 3, y: [38.1, 37.4, 36.1, 35.9], head: 2.7 },
-  { way: 'w174886375', building: 'National University Hospital main building', line: [[918.6, 250.4], [890.9, 262.4], [892.8, 268.6]], width: 3.4, y: 20.15, head: 3 },
 ];
 
 /** Left and right edges of the way, mitred at the bends. */

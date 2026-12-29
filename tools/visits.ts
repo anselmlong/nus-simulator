@@ -66,7 +66,8 @@ function find(walk: Walk, [ax, az]: readonly [number, number], [bx, bz]: readonl
 function follow(walk: Walk, pts: readonly (readonly [number, number])[], y0: number) {
   let [x, z] = pts[0]!,
     y = y0,
-    drop = 0;
+    drop = 0,
+    edge = [0, 0];
   for (const target of pts.slice(1)) {
     const way = find(walk, [x, z], target, y);
     for (const [tx, tz] of way.path.slice(1))
@@ -76,12 +77,12 @@ function follow(walk: Walk, pts: readonly (readonly [number, number])[], y0: num
         const r = walk.move(x, z, x + ((tx - x) / d) * Math.min(d, 0.05), z + ((tz - z) / d) * Math.min(d, 0.05), y);
         [x, z] = [r.x, r.z];
         const to = walk.floor(x, z, r.y) ?? r.y;
-        drop = Math.max(drop, y - to);
+        if (y - to > drop) [drop, edge] = [y - to, [x, z]];
         y = to;
       }
-    if (Math.hypot(target[0] - x, target[1] - z) > 0.7) return { stuck: [x, z, y].map((v) => +v.toFixed(1)), y, drop };
+    if (Math.hypot(target[0] - x, target[1] - z) > 0.7) return { stuck: [x, z, y].map((v) => +v.toFixed(1)), y, drop, edge };
   }
-  return { y, drop, at: [x, z] as [number, number] };
+  return { y, drop, edge, at: [x, z] as [number, number] };
 }
 
 export function visit(walk: Walk, v: Visit): string[] {
@@ -95,8 +96,7 @@ export function visit(walk: Walk, v: Visit): string[] {
     if (!v.open && walk.ceiling(x, z, into.y + 1.9, into.y + 25) === null) faults.push('no ceiling');
     const back = follow(walk, [...v.walk].reverse(), into.y);
     if (back.stuck) faults.push(`stuck coming out at ${back.stuck}`);
-    const drop = Math.max(into.drop, back.drop);
-    if (drop > 0.45) faults.push(`falls ${drop.toFixed(2)} m`);
+    for (const { drop, edge } of [into, back]) if (drop > 0.45) faults.push(`falls ${drop.toFixed(2)} m at ${edge.map((v) => v.toFixed(1))}`);
     let near = 0;
     for (let k = 0; k < 12; k++) {
       const a = (k * Math.PI) / 6,
