@@ -316,7 +316,7 @@ async function boot() {
           ctl.clearInput();
           if (open && document.pointerLockElement === canvas) document.exitPointerLock();
         },
-        onGo: (cat, [x, y, z]) => {
+        onGo: (cat, [x, z, y]) => {
           exitBus(true);
           setBiking(false, true);
           ctl.setPose({ x, y: y + EYE, z }, Math.atan2(cat.x - x, z - cat.z), -0.2, 'walk');

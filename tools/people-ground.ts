@@ -3,7 +3,7 @@
  * app/people-ground.json: node tools/people-ground.ts. Run it again after a bake that moves walls or roads.
  *
  * Every person gets a grid of cells they can reach from where they stand without meeting a wall, a road, a car park,
- * a tree or a drop. Walkers get stretches of real footpaths that pass the same tests. Every path is then walked both
+ * a tree, a hedge, a slab only the drawing has, or a drop. Walkers get stretches of real footpaths that pass the same tests. Every path is then walked both
  * ways the way app/npcs.ts does it, a little to the left, and only the clean ones are kept.
  */
 import { writeFileSync } from 'node:fs';
@@ -12,6 +12,7 @@ import { CAST, GRID, GRID_CELL } from '../app/npc-cast.ts';
 import { Walk } from '../app/walk.ts';
 import { loadWorld } from '../bake/world.ts';
 import { bakedLeaves } from './baked.ts';
+import { drawnOver } from './drawn.ts';
 
 type P2 = [number, number];
 const walk = new Walk({ leaves: bakedLeaves() }),
@@ -77,11 +78,11 @@ function step(a: P2, b: P2, y: number): number | null {
   const r = walk.move(a[0], a[1], b[0], b[1], y);
   if (r.unloaded || Math.hypot(r.x - b[0], r.z - b[1]) > 0.02) return null;
   const f = walk.floor(b[0], b[1], r.y);
-  return f === null || Math.abs(f - y) > 0.45 ? null : f;
+  return f === null || Math.abs(f - y) > 0.45 || drawnOver(b[0], b[1], f) ? null : f;
 }
 const clear = (x: number, z: number, y: number) => {
   const [rx, rz] = walk.resolve(x, z, y);
-  return Math.hypot(rx - x, rz - z) < 1e-3 && !keepOff(x, z) && !walk.isInsideBuilding(x, z, y);
+  return Math.hypot(rx - x, rz - z) < 1e-3 && !keepOff(x, z) && !walk.isInsideBuilding(x, z, y) && !drawnOver(x, z, y);
 };
 
 /** Nearest open ground to a wished-for place. */
@@ -152,6 +153,7 @@ for (const c of CAT_SPECS) {
   const y = walk.surfaceBelow(c.x, c.z, walk.ground(c.x, c.z)! + 6)!,
     [rx, rz] = walk.resolve(c.x, c.z, y);
   if (Math.hypot(rx - c.x, rz - c.z) > 0.1 || walk.isInsideBuilding(c.x, c.z, y)) console.log('CAT IN WALL', c.name);
+  if (drawnOver(c.x, c.z, y)) console.log('CAT UNDER SOMETHING', c.name, drawnOver(c.x, c.z, y).toFixed(2));
   let best: [number, number, number] | null = null;
   for (const d of [2.5, 2, 3, 1.5])
     for (let k = 0; k < 12 && !best; k++) {
@@ -288,6 +290,7 @@ function trouble(p: number[]): string | null {
       sinceCheck = 0;
       if (walk.isInsideBuilding(x, z, y)) return 'indoors';
       if (roadway(x, z)) return 'road';
+      if (drawnOver(x, z, y)) return 'buried';
     }
   }
   return null;

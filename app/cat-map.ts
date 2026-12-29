@@ -17,7 +17,7 @@ interface Host {
   /** Where you are and the way you face (0 is north, clockwise). */
   me(): { x: number; z: number; yaw: number };
   onOpen(open: boolean): void;
-  /** Stand at x y z and look towards the cat. */
+  /** Stand at x, z on the floor at y and look towards the cat. */
   onGo(cat: CatSpec, at: [number, number, number]): void;
 }
 
