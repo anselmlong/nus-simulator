@@ -284,11 +284,17 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       cross-slope: straight terrace bands would need 4 m fills). Find a source for its real floor
       levels (NUS OED/Science pages, photos) or terrace it in 2-D (bands along both axes).
   Already solved by the rebuild (checked 2026-12-28): the hall is graded level at 15.95 m in `campus/science/frontier.ts` (spot science-frontier-interior).
-- [ ] Plazas: OSM plaza polygons drape on the DTM (e.g. -284,160 falls 18 m; 485,124 12 m;
+- [x] Plazas: OSM plaza polygons drape on the DTM (e.g. -284,160 falls 18 m; 485,124 12 m;
       -56,-351 9 m). Terracing them needs terrain support: cut/fill the base terrain mesh
       (192-seg grid, ~11.6 m cells) under level pads, or punch it and add a local fine patch.
       (2026-12-13: cuts exist now: TerrainSystem.addTerrainCuts hides terrain/landuse/paths/roads
       above y inside a polygon, max 6 cuts / 96 vertices in total; fills still need geometry.)
+  Done 2026-12-29: re-measured on the rebuilt terrain (module grades in): the worst cases are gone (Town Plaza 6.3 -> 1.4 m,
+  USC 5.5 -> 0.5 m via their modules) and nothing falls more than 8.3 m. New scripts/data/plaza_levels.json + enrich_world.py
+  apply_plaza_levels mark plazas that bake/terrain.ts shapeFlatLanduse grades level like the courts; SDE3 Plaza (2.0 m) and two
+  small paved squares (0.9 / 0.7 m) are levelled (no OSM steps in or beside them; level pad is a low-confidence guess). The
+  other 13 drape on purpose, each reason in the file's _audit (mapped steps carry the change, or a long stepless ramp).
+  Spots cde-sde3-plaza / -eye added. The three long stepless slopes are split off below.
 - [ ] (blocked: needs a floor plan or photos of Level 2) COM1 Level 2: the lobby stair/lifts are scenery (blocked). Sources: L2 is a "large open area"
       with Seminar Room 1 "directly ahead on the opposite side" (ALT 2023 venue page), the SoC main
       hallway (SUTD guide) and the rest of the Computing Gallery (comgallery.nus.edu.sg; NUS News
@@ -718,3 +724,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       lecture block's road face, but the photo shows a recessed glazed lobby with planting behind them, while
       lectureBlocks still draws solid beige stone with slot windows there. Fold this into the "SRC College Avenue West
       face" item when it is done.
+- [ ] Plaza slopes with no mapped steps (plaza_levels.json _audit): AS3 / LT 12-13 forecourt (-623, 190) falls 4.2 m over
+      38 m, MD1-MD4 (475, 122) 4.9 m over 81 m, CL / AS8 forecourt (-438, 25) 8.3 m over 83 m (central.md describes stepped
+      stairs and brick retaining walls there that OSM doesn't map). They drape on the DTM. Find photos (KartaView where a road
+      passes, references/clb-forum) or survey levels and either map the terraces as module grades or confirm the ramps.
