@@ -126,10 +126,16 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
   (1089, 208) and (1061, 301) fall below 5.4 m, past the carriageways). KartaView 1872762233 / 1875485929 (2023, on the
   collector under both decks) show the same: ~6 m to the soffit, read against a van (low confidence). New spots
   sbv-collector-under(-se). The look of the decks and the bank beside the collector are new items at the end.
-- [ ] (in progress 2026-12-29, scheduled run) AYE cutting profile under the SBV flyover ("aye-sbv-cutting", ground_patches.json) is a guessed straight
+- [x] AYE cutting profile under the SBV flyover ("aye-sbv-cutting", ground_patches.json) is a guessed straight
       6.6% grade between the DTM heights at (969, 146) and (1093, 291); expressways are usually far flatter.
       Find the real AYE levels (LTA / SLA spot heights, OneMap 3D, photos) and the real cutting width.
       (2026-12-17, blocked: same search as the item above, no AYE levels found.)
+  Done 2026-12-29: stale. The 6.6% grade came from the old SRTM surface model; since scripts/build_dtm.py (GEDTM30 bare
+  earth on SLA contours) the patch's ends read a = 18.3 m and b = 21.6 m, a 1.7% grade over 191 m, and the AYE profile
+  from (607, -183) to (1342, 487) stays within 13-24 m. KartaView 2022-08-15 eastbound panoramas (1856981353 ...
+  1856981945) and 1856588601 agree: road ahead and behind vanish 0-3 deg above the horizon (a gentle sag), side
+  verticals upright. Source note in ground_patches.json rewritten, no geometry change; cutting width and exact levels
+  stay unsourced. New spot aye-sbv-eastbound (vs 1856588601). Bank / abutment look is a new item at the end.
 - [ ] Single-lane one-way widths still at the 4.5 m fallback: Rochester Park (20 ways), Dover Close East, Sandwich
       Road, Ghim Moh Link, Heng Mui Keng Terrace, Kent Ridge Drive, Folkestone Road, Vista Exchange Green (canopy /
       unreadable on z19; the Rochester Park imagery also sits ~3-5 m off OSM), and 343 unnamed lanes=1 one-way
@@ -816,3 +822,8 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       guardrail rising ~4-6 m on the collector's south-west side (low confidence, no level); the game has flat lawn
       there (aye-sbv-cutting's 5 m side blend). Check against more panoramas along w479305358 / w479305360 and add a
       ground patch if the bank's top can be placed.
+- [ ] AYE eastbound under the SBV flyover vs KartaView 1856588601 (2022-08-02, spot aye-sbv-eastbound): the photo shows a
+      grassed bank on the south-west side rising to the flyover's west abutment and the deck low and close over the
+      carriageway on piers in the median and verge; the game shows a grey retaining wall on that side, flat lawn in front of
+      it and the deck reading thin and far. Check the bank top and abutment against more panoramas (1856981497,
+      1857668473 westbound) before adding a ground patch; also compare the deck soffit height seen from the AYE.

@@ -1185,3 +1185,7 @@ Finished backlog items and the work log of the old, runtime-built client (tag `p
       Medium confidence. New spot aye-lanes; verge audit clean, check-streets failures unchanged. Left: trunk widths
       and whether the AYE really has the full shoulders (new items).
 - 2026-12-29: bridge decks part 2b: every listed link bridge was already lifted by decks.ts's 4.5 m campus clearance except Medical Drive footbridge w883108098, whose north end now joins its OSM level-1 arm w1561302420 to elevator n14206033731 (bridge + liftEnd, like w1148565259), so the deck stands level 4.5 m over Medical Drive (34.1 m); KartaView 393704498 / 393704526 (2019) show the enclosed barrel-vault span well above the road. KartaView 1854130073 (2022) shows a 4.5 m height-limit sign on Ayer Rajah link bridge w159814824, now maxheight on aisle w464985763 (geometry unchanged). New spots nuh-medical-drive-bridge(-aerial). Left: the dogleg stair at the north landing, the enclosed look (new items).
+- 2026-12-29: AYE cutting under the SBV flyover: item stale. The guessed 6.6% grade dated from the SRTM DTM; on the
+  current GEDTM30 + SLA contour DTM the "aye-sbv-cutting" ends read 18.3 / 21.6 m (1.7% over 191 m), matching the near-level
+  road in KartaView 1856981353-1856981945 (2022-08-15) and 1856588601. Source note rewritten (no geometry change), spot
+  aye-sbv-eastbound added. Left: cutting width, bank and abutment look (new item).

@@ -84,6 +84,7 @@
 {"id":"sbv-flyover-side","kind":"ref","area":"all","pos":[940.0,60.0,330.0],"look":[1055.0,22.0,220.0]},
 {"id":"sbv-collector-under","kind":"ref","area":"all","pos":[1051.9,22.6,269.2],"look":[1025.4,23.5,239.2],"photo":"KartaView 1872762233 (2023-03-09) on collector w479305360, facing NW (heading 318)"},
 {"id":"sbv-collector-under-se","kind":"ref","area":"all","pos":[1051.9,22.6,269.2],"look":[1078.4,24.0,299.2],"photo":"KartaView 1872762233 (2023-03-09), facing SE"},
+{"id":"aye-sbv-eastbound","kind":"ref","area":"all","pos":[994.3,20.6,142.0],"look":[1059.9,20.8,217.5],"photo":"KartaView 1856588601 (2022-08-02) on the AYE eastbound w479167586, facing SE (heading 139)"},
 {"id":"pgp-terminal","kind":"ref","area":"pgpr","pos":[440.3,23.3,534.7],"look":[470.0,22.5,533.0],"photo":"KartaView 1875950121 (2023-03-29), facing east"},
 {"id":"pgp-terminal-aerial","kind":"ref","area":"pgpr","pos":[415.0,45.0,500.0],"look":[452.0,22.0,532.0]},
 {"id":"nuh-medical-drive-bridge","kind":"ref","area":"all","pos":[743.0,32.0,412.0],"look":[716.0,31.5,401.0],"photo":"KartaView 393704498 (2019-03-12), down Medical Drive facing WNW"},
