@@ -71,7 +71,7 @@ const TAIL: P2[] = [
 export default defineBuilding({
   id: 'utown-college-link',
   replaces: [],
-  replacesRoads: ['w174771671', 'w743307365', 'w743307366', 'w743307367', 'w743307368', 'w438517415', 'w125843598', 'w491082908', 'w1317516795', 'w1317516796'],
+  replacesRoads: ['w174771671', 'w743307365', 'w743307366', 'w743307367', 'w743307368', 'w1431606700', 'w438517415', 'w125843598', 'w491082908', 'w1317516795', 'w1317516796'],
   sources: [
     'dossiers/utown-core/create-01.jpg: curved deck, parapet with planting along its edges',
     'KartaView 1872639481 and 1872639673 (2023-03-09): Estate Office Drive passes under the bridge, 4.5 m limit on its edge beam; one wide girder, planted edges',

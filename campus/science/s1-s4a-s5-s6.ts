@@ -257,8 +257,8 @@ export default defineBuilding({
     for (const [cu, cv] of [
       [-7.5, -4.5],
       [0, -4.8],
-      [7.5, -4.5],
-      [7.5, 4.5],
+      [4.6, -4.5],
+      [4.6, 4.5],
     ]) {
       const v5: P2 = [-u5[1], u5[0]];
       const px = bay5C[0] + u5[0] * cu + v5[0] * cv;

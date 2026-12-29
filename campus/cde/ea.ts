@@ -339,9 +339,8 @@ export default defineBuilding({
       for (let u = 2; u < f.len; u += 5) f.bar(b, u, u + 0.4, 33, 41.6, -0.6, -0.2, GREY);
     }
 
-    // clipped hedges round the drop-off loop: green outside, maroon inside
+    // clipped hedge inside the drop-off loop; the outer one of ea-02 has no room beside Engineering Drive 1 as OSM draws it
     for (const [u0, u1, v0, v1] of [
-      [-15.5, -11.5, -4, 3],
       [-10, -8.6, -5, 4],
     ]) {
       const q = E.at((u0 + u1) / 2, (v0 + v1) / 2),

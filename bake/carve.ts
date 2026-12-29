@@ -282,7 +282,8 @@ export function carvePassages(b: Builder, occ: Occluders, world: WorldData, t: T
   for (const o of all) occ.open(o.quad, Math.min(...o.ground) - 4, Math.max(...o.top));
 
   const open = (x: number, z: number, but: Bay) => grid.at(x, z).some((o) => o !== but && within(o, x, z, -0.02)),
-    STEP = 0.25;
+    STEP = 0.25,
+    STRIPS = 4;
   for (const o of all) {
     const L = dist2(o.a, o.b),
       n = Math.max(1, Math.round(L / STEP));
@@ -342,8 +343,15 @@ export function carvePassages(b: Builder, occ: Occluders, world: WorldData, t: T
       for (const m of b.lods.slice(0, 3)) m.quad(up(p, ground(s)), up(q, ground(s)), up(q, top(s)), up(p, top(s)), [-away / L, 0, -dz / L], DARK);
       b.walls.push(p[0], p[1], q[0], q[1], ground(s), top(s));
     }
-    for (const [s, e] of runs((s) => [left(s), mid(s), right(s)].some(([x, z]) => solid(x, z) && occ.solid(x, z, top(s) + 0.5))))
-      for (const m of b.lods.slice(0, 3)) m.quad(up(left(s), top(s)), up(left(e), top(e)), up(right(e), top(e)), up(right(s), top(s)), [0, -1, 0], SOFFIT);
+    // In strips, so the soffit ends where the building overhead does.
+    for (let k = 0; k < STRIPS; k++) {
+      const across = (s: number, w: number) => mixP2(left(s), right(s), w / STRIPS);
+      for (const [s, e] of runs((s) => {
+        const [x, z] = across(s, k + 0.5);
+        return solid(x, z) && occ.solid(x, z, top(s) + 0.6);
+      }))
+        for (const m of b.lods.slice(0, 3)) m.quad(up(across(s, k), top(s)), up(across(e, k), top(e)), up(across(e, k + 1), top(e)), up(across(s, k + 1), top(s)), [0, -1, 0], SOFFIT);
+    }
   }
   return ways.length;
 }

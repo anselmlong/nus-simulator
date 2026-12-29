@@ -108,7 +108,7 @@ export default defineBuilding({
       return site.ground(p[0], p[1]);
     };
     // the entrance slab: a retaining plinth where the road falls away to the east
-    b.prism(F.rect(0, 57, 0, D - 1), L1 - 5.5, L1, FAIR, { top: surf('paver', '#a9a49b') });
+    b.prism(F.rect(0, 57, 0, D - 3.4), L1 - 5.5, L1, FAIR, { top: surf('paver', '#a9a49b') });
     b.prism(F.rect(57, W, 0, 24), L1 - 5.5, L1, FAIR, { top: surf('paver', '#a9a49b') });
     b.prism(F.rect(57, W, 24, D), L1 - 0.6, L1, FAIR, { top: surf('paver', '#a9a49b'), bottom: CONC });
     for (const v of [2.2, 5.4]) b.prism(F.rect(0.5, W - 0.5, v, v + 0.8), L1, L1 + 0.02, surf('paver', '#8a7866'), { reach: 'near', collide: false });

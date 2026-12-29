@@ -229,12 +229,6 @@ export default defineBuilding({
       y: DECK - 0.1,
       falloff: 9,
     },
-    // the drop-off circle, level with the lobby (KartaView 1872627817)
-    {
-      ring: ARRIVAL,
-      y: (x) => 10 + 0.6 * clamp((x + 443) / 20, 0, 1),
-      falloff: 2.5,
-    },
     {
       ring: [
         [-344, -990],
@@ -248,6 +242,12 @@ export default defineBuilding({
     // the data's shrubs stand on the ground: keep them under the deck
     { ring: offset(WING, -4), y: DECK - 1.2, falloff: 2 },
     { ring: offset(clean(UNDER), 2.2), y: T - 0.4, falloff: 0.8 },
+    // the drop-off circle, level with the lobby (KartaView 1872627817)
+    {
+      ring: ARRIVAL,
+      y: (x) => 10 + 0.6 * clamp((x + 443) / 20, 0, 1),
+      falloff: 1.5,
+    },
   ],
   clearTrees: [
     [
