@@ -68,7 +68,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
   (-350,-854) -> (-337,-846) matches the modelled one (-346.6,-853.4) -> (-327.4,-846.4) within that fit. The plan is
   now a source of utown-flavours; the 4 m width and exact line stay guesses. New spots utown-flavours-east and
   utown-src-east-tip (vs references/utown-create-plaza/ref_04.jpg). KartaView has nothing within 80 m of the tip.
-- [ ] SRC east-tip stair: check against a closer photo / the OAM UTown tour: the real flight likely curves with the
+- [ ] (in progress 2026-12-29, scheduled run) SRC east-tip stair: check against a closer photo / the OAM UTown tour: the real flight likely curves with the
       white wall (built straight along the OSM way), may have an intermediate landing, and may be open to the sky
       (built under the overhanging storeys, 3.2 m clear at the top). Riser count is from the DTM end grades
       (8.6 -> 11.4 m, 18 risers, 0.71 m treads): Town Green there is probably lower (the level-0 shops sit at
