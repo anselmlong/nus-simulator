@@ -5,6 +5,8 @@ import { ceiling, Face, lamps, partition } from './kit.ts';
 export interface TheatreLook {
   /** Chairs row by row, back to front, then over again. */
   seats: string[];
+  /** Back of the chairs, where it is not the colour of the seat. */
+  backs?: string;
   carpet: string;
   /** Wall behind the panels, and the panels in turn. */
   wall: string;
@@ -92,10 +94,10 @@ export function theatre(b: Builder, t: Theatre) {
     const u0 = behind + k * pitch,
       y = level(k + 1);
     tread(u0, k === rows - 1 ? t.depth + 5 : u0 + pitch, y);
-    row(u0 + pitch * 0.5, y, seat[k % seat.length]!);
+    row(u0 + pitch * 0.5, y, k);
   }
   /** One line of chairs across the room at u, broken at the aisles. */
-  function row(u: number, y: number, colour: Surface) {
+  function row(u: number, y: number, n0: number) {
     const ends = t.ring.flatMap((p, i): number[] => {
       const [a, c] = [f.inv(p), f.inv(t.ring[(i + 1) % t.ring.length]!)];
       return a[0] > u !== c[0] > u ? [a[1] + ((c[1] - a[1]) * (u - a[0])) / (c[0] - a[0])] : [];
@@ -112,11 +114,12 @@ export function theatre(b: Builder, t: Theatre) {
         q = (p: P2, h: number): [number, number, number] => [p[0], y + h, p[1]],
         [fu, fv] = [f.u, f.v];
       for (let k = 0; k < n; k++) {
+        const colour = seat[(n0 * 2 + k) % seat.length]!;
         const [a, c] = [v0 + k * w + 0.03, v0 + (k + 1) * w - 0.03],
           [A, C, D, E] = [f.at(u, a), f.at(u, c), f.at(u - 0.07, a), f.at(u - 0.07, c)],
           [G, H] = [f.at(u + 0.42, a), f.at(u + 0.42, c)];
         b.face([q(A, 0.4), q(C, 0.4), q(C, 0.86), q(A, 0.86)], [fu[0], 0, fu[1]], colour, 'near');
-        b.face([q(D, 0.3), q(E, 0.3), q(E, 0.86), q(D, 0.86)], [-fu[0], 0, -fu[1]], shell, 'near');
+        b.face([q(D, 0.3), q(E, 0.3), q(E, 0.86), q(D, 0.86)], [-fu[0], 0, -fu[1]], L.backs ? s(L.backs) : colour, 'near');
         b.face([q(A, 0.86), q(C, 0.86), q(E, 0.86), q(D, 0.86)], [0, 1, 0], shell, 'near');
         b.face([q(A, 0.44), q(C, 0.44), q(H, 0.44), q(G, 0.44)], [0, 1, 0], colour, 'near');
         b.face([q(G, 0.36), q(H, 0.36), q(H, 0.44), q(G, 0.44)], [fu[0], 0, fu[1]], shell, 'near');
@@ -186,7 +189,7 @@ export function theatre(b: Builder, t: Theatre) {
   const y = t.yFront,
     D = t.depth,
     n = t.screens ?? 1,
-    wide = n === 1 ? 5.2 : 3.6,
+    wide = n === 1 ? 6.4 : 3.6,
     high = (wide * 9) / 16;
   if (L.stage) {
     const r = slice(t.ring, f, D - apron + 1.6, D + 5);

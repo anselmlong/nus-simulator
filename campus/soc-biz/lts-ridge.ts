@@ -34,6 +34,7 @@ const CHILLER_ID = 'w1150409851';
 /** Walking tour page 7: dark blue panels between timber fins, cream stage wall, black chairs with blue pads. */
 const LOOK: TheatreLook = {
   seats: ['#33589b'],
+  backs: '#26272a',
   carpet: '#5a5f69',
   wall: '#c9c0ae',
   walls: ['#3b4f7d'],
