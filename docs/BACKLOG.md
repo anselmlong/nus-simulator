@@ -57,17 +57,25 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
   ~3.15 m over the plinth), the two guessed wall-side posts dropped. Lengths, spacing and soffit height are read off one
   panorama (low confidence). The route from the door to the Flavours lobby is split off below; the 2019 flat photo
   394169822 at the porch (-442.8, -846.0) answers HTTP 500 from the CDN, retry it.
-- [ ] (in progress 2026-12-29, scheduled run) Flavours east passage: confirm or move it. No OSM entrance node / photo backs the opening (only bridges
+- [x] Flavours east passage: confirm or move it. No OSM entrance node / photo backs the opening (only bridges
       w1317516794 + w1136122284 ending at both corners of the SRC east face, n4369032386 / n10591242272); check
       the OAM UTown virtual tour (nus.edu.sg/oam/virtual-tour/utown) or Mapillary for the real doors and width.
       (2026-12-15, blocked: the OAM tour page is a 360 viewer with a hotspot menu only ("2. Stephen Riady
       Centre", "13. Food Court", "19. Pickup Point at Level 1", "Walkway at Level 2"); no text, scene data
       not exposed to a fetch. Mapillary needs an API token. Needs someone to view the panoramas.)
+  Done 2026-12-29: confirmed, not moved. The architect L2 plan fitted to w125774787 (docs/sources/utown-core.md, about
+  5 m) shows an opening at the east tip beside the stair and lift straight into the open-air court, and its footbridge
+  (-350,-854) -> (-337,-846) matches the modelled one (-346.6,-853.4) -> (-327.4,-846.4) within that fit. The plan is
+  now a source of utown-flavours; the 4 m width and exact line stay guesses. New spots utown-flavours-east and
+  utown-src-east-tip (vs references/utown-create-plaza/ref_04.jpg). KartaView has nothing within 80 m of the tip.
 - [ ] SRC east-tip stair: check against a closer photo / the OAM UTown tour: the real flight likely curves with the
       white wall (built straight along the OSM way), may have an intermediate landing, and may be open to the sky
       (built under the overhanging storeys, 3.2 m clear at the top). Riser count is from the DTM end grades
       (8.6 -> 11.4 m, 18 risers, 0.71 m treads): Town Green there is probably lower (the level-0 shops sit at
       DTM 5.5-7.5), so the real flight is likely taller with normal ~0.3 m treads.
+      (2026-12-29: docs/sources/utown-core.md already reads the architect plans: open to the sky, curved, black
+      treads inside a white curved parapet, running L1 to L2 to the L3 roof garden (L1 to L3 plans, create-02);
+      ref_04.jpg shows the curved white wall wrapping the tip. Rebuild from that; spot utown-src-east-tip.)
       (2026-12-15, blocked: Archello (DP Architects text: "dual system of stacked pedestrian walkways" for the
       slope up from the low south side) and The Ridge 2013 ("Level 1: Restaurants, Convenience Stores ...;
       Level 2: Food court and Gymnasium; Level 3: Swimming Pool") say nothing of the east-tip stair; Architizer

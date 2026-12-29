@@ -57,11 +57,13 @@ export default defineBuilding({
     'OSM food court w1187504674: walls, stall nodes on level 2, entrances',
     'dossiers/utown-core/create-02.jpg: open half with round columns and awning sashes on the green side',
     'archello.com/project/stephen-riady-centre (view only): air-conditioned half north-west, open-air half south-east, street behind',
+    'docs/sources/utown-core.md (architect L2 plan, fit to w125774787, about 5 m): east passage at the tip beside the stair and lift, into the open-air court; footbridge (-350,-854) to (-337,-846)',
   ],
   guesses: [
     'stall order beyond the OSM nodes, stall fronts, tables, ceiling height',
     'position of the stair from the street to the gallery and of the one in the south passage',
     'stall names are dishes, not tenants',
+    'east passage width (4 m) and its exact line: the plan gives the opening, not its size',
   ],
   build(b) {
     // --- Walls. Main entrance at u 32.1-34.5, west door at the far end, passage to the footbridge in the east wall.
@@ -219,7 +221,7 @@ function southPassage(b: Builder) {
   sign(b, facing, 'FLAVOURS @ UTOWN', { y: L2 + 3.23, height: 0.2, surface: PAL.signWhite, out: 0.03, reach: 'near' });
 }
 
-/** Four metre wide way from the hall's east wall to the footbridge, and the bridge to Town Plaza. */
+/** Way from the hall's east wall (opening from the architect plan, 4 m width a guess) to the footbridge, and the bridge to Town Plaza. */
 function eastPassage(b: Builder) {
   const EF = (t: number, m: number): P2 => [-356.37 - 0.5928 * t + 0.8054 * m, -867.44 + 0.8054 * t + 0.5928 * m];
   const north = frame(EF(11.9, 0.8), EF(11.9, 14.6));
