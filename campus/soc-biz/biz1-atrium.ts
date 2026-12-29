@@ -27,7 +27,7 @@ const BANNER = ['#b3202c', '#1f5fa8', '#d8742a', '#2f8f6b', '#c23a2e', '#2b86b8'
   DONOR = ['#2e8fc4', '#5fa83a', '#6a2f7d', '#e08a35', '#2458a6', '#8f1f35'].map((c) => surf('render', c)),
   CHAIR = ['#7fae3c', '#e0b52c', '#3a78b8'].map((c) => surf('metal', c));
 
-export function atrium(b: Builder, y: number, soffit: number, floorH: number) {
+export function atrium(b: Builder, y: number, soffit: number, floorH: number, ground: (x: number, z: number) => number) {
   const hall: Ring = [[W, N], [E, N], [E, FRONT], [W, FRONT]],
     mouth = [at(-STAIR.half, -9), at(STAIR.half, -9), at(STAIR.half, 10), at(-STAIR.half, 10)];
   for (const cut of [hall, mouth, [[-262.5, 464], [-257.5, 464], [-257.5, 477], [-262.5, 477]] as Ring]) b.bore(cut, y + 0.01, soffit);
@@ -38,9 +38,20 @@ export function atrium(b: Builder, y: number, soffit: number, floorH: number) {
   const top = soffit - 0.06;
   ceiling(b, all, top, WHITE);
 
+  // The mapped back way out: a door in the corner and steps down to the footpath behind.
+  const [DW, DE] = [-239.9, -238.1],
+    foot: P2 = [-237.65, 441.25];
+  b.bore([[DW, 442.5], [DE, 442.5], [DE, N + 0.4], [DW, N + 0.4]], y + 0.01, y + 2.6);
+  b.stairs(foot, [-239.12, 443.98], 1.8, ground(...foot), y, FLOOR);
+  for (const x of [DW, DE]) partition(b, [x, x === DW ? 443.4 : 444.4], [x, N], y, y + 2.7, WHITE, { thick: 0.1 });
+  const under: Ring = [[DW, 443.4], [DE, 444.4], [DE, N], [DW, N]];
+  b.prism(under, y, y + 0.02, FLOOR, { reach: 'near', collide: false, occlude: false, sides: false, bottom: false });
+  b.floor(under, y);
+  ceiling(b, under, y + 2.6, WHITE);
+
   const o = { thick: 0.3, shift: 1 };
   const left: P2[] = [at(-STAIR.half, -1), at(-STAIR.half, 10), [W, 459.85], [W, N], [E, N], [E, 464.5]];
-  for (let i = 0; i + 1 < left.length; i++) partition(b, left[i]!, left[i + 1]!, y, top, WHITE, o);
+  for (let i = 0; i + 1 < left.length; i++) partition(b, left[i]!, left[i + 1]!, y, top, WHITE, i === 3 ? { ...o, gaps: [{ from: DW - W, to: DE - W, head: 2.6 }] } : o);
   partition(b, [E, 464.5], [-241.5, 464.5], y, top, WHITE, { thick: 0.3 });
 
   // Faces look into the hall: edges run so that their normal points inwards.
@@ -58,7 +69,7 @@ export function atrium(b: Builder, y: number, soffit: number, floorH: number) {
   back.panel(...run(1.5, 6.2), y + 1.0, y + 2.1, SHOP, 0.03);
   back.box(...run(2.6, 5.2), y + 2.2, y + 2.85, 0.1, 0.16, METAL);
   back.text('the SPREAD', 2.95, y + 2.42, 0.24, LETTER, 0.18);
-  back.panel(...run(10, 23), y, y + 3.55, MARBLE, 0.02);
+  back.panel(...run(10, 21.9), y, y + 3.55, MARBLE, 0.02);
   back.box(...run(12.6, 17.8), y + 1.0, y + 3.3, 0.02, 0.14, METAL);
   back.panel(...run(12.75, 17.65), y + 1.12, y + 3.18, surf('sign', '#9b2f33'), 0.15);
 
@@ -96,7 +107,7 @@ function galleries(b: Builder, f: Face, y: number, top: number, floorH: number) 
   for (const k of [1, 2]) {
     const y0 = y + k * floorH - 0.25;
     f.box(0, f.L, y0, y0 + 1.45, 0, 0.35, WHITE, false, 'mid');
-    f.panel(0, f.L, y0 + 1.45, Math.min(top, y0 + floorH), DARK, 0.02, 'mid');
+    f.panel(0, f.L, y0 + 1.45, Math.min(top, y0 + floorH), surf('render', '#34383b'), 0.02, 'mid');
     f.box(0, f.L, y0 + 1.75, y0 + 1.8, 0.2, 0.26, PAL.metalLight);
     for (let s = 0.5, i = k; s + 2.3 < f.L; s += 2.75, i++) f.panel(s, s + 2.3, y0 + 0.12, y0 + 1.33, BANNER[(i * 3) % BANNER.length]!, 0.37, 'mid');
     for (let s = 0; s <= f.L; s += 5.5) f.box(Math.max(0, s - 0.2), Math.min(f.L, s + 0.2), y0 + 1.45, Math.min(top, y0 + floorH), 0, 0.3, WHITE, false, 'mid');

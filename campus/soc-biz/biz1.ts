@@ -42,6 +42,7 @@ export default defineBuilding({
     'dossiers/biz/biz1-kv-01.jpg & biz1-kv-02.jpg: 2023 Kent Ridge Drive approach, wide dark-granite ceremonial entry stairs, recessed dark lobby, plinth sign `NUS BUSINESS SCHOOL / MOCHTAR RIADY BUILDING`',
     'dossiers/central/sfah-02.jpg: NW curve receiving elevated link bridge from Shaw Foundation Alumni House',
     'NUS Business School walking tour (PDF, 2025, copyright NUS, looked at only): MRB Atrium with bannered galleries, donor wall, The Spread, screen, BIZCareers door; entry stairs',
+    'OSM covered way w1203478209 from the portal across the hall to steps w1201226101 at its north-east corner',
     'OSM w140087160 footprint (8 levels / 32.0 m)',
   ],
   guesses: [
@@ -153,7 +154,7 @@ export default defineBuilding({
       reach: 'always',
     });
 
-    atrium(b, yPodium, yPortalTop - 0.45, floorH);
+    atrium(b, yPodium, yPortalTop - 0.45, floorH, (x, z) => site.ground(x, z));
     b.railing([[-261.2, 475.0], [-252.1, 475.1], [-250.4, 474.9], [-247.3, 475.7], [-241.5, 478]], yPodium, 1.05, PAL.metalLight, PAL.glassClear);
 
     // --- 3. Five Continuous Upper Curtain-Wall Storeys bridging over the portal (Levels 4-8, yPortalTop .. yTop) ---
