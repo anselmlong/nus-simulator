@@ -25,6 +25,7 @@ export class UI {
   private phone: boolean;
   private mode: Mode = 'walk';
   private riding = false;
+  private driving = false;
   private retryFn: (() => void) | null = null;
   private flyUpHeld = false;
   private flyDownHeld = false;
@@ -218,9 +219,11 @@ export class UI {
     this.bikeBtn.title = biking ? 'Dismount bicycle (B)' : 'Ride bicycle (B)';
   }
 
-  setRiding(riding: boolean) {
-    if (this.riding === riding) return;
+  /** A driver keeps the joystick, a passenger has nothing to steer. */
+  setRiding(riding: boolean, driving = false) {
+    if (this.riding === riding && this.driving === driving) return;
     this.riding = riding;
+    this.driving = driving;
     this.syncWalkControls();
   }
 
@@ -232,8 +235,9 @@ export class UI {
     this.viewBtn.hidden = !(walking && !this.riding);
     this.jumpBtn.hidden = !(walking && !this.riding && this.phone);
     this.flyPad.hidden = !(flying && this.phone);
-    this.joystickZone.hidden = !(this.phone && ready && !this.riding);
-    document.body.classList.toggle('has-joystick', this.phone && ready && !this.riding);
+    const stick = this.phone && ready && (!this.riding || this.driving);
+    this.joystickZone.hidden = !stick;
+    document.body.classList.toggle('has-joystick', stick);
   }
 
   setStick(s: StickState) {

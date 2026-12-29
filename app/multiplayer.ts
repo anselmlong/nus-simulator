@@ -33,6 +33,8 @@ export interface MultiplayerOptions {
   offline?: boolean;
   /** Optional ground height lookup so remote characters get accurate contact shadows when jumping/flying. */
   getGroundY?: (x: number, z: number, y: number) => number | null;
+  /** Draw a bus round a player in bus mode, called every frame for each one in sight. */
+  drawBus?: (x: number, y: number, z: number, yaw: number) => void;
   /** Called whenever a chat message arrives (including your own confirmed messages). */
   onChat?: (msg: ChatEvent) => void;
   /** Called when online player count or connection state changes. */
@@ -799,7 +801,9 @@ export class Multiplayer {
       const groundY = this.resolveRemoteGround(r);
 
       // When stationary, turn smoothly toward their network look yaw; when moving, face travel direction.
-      if (!isBus) {
+      if (isBus) {
+        this.opts.drawBus?.(r.curX, r.curY, r.curZ, r.curYaw);
+      } else {
         if (horizSpeed <= 0.2) {
           r.character.facing += shortestAngle(r.character.facing, r.curYaw) * yawK;
         }
