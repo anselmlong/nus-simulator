@@ -52,6 +52,7 @@ for (const route of BUS_ROUTES) {
   let camYaw = body.yaw,
     hidden = 0,
     longestHidden = 0,
+    lift = 0,
     time = 0,
     frames = 0,
     off = 0,
@@ -138,6 +139,8 @@ for (const route of BUS_ROUTES) {
         }
         deepest = Math.max(deepest, overlap(body));
         guide.point(guide.at, p);
+        if (Math.hypot(body.x - STEPS_ON_ROAD.x, body.z - STEPS_ON_ROAD.z) > STEPS_ON_ROAD.r + 6)
+          lift = Math.max(lift, Math.abs(guide.height(guide.at) - body.y));
         if (body.grounded && Math.hypot(body.x - STEPS_ON_ROAD.x, body.z - STEPS_ON_ROAD.z) > STEPS_ON_ROAD.r) {
           const under = walk.surfaceBelow(body.x, body.z, body.y + 1.2)! - body.y;
           if (log && under > 0.3 && under > sunk)
@@ -153,13 +156,14 @@ for (const route of BUS_ROUTES) {
     stopped.push(Math.round(time - t0));
   }
   const ok = !stuck && !reverses && !hits && deepest < 0.05 && sunk < 0.7 && off * 6 < frames * 0.03;
-  check(`${route.id} stop to stop`, ok && longestHidden < 1, {
+  check(`${route.id} stop to stop`, ok && longestHidden < 1 && lift < 1.2, {
     stuck,
     legs: stopped,
     minutes: +(time / 60).toFixed(1),
     offRoadPercent: +((off * 600) / frames).toFixed(1),
     wallOverlap: +deepest.toFixed(3),
     heightError: +sunk.toFixed(2),
+    routeHeightError: +lift.toFixed(2),
     hits,
     reverses,
     roofHidesBusSeconds: +longestHidden.toFixed(1),

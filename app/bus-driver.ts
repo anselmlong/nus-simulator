@@ -91,8 +91,6 @@ export class BusDriver {
   private shake = 0;
   private readonly still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   private readonly spot = { x: 0, z: 0, dx: 0, dz: 0 };
-  /** The road surface where the bus is along its route, so that under a bridge the way back is still onto the bridge. */
-  private readonly road = { at: 0, y: 0 };
   /** The bus against the next bay: metres past the mark, metres left of it, radians off. */
   private readonly bay = { along: 0, left: 0, turn: 0 };
   private readonly state: PanelState = { turn: null, title: '', far: '', kmh: 0, stop: '', points: '', ride: null };
@@ -155,14 +153,12 @@ export class BusDriver {
     guide.join(bus.x, bus.z, bus.yaw);
     body.others.length = 0;
     body.place(bus.x, bus.y, bus.z, bus.yaw, Math.min(bus.speed, 5));
-    guide.point(guide.at, this.spot);
-    this.road.at = guide.at;
-    this.road.y = walk.surfaceBelow(this.spot.x, this.spot.z, body.y + 3) ?? body.y;
-    // The timetable runs down the middle of the road and through some walls. A driver starts in the lane.
+    // The timetable runs down the middle of the road, through some walls and under a bridge. A driver starts in the lane.
     if (
       body.probe() > 0.05 ||
       (fromTimetable &&
         (guide.away > 3 ||
+          guide.height(guide.at) - bus.y > 2 ||
           Math.abs(wrap(bus.yaw - this.laneYaw())) > 0.4 ||
           walk.isInsideBuilding(bus.x, bus.z, bus.y)))
     )
@@ -255,25 +251,11 @@ export class BusDriver {
     return Math.atan2(p.dx, -p.dz);
   }
 
-  /** Walk the road along the line to where the bus is now. */
-  private trackRoad() {
-    const { guide, road, spot } = this,
-      on = guide!.ahead(road.at, guide!.at),
-      way = on > guide!.length / 2 ? on - guide!.length : on,
-      n = Math.ceil(Math.abs(way) / 1.5),
-      from = road.at;
-    for (let k = 1; k <= n; k++) {
-      guide!.point(from + (way * k) / n, spot);
-      road.y = this.d.walk.surfaceBelow(spot.x, spot.z, road.y + 1.4) ?? road.y;
-    }
-    road.at = guide!.at;
-  }
-
   private toLane() {
-    const { body, guide, spot, road } = this;
-    this.trackRoad();
+    const { body, guide, spot } = this,
+      road = guide!.height(guide!.at);
     guide!.point(guide!.at, spot);
-    body.place(spot.x, road.y, spot.z, Math.atan2(spot.dx, -spot.dz));
+    body.place(spot.x, this.d.walk.surfaceBelow(spot.x, spot.z, road + 1) ?? road, spot.z, Math.atan2(spot.dx, -spot.dz));
   }
 
   /** Back onto the road at the nearest point of the route. */
@@ -451,7 +433,6 @@ export class BusDriver {
     if (g.away > OFF_ROUTE && !this.shift) g.join(body.x, body.z, body.yaw);
     else if (g.away > OFF_ROUTE) g.find(body.x, body.z, body.yaw, this.next);
     else g.follow(body.x, body.z, body.yaw);
-    this.trackRoad();
     g.point(g.stops[this.next], spot);
     const x = body.x - spot.x,
       z = body.z - spot.z;
