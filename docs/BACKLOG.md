@@ -725,7 +725,8 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
 - [ ] The lane between the SRC corner and the Create Way ramp (-379, -808) is about 1 m wide at its mouth and two rails
       cross it. OSM w396880475 has it 5 m wide. The SRC outline or the ramp wall is out by a few metres.
 - [ ] PGP Residences: aisles that OSM puts at layer -1 but which reach daylight still run into Blocks 5, 6 and 7
-      (w1092511079 (597, 617), w1092511084 (566, 661), w1092511082 (592, 726), w1310455569 and w444145333 (407, 524)).
+      (w1092511079 (597, 617), w1092511084 (566, 661), w1092511082 (592, 726), w1310455569 and w444145333 (407, 524)),
+      and the south lane into its amenity blocks (w1092511083, w1092511085, w1092511087, (457, 685) to (568, 669)).
       Find the car park mouths in a photo. The basement loop itself is off the surface (`underground`).
 - [ ] Engineering roads that end in walls: the turning circle w1316808635 (-630, -169) overlaps EW1 by 17 m (OSM drew it
       in 2024, so the building may have changed), and the corner of EW1A stands on w140087012 (-680, -331).
