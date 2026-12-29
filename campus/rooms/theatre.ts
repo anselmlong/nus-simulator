@@ -84,7 +84,8 @@ export function theatre(b: Builder, t: Theatre) {
     const r = slice(t.ring, f, u0, u1);
     if (r.length < 3) return;
     b.prism(r, Math.max(base, y - 0.55), y, carpet, { reach: 'mid', collide: false, occlude: false });
-    b.floor(r, y);
+    // Runs a little under the row behind, so no walker finds the joint between two rows.
+    b.floor(slice(t.ring, f, u0 - 0.1, u1), y);
   };
   tread(-5, behind, t.yBack);
   for (let k = 0; k < rows; k++) {

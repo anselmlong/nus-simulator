@@ -45,7 +45,8 @@ export default defineBuilding({
     'survey ground: both sites fall from the door to the stage end',
   ],
   guesses: ['outside walls, drawn after LT6: no photo of the outside of LT2 or LT7', 'row count and the drop from the back row to the stage', 'which way LT7 faces, from its outline and the slope', 'the stage doors are left shut'],
-  grades: [hallBed(LT2), hallBed(LT7)],
+  // The doorstep of LT7 lies on a cross slope.
+  grades: [hallBed(LT2), { ring: [[-590.2, -372.6], [-584.4, -375.4], [-583, -372.4], [-588.8, -369.6]], y: 40.3, falloff: 4 }, hallBed(LT7)],
   build(b, site) {
     hall(b, site, LT2);
     hall(b, site, LT7);
