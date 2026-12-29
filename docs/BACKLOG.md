@@ -284,7 +284,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       cross-slope: straight terrace bands would need 4 m fills). Find a source for its real floor
       levels (NUS OED/Science pages, photos) or terrace it in 2-D (bands along both axes).
   Already solved by the rebuild (checked 2026-12-28): the hall is graded level at 15.95 m in `campus/science/frontier.ts` (spot science-frontier-interior).
-- [ ] Plazas: OSM plaza polygons drape on the DTM (e.g. -284,160 falls 18 m; 485,124 12 m;
+- [ ] (in progress 2026-12-29, scheduled run) Plazas: OSM plaza polygons drape on the DTM (e.g. -284,160 falls 18 m; 485,124 12 m;
       -56,-351 9 m). Terracing them needs terrain support: cut/fill the base terrain mesh
       (192-seg grid, ~11.6 m cells) under level pads, or punch it and add a local fine patch.
       (2026-12-13: cuts exist now: TerrainSystem.addTerrainCuts hides terrain/landuse/paths/roads
