@@ -241,7 +241,11 @@ function nearest(ring: Ring, [x, z]: P2): { edge: number; s: number } {
 export function bed(outline: Ring, t: Pick<Theatre, 'back' | 'facing' | 'depth' | 'yBack' | 'yFront' | 'behind' | 'apron'>, out = 1.5): Grade {
   const f = new Frame(t.facing, t.back),
     [a, z] = [t.behind ?? 1.8, t.depth - (t.apron ?? 4)];
-  return { ring: offset(clean(outline), out), y: (x, w) => t.yBack - 0.45 - (t.yBack - t.yFront) * Math.max(0, Math.min(1, (f.inv([x, w])[0] - a) / (z - a))), falloff: 2 };
+  return { ring: offset(clean(outline), out), y: (x, w) => {
+    // Level with the back floor at the doors, clear of the steps further down.
+    const [u] = f.inv([x, w]);
+    return t.yBack - 0.12 - 0.33 * Math.max(0, Math.min(1, u)) - (t.yBack - t.yFront) * Math.max(0, Math.min(1, (u - a) / (z - a)));
+  }, falloff: 2 };
 }
 
 /** The outside walls of a hall that is hollow inside: one thickness of wall with the same doorways. `facade` draws the sides without doors. */

@@ -89,9 +89,6 @@ const smallUtility: GenericSpec = {
 
 export const specs: Record<string, GenericSpec> = {
   // Named FASS lecture theatres without exterior photos
-  w142080063: { ...lectureTheatre, height: 14.5 }, // LT 8 (sits on 6.6 m slope beside AS5)
-  w142078782: lectureTheatre, // LT 9
-  w142078783: lectureTheatre, // LT 10
   w142076923: lectureTheatre, // LT 11
   w142077784: lectureTheatre, // LT 12
   w142079319: lectureTheatre, // LT 14
@@ -101,7 +98,6 @@ export const specs: Record<string, GenericSpec> = {
   w142078204: connectorCharcoal, // between AS2, LT 12, AS3
   w142078205: connectorCharcoal, // between AS2, LT 13, LT 12, AS3
   w142078390: connectorCharcoal, // between AS1/AS2 and AS3
-  w142079009: connectorCharcoal, // between AS1, LT 9, LT 10
   w142079010: connectorCharcoal, // between AS1 and LT 9
   w142079836: connectorWhite, // between AS3, AS7, AS4
   w142079840: connectorWhite, // between AS3 and AS4

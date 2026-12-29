@@ -131,6 +131,7 @@ export async function assemble(around?: [number, number, number]): Promise<Campu
       buildGeneric(builder, d, terrain, specs.get(d.id));
       generic++;
     }
+  for (const m of modules) if (m.after && (!m.replaces.length || m.replaces.some((id) => near(defs.get(id)!.cx, defs.get(id)!.cz, 60)))) m.after(builder, site);
   const roads = streets(builder, occ, world, terrain, new Set(modules.flatMap((m) => m.replacesRoads ?? [])), near);
   const cleared = modules.flatMap((m) => m.clearTrees ?? []);
   const planting = plant(world, builder, terrain, cleared, near);

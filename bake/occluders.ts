@@ -67,6 +67,25 @@ export class Occluders {
       }
     }
   }
+  /** Take away what stands between two heights inside a ring. */
+  remove(ring: Ring, y0: number, y1: number) {
+    const [a, b, c, d] = bbox(ring),
+      lo = encY(y0),
+      hi = encY(y1),
+      S = this.spans;
+    for (let z = Math.max(WORLD.minZ, Math.floor(b)); z <= Math.min(WORLD.minZ + N - 1, Math.floor(d)); z++)
+      for (let x = Math.max(WORLD.minX, Math.floor(a)); x <= Math.min(WORLD.minX + N - 1, Math.floor(c)); x++) {
+        if (!inside(ring, x + 0.5, z + 0.5)) continue;
+        const o = ((z - WORLD.minZ) * N + (x - WORLD.minX)) * STRIDE,
+          left: number[] = [];
+        for (let m = 0; m < SLOTS && S[o + m * 2]; m++) {
+          const [sb, st] = [S[o + m * 2], S[o + m * 2 + 1]];
+          if (Math.min(st, lo) > sb) left.push(sb, Math.min(st, lo));
+          if (st > Math.max(sb, hi)) left.push(Math.max(sb, hi), st);
+        }
+        for (let m = 0; m < STRIDE; m++) S[o + m] = left[m] ?? 0;
+      }
+  }
   private insertSpan(o: number, b: number, t: number) {
     const S = this.spans;
     let cnt = 0;
