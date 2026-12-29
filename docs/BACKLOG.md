@@ -111,7 +111,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
   KartaView 393704498 / 393704526 (2019) show it well above Medical Drive. KartaView 1854130073 (2022) shows a 4.5 m
   height-limit sign on w159814824's fascia, now a sourced maxheight on aisle w464985763 (no move). The other clearances
   stay the 4.5 m guess. New spots nuh-medical-drive-bridge(-aerial); audit-roads clean there.
-- [ ] SBV flyover shortfalls (bridges.ts keeps the deck at the DTM / 1:12 cap, less than LTA 5.4 m): the
+- [ ] (in progress 2026-12-29, scheduled run) SBV flyover shortfalls (bridges.ts keeps the deck at the DTM / 1:12 cap, less than LTA 5.4 m): the
       northbound carriageway w121762747 / w633827050 clears the AYE by ~4 m (the DTM has no hump on its side),
       and the southbound deck's south abutment (w22278342 end (1040, 279)) is ~10 m from collector road
       w479305360, which passes under it with ~1-3 m. Needs the real profile: approach embankments on
