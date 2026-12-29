@@ -12,7 +12,7 @@ export interface Canteen {
 }
 /** Positions from data/world.json `canteens`; cart spots checked against the baked collision. */
 export const CANTEENS: readonly Canteen[] = [
-  { id: 'the-deck', name: 'The Deck', x: -434, z: 209.3, cart: { x: -434, z: 211, near: 39.8, yaw: 0 } },
+  { id: 'the-deck', name: 'The Deck', x: -434, z: 209.3, cart: { x: -427, z: 204, near: 39.8, yaw: 0 } },
   { id: 'techno-edge', name: 'Techno Edge', x: -523.1, z: -161.4, cart: { x: -516, z: -151, near: 40.2, yaw: 0 } },
   { id: 'frontier', name: 'Frontier', x: 447.4, z: 20, cart: { x: 437.4, z: 12, near: 15.9, yaw: 0 } },
   { id: 'fine-food', name: 'Fine Food', x: -290.8, z: -825, cart: { x: -285.8, z: -824, near: 14.4, yaw: 0 } },
