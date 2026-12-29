@@ -1,9 +1,9 @@
 /**
  * Works out where people may stand and walk, from the baked collision and the road map, and writes
- * app/people-ground.json: node tools/people-ground.ts. Run it again after a bake that moves walls or roads.
+ * app/people-ground.json: node --max-old-space-size=2500 tools/people-ground.ts. Run it again after a bake that moves walls or roads.
  *
  * Every person gets a grid of cells they can reach from where they stand without meeting a wall, a road, a car park,
- * a tree, a hedge, a slab only the drawing has, or a drop. Walkers get stretches of real footpaths that pass the same tests. Every path is then walked both
+ * a tree, a hedge, anything only the drawing has, or a drop. Walkers get stretches of real footpaths that pass the same tests. Every path is then walked both
  * ways the way app/npcs.ts does it, a little to the left, and only the clean ones are kept.
  */
 import { writeFileSync } from 'node:fs';
@@ -153,7 +153,7 @@ for (const c of CAT_SPECS) {
   const y = walk.surfaceBelow(c.x, c.z, walk.ground(c.x, c.z)! + 6)!,
     [rx, rz] = walk.resolve(c.x, c.z, y);
   if (Math.hypot(rx - c.x, rz - c.z) > 0.1 || walk.isInsideBuilding(c.x, c.z, y)) console.log('CAT IN WALL', c.name);
-  if (drawnOver(c.x, c.z, y)) console.log('CAT UNDER SOMETHING', c.name, drawnOver(c.x, c.z, y).toFixed(2));
+  if (drawnOver(c.x, c.z, y)) console.log('ANIMAL IN SOMETHING DRAWN', c.name);
   let best: [number, number, number] | null = null;
   for (const d of [2.5, 2, 3, 1.5])
     for (let k = 0; k < 12 && !best; k++) {

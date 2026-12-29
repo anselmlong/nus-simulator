@@ -247,7 +247,7 @@
 
   #cat-map section {
     width: 100%;
-    height: 44%;
+    height: max(44%, 368px);
     padding-left: 0;
   }
 

@@ -1,28 +1,64 @@
 /**
- * What is drawn over a spot of open floor, read from the baked tiles: a slab, a bench or a planter the collision does
- * not know, and the low planting. The app's own Walk class cannot see these, so people would stand waist deep in them.
+ * What is drawn where a body would stand, read from the baked tiles: a slab, a wall, a bench or a planter the collision
+ * does not know, and the low planting. The app's own Walk class cannot see these, so people would stand inside them.
  */
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { inflateRawSync } from 'node:zlib';
 import { MeshoptDecoder } from 'meshoptimizer';
-import { GROUND_KIND_TEX, GROUND_TEX, LEAF, posStep, sdfRange, tileOrigin, VERTEX_STRIDE, type TileHeader } from '../shared/format.ts';
+import { GROUND_KIND_TEX, GROUND_TEX, LEAF, posStep, sdfRange, tileOrigin, VERTEX_STRIDE, WORLD, type TileHeader } from '../shared/format.ts';
 import { PLANT_FLOATS } from '../shared/flora.ts';
 
 const dir = new URL('../public/campus/', import.meta.url),
   BIN = 2,
-  LOW = 0.2,
-  HIGH = 1.8;
+  /** A body: from above the next stair to the top of the head, and half as wide as the shoulders. */
+  LOW = 0.45,
+  HIGH = 1.7,
+  BODY = 0.3;
+
+/** Whether a triangle (x y z, three times) comes within BODY of the upright line from y + LOW to y + HIGH. */
+function touches(t: number[], x: number, z: number, y: number): boolean {
+  let poly = [t.slice(0, 3), t.slice(3, 6), t.slice(6, 9)];
+  for (const [level, side] of [
+    [y + LOW, 1],
+    [y + HIGH, -1],
+  ]) {
+    const out: number[][] = [];
+    poly.forEach((p, i) => {
+      const q = poly[(i + 1) % poly.length],
+        a = (p[1] - level) * side,
+        b = (q[1] - level) * side;
+      if (a >= 0) out.push(p);
+      if (a >= 0 !== b >= 0) out.push(p.map((v, k) => v + ((q[k] - v) * a) / (a - b)));
+    });
+    poly = out;
+  }
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [ax, , az] = poly[i],
+      [bx, , bz] = poly[j],
+      dx = bx - ax,
+      dz = bz - az,
+      k = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+    if (Math.hypot(x - ax - dx * k, z - az - dz * k) < BODY) return true;
+    if (az > z !== bz > z && x < (dx * (z - az)) / dz + ax) inside = !inside;
+  }
+  return inside;
+}
 
 await MeshoptDecoder.ready;
-const tiles = new Map<string, (x: number, z: number, y: number) => number>(),
-  roads = new Map<string, (x: number, z: number) => { metres: number; kind: number }>();
+interface Leaf {
+  over(x: number, z: number, y: number): boolean;
+  road(x: number, z: number): { metres: number; kind: number };
+}
+const leaves = new Map<string, Leaf>();
+/** Outside the baked campus nothing is drawn. */
+const NOTHING: Leaf = { over: () => false, road: () => ({ metres: -Infinity, kind: 0 }) };
 
-/** Heights of the drawn up-facing faces of one leaf, filed by 2 m cell. */
-function load(name: string) {
-  const b = Uint8Array.from(inflateRawSync(readFileSync(new URL(`${name}.bin`, dir)))),
+/** The drawn faces of one leaf, filed by 2 m cell. */
+function load(ix: number, iz: number): Leaf {
+  const b = Uint8Array.from(inflateRawSync(readFileSync(new URL(`0-${ix}-${iz}.bin`, dir)))),
     base = 4 + new DataView(b.buffer).getUint32(0, true),
     head = JSON.parse(new TextDecoder().decode(b.subarray(4, base))) as TileHeader,
-    [, ix, iz] = name.split('-').map(Number),
     [ox, oz] = tileOrigin(0, ix, iz),
     bins = new Map<string, number[][]>(),
     c = head.collision!,
@@ -32,11 +68,11 @@ function load(name: string) {
     edge = new Uint8Array(n * n),
     kinds = b.slice(base + head.kinds.off, base + head.kinds.off + head.kinds.len);
   for (let j = 0; j < n; j++) for (let i = 0, p = 0; i < n; i++) edge[j * n + i] = p = (p + b[base + head.tex.off + j * n + i]) & 255;
-  roads.set(`${ix}-${iz}`, (x, z) => {
+  const road: Leaf['road'] = (x, z) => {
     const at = (d: number, m: number) => Math.max(0, Math.min(m - 1, Math.round((d / LEAF) * (m - 1)))),
       k = at(z - oz, GROUND_KIND_TEX) * GROUND_KIND_TEX + at(x - ox, GROUND_KIND_TEX);
     return { metres: ((edge[at(z - oz, n) * n + at(x - ox, n)] - 127.5) / 127.5) * sdfRange(0), kind: kinds[k * 2] };
-  });
+  };
   const h = head.solid;
   if (h) {
     const v = new Uint8Array(h.vertexCount * VERTEX_STRIDE),
@@ -52,41 +88,30 @@ function load(name: string) {
       const p = at(idx[i]),
         q = at(idx[i + 1]),
         r = at(idx[i + 2]),
-        up = (q[2] - p[2]) * (r[0] - p[0]) - (q[0] - p[0]) * (r[2] - p[2]);
-      if (up < 1e-5) continue;
-      const t = [...p, ...q, ...r];
-      for (let a = Math.floor(Math.min(p[0], q[0], r[0]) / BIN); a <= Math.floor(Math.max(p[0], q[0], r[0]) / BIN); a++)
-        for (let d = Math.floor(Math.min(p[2], q[2], r[2]) / BIN); d <= Math.floor(Math.max(p[2], q[2], r[2]) / BIN); d++) {
+        t = [...p, ...q, ...r];
+      for (let a = Math.floor((Math.min(p[0], q[0], r[0]) - BODY) / BIN); a <= Math.floor((Math.max(p[0], q[0], r[0]) + BODY) / BIN); a++)
+        for (let d = Math.floor((Math.min(p[2], q[2], r[2]) - BODY) / BIN); d <= Math.floor((Math.max(p[2], q[2], r[2]) + BODY) / BIN); d++) {
           const key = `${a},${d}`;
           (bins.get(key) ?? bins.set(key, []).get(key)!).push(t);
         }
     }
   }
-  return (x: number, z: number, y: number) => {
-    let top = 0;
-    for (const [ax, ay, az, bx, by, bz, cx, cy, cz] of bins.get(`${Math.floor(x / BIN)},${Math.floor(z / BIN)}`) ?? []) {
-      const d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz),
-        u = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / d,
-        w = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / d;
-      if (u < 0 || w < 0 || u + w > 1) continue;
-      const over = u * ay + w * by + (1 - u - w) * cy - y;
-      if (over > LOW && over < HIGH && over > top) top = over;
-    }
+  const over: Leaf['over'] = (x, z, y) => {
     for (let i = 0; i < plants.length; i += PLANT_FLOATS)
-      if (Math.hypot(plants[i] - x, plants[i + 2] - z) < 0.7 && Math.abs(plants[i + 1] - y) < 1.5) top = Math.max(top, 0.5);
-    return top;
+      if (Math.hypot(plants[i] - x, plants[i + 2] - z) < 0.7 && Math.abs(plants[i + 1] - y) < 1.5) return true;
+    return (bins.get(`${Math.floor(x / BIN)},${Math.floor(z / BIN)}`) ?? []).some((t) => touches(t, x, z, y));
   };
+  return { over, road };
 }
-for (const f of readdirSync(dir)) if (/^0-\d+-\d+\.bin$/.test(f)) tiles.set(f.slice(2, -4), load(f.slice(0, -4)));
-
-/** How far something drawn stands over feet at y: 0 on open floor. */
-export function drawnOver(x: number, z: number, y: number): number {
-  const [ox, oz] = tileOrigin(0, 0, 0);
-  return tiles.get(`${Math.floor((x - ox) / LEAF)}-${Math.floor((z - oz) / LEAF)}`)?.(x, z, y) ?? 0;
+/** Leaves are read the first time they are asked about. The whole campus takes about 2 GB. */
+function leaf(x: number, z: number): Leaf {
+  const ix = Math.floor((x - WORLD.minX) / LEAF),
+    iz = Math.floor((z - WORLD.minZ) / LEAF),
+    key = `${ix}-${iz}`;
+  if (!leaves.has(key)) leaves.set(key, existsSync(new URL(`0-${key}.bin`, dir)) ? load(ix, iz) : NOTHING);
+  return leaves.get(key)!;
 }
-
+/** Whether a body with its feet at y would stand in something drawn. */
+export const drawnOver = (x: number, z: number, y: number) => leaf(x, z).over(x, z, y);
 /** Metres inside the drawn carriageway (negative: metres off it, down to -1.6) and its DRIVE_KIND. */
-export function carriageway(x: number, z: number): { metres: number; kind: number } {
-  const [ox, oz] = tileOrigin(0, 0, 0);
-  return roads.get(`${Math.floor((x - ox) / LEAF)}-${Math.floor((z - oz) / LEAF)}`)?.(x, z) ?? { metres: -Infinity, kind: 0 };
-}
+export const carriageway = (x: number, z: number) => leaf(x, z).road(x, z);

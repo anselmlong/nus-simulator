@@ -73,6 +73,7 @@ export class Tracker {
     this.target = t;
     this.once = once;
     this.shown = '';
+    this.text.textContent = t?.label ?? '';
     this.el.hidden = !t;
   }
   setHidden(h: boolean) {
