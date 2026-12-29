@@ -72,5 +72,7 @@
     "id": "in-terrace-join",
     "pos": [-240, 27.9, 252],
     "look": [-252, 27.4, 242]
-  }
+  },
+  {"id": "in-biz1-atrium", "pos": [-261.5, 13, 463.5], "look": [-245, 14, 449], "photo": "NUS Business School walking tour PDF 2025, MRB Atrium"},
+  {"id": "in-biz1-spread", "pos": [-250, 13, 461], "look": [-255, 13.2, 446], "photo": "NUS Business School walking tour PDF 2025, The Spread"}
 ]
