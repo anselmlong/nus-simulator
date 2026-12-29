@@ -5,6 +5,7 @@ import {
   lerp,
   pathLength,
   resample,
+  segDist,
   smooth,
   surf,
   type Builder,
@@ -14,8 +15,16 @@ import {
 } from '../../bake/builder.ts';
 import { cell, frame, LV, PAL, quad, shift } from './kit.ts';
 
-/** College Link: the bridge over the Ayer Rajah Expressway, with a sheltered promenade on its west side. */
+/** College Link: the bridge from Kent Ridge Crescent over Estate Office Drive and the Ayer Rajah Expressway, with a
+ *  sheltered promenade on its west side. */
 const ROAD: P2[] = [
+  [-225.5, -477],
+  [-224.1, -478.7],
+  [-219.5, -486.7],
+  [-215.1, -502.1],
+  [-213.2, -525.1],
+  [-216.1, -540],
+  [-223.7, -560.7],
   [-228.67, -569.98],
   [-260.26, -636.33],
   [-269.75, -664.45],
@@ -28,16 +37,32 @@ const ROAD: P2[] = [
   [-241.47, -752],
 ];
 const HALF = 4.3,
-  WALK = 5;
-/** South of the bridge the covered walk goes on beside the road (OSM w125843598). */
+  WALK = 5,
+  /** Metres from the south end to beyond Estate Office Drive, and the deck level there. */
+  CLIMB = 95,
+  PAST = 13.7;
+/** Kept clear of piers and parapets: Estate Office Drive, its slip, and Create Way where it meets the bridge. */
+const DRIVES: P2[][] = [
+  [
+    [-205.1, -515.3],
+    [-213.3, -537.1],
+    [-221.7, -545.8],
+    [-233, -552.4],
+    [-250.5, -558.9],
+  ],
+  [
+    [-250.5, -558.9],
+    [-237, -593.5],
+  ],
+];
+const CREATE: P2[] = [
+  [-272.8, -748.7],
+  [-261, -750],
+  [-248, -753],
+];
+const from = (q: P2, way: P2[]) => Math.min(...way.slice(1).map((c, i) => segDist(q[0], q[1], way[i], c)));
+/** The covered walk leaves the south end of the bridge for the bus stop (OSM w125843598). */
 const TAIL: P2[] = [
-  [-232.9, -559.4],
-  [-229.28, -540.63],
-  [-225.7, -525.1],
-  [-226.71, -507.24],
-  [-226.71, -499.7],
-  [-228.74, -491.7],
-  [-232.29, -484.46],
   [-236.47, -480.19],
   [-242.28, -475.12],
   [-250.41, -473.7],
@@ -46,14 +71,16 @@ const TAIL: P2[] = [
 export default defineBuilding({
   id: 'utown-college-link',
   replaces: [],
-  replacesRoads: ['w174771671', 'w438517415', 'w125843598', 'w491082908', 'w1317516795', 'w1317516796'],
+  replacesRoads: ['w174771671', 'w743307365', 'w743307366', 'w743307367', 'w743307368', 'w1431606700', 'w438517415', 'w125843598', 'w491082908', 'w1317516795', 'w1317516796'],
   sources: [
     'dossiers/utown-core/create-01.jpg: curved deck, parapet with planting along its edges',
-    'OSM w174771671 road, w438517415 cycleway and w125843598 covered walkway on the same deck',
+    'KartaView 1872639481 and 1872639673 (2023-03-09): Estate Office Drive passes under the bridge, 4.5 m limit on its edge beam; one wide girder, planted edges',
+    'sv-nw 04 (KartaView 2023): bridge meets Kent Ridge Crescent at grade between parapets with rails',
+    'OSM w174771671 and w743307365 to w743307368 road, w438517415 cycleway and w125843598 covered walkway on the same deck',
   ],
   guesses: [
     'deck widths 8.6 m and 5 m',
-    'profile: level at 14.4 m over the expressway, then down to the ground at Kent Ridge Crescent',
+    'profile: from the ground at Kent Ridge Crescent to 13.7 m past Estate Office Drive, then 14.4 m over the expressway',
     'pier spacing',
     'walkway roof',
   ],
@@ -61,8 +88,10 @@ export default defineBuilding({
     const p = resample(ROAD, 6),
       s = pathLength(ROAD),
       south = site.ground(...ROAD[0]) + 0.08;
-    // level until past the expressway, then an even fall to the south abutment
-    const y = p.map((_, i) => lerp(south, LV.plaza, smooth(clamp((i / (p.length - 1)) * s, 0, 88) / 88)));
+    const y = p.map((_, i) => {
+      const d = (i / (p.length - 1)) * s;
+      return d < CLIMB ? lerp(south, PAST, d / CLIMB) : lerp(PAST, LV.plaza, smooth(clamp((d - CLIMB) / 60, 0, 1)));
+    });
     // outward side of this path is the promenade's side when it is positive
     const side = edgeNormal(p[0], p[1])[0] < 0 ? 1 : -1;
     const at = (o: number) => shift(p, o * side);
@@ -94,6 +123,7 @@ export default defineBuilding({
       const q = at(o),
         r = at(o + Math.sign(o) * 0.75);
       for (let i = 0; i < p.length - 1; i++) {
+        if (from([(q[i][0] + q[i + 1][0]) / 2, (q[i][1] + q[i + 1][1]) / 2], CREATE) < 6) continue;
         const f = frame(q[i], q[i + 1]),
           n: P3 = [f.n[0], 0, f.n[1]];
         const [a, c, d, e] = [q[i], q[i + 1], r[i + 1], r[i]];
@@ -164,7 +194,7 @@ export default defineBuilding({
     // piers, kept off the carriageways by standing them at even thirds of the clear runs
     p.forEach((q, i) => {
       const g = site.ground(q[0], q[1]);
-      if (i % 5 !== 2 || y[i] - g < 3) return;
+      if (i % 5 !== 2 || y[i] - g < 4.2 || DRIVES.some((d) => [-2.4, 1.6, 5.6].some((o) => from(at(o)[i], d) < 4.2))) return;
       for (const o of [-2.4, 5.6]) {
         const c = at(o)[i];
         b.column(c[0], c[1], 0.75, g - 1, y[i] - 1.4, PAL.whiteShade, 'far');

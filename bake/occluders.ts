@@ -122,6 +122,32 @@ export class Occluders {
       S[o + m * 2 + 1] = m < cnt ? ts[m] : 0;
     }
   }
+  /** Clears everything between two heights inside a ring: a passage through a building. */
+  open(ring: Ring, y0: number, y1: number) {
+    const [a, b, c, d] = bbox(ring),
+      [lo, hi] = [encY(y0), encY(y1)],
+      S = this.spans;
+    for (let z = Math.max(WORLD.minZ, Math.floor(b)); z <= Math.min(WORLD.minZ + N - 1, Math.floor(d)); z++)
+      for (let x = Math.max(WORLD.minX, Math.floor(a)); x <= Math.min(WORLD.minX + N - 1, Math.floor(c)); x++) {
+        if (!inside(ring, x + 0.5, z + 0.5)) continue;
+        const o = ((z - WORLD.minZ) * N + x - WORLD.minX) * STRIDE,
+          left: [number, number][] = [];
+        for (let m = 0; m < STRIDE; m += 2) {
+          const [s, e] = [S[o + m], S[o + m + 1]];
+          if (!s) break;
+          if (s < lo) left.push([s, Math.min(e, lo)]);
+          if (e > hi) left.push([Math.max(s, hi), e]);
+        }
+        S.fill(0, o, o + STRIDE);
+        for (const [s, e] of left) this.insertSpan(o, s, e);
+      }
+  }
+  solid(x: number, z: number, y: number): boolean {
+    const o = ((Math.floor(z) - WORLD.minZ) * N + Math.floor(x) - WORLD.minX) * STRIDE,
+      q = encY(y);
+    for (let m = 0; m < STRIDE; m += 2) if (this.spans[o + m] && this.spans[o + m] <= q && this.spans[o + m + 1] > q) return true;
+    return false;
+  }
   /** Whether something solid starts between two heights above this point, such as a roof. */
   above(x: number, z: number, y0: number, y1: number): boolean {
     const o = ((Math.floor(z) - WORLD.minZ) * N + Math.floor(x) - WORLD.minX) * STRIDE;

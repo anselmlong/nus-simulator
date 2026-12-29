@@ -159,15 +159,15 @@ export default defineBuilding({
 
     // --- Giant freestanding metallic-grey 3D embankment lettering along South Buona Vista Rd (nuhs-tower-01.jpg)
     const signX = 768.0;
-    const signZ = 511.5;
+    const signZ = 514.4;
     const signG = site.ground(signX, signZ);
     // Low retaining wall plinth on the embankment behind the letters
     b.prism(
       [
-        [766.0, 509.5],
-        [818.0, 509.5],
-        [818.0, 512.2],
-        [766.0, 512.2],
+        [766.0, 512.4],
+        [818.0, 512.4],
+        [818.0, 515.1],
+        [766.0, 515.1],
       ],
       signG - 2.0,
       signG + 1.25,
@@ -175,7 +175,7 @@ export default defineBuilding({
       { reach: 'mid', occlude: false },
     );
     b.text('National University Health System', {
-      at: [768.5, signG + 1.3, 511.8],
+      at: [768.5, signG + 1.3, 514.7],
       along: [1, 0],
       height: 1.25,
       spacing: 1.04,

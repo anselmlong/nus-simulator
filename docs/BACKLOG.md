@@ -18,6 +18,7 @@ Each run takes the first unchecked item that is not marked `(in progress ...)`, 
 1. `npm run build` typechecks, bakes the campus and builds the site. `node bake/main.ts --around x,z,radius` bakes one spot while working.
 2. `tools/shoot.sh x,z,radius spots.json outdir` photographs fixed cameras. Compare the pictures with the reference photo and look at them yourself.
 3. `node tools/check-walk.ts` tests walking, stairs and floors. `node tools/check-paths.ts` walks every mapped footpath on the baked campus. `node tools/audit-verge.ts` checks no raised verge lies on asphalt. `tools/tour.py` walks and flies through every area in a browser.
+   `node tools/audit-roads.ts [x,z,radius] [-v]` lists roads that are not built, run into walls or are too steep.
 4. `node tools/guesses.ts` rewrites `docs/GUESSES.md` after a module's `guesses` change.
 5. World coordinates are metres, x east and z south.
 6. Street-level photos: `python3 scripts/kartaview.py near x z [r]` lists KartaView photos (CC BY-SA, mostly 2022-23
@@ -728,3 +729,39 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       38 m, MD1-MD4 (475, 122) 4.9 m over 81 m, CL / AS8 forecourt (-438, 25) 8.3 m over 83 m (central.md describes stepped
       stairs and brick retaining walls there that OSM doesn't map). They drape on the DTM. Find photos (KartaView where a road
       passes, references/clb-forum) or survey levels and either map the terraces as module grades or confirm the ramps.
+- [ ] Roads cut through buildings use a guessed 4.5 m headroom, plain side walls and a flat soffit wherever OSM has no
+      `maxheight` and no photo shows the inside (`passage` in data/world.json, `bake/carve.ts`). Check the campus ones
+      against KartaView: the Alumni House drop-off (-328, 350), S14 (396, -46), The Deck (-466, 216), T-Lab (-456, -352).
+- [ ] The lane between the SRC corner and the Create Way ramp (-379, -808) is about 1 m wide at its mouth and two rails
+      cross it. OSM w396880475 has it 5 m wide. The SRC outline or the ramp wall is out by a few metres.
+- [ ] PGP Residences: aisles that OSM puts at layer -1 but which reach daylight still run into Blocks 5, 6 and 7
+      (w1092511079 (597, 617), w1092511084 (566, 661), w1092511082 (592, 726), w1310455569 and w444145333 (407, 524)),
+      and the south lane into its amenity blocks (w1092511083, w1092511085, w1092511087, (457, 685) to (568, 669)).
+      Find the car park mouths in a photo. The basement loop itself is off the surface (`underground`).
+- [ ] Engineering roads that end in walls: the turning circle w1316808635 (-630, -169) overlaps EW1 by 17 m (OSM drew it
+      in 2024, so the building may have changed), and the corner of EW1A stands on w140087012 (-680, -331).
+- [ ] NUH roads that run into the drawn buildings: Service Block (737, 128) 22 m, Main Building (651, 187) and (853, 189),
+      Medical Centre (840, 372) and (860, 414), oral health centre (777, 40), Kent Ridge Wing (824, 322) and (824, 355).
+      The Main Building and Kent Ridge Wing arrivals are covered drop-offs, so the modules need open ground floors.
+- [ ] Other campus roads that still touch a wall: DSO and MD10 lane (557, 13) 10 m, Kent Ridge Hall Block D
+      (-230, 573) 9 m, tennis court lane (-85, 817) 9 m, Guild House side (-425, 357), BIZ1 canopy (-253, 476) 4 m,
+      Science Drive 4 at S3 (238, 111), Science library drive (554, -26), CeLS circle (535, 241), ISS drive (0, 526),
+      Temasek Life Sciences (116, 258), Greenhouse (-6, 302), IT loop (-450, -94).
+- [ ] Science Drive 2 has only about 3 m of headroom under the S5 and MD1 links at (402, 119). Buses use this road.
+- [ ] Eusoff Hall porch (-694, 310): KartaView 1872833849 / 1872833601 show a pitched porch on white columns over the
+      road. The model has a plain four-storey block there.
+- [ ] The UTown flyover (College Link) has a gantry and a barrier in the 2023 photos and a white parapet with a rail on
+      top. The model has a planted trough and no gantry.
+- [ ] No traffic signals stand at Clementi Road / Kent Ridge Crescent or at Kent Ridge Road / PGP. The photos show them.
+- [ ] Red-painted road surfaces near LT27, Central Library and AS5 are missing. They may need a new ground class in the
+      shader (`bake/ground.ts` and `app/`).
+- [ ] The ERC arrival circle (-420, -1007) is paved in setts with one tree in OSM and photos. The model has asphalt and lawn.
+- [ ] Slopes above 30% on driven ways: w1166292704 (-291, -66) 45%, w146920389 (-272, -15) 35%, w465013273 (860, 414) 32%.
+- [ ] Ways left as real tunnels: Science Park w789255812 and w11277088xx, w543411711, w1167289505, w745655698,
+      w1317380250, w1311975810, w799230157 and condominium car parks. They are not drawn. No photo shows their mouths.
+- [ ] Kent Ridge Road by the reservoir: KartaView 1872727161 (2023-03-09, from (298, 197)) shows a bare grass bank with
+      only the white tank on it. The model shows a cream block with windows in front of the tank. Check its outline and height.
+- [ ] COM3 car park mouth (-195, 227): the photo shows ivy hanging over the opening. Cutting the opening left a plain wall there.
+- [ ] Two mapped walks that used to stop at a building now stop in the open: w852236774 at the west cheek of the Stephen
+      Riady Centre stair (-477, -866), and w228622149, which reaches the Create Way wall at (-247, -763).
+- [ ] The walk w1207742837 into S16 now stops at the side wall of the Science Drive 1 passage (449, -25). It needs a door.

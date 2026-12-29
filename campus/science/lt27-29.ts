@@ -241,7 +241,7 @@ export default defineBuilding({
     // Orange Car Park 8 gantry boxes beside the car park entry (lt27-01.jpg, science-drive-1-01.jpg)
     for (const [gx, gz] of [
       [479.0, -68.0],
-      [475.5, -66.5],
+      [472.0, -65.2],
     ]) {
       const gy = site.ground(gx, gz);
       b.box([gx, gy, gz], [0.45, 1.15, 0.45], PAL.nusOrange, { reach: 'near', collide: true });

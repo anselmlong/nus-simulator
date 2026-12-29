@@ -117,7 +117,7 @@ export default defineBuilding({
     const wB: P2 = [-485.7, 33.9];
     for (let step = 0; step < 5; step++) {
       const yTop = lerp(29.0, yL1 - 0.1, step / 4);
-      const out = 2.8 - step * 0.55;
+      const out = 0.3 - step * 0.55; // the drive below runs along the outline (OSM w597137341)
       wallBox(b, wA, wB, 0.0, 35.3, yPlinthBase, yTop, -4.5, out, PAL.plinthDark, 'mid', true);
     }
     // Galvanized vertical-bar railing along top of west charcoal plinth

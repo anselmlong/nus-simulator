@@ -45,7 +45,11 @@ export interface RoadDef {
   pts: [number, number][];
   width: number;
   bridge?: boolean;
+  /** Underground: not drawn. */
   tunnel?: boolean;
+  /** Headroom, m, of a road at grade that runs through or under buildings (scripts/data/passages.json): bake/carve.ts
+   *  opens them. */
+  passage?: number;
   /** Drawn by a hand-built landmark (scripts/data/road_overrides.json): no generic linkway. */
   landmark?: boolean;
   /** OSM lanes on driveable ways (scripts/data/osm_roads.json); width is sized from it. Service ways carry it only where a
@@ -76,6 +80,8 @@ export interface RoadDef {
   surface?: 'brick' | 'concrete';
   /** OSM maxheight (m) on a road under a bridge (scripts/data/road_overrides.json): deck soffit clearance */
   maxheight?: number;
+  /** Least height, m, of a bridge deck over its whole length (road_overrides.json): one that lies on a structure. */
+  deckLevel?: number;
   /** An end node that is an OSM highway=elevator (scripts/data/road_overrides.json liftEnd): the deck stays level to it */
   liftEnd?: [number, number];
   /** highway=steps only, from OSM (scripts/data/osm_steps.json): direction along pts */
@@ -90,7 +96,7 @@ export interface RoadDef {
   covered?: boolean;
   /** highway=steps only: OSM indoor=yes (inside a structure the base footprints may miss) */
   indoor?: boolean;
-  /** highway=steps only: every OSM level < 0 or tunnel=yes (e.g. MRT station flights) */
+  /** every OSM level < 0 or tunnel=yes (MRT station flights), or a basement car park aisle (road_overrides.json) */
   underground?: boolean;
   /** OSM traces a switchback / dogleg whose legs sit side by side (scripts/data/road_overrides.json
    *  switchback): width is one leg's width; stairs climb by arc length, not by the DTM */
