@@ -28,7 +28,7 @@ Each run takes the first unchecked item that is not marked `(in progress ...)`, 
 
 Items written before the rebuild name files under `src/`. Those files are gone. The facts and coordinates still hold, and the matching code is in `campus/` or `bake/`.
 
-- [ ] (in progress 2026-12-29, scheduled run) SRC level-1 west lobby: OSM puts a covered drop-off on the SRC's College Avenue West face (roof w1136122283
+- [x] SRC level-1 west lobby: OSM puts a covered drop-off on the SRC's College Avenue West face (roof w1136122283
       over the facade at (-441, -846), taxi stand n1396660243, map board n10591242270, bench, SOS phone n1396660396)
       and level-1 rooms between it and the Flavours lobby (toilets n8071633688 level 1 at (-436.8, -862.2), UTown
       Auditorium 2 n5870572392 = UT25-01-19 at (-434.4, -866.2), ATM n1396652467 at (-422.5, -852.0)). Join the
@@ -49,6 +49,13 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       dark double door at drive level, no steps visible; a white blade wall and a straight stair climbing the
       north-east wall further east. Porch now has a brown soffit, no road-side posts and a blue map board. Still
       unknown: what lies behind the tan wall and how the doors reach the Flavours L1 floor.)
+  Done 2026-12-29 (KartaView 1872629177 rear view, 1872629113): the tan wall is the edge of the SRC level-1 terrace
+  (L1 9.15 m vs bay ground ~6.4-7.0 m, so ~2.3 m), with a tiled upstand and three round white columns on the terrace
+  behind it up to the soffit; the east end of the bay is a white wall with a dark double door at drive level (likely
+  the lift/stair core; no steps or ramp seen from the road). Modelled in src.ts; soffit raised to L1 + 3.3 m (was
+  ~3.15 m over the plinth), the two guessed wall-side posts dropped. Lengths, spacing and soffit height are read off one
+  panorama (low confidence). The route from the door to the Flavours lobby is split off below; the 2019 flat photo
+  394169822 at the porch (-442.8, -846.0) answers HTTP 500 from the CDN, retry it.
 - [ ] Flavours east passage: confirm or move it. No OSM entrance node / photo backs the opening (only bridges
       w1317516794 + w1136122284 ending at both corners of the SRC east face, n4369032386 / n10591242272); check
       the OAM UTown virtual tour (nus.edu.sg/oam/virtual-tour/utown) or Mapillary for the real doors and width.
@@ -702,3 +709,12 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       photos), which plate faces the road, what the code plate's plain lower panel and the services panel's small
       rows say, and whether Kent Ridge Terminal (16009, an end-of-line terminal) and the Clementi Road stops use the
       same pole (only IT and Opp YIH are seen).
+- [ ] SRC drop-off door to the Flavours lobby: the dark double door at the east end of the College Avenue West bay
+      (drawn in src.ts from KartaView 1872629177) sits ~2.3 m below SRC level 1; the residents' guides say "lift from
+      SRC car park (orange lobby) to Level 1". Find whether that door is the orange lift lobby (KartaView 394169822,
+      2019, at the porch, CDN gave HTTP 500 on 2026-12-29; or a photo from inside) and then join the porch to the
+      Flavours lobby (ends u 80.5) with the real route (lift core, stair) instead of leaving them apart.
+- [ ] SRC level-1 terrace behind the porch: the columns now stand on the 2.6 m L1 strip between the outline and the
+      lecture block's road face, but the photo shows a recessed glazed lobby with planting behind them, while
+      lectureBlocks still draws solid beige stone with slot windows there. Fold this into the "SRC College Avenue West
+      face" item when it is done.
