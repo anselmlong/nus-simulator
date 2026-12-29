@@ -46,8 +46,34 @@ const sub = (a: number[], b: number[]) => a.map((v, i) => v - b[i]),
 const f = nz(sub(look, pos)),
   r = nz(cr(f, [0, 1, 0])),
   u = cr(r, f),
-  k = h / 2 / Math.tan((Number(fov) * Math.PI) / 360),
-  S = new Float32Array(P.length);
+  k = h / 2 / Math.tan((Number(fov) * Math.PI) / 360);
+// Cut triangles that reach behind the camera, so floors and ceilings show from inside a room.
+const NEAR = 0.31,
+  depth = (i: number) => (P[i * 3] - pos[0]) * f[0] + (P[i * 3 + 1] - pos[1]) * f[1] + (P[i * 3 + 2] - pos[2]) * f[2];
+for (let t = 0, end = idx.length; t < end; t += 3) {
+  const tri = [idx[t], idx[t + 1], idx[t + 2]],
+    d = tri.map(depth);
+  if (d.every((v) => v >= NEAR) || d.every((v) => v < NEAR)) continue;
+  const kept: number[] = [];
+  tri.forEach((a, i) => {
+    const j = (i + 1) % 3,
+      b = tri[j];
+    if (d[i] >= NEAR) kept.push(a);
+    if (d[i] >= NEAR === d[j] >= NEAR) return;
+    const q = (NEAR - d[i]) / (d[j] - d[i]);
+    kept.push(P.length / 3);
+    for (let c = 0; c < 3; c++) {
+      P.push(P[a * 3 + c] + (P[b * 3 + c] - P[a * 3 + c]) * q);
+      N.push(N[a * 3 + c]);
+    }
+    C.push(C[a]);
+  });
+  idx[t + 1] = kept[1];
+  idx[t] = kept[0];
+  idx[t + 2] = kept[2];
+  if (kept.length === 4) idx.push(kept[0], kept[2], kept[3]);
+}
+const S = new Float32Array(P.length);
 for (let i = 0; i < P.length; i += 3) {
   const x = P[i] - pos[0],
     y = P[i + 1] - pos[1],

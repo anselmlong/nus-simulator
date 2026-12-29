@@ -270,10 +270,10 @@
   color: var(--bg);
 }
 
-/* The panel has the top centre while driving. */
-body.driving #toast,
-body.driving #hint {
-  top: calc(max(12px, env(safe-area-inset-top)) + 180px);
+/* The panel has the top centre while driving, so messages move to just above the lower controls. */
+body.driving #toast {
+  top: auto;
+  bottom: calc(max(18px, env(safe-area-inset-bottom) + 12px) + 56px);
 }
 
 body.driving #goal,
@@ -346,6 +346,12 @@ body.driving #card {
     bottom: max(14px, env(safe-area-inset-bottom));
     transform: none;
     padding: 0 12px;
+  }
+}
+
+@media (pointer: coarse), (max-width: 640px) {
+  body.driving #toast {
+    bottom: calc(max(14px, env(safe-area-inset-bottom)) + 222px);
   }
 }
 

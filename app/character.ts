@@ -47,6 +47,9 @@ export interface CharacterMotion {
 
 export type CharacterState = CharacterMotion;
 
+/** 0 none, 1 wave, 2 dance, 3 sit. */
+export type Emote = 0 | 1 | 2 | 3;
+
 const hex = (h: number): RGB => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255];
 
 const parseHex = (raw?: string): RGB | null => {
@@ -373,8 +376,15 @@ function solveTwoBoneIK(
  * Stylized articulated NUS student avatar (~1.72 m tall, feet grounded at y = 0, facing -Z).
  * Uses campus daylight + cascade shadow shader (10 limb meshes sharing 6 geometries + 1 contact shadow = 11 draw calls).
  */
+/** Beats a second of the dance, shared with its music. */
+export const DANCE_BPS = 2;
+
 export class Character {
   readonly group = new THREE.Group();
+  /** Hang a hat here: the origin is the neck, and the hair tops out 0.24 m above it. */
+  get head(): THREE.Object3D {
+    return this.headPivot;
+  }
   private rig = new THREE.Group();
   private bodyRoot = new THREE.Group();
   private torsoPivot = new THREE.Group();
@@ -404,6 +414,14 @@ export class Character {
   private bike: BikeRig | null = null;
 
   facing = 0;
+  emote: Emote = 0;
+  /** Bike trick pose, radians (app/stunts.ts). */
+  trick: { spin: number; pitch: number; lean: number } | null = null;
+  /** Food with a kick: the head swells and the whole body shakes. 0 to 1. */
+  buzz = 0;
+  private emoteShown: Emote = 0;
+  private emoteBlend = 0;
+  private emoteTime = 0;
   private gaitPhase = 0;
   private idleTime = 0;
   private moveBlend = 0;
@@ -421,6 +439,7 @@ export class Character {
 
   constructor(palette?: CharacterPalette) {
     this.group.add(this.rig);
+    this.rig.rotation.order = 'YXZ';
     this.bodyRoot.position.y = HIP_Y;
     this.rig.add(this.bodyRoot);
 
@@ -534,8 +553,17 @@ export class Character {
       this.airBlend > 0.01 ||
       this.landSpring > 0.01 ||
       Math.abs(this.turnTilt) > 0.005 ||
-      this.bikeSettling
+      this.bikeSettling ||
+      this.emote === 1 ||
+      this.emote === 2 ||
+      this.buzz > 0 ||
+      Math.abs(this.emoteBlend - (this.emote ? 1 : 0)) > 0.01
     );
+  }
+
+  /** Where the legs are in the stride: a foot lands at every half turn past a quarter. */
+  get stride() {
+    return this.gaitPhase;
   }
 
   snapFacing(yaw: number) {
@@ -575,6 +603,7 @@ export class Character {
 
   update(dt: number, m: CharacterMotion) {
     this.idleTime += dt;
+    this.headPivot.scale.setScalar(1 + this.buzz * (0.75 + 0.12 * Math.sin(this.idleTime * 31)));
     const speed = Math.hypot(m.vx, m.vz);
     const hasIntent = Math.hypot(m.moveX, m.moveZ) > 0.05;
 
@@ -715,6 +744,9 @@ export class Character {
     this.armRUpper.rotation.set(armR, 0, armSplay);
     this.armRLower.rotation.set(elbowR, 0, 0);
 
+    if (this.buzz > 0) this.rig.rotation.z += Math.sin(this.idleTime * 57) * 0.07 * this.buzz;
+    this.poseEmote(dt);
+
     // Pin contact shadow to walkable surface beneath character; soften & fade with jump height.
     const above = Math.max(0, m.y - m.groundY);
     this.shadowMesh.position.set(m.x, m.groundY + 0.022, m.z);
@@ -722,6 +754,59 @@ export class Character {
     const sRadius = 0.72 + Math.min(0.45, above * 0.14);
     this.shadowMesh.scale.set(sRadius, 1, sRadius);
     this.shadowAlpha.value = 0.42 * Math.exp(-above * 0.55);
+  }
+
+  /** Blend the limbs from their walking pose towards the emote. */
+  private poseEmote(dt: number) {
+    if (this.emote && this.emote !== this.emoteShown) {
+      this.emoteShown = this.emote;
+      this.emoteTime = 0;
+    }
+    this.emoteBlend += ((this.emote ? 1 : 0) - this.emoteBlend) * (1 - Math.exp(-dt * 9));
+    if (!this.emote && this.emoteBlend < 0.01) {
+      this.emoteBlend = 0;
+      this.emoteShown = 0;
+      return;
+    }
+    this.emoteTime += dt;
+    const k = this.emoteBlend,
+      t = this.emoteTime,
+      ease = (r: THREE.Euler, x: number, y: number, z: number) =>
+        r.set(r.x + (x - r.x) * k, r.y + (y - r.y) * k, r.z + (z - r.z) * k);
+    if (this.emoteShown === 1) {
+      ease(this.armRUpper.rotation, 0, 0, 2.45);
+      ease(this.armRLower.rotation, 0, 0, Math.sin(t * 13) * 0.55 + 0.2);
+      ease(this.torsoPivot.rotation, 0, 0, -0.1);
+    } else if (this.emoteShown === 2) {
+      // The chicken dance: elbows flap on the beat, knees dip, and a quarter turn every bar.
+      const beat = t * Math.PI * 2 * DANCE_BPS,
+        flap = Math.abs(Math.sin(beat)),
+        bar = Math.floor((t * DANCE_BPS) / 4),
+        turn = bar + THREE.MathUtils.smoothstep((t * DANCE_BPS) / 4 - bar, 0.85, 1);
+      this.bodyRoot.position.y -= flap * 0.09 * k;
+      this.rig.rotation.y += turn * (Math.PI / 2) * k;
+      ease(this.torsoPivot.rotation, -0.18, Math.sin(beat / 2) * 0.35, Math.sin(beat) * 0.12);
+      ease(this.armLUpper.rotation, 0.2, 0, -0.5 - flap * 0.75);
+      ease(this.armRUpper.rotation, 0.2, 0, 0.5 + flap * 0.75);
+      ease(this.armLLower.rotation, 0.4, 0, 2.1);
+      ease(this.armRLower.rotation, 0.4, 0, -2.1);
+      ease(this.legLUpper.rotation, 0.38 * flap, 0, -0.14);
+      ease(this.legRUpper.rotation, 0.38 * flap, 0, 0.14);
+      ease(this.legLLower.rotation, -0.8 * flap, 0, 0);
+      ease(this.legRLower.rotation, -0.8 * flap, 0, 0);
+    } else {
+      this.bodyRoot.position.y += (0.13 - this.bodyRoot.position.y) * k;
+      ease(this.torsoPivot.rotation, 0.16, 0, 0);
+      ease(this.headPivot.rotation, -0.1, Math.sin(this.idleTime * 0.65) * 0.12, 0);
+      ease(this.legLUpper.rotation, 1.42, 0, -0.1);
+      ease(this.legRUpper.rotation, 1.75, 0, 0.06);
+      ease(this.legLLower.rotation, -0.12, 0, 0);
+      ease(this.legRLower.rotation, -0.75, 0, 0);
+      ease(this.armLUpper.rotation, -0.72, 0, -0.28);
+      ease(this.armRUpper.rotation, -0.72, 0, 0.28);
+      ease(this.armLLower.rotation, 0.1, 0, 0);
+      ease(this.armRLower.rotation, 0.1, 0, 0);
+    }
   }
 
   private updateBiking(dt: number, m: CharacterMotion, speed: number, hasIntent: boolean) {
@@ -785,6 +870,7 @@ export class Character {
     // Position rig (bike tire bottoms sit at y = 0, banking leans cleanly around tire contact line).
     this.rig.position.set(m.x, m.y, m.z);
     this.rig.rotation.set(0, -this.facing, -this.bikeLean);
+    if (this.trick) this.rig.rotation.set(this.trick.pitch, -this.facing - this.trick.spin, -this.bikeLean - this.trick.lean);
 
     const stop = this.bikeStopBlend;
     const breath = Math.sin(this.idleTime * 2.1);

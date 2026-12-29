@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { BikeStunt } from './stunts.ts';
 import { Walk } from './walk.ts';
 
 export type Mode = 'fly' | 'walk';
@@ -108,6 +109,9 @@ export class Controls {
   bikeSteer = 0;
   /** Cumulative wheel rotation angle (radians) while riding a bike. */
   wheelSpin = 0;
+  /** Multiplies ground speed, for food with a kick. */
+  boost = 1;
+  readonly stunt = new BikeStunt();
   camDist = CAM_DIST_DEFAULT;
   actualCamDist = CAM_DIST_DEFAULT;
 
@@ -146,6 +150,8 @@ export class Controls {
   onStick?: (s: StickState) => void;
   onCanvasTap?: () => boolean | void;
   onTeleport?: () => void;
+  onJump?: () => void;
+  onLand?: (impactSpeed: number) => void;
 
   constructor(el: HTMLElement, walk: Walk) {
     this.el = el;
@@ -566,7 +572,9 @@ export class Controls {
     if (this.pendingLand && this.pendingLand.kind === 'land') return;
     if (!this.walk.loaded(this.pos.x, this.pos.z)) return;
     if (this.grounded || this.coyote > 0) {
-      this.vy = this.biking ? JUMP_VELOCITY * 0.85 : JUMP_VELOCITY;
+      this.onJump?.();
+      this.vy = this.biking ? JUMP_VELOCITY * 0.85 + this.stunt.pop : JUMP_VELOCITY;
+      if (this.biking && !this.stunt.flying) this.stunt.takeOff(this.feet);
       this.grounded = false;
       this.coyote = 0;
       this.settling = true;
@@ -662,6 +670,7 @@ export class Controls {
       this.yaw = Math.atan2(d.x, -d.z);
       this.pitch = this.clampPitch(Math.asin(THREE.MathUtils.clamp(d.y, -1, 1)));
     }
+    this.stunt.reset();
     this.pendingLand = this.mode === 'walk' ? { fromY: pos.y, kind: 'snap' } : null;
     this.pivotInit = false;
     this.syncBodyClasses();
@@ -692,6 +701,7 @@ export class Controls {
     this.grounded = true;
     this.coyote = 0;
     this.settling = false;
+    this.stunt.reset();
     this.pendingLand = mode === 'walk' ? { fromY: pos.y, kind: 'snap' } : null;
     this.pivotInit = false;
     this.syncBodyClasses();
@@ -854,6 +864,17 @@ export class Controls {
     this.camSettling = !snap && (pivotErr > 0.004 || distErr > 0.008 || lookErr > 0.002);
   }
 
+  private landOn(biking: boolean, y: number) {
+    const impact = -this.vy;
+    this.feet = y;
+    this.groundY = y;
+    this.vy = 0;
+    this.grounded = true;
+    this.settling = false;
+    this.onLand?.(impact);
+    if (biking) this.vel.multiplyScalar(this.stunt.land(impact, y));
+  }
+
   /** True while user input, motion, gravity, camera easing, or a pending tile landing needs another frame. */
   active(): boolean {
     return (
@@ -866,6 +887,7 @@ export class Controls {
       this.vel.lengthSq() > 1e-4 ||
       !this.grounded ||
       this.settling ||
+      (this.biking && this.stunt.busy) ||
       this.camSettling ||
       this.pendingLand !== null
     );
@@ -967,7 +989,9 @@ export class Controls {
         let targetSteer = 0;
         let targetLean = 0;
 
-        if (inputMag > 0.05) {
+        if (!this.grounded && curSpeed > 4) {
+          // Wheels off the ground: keep going, steering only spins the bike.
+        } else if (inputMag > 0.05) {
           const targetHeading = Math.atan2(wantX, -wantZ);
           let diff = targetHeading - this.bikeHeading;
           while (diff > Math.PI) diff -= Math.PI * 2;
@@ -983,7 +1007,7 @@ export class Controls {
             const turnStep = THREE.MathUtils.clamp(diff, -maxTurn * dt, maxTurn * dt);
             this.bikeHeading += turnStep;
 
-            const topSpeed = (fast ? BIKE_SPRINT_SPEED : BIKE_CRUISE_SPEED) * inputMag;
+            const topSpeed = (fast ? BIKE_SPRINT_SPEED : BIKE_CRUISE_SPEED) * inputMag * Math.min(1.3, this.boost);
             const accelRate = topSpeed > curSpeed ? 4.4 : 5.5;
             const nextSpeed = curSpeed + (topSpeed - curSpeed) * (1 - Math.exp(-dt * accelRate));
             this.vel.x = Math.sin(this.bikeHeading) * nextSpeed;
@@ -1021,12 +1045,13 @@ export class Controls {
         }
       } else {
         this.bikeHeadingInit = false;
+        if (this.stunt.busy) this.stunt.reset();
         this.bikeSteer *= Math.exp(-dt * 12);
         this.bikeLean *= Math.exp(-dt * 12);
         if (Math.abs(this.bikeSteer) < 1e-4) this.bikeSteer = 0;
         if (Math.abs(this.bikeLean) < 1e-4) this.bikeLean = 0;
 
-        const speed = fast ? 6.5 : 3.2;
+        const speed = (fast ? 6.5 : 3.2) * this.boost;
         this.sprinting = fast && inputMag > 0.2;
         if (inputMag > 0.05) this.moveDir.set(wantX, wantZ);
         else this.moveDir.set(0, 0);
@@ -1064,6 +1089,11 @@ export class Controls {
           this.vel.z += (movedZ - this.vel.z) * damp;
         }
 
+        // A step met in the air lifts the feet onto it, so nobody ends up under a staircase.
+        if (!this.grounded && res.y > this.feet) {
+          this.feet = res.y;
+          if (this.vy <= 0) this.landOn(biking, res.y);
+        }
         if (this.grounded) {
           if (res.y > this.feet) this.feet = res.y;
           const g = this.walk.floor(this.pos.x, this.pos.z, this.feet);
@@ -1084,6 +1114,13 @@ export class Controls {
               } else {
                 this.settling = true;
               }
+              const lift = biking ? this.stunt.roll(dt, g, this.actualVel.length()) : null;
+              if (lift !== null) {
+                this.grounded = false;
+                this.coyote = COYOTE_TIME;
+                this.vy = lift;
+                this.settling = true;
+              }
             }
           } else {
             this.settling = false;
@@ -1091,6 +1128,7 @@ export class Controls {
         } else {
           // Airborne (jumping or falling).
           this.vy = Math.max(-28, this.vy - GRAVITY * dt);
+          if (biking) this.stunt.fly(dt, s, this.vy, Math.hypot(this.vel.x, this.vel.z), this.feet);
           let nextFeet = this.feet + this.vy * dt;
           if (this.vy > 0) {
             const ceil = this.walk.ceiling(this.pos.x, this.pos.z, this.feet + Walk.TALL - 0.1, nextFeet + Walk.TALL);
@@ -1102,11 +1140,7 @@ export class Controls {
           const below = this.walk.surfaceBelow(this.pos.x, this.pos.z, Math.max(this.feet, nextFeet) + 0.15);
           if (below !== null) this.groundY = below;
           if (this.vy <= 0 && below !== null && nextFeet <= below) {
-            this.feet = below;
-            this.groundY = below;
-            this.vy = 0;
-            this.grounded = true;
-            this.settling = false;
+            this.landOn(biking, below);
           } else {
             this.feet = nextFeet;
             this.settling = true;
@@ -1171,7 +1205,7 @@ export class Controls {
 
     const avx = (this.pos.x - px0) / dt,
       avz = (this.pos.z - pz0) / dt;
-    const maxPlausible = biking ? 32 : 14;
+    const maxPlausible = biking || this.boost > 1 ? 32 : 14;
     if (Math.hypot(avx, avz) > maxPlausible) {
       this.actualVel.set(0, 0);
     } else {

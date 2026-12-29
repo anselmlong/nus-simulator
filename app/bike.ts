@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { sfx } from './audio.ts';
 import * as M from './materials.ts';
 
 type RGB = [number, number, number];
@@ -833,92 +834,13 @@ function transformAroundHeadAxis(x: number, y: number, z: number, steerRight: nu
   out.set(bx, HEAD_TOP.y + ay * cosT - bz * sinT, HEAD_TOP.z + ay * sinT + bz * cosT);
 }
 
-// ============================================================================
-// Web Audio API Bicycle Bell ("ring-ring!")
-// ============================================================================
-
-let bellAudioCtx: AudioContext | null = null;
 let lastBellMs = 0;
 
-function triggerBellDoubleRing(ctx: AudioContext): void {
-  const now = ctx.currentTime + 0.004;
-  const master = ctx.createGain();
-  master.gain.setValueAtTime(0.24, now);
-  master.connect(ctx.destination);
-
-  // Two crisp metallic dome strikes ("ring-ring!")
-  const strikes = [
-    { offset: 0, ringScale: 0.72 },
-    { offset: 0.115, ringScale: 1.0 },
-  ];
-
-  // High-Q bell dome partials (~2200 Hz + subtle beating twin + 3350 Hz + 4800 Hz + striker clink)
-  const partials = [
-    { freq: 2200, gain: 0.55, dur: 0.62 },
-    { freq: 2215, gain: 0.2, dur: 0.52 },
-    { freq: 3350, gain: 0.34, dur: 0.36 },
-    { freq: 4800, gain: 0.18, dur: 0.2 },
-    { freq: 6450, gain: 0.12, dur: 0.022 },
-  ];
-
-  for (const strike of strikes) {
-    const t0 = now + strike.offset;
-    for (const p of partials) {
-      const osc = ctx.createOscillator();
-      const env = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(p.freq, t0);
-
-      const dur = p.dur * strike.ringScale;
-      env.gain.setValueAtTime(0.0001, t0);
-      env.gain.linearRampToValueAtTime(p.gain, t0 + 0.0025);
-      env.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-
-      osc.connect(env);
-      env.connect(master);
-      osc.start(t0);
-      osc.stop(t0 + dur + 0.025);
-    }
-  }
-}
-
-/**
- * Play a crisp, cheerful Web Audio metallic double "ring-ring!" bicycle bell.
- * Zero external audio assets; gracefully no-ops if Web Audio is unavailable or blocked.
- */
+/** Ring the handlebar bell, at most once every 140 ms. */
 export function playBikeBell(): void {
-  if (typeof window === 'undefined') return;
   const nowMs = performance.now();
   if (nowMs - lastBellMs < 140) return;
   lastBellMs = nowMs;
-
-  try {
-    if (!bellAudioCtx) {
-      const AudioCtx =
-        window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (!AudioCtx) return;
-      bellAudioCtx = new AudioCtx();
-    }
-
-    const ctx = bellAudioCtx;
-    if (ctx.state === 'running') {
-      triggerBellDoubleRing(ctx);
-      return;
-    }
-
-    if (ctx.state === 'suspended') {
-      const startedAt = performance.now();
-      void ctx
-        .resume()
-        .then(() => {
-          // Only ring if resume succeeded immediately within the user gesture; avoid delayed ghost rings.
-          if (ctx.state === 'running' && performance.now() - startedAt < 180) {
-            triggerBellDoubleRing(ctx);
-          }
-        })
-        .catch(() => {});
-    }
-  } catch {
-    // Gracefully no-op when audio is restricted.
-  }
+  sfx.playBikeBell();
+  window.dispatchEvent(new Event('nus:bell'));
 }

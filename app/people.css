@@ -1,0 +1,281 @@
+/* Dialogue box, way finder and campus map (npcs.ts, cat-map.ts) */
+#talk {
+  position: fixed;
+  left: 50%;
+  bottom: calc(max(18px, env(safe-area-inset-bottom) + 12px) + 56px);
+  transform: translateX(-50%);
+  z-index: 19;
+  width: min(440px, calc(100vw - 24px));
+  min-height: 84px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--bg);
+  cursor: pointer;
+}
+
+#talk p {
+  margin: 0;
+}
+
+#talk .talk-who {
+  color: var(--accent);
+  font-size: 13px;
+}
+
+#talk .talk-line {
+  font-size: 16px;
+}
+
+#track {
+  position: fixed;
+  left: max(12px, env(safe-area-inset-left));
+  top: calc(max(12px, env(safe-area-inset-top)) + 52px);
+  z-index: 17;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: min(290px, calc(100vw - 184px));
+  padding-left: 10px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--bg);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+#track > svg {
+  flex: none;
+  color: var(--accent);
+}
+
+/* The favour takes the place of the passport's own pointer. */
+body:has(#track:not([hidden])) #goal,
+body.driving #track,
+body:has(#talk:not([hidden])) #drive-btn {
+  display: none;
+}
+
+#track > button:first-of-type {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  line-height: 1.2;
+  text-align: left;
+  white-space: normal;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.map-tool {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--bg);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.map-tool:hover {
+  background: var(--surface-hover);
+}
+
+#track .map-tool,
+#cat-map header .map-tool {
+  border: 0;
+}
+
+#cat-map {
+  position: fixed;
+  inset: 0;
+  z-index: 28;
+  display: flex;
+  background: var(--surface);
+}
+
+#cat-map .map-view {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+#cat-map canvas {
+  position: absolute;
+  inset: 0;
+  opacity: 1;
+  cursor: grab;
+}
+
+#cat-map canvas:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+#cat-map .map-tools {
+  position: absolute;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+#cat-map section {
+  display: flex;
+  flex-direction: column;
+  width: 320px;
+  padding-left: env(safe-area-inset-left);
+}
+
+#cat-map header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: max(8px, env(safe-area-inset-top)) 6px 8px 16px;
+}
+
+#cat-map h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+#cat-map header span {
+  flex: 1;
+  color: var(--ink-muted);
+}
+
+#cat-map ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#cat-map section > ul {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+.cat-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 7px 16px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cat-row:hover,
+.cat-row[aria-expanded='true'] {
+  background: var(--surface-hover);
+}
+
+.cat-spot {
+  color: var(--ink-muted);
+}
+
+.cat-met {
+  color: var(--accent);
+}
+
+.cat-more {
+  padding: 2px 16px 14px;
+  background: var(--surface-hover);
+}
+
+.cat-acts {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.cat-act {
+  flex: 1;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.cat-act.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--bg);
+}
+
+#cat-map label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 16px;
+  cursor: pointer;
+}
+
+#cat-map input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+#cat-map section > p {
+  margin: 0;
+  padding: 8px 16px max(12px, env(safe-area-inset-bottom));
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+
+#talk[hidden],
+#track[hidden],
+#cat-map[hidden],
+#cat-map label[hidden] {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  #cat-map {
+    flex-direction: column-reverse;
+  }
+
+  #cat-map section {
+    width: 100%;
+    height: max(44%, 368px);
+    padding-left: 0;
+  }
+
+  #cat-map header {
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+}
+
+@media (pointer: coarse), (max-width: 640px) {
+  #talk {
+    bottom: calc(max(14px, env(safe-area-inset-bottom)) + 222px);
+  }
+}
