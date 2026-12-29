@@ -111,7 +111,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
   KartaView 393704498 / 393704526 (2019) show it well above Medical Drive. KartaView 1854130073 (2022) shows a 4.5 m
   height-limit sign on w159814824's fascia, now a sourced maxheight on aisle w464985763 (no move). The other clearances
   stay the 4.5 m guess. New spots nuh-medical-drive-bridge(-aerial); audit-roads clean there.
-- [ ] (in progress 2026-12-29, scheduled run) SBV flyover shortfalls (bridges.ts keeps the deck at the DTM / 1:12 cap, less than LTA 5.4 m): the
+- [x] SBV flyover shortfalls (bridges.ts keeps the deck at the DTM / 1:12 cap, less than LTA 5.4 m): the
       northbound carriageway w121762747 / w633827050 clears the AYE by ~4 m (the DTM has no hump on its side),
       and the southbound deck's south abutment (w22278342 end (1040, 279)) is ~10 m from collector road
       w479305360, which passes under it with ~1-3 m. Needs the real profile: approach embankments on
@@ -120,6 +120,12 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       (2026-12-17, blocked: web search for AYE / SBV flyover levels, clearance or spot heights turns up only
       OneMotoring road-closure plans and news of a 4.5 m height-limit strike on an AYE flyover; no levels.
       Needs SLA / OneMap 3D spot heights or photos of the abutments.)
+  Done 2026-12-29: stale, no change needed. Since the AYE cutting and the LTA grade tries (decks.ts) the decks clear
+  everything under them: deck-minus-ground along w22278342 is 5.5-6.4 m over the AYE and 6.0 m where collector
+  w479305360 passes under it (~(1043, 266)); w121762747 is 5.3-5.9 m over the AYE and collector (only its free ends at
+  (1089, 208) and (1061, 301) fall below 5.4 m, past the carriageways). KartaView 1872762233 / 1875485929 (2023, on the
+  collector under both decks) show the same: ~6 m to the soffit, read against a van (low confidence). New spots
+  sbv-collector-under(-se). The look of the decks and the bank beside the collector are new items at the end.
 - [ ] AYE cutting profile under the SBV flyover ("aye-sbv-cutting", ground_patches.json) is a guessed straight
       6.6% grade between the DTM heights at (969, 146) and (1093, 291); expressways are usually far flatter.
       Find the real AYE levels (LTA / SLA spot heights, OneMap 3D, photos) and the real cutting width.
@@ -802,3 +808,11 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
 - [ ] Ayer Rajah link bridge w159814824 look: KartaView 1854130073 (2022) shows a grey deck with long bougainvillea
       planter boxes on both parapets and a light metal roof on round posts, one round pier at the east side; the bake
       draws the generic covered deck. Add planters / roof form if that look is worth it outside campus (low priority).
+- [ ] SBV flyover deck form: KartaView 1872762233 / 1875485929 (2023, collector w479305360 under both decks) show
+      wide decks with a ribbed soffit (closely spaced transverse beams / girders) on rows of round twin columns with
+      crossheads, and a second deck curving off behind; the bake draws a smooth box girder on single piers far apart
+      (spots sbv-collector-under(-se)). Give LTA road flyovers the beam-and-column look where photos show it.
+- [ ] Bank beside the AYE collector under the SBV flyover: the same photos show a steep grassed bank with trees and a
+      guardrail rising ~4-6 m on the collector's south-west side (low confidence, no level); the game has flat lawn
+      there (aye-sbv-cutting's 5 m side blend). Check against more panoramas along w479305358 / w479305360 and add a
+      ground patch if the bank's top can be placed.
