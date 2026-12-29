@@ -7,6 +7,9 @@ import {
   type FacadeRecipe,
   type P2,
 } from '../../bake/builder.ts';
+import { partition, type Gap } from '../rooms/kit.ts';
+import { wall as bays } from '../central/kit.ts';
+import { com2Hall, DOORS, FLOOR } from './com2-hall.ts';
 import { barrelRoof, groundRange, PAL, sunshadeBand, wallBox, wallText } from './kit.ts';
 
 /**
@@ -34,10 +37,15 @@ export default defineBuilding({
     'dossiers/soc/com2-03.jpg: bullnose cantilevered entrance canopy, open ground breezeway, red-brick drop-off apron with circular grey stone medallion',
     'dossiers/soc/com2-05.jpg: wide Computing Drive elevation, bus shelter & covered walkway',
     'dossiers/biz/biz-old-blocks-01.jpg: 2023 south wing with dark slate-grey louvres, red fire-hydrant mains & exterior galvanized steel stair',
+    'bba.nus.edu.sg NUS BIZ School Self Guided Walking Tour 2025 (PDF, copyright NUS, looked at only) pages 6-7: Cool Spot, its sign, racks and photo wall, mosaic pillars, LT16 and LT17 signs, steel rails, breeze-block vents, brown doors, gold ceiling with square lights',
+    'orcatalks.wordpress.com 2020 photo of the hall (copyright, looked at only): ceiling and vents',
+    'OSM 2026-12-28: shop n11210351494, entrances n5936531500 and n1345143358, indoor ways w1284584571, w1203478212, w1203478213, w1429049936',
     'OSM w54619699 footprint (155.6 m long, 4 storeys / 16.8 m)',
   ],
   guesses: [
-    'the entrance passage is 9 m deep and ends in glass doors; the photos lose it in shade',
+    'the plan of the Level 1 hall between its mapped doors, footway, shop and steps, and which way the counter and signs of Cool Spot face',
+    'the flight down to the LT17 doors drops 2.1 m, scaled from the door heads seen below the upper rail on page 7 of the walking tour',
+    'the brown doors in the hall are drawn shut: nothing shows what is behind them',
     'east rear courtyard elevation facing COM3 repeats the west structural frame & horizontal louvre rhythm',
     'north main west wing retains warm pinkish-beige render & light louvres from 2010 while south wing shows 2023 darker louvres',
     'shallow curved metal roof spans both the north entrance wing and the long south academic bar',
@@ -52,7 +60,10 @@ export default defineBuilding({
     ]),
   ],
   // The ground under the building climbs through the passage floor without this.
-  grades: [{ ring: clean([[-279.4, 271.5], [-264.8, 277.6], [-258.9, 263.2], [-273.5, 257.2]]), y: 26.0, falloff: 3 }],
+  grades: [
+    { ring: clean([[-279.4, 271.5], [-273.5, 257.2], [-268, 243.5], [-263.5, 236], [-255.5, 230.5], [-248, 239], [-251, 249.5], [-262.5, 283], [-257.5, 296], [-274, 305], [-280, 287]]), y: 26.0, falloff: 3 },
+    { ring: clean([[-272.0, 302.5], [-255.3, 294.7], [-243.6, 319.9], [-260.3, 327.6]]), y: 23.85, falloff: 1.5 },
+  ],
   clearTrees: [
     // Keep the immediate drop-off apron in front of the COM2 portal unobstructed for the camera
     clean([
@@ -111,32 +122,22 @@ export default defineBuilding({
       ledge: { depth: 0.4, thick: 0.22, at: 0.0, surface: PAL.whiteWall },
     };
 
-    // The entrance passage runs in under the building behind the portal (com2-01.jpg, com2-03.jpg)
-    const [pA, pB] = [fp[12], fp[13]];
-    const pIn = edgeNormal(pB, pA);
-    const pt = (u: number, d: number): P2 => {
-      const f = u / dist2(pA, pB);
-      return [pA[0] + (pB[0] - pA[0]) * f + pIn[0] * d, pA[1] + (pB[1] - pA[1]) * f + pIn[1] * d];
-    };
-    const PASS = { u0: 14.25, u1: 22.15, d: 9 };
-    const passage = [pt(PASS.u0, 0), pt(PASS.u0, PASS.d), pt(PASS.u1, PASS.d), pt(PASS.u1, 0)];
-    const ground = [...fp.slice(0, 13), ...passage, ...fp.slice(13)];
-    const inPassage = (p: P2) => passage.some((q) => dist2(p, q) < 1e-6);
-    const plain: FacadeRecipe = { kind: 'blank', wall: PAL.com2Beige, glass: PAL.glassDark, bay: 4, sill: 0, head: 0, reveal: 0 };
     const recipe = (a: P2, c: P2) => ((a[1] + c[1]) / 2 > 315 ? southRecipe : northRecipe);
-    b.storeys(ground, { y0: yEntry, floors: 1, floorH }, (a, c) => (inPassage(a) && inPassage(c) ? plain : recipe(a, c)));
-    b.storeys(fp, { y0: yEntry + floorH, floors: 3, floorH, parapet }, recipe);
-    b.prism(passage, yEntry + floorH - 0.12, yEntry + floorH, PAL.com2WhitePanel, { top: false, collide: false });
-    b.prism([pt(PASS.u0, -2.2), ...passage.slice(1, 3), pt(PASS.u1, -2.2)], yEntry - 0.6, yEntry + 0.03, PAL.concrete, { bottom: false, reach: 'mid' });
-    b.glazing([pt(PASS.u1, PASS.d - 0.15), pt(PASS.u0, PASS.d - 0.15)], {
-      y0: yEntry,
-      y1: yEntry + 2.9,
-      bay: 1.3,
-      glass: PAL.glassDark,
-      mullion: { width: 0.07, depth: 0.08, surface: PAL.metalDark },
-      reach: 'mid',
-      collide: true,
+    // Level 1 is hollow: the hall in com2-hall.ts stands behind these walls.
+    const doors: Record<number, Gap[]> = { 5: DOORS.terraceWall, 11: [{ from: dist2(fp[11], fp[12]) - DOORS.lt16.to, to: dist2(fp[11], fp[12]) - DOORS.lt16.from, head: 2.15 }], 12: DOORS.roadWall, 13: DOORS.northCorner };
+    fp.forEach((a, i) => {
+      const c = fp[(i + 1) % fp.length],
+        L = dist2(a, c),
+        at = (s: number): P2 => [lerp(a[0], c[0], s / L), lerp(a[1], c[1], s / L)];
+      let s = 0;
+      for (const g of [...(doors[i] ?? []), { from: L, to: L }]) {
+        if (g.from - s > 0.05) bays(b, at(s), at(g.from), yEntry, 1, floorH, yEntry + floorH, recipe(a, c));
+        if (g.head) partition(b, at(g.from), at(g.to), FLOOR + g.head, yEntry + floorH, PAL.com2Beige, { shift: -1 });
+        s = g.to;
+      }
     });
+    com2Hall(b);
+    b.storeys(fp, { y0: yEntry + floorH, floors: 3, floorH, parapet }, recipe);
 
     // Dark-grey recessed roof eaves fascia band under the curved metal roof (com2-01.jpg)
     b.roof(fp, yTop, parapet, PAL.roofDeck, PAL.metalDark);

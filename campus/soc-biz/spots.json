@@ -44,5 +44,33 @@
     "pos": [-150.0, 21.0, 404.0],
     "look": [-140.0, 28.5, 366.0],
     "photo": ".audit/dossiers/biz/biz2-kv-01.jpg"
+  },
+  {
+    "id": "in-coolspot-south",
+    "pos": [-260.3, 27.75, 262.4],
+    "look": [-255.6, 27.2, 247.5],
+    "photo": ".audit/dossiers/soc/coolspot-01.jpg"
+  },
+  {
+    "id": "in-coolspot-sign",
+    "pos": [-252.6, 27.75, 245.6],
+    "look": [-257.6, 27.3, 257],
+    "photo": ".audit/dossiers/soc/coolspot-01.jpg"
+  },
+  {
+    "id": "in-com2-lt17",
+    "pos": [-264.5, 27.75, 291],
+    "look": [-258, 26.2, 313],
+    "photo": ".audit/dossiers/soc/coolspot-02-lt16-lt17.jpg"
+  },
+  {
+    "id": "in-com2-door",
+    "pos": [-284, 27.9, 262],
+    "look": [-262, 27.2, 268]
+  },
+  {
+    "id": "in-terrace-join",
+    "pos": [-240, 27.9, 252],
+    "look": [-252, 27.4, 242]
   }
 ]

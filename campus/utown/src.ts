@@ -42,14 +42,6 @@ const L1 = LV.srcL1,
 const WHITE = PAL.white,
   SOFFIT = PAL.whiteShade;
 const reversed = (p: readonly P2[]) => p.slice().reverse();
-/** Distance from p to the segment a-b. */
-function segGap(p: P2, a: P2, c: P2) {
-  const dx = c[0] - a[0],
-    dz = c[1] - a[1],
-    k = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / (dx * dx + dz * dz || 1)));
-  return Math.hypot(p[0] - a[0] - dx * k, p[1] - a[1] - dz * k);
-}
-
 /** Face of the pool block from its north corner to the nose under the disc. */
 const POOL_FRONT = spline(
   [
@@ -103,7 +95,7 @@ export default defineBuilding({
   replaces: ['w125774787', 'w438349842', 'w1136122283'],
   replacesRoads: ['w439272336', 'w438349836'],
   sources: [
-    'KartaView 1872629177 (2023-03-09, CC BY-SA 4.0): College Avenue West drop-off porch, soffit, struts, map board',
+    'KartaView 1872629177 (2023-03-09, CC BY-SA 4.0): College Avenue West drop-off porch, soffit, struts, map board, tan terrace wall, columns, door',
     'dossiers/utown-core/src-01.jpg, src-02.jpg: Town Green side, disc, pool, name, openings and small windows',
     'dossiers/utown-core/create-02.jpg: open food court end, winding stair, black curtain wall, brown metal roofs, planters',
     'DP Architects plans and section (view only, docs/sources/utown-core.md section 1): volumes, streets, south-west entry',
@@ -113,7 +105,7 @@ export default defineBuilding({
     'elevations of the lecture and rehearsal blocks and both sports halls towards the streets and College Avenue West',
     'height and exact outline of the south-west entry canopy',
     'inside of the pool office and the gallery floors behind the hollow wall',
-    'porch w1136122283: canopy height and the two wall-side posts (KartaView 1872629177 shows only its soffit colour and that the road side is open)',
+    'porch w1136122283: canopy height (~L1 + 3.3 m), tan wall length, column spacing and door width, all read off one panorama (KartaView 1872629177)',
   ],
   build(b, site) {
     const outline = clean(site.def('w125774787').poly);
@@ -135,18 +127,32 @@ export default defineBuilding({
     // verge down there (the terrain rises toward the wall).
     const pg = Math.max(...porch.map((p) => site.ground(p[0], p[1])));
     const pFloor = pg + 0.16;
-    const pCeil = Math.max(9.6, pFloor + 3.15);
+    // KartaView 1872629177, rear view: the soffit sits about 1.4 wall heights above the tan wall's top, i.e. roughly
+    // level 1 + 3.3 m (low confidence: one panorama, scaled by the ~2.3 m drop from level 1 to the bay).
+    const pCeil = L1 + 3.3;
     b.prism(porch, pg - 0.9, pFloor, PAL.kerb, { top: PAL.granite, occlude: false, reach: 'mid' });
     b.prism(porch, pCeil, pCeil + 0.36, WHITE, { bottom: PAL.vault, top: PAL.deck, reach: 'far' });
-    // Posts only on the wall side (the two corners nearest the SRC outline): the photo shows the road side open.
-    const src = clean(site.def('w125774787').poly);
-    const wallGap = (p: P2) => Math.min(...src.map((_, i) => segGap(p, src[i], src[(i + 1) % src.length])));
-    const inner = offset(porch, -0.45);
-    const byGap = inner.map((p) => [wallGap(p), p] as const).sort((a, c) => a[0] - c[0]);
-    for (const [, p] of byGap.slice(0, 2)) b.column(p[0], p[1], 0.14, pFloor - 0.1, pCeil, WHITE, 'mid');
+    // Back of the bay, read off the same panorama (low confidence on lengths): the level-1 terrace edge (the SRC
+    // outline here, ~2.3 m above the bay) is faced in large tan tiles with a tiled upstand on top for its west ~6.4 m (photo order west to east: tan wall, map board, door);
+    // three round white columns stand on the terrace behind it up to the soffit; the east end is a white wall with a
+    // dark double door at drive level (no steps or ramp visible from the road). The road side has no posts.
+    const pw = frame(porch[0], porch[3]);
+    // clean() leaves the frame running east to west here, so the door end is u = 0.
+    const tan0 = Math.max(1.6, pw.L - 6.4);
+    b.prism(cell(pw, tan0, pw.L, -0.25, 0.05), pg - 0.9, L1, PAL.tan, { reach: 'mid' });
+    b.prism(cell(pw, tan0, pw.L, -0.6, -0.3), L1, L1 + 1.1, PAL.tan, { reach: 'mid' });
+    for (const f of [0.18, 0.5, 0.82]) {
+      const [cx, cz] = pw.at(tan0 + (pw.L - tan0) * f, -1.4);
+      b.column(cx, cz, 0.28, L1, pCeil, WHITE, 'mid');
+    }
+    b.prism(cell(pw, 0, tan0, -0.3, 0.05), pg - 0.9, pCeil, WHITE, { reach: 'mid' });
+    b.prism(cell(pw, tan0 / 2 - 0.75, tan0 / 2 + 0.75, 0.05, 0.1), pFloor, pFloor + 2.4, PAL.darkMetal, {
+      reach: 'near',
+      collide: false,
+    });
     // Bench and wayfinding map board under the drop-off porch (OSM n10591242270); the board's dark blue body and
     // orange top are from KartaView 1872629177.
-    const pf = frame(porch[0], porch[3]);
+    const pf = pw;
     b.prism(cell(pf, 1.4, 3.6, 0.5, 1.05), pFloor, pFloor + 0.46, PAL.graniteDark, { reach: 'near' });
     b.prism(cell(pf, 4.6, 6.2, 0.45, 0.65), pFloor, pFloor + 2.1, PAL.nusBlue, { reach: 'near' });
     b.prism(cell(pf, 4.6, 6.2, 0.44, 0.66), pFloor + 1.9, pFloor + 2.15, PAL.nusOrange, { reach: 'near', collide: false });

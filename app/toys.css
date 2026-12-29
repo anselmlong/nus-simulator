@@ -8,7 +8,7 @@
   align-items: center;
   gap: 10px;
   min-height: 44px;
-  max-width: min(290px, calc(100vw - 132px));
+  max-width: min(290px, calc(100vw - 184px));
   padding: 6px 14px 6px 10px;
   border: 1px solid var(--border);
   border-radius: 3px;
@@ -56,9 +56,10 @@
   top: calc(max(12px, env(safe-area-inset-top)) + 52px);
   z-index: 17;
   display: grid;
-  grid-template-columns: 44px 44px;
+  grid-template-columns: repeat(3, 44px);
   gap: 8px;
-  justify-content: end;
+  /* Keeps the right edge when the toys are put away. */
+  direction: rtl;
 }
 
 #fps ~ #toy-bar {
@@ -96,7 +97,8 @@
 }
 
 #toy-tray {
-  grid-column: 1 / -1;
+  grid-column: 1 / 3;
+  direction: ltr;
   display: grid;
   gap: 4px;
 }
@@ -123,7 +125,8 @@
 #passport[hidden],
 #card[hidden],
 body.toys-off #goal,
-body.toys-off #toy-bar,
+body.toys-off #toy-btn,
+body.capturing #toy-bar,
 body.toys-off #passport,
 body.toys-off #card {
   display: none;
@@ -135,7 +138,7 @@ body.toys-off #card {
   top: calc(max(12px, env(safe-area-inset-top)) + 104px);
   z-index: 22;
   width: min(340px, calc(100vw - 24px));
-  max-height: min(560px, calc(100dvh - 128px));
+  max-height: min(540px, calc(100dvh - 128px));
   overflow-y: auto;
   overscroll-behavior: contain;
   touch-action: pan-y;

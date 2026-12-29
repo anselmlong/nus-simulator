@@ -1,10 +1,13 @@
 import './ui.css';
+import './people.css';
 import * as THREE from 'three';
 import type { AreaEntry, Manifest } from '../shared/format.ts';
+import { sfx } from './audio.ts';
 import { playBikeBell } from './bike.ts';
 import { BusDriver } from './bus-driver.ts';
 import { CampusBuses, type NearbyBus } from './buses.ts';
-import { CampusCats, type NearbyCat } from './cats.ts';
+import { CatMap, Tracker } from './cat-map.ts';
+import { CampusCats, CAT_SPECS, type NearbyCat } from './cats.ts';
 import { Character } from './character.ts';
 import { ChatUI } from './chat.ts';
 import { Controls, EYE, type CamMode, type Mode } from './controls.ts';
@@ -12,6 +15,7 @@ import { Forest } from './forest.ts';
 import { Loader } from './loader.ts';
 import * as M from './materials.ts';
 import { Multiplayer } from './multiplayer.ts';
+import { People } from './npcs.ts';
 import { Shadows } from './shadows.ts';
 import { Tiles } from './tiles.ts';
 import { Toys } from './toys.ts';
@@ -73,6 +77,8 @@ declare global {
       mp?: Multiplayer;
       chat?: ChatUI;
       toys?: Toys;
+      people?: People;
+      catMap?: CatMap;
     };
   }
 }
@@ -305,6 +311,32 @@ async function boot() {
     }
   };
 
+  const people = new People(scene, walk, () => cats.met, (id) => CAT_SPECS.find((c) => c.id === id), phone ? 7 : 12),
+    tracker = new Tracker(),
+    catMap = new CatMap(
+      {
+        areas,
+        met: () => cats.met,
+        people,
+        me: () => ({ x: ctl.pos.x, z: ctl.pos.z, yaw: ctl.yaw }),
+        onOpen: (open) => {
+          ctl.paused = open;
+          ctl.clearInput();
+          if (open && document.pointerLockElement === canvas) document.exitPointerLock();
+        },
+        onGo: (cat, [x, z, y]) => {
+          exitBus(true);
+          setBiking(false, true);
+          ctl.setPose({ x, y: y + EYE, z }, Math.atan2(cat.x - x, z - cat.z), -0.2, 'walk');
+        },
+      },
+      tracker,
+    );
+  people.onTrack = (t) => tracker.set(t);
+  people.onVoice = (voice, words, far) => sfx.playVoice(voice, words, far);
+  tracker.onOpen = () => toys.togglePassport();
+  people.onNews = (text) => showToast(text);
+
   const setBiking = (next: boolean, silent = false) => {
     if (next && (ctl.mode !== 'walk' || buses.isRiding || captureMode)) return;
     const changed = ctl.biking !== next;
@@ -323,6 +355,7 @@ async function boot() {
     const prev = buses.getRidePose(),
       out = buses.alight();
     driver.stop();
+    toys.setDriving(false);
     ctl.riding = ctl.driving = false;
     ui.setRiding(false);
     ctl.clearInput();
@@ -345,16 +378,29 @@ async function boot() {
       setBiking(false, true);
       ctl.riding = ctl.driving = true;
       ui.setRiding(true, true);
+      toys.setDriving(true);
+      people.close();
       ctl.clearInput();
       wake();
     },
     leave: () => exitBus(true),
+    onHorn: () => {
+      toys.startle();
+      people.bell(ctl.pos);
+    },
   });
 
   const triggerInteract = () => {
     if (captureMode || chat.isFocused() || ctl.mode !== 'walk') return;
     if (buses.isRiding) {
       exitBus(false);
+      return;
+    }
+    // Whoever is nearest gets the key. An open conversation keeps it.
+    const other = Math.min(nearbyCat?.dist ?? Infinity, nearbyBus?.dist ?? Infinity);
+    if ((people.talking || (people.near && people.near.dist < other)) && people.interact()) {
+      dirty = true;
+      wake();
       return;
     }
     const catRes = cats.petNearest(ctl.pos);
@@ -387,6 +433,7 @@ async function boot() {
     }
     if (phone && ctl.biking) {
       playBikeBell();
+      people.bell(ctl.pos);
       showToast('Ring ring!', 1100);
     }
   };
@@ -411,6 +458,7 @@ async function boot() {
     } else if (e.code === 'KeyG' && ctl.mode === 'walk' && ctl.biking && !buses.isRiding) {
       e.preventDefault();
       playBikeBell();
+      people.bell(ctl.pos);
       showToast('Ring ring!', 1100);
     }
   });
@@ -776,11 +824,17 @@ async function boot() {
         ctl.camPos,
       );
 
+      people.update(dt, { pos: ctl.pos, cam: ctl.camPos, dir: ctl.camDir, speed: ctl.actualVel.length(), biking: ctl.biking, flying: ctl.mode === 'fly', grounded: ctl.grounded });
+      tracker.update(ctl.pos.x, ctl.pos.z, ctl.yaw);
+      catMap.update();
+
       let nextLabel = '';
       if (driver.active) nextLabel = phone ? 'Leave bus' : '[F] Leave bus';
       else if (ride) {
         const stop = ride.atStop && ride.currentStop ? `At ${ride.currentStop}` : ride.nextStop ? `Next: ${ride.nextStop}` : 'In transit';
         nextLabel = phone ? `${ride.routeId} · ${stop} · Alight` : `${ride.routeId} · ${stop} · [E] Alight`;
+      } else if (people.talking || (people.near && ctl.mode === 'walk' && people.near.dist < Math.min(nearbyCat?.dist ?? Infinity, nearbyBus?.dist ?? Infinity))) {
+        nextLabel = phone ? people.prompt : `[E] ${people.prompt}`;
       } else if (nearbyCat) {
         nextLabel = phone ? `Pet ${nearbyCat.name}` : `[E] Pet ${nearbyCat.name}`;
       } else if (toys.prompt) {
@@ -814,7 +868,7 @@ async function boot() {
     const fastGpu = !softGpu && avgFrameMs < 36,
       charBusy = showChar && character.settling,
       liveBus = !captureMode && fastGpu && buses.group.children.some((c) => c.visible),
-      worldAnim = !captureMode && (cats.activeAnimation || mp.active),
+      worldAnim = !captureMode && (cats.activeAnimation || mp.active || people.active),
       worldBusy = (!captureMode && !!ride) || (fastGpu && (worldAnim || liveBus));
     if (charBusy || worldBusy || toys.busy) dirty = true;
 
@@ -949,6 +1003,8 @@ async function boot() {
       character.setVisible(false);
       mp.setVisible(false);
       cats.setVisible(false);
+      people.setVisible(false);
+      tracker.setHidden(true);
       buses.setVisible(false);
       chat.setHidden(true);
       toys.hide();
@@ -985,6 +1041,8 @@ async function boot() {
     mp,
     chat,
     toys,
+    people,
+    catMap,
   });
 
   resize();

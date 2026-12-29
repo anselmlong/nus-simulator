@@ -246,7 +246,7 @@ export class Toys {
     return this.d.character.emote ? emoteSpeed(this.d.character.emote) : speed < 0.05 ? 0 : speed;
   }
 
-  /** While driving a bus: hide our buttons, drop our keys except M, and leave the engine sound to the driver. */
+  /** While driving a bus: hide our buttons except sound, drop our keys except M, and leave the engine sound to the driver. */
   setDriving(on: boolean) {
     this.hidden = on;
     this.sound.busTaken = on;
@@ -257,9 +257,17 @@ export class Toys {
     }
     document.body.classList.toggle('toys-off', on);
   }
+  /** Something loud happened here: chickens run. */
+  startle() {
+    this.loud = true;
+  }
+  togglePassport() {
+    this.openBook(this.book.hidden);
+  }
   /** For clean captures of the campus. */
   hide() {
     this.setDriving(true);
+    document.body.classList.add('capturing');
     this.group.visible = false;
   }
 
@@ -476,7 +484,7 @@ export class Toys {
       nearest = <T extends { x: number; z: number }>(all: readonly T[]) => all.reduce((a, b) => (Math.hypot(b.x - x, b.z - z) < Math.hypot(a.x - x, a.z - z) ? b : a));
     let name: string;
     this.target = null;
-    if (step === 'move') name = phone ? 'Left stick walks, drag right side to look' : 'WASD to walk, click to look';
+    if (step === 'move') name = phone ? 'Left stick walks, drag right to look' : 'WASD to walk, click to look';
     else if (step === 'bike') name = phone ? 'Tap the bike button to ride' : 'Press B to ride a bike';
     else if (step === 'pet') {
       const r = nearest(this.passport.list());
@@ -518,6 +526,11 @@ export class Toys {
   // --- Page furniture ------------------------------------------------------------------------------------------------
 
   private stamp(title: string, sub: string, ms: number) {
+    if (this.hidden) {
+      // The driver's panel has the middle of the screen.
+      this.d.toast(`${title}: ${sub}`, ms);
+      return;
+    }
     const [b, s] = this.card.children;
     b.textContent = title;
     s.textContent = sub;
@@ -571,7 +584,8 @@ export class Toys {
       this.tray.append(b);
     }
     this.openTray(false);
-    this.bar.append(this.mute, this.trayBtn, this.tray);
+    // Laid out from the right.
+    this.bar.append(this.trayBtn, this.mute, this.tray);
     this.book.hidden = this.card.hidden = true;
     this.book.setAttribute('aria-label', 'Campus passport');
     this.card.setAttribute('role', 'status');
@@ -593,7 +607,7 @@ export class Toys {
     window.addEventListener('pointerdown', (e) => {
       if (!(e.target instanceof Node)) return;
       if (!this.bar.contains(e.target)) this.openTray(false);
-      if (!this.book.contains(e.target) && !this.goal.contains(e.target)) this.openBook(false);
+      if (!this.book.contains(e.target) && !(e.target instanceof Element && e.target.closest('#goal, #track'))) this.openBook(false);
     });
   }
 

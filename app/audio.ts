@@ -125,6 +125,8 @@ export class CampusAudio {
   // Anti-spam guards (AudioContext time in seconds)
   private lastFootstepTime = -1;
   private lastBrakeSquealTime = -1;
+  /** Cuts short whoever is speaking. */
+  private hush: (() => void) | null = null;
   private lastLandTime = -1;
 
   // Bound browser lifecycle handlers
@@ -1451,6 +1453,75 @@ export class CampusAudio {
       gain: 0.035,
       attack: 0.05,
     });
+  }
+
+  /** The bus met something solid, at `hit` metres a second: a body thump, a crunch, and glass above a certain speed. */
+  playCrash(hit: number): void {
+    const ctx = this.readyContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    if (now - this.lastLandTime < 0.16) return;
+    this.lastLandTime = now;
+    const k = clamp(safeNonNegative(hit, 3) / 10, 0.2, 1);
+    this.playToneSweep(ctx, { type: 'triangle', startTime: now, duration: 0.16 + k * 0.16, freqStart: 150 + k * 40, freqEnd: 42, gain: 0.16 + k * 0.2 });
+    this.playNoiseBurst(ctx, this.pinkNoise, {
+      startTime: now,
+      duration: 0.12 + k * 0.2,
+      filterType: 'lowpass',
+      freqStart: 900 + k * 1500,
+      freqEnd: 220,
+      q: 0.8,
+      gain: 0.1 + k * 0.2,
+    });
+    // Panels ring a moment later.
+    for (const [f, late] of [[310, 0.02], [467, 0.05]]) this.playToneSweep(ctx, { type: 'square', startTime: now + late, duration: 0.1 + k * 0.1, freqStart: f, freqEnd: f * 0.93, gain: 0.018 + k * 0.022 });
+    if (k > 0.55) this.playNoiseBurst(ctx, this.whiteNoise, { startTime: now + 0.07, duration: 0.3, filterType: 'bandpass', freqStart: 5200, freqEnd: 3600, q: 1.4, gain: 0.05 * k });
+  }
+
+  /** Somebody says a line, as a short run of soft blips. `voice` runs from low to high, `far` is in metres. */
+  playVoice(voice: number, words: string, far = 0): void {
+    const ctx = this.readyContext();
+    if (!ctx || !this.masterPreGain || far > 16) return;
+    const now = ctx.currentTime,
+      loud = 0.085 * (far > 0 ? 0.55 * (1 - far / 18) : 1),
+      base = 150 * 2 ** (voice * 1.25),
+      // A blip for about every other syllable, and never a speech.
+      n = clamp(Math.round(words.length / 6), 2, 9),
+      step = 0.082 - voice * 0.012,
+      osc = ctx.createOscillator(),
+      vowel = ctx.createBiquadFilter(),
+      env = ctx.createGain();
+    // One voice at a time: a new line cuts off the last.
+    this.hush?.();
+    osc.type = 'triangle';
+    vowel.type = 'lowpass';
+    vowel.Q.value = 3;
+    env.gain.setValueAtTime(0, now);
+    for (let i = 0; i < n; i++) {
+      const t = now + 0.01 + i * step,
+        c = words.charCodeAt((i * 5) % words.length) % 7,
+        end = i === n - 1,
+        f = base * (1 + (c - 3) * 0.045 - (i / n) * 0.08) * (end ? (words.trimEnd().endsWith('?') ? 1.28 : 0.88) : 1);
+      osc.frequency.setValueAtTime(f, t);
+      if (end) osc.frequency.linearRampToValueAtTime(f * (words.trimEnd().endsWith('?') ? 1.15 : 0.9), t + step);
+      vowel.frequency.setValueAtTime(base * (2.6 + (c % 4) * 1.3), t);
+      env.gain.setValueAtTime(0, t);
+      env.gain.linearRampToValueAtTime(loud, t + 0.012);
+      env.gain.linearRampToValueAtTime(0, t + step * 0.82);
+    }
+    osc.connect(vowel).connect(env).connect(this.masterPreGain);
+    osc.start(now);
+    osc.stop(now + 0.03 + n * step);
+    const hush = () => {
+      env.gain.cancelScheduledValues(ctx.currentTime);
+      env.gain.setTargetAtTime(0, ctx.currentTime, 0.008);
+      osc.stop(ctx.currentTime + 0.05);
+    };
+    this.hush = hush;
+    osc.onended = () => {
+      if (this.hush === hush) this.hush = null;
+      for (const node of [osc, vowel, env]) this.safeDisconnect(node);
+    };
   }
 
   playChope(): void {

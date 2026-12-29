@@ -116,6 +116,10 @@ export interface BusStopDef {
   code?: string;
   /** 5-digit LTA bus stop code, only for stops on public roads that have one */
   ltaCode?: string;
+  /** Public bus services boarding here (LTA DataMall via sgbusdata, scripts/fetch_lta_services.py), plain numbers first */
+  publicServices?: string[];
+  /** LTA's description of the stop (DataMall via sgbusdata), as on its pole */
+  ltaName?: string;
   x: number;
   z: number;
   /** Shelter pad centre when it is set back from the stop point to clear the kerb (enrich_world.py) */
