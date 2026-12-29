@@ -12,6 +12,8 @@ The campus is the interface. Controls stay at the edges and there are as few as 
 - Phones: the left half of the screen moves, the right half looks, and a Jump button appears above the mode switch in Walk mode. The thumbstick is drawn only while a thumb is on it.
 - Loading and failure messages sit in the middle of the screen. A failure the visitor can fix by trying again has a Retry button.
 
+- Driving a bus: a panel at the top centre (second row on phones) with an arrow to the next stop, its name, the distance, the speed and a comfort bar. Points and what passengers say appear under it for a few seconds, and the shift result stays until it is answered. Phones get Horn and Brake buttons above the mode switch.
+
 Nothing else is drawn over the campus. The address bar holds the area, mode, position and direction, so any view can be shared by copying the link.
 
 ## Colour
