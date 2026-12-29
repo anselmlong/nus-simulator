@@ -99,6 +99,7 @@ export default defineBuilding({
     'north wall openings',
     'the turf bank slope on the south',
     'stair positions between levels',
+    'the plinth edge and retaining wall along the lane, set back to clear the mapped road',
   ],
   grades: [{ ring: F.rect(1, 52, 0.4, 31), y: L1 - 0.12, falloff: 8 }],
   paving: [F.rect(0, W, 0, D)],

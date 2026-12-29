@@ -17,7 +17,7 @@ export default defineBuilding({
     '.audit/dossiers/cde/e6-02.jpg, e6-03.jpg (2010): blank panel end with one column of hooded windows, recessed bays with dark louvred hoods',
     'OSM w139959760: outline, 7 levels',
   ],
-  guesses: ['the curtain section and drum are at the north end', 'floor heights', 'east side ground floor'],
+  guesses: ['the curtain section and drum are at the north end', 'floor heights', 'east side ground floor', 'canopy height and column places, set clear of the mapped lane'],
   build(b: Builder, site: Site) {
     const ring = clean(site.def('w139959760').poly),
       [north, east, south, west] = faces(ring),

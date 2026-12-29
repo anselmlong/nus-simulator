@@ -801,6 +801,34 @@
         ]
       ],
       "source": "KartaView 1872629481 (2023-03-09): the paved lane keeps a planted strip off the Stephen Riady Centre's wall; the OSM line runs 1 m from the wall"
+    },
+    "w1092511076": {
+      "underground": true,
+      "source": "OSM w1092511076 (highway=service, service=driveway, access=private, layer -2, API pull 2026-12-29): part of a loop below ground that runs under Blocks 6-14 and the plaza of Prince George's Park Residences; pgpr-02 shows the paved plaza over it."
+    },
+    "w1092511077": {
+      "underground": true,
+      "source": "OSM w1092511077 (highway=service, service=driveway, access=private, layer -1, API pull 2026-12-29): part of a loop below ground that runs under Blocks 6-14 and the plaza of Prince George's Park Residences; pgpr-02 shows the paved plaza over it."
+    },
+    "w1092511078": {
+      "underground": true,
+      "source": "OSM w1092511078 (highway=service, service=driveway, access=private, layer -1, API pull 2026-12-29): part of a loop below ground that runs under Blocks 6-14 and the plaza of Prince George's Park Residences; pgpr-02 shows the paved plaza over it."
+    },
+    "w1092511083": {
+      "underground": true,
+      "source": "OSM w1092511083 (highway=service, service=driveway, access=private, layer -2, API pull 2026-12-29): part of a loop below ground that runs under Blocks 6-14 and the plaza of Prince George's Park Residences; pgpr-02 shows the paved plaza over it."
+    },
+    "w1092511085": {
+      "underground": true,
+      "source": "OSM w1092511085 (highway=service, service=driveway, access=private, layer -1, API pull 2026-12-29): part of a loop below ground that runs under Blocks 6-14 and the plaza of Prince George's Park Residences; pgpr-02 shows the paved plaza over it."
+    },
+    "w1092511086": {
+      "underground": true,
+      "source": "OSM w1092511086 (highway=service, service=driveway, access=private, layer -1, API pull 2026-12-29): part of a loop below ground that runs under Blocks 6-14 and the plaza of Prince George's Park Residences; pgpr-02 shows the paved plaza over it."
+    },
+    "w1092511087": {
+      "underground": true,
+      "source": "OSM w1092511087 (highway=service, service=driveway, access=private, layer -1, API pull 2026-12-29): part of a loop below ground that runs under Blocks 6-14 and the plaza of Prince George's Park Residences; pgpr-02 shows the paved plaza over it."
     }
   },
   "shrubClear": [

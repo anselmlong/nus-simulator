@@ -67,6 +67,7 @@ export default defineBuilding({
     'rear and hidden faces repeat the documented white-slab and strip-window treatment',
     'S6 seated from low NW ground up to 58 m so 3 full storeys clear the 45.6 m SE hill',
     'obsolete "SCIENCE LIBRARY S6" sign omitted (moved to Medicine+Science Library in 2023)',
+    'S5 bay and columns stand where they clear the mapped carriageway',
   ],
   build(b: Builder, site: Site) {
     // --- 1. S4A (3 storeys, overhanging curved barrel-vault roof, SCIENCE S4A, yellow-soffit bridge) ---

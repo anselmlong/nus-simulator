@@ -645,6 +645,7 @@ def apply_road_overrides(world: dict) -> None:
     "maxheight": metres is OSM's signed height limit on a road under a bridge (src/engine/bridges.ts);
     "deckLevel": metres is the least height of a bridge deck that lies on a modelled structure (the Create Way underpass);
     "bridge": true carries a way on a deck though OSM gives it only a level (a level-1 link off a footbridge);
+    "underground": true takes a basement car park aisle (OSM layer < 0) off the surface;
     "liftEnd": [x, z] (one of the way's end nodes) is an OSM highway=elevator there: bake/streets/decks.ts holds the
     deck level to that end instead of landing it on the ground;
     "pts": [[x, z], ...] replaces the way's polyline where imagery shows a different curve than the OSM nodes (a
@@ -680,6 +681,8 @@ def apply_road_overrides(world: dict) -> None:
             r["deckLevel"] = src["deckLevel"]
         if src.get("bridge") is True:
             r["bridge"] = True
+        if src.get("underground") is True:
+            r["underground"] = True
         if isinstance(src.get("liftEnd"), list):
             q = [float(src["liftEnd"][0]), float(src["liftEnd"][1])]
             if q not in (list(r["pts"][0]), list(r["pts"][-1])):

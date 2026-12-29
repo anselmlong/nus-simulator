@@ -96,7 +96,7 @@ export interface RoadDef {
   covered?: boolean;
   /** highway=steps only: OSM indoor=yes (inside a structure the base footprints may miss) */
   indoor?: boolean;
-  /** highway=steps only: every OSM level < 0 or tunnel=yes (e.g. MRT station flights) */
+  /** every OSM level < 0 or tunnel=yes (MRT station flights), or a basement car park aisle (road_overrides.json) */
   underground?: boolean;
   /** OSM traces a switchback / dogleg whose legs sit side by side (scripts/data/road_overrides.json
    *  switchback): width is one leg's width; stairs climb by arc length, not by the DTM */

@@ -205,6 +205,7 @@ export default defineBuilding({
   guesses: [
     'south facades of S14 and S15 repeat the documented north white-slab and louvre pattern',
     'exact deck elevation of the S14-S15 Science Drive 2 enclosed link bridge',
+    'stair tower place beside Science Drive 2, set clear of the carriageway',
   ],
   build(b: Builder, site: Site) {
     const s14Poly = clean(site.def(S14_ID).poly);
