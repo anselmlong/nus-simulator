@@ -63,6 +63,9 @@ body:has(#talk:not([hidden])) #drive-btn {
   background: none;
   color: var(--ink);
   font: inherit;
+  line-height: 1.2;
+  text-align: left;
+  white-space: normal;
   cursor: pointer;
   overflow: hidden;
   text-overflow: ellipsis;
