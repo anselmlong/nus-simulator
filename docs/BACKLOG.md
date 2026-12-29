@@ -57,7 +57,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
   ~3.15 m over the plinth), the two guessed wall-side posts dropped. Lengths, spacing and soffit height are read off one
   panorama (low confidence). The route from the door to the Flavours lobby is split off below; the 2019 flat photo
   394169822 at the porch (-442.8, -846.0) answers HTTP 500 from the CDN, retry it.
-- [ ] Flavours east passage: confirm or move it. No OSM entrance node / photo backs the opening (only bridges
+- [ ] (in progress 2026-12-29, scheduled run) Flavours east passage: confirm or move it. No OSM entrance node / photo backs the opening (only bridges
       w1317516794 + w1136122284 ending at both corners of the SRC east face, n4369032386 / n10591242272); check
       the OAM UTown virtual tour (nus.edu.sg/oam/virtual-tour/utown) or Mapillary for the real doors and width.
       (2026-12-15, blocked: the OAM tour page is a 360 viewer with a hotspot menu only ("2. Stephen Riady
