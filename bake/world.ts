@@ -108,6 +108,8 @@ export interface LanduseDef {
   name?: string;
   poly: [number, number][];
   holes?: [number, number][][];
+  /** Plazas only: grade level, banking back over this many metres (scripts/data/plaza_levels.json). */
+  level?: number;
 }
 
 export interface BusStopDef {

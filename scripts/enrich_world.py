@@ -1798,6 +1798,7 @@ def apply_kerbside_footpaths(world: dict) -> None:
 
 
 LANDUSE_OVERRIDES = ROOT / "scripts" / "data" / "landuse_overrides.json"
+PLAZA_LEVELS = ROOT / "scripts" / "data" / "plaza_levels.json"
 
 
 def dtm_sampler(world: dict):
@@ -2207,6 +2208,22 @@ def apply_landuse_overrides(world: dict) -> None:
             poly[k:k + 1] = [list(p) for p in rep["new"]]
         done += 1
     print(f"[landuse] {done} polygon overrides")
+
+
+def apply_plaza_levels(world: dict) -> None:
+    """Mark OSM plazas that bake/terrain.ts grades level (plaza_levels.json): landuse.level = bank width in metres.
+    Matched by "at", a vertex of the OSM ring within 0.5 m; every other plaza drapes on the terrain."""
+    spec = json.loads(PLAZA_LEVELS.read_text())["plazas"]
+    done = 0
+    for ov in spec:
+        hits = [lu for lu in world["landuse"] if lu["kind"] == "plaza"
+                and any(math.dist(p, ov["at"]) < 0.5 for p in lu["poly"])]
+        if len(hits) != 1:
+            print(f"[plaza] WARN {ov.get('name') or ov['at']}: {len(hits)} polygons match")
+            continue
+        hits[0]["level"] = ov["bank"]
+        done += 1
+    print(f"[plaza] {done} plazas graded level")
 
 
 def apply_osm_steps(world: dict) -> None:
@@ -2813,6 +2830,7 @@ def main():
     apply_gutter_gratings(world)
     apply_kerbside_footpaths(world)  # after planting: no hedge runs along it, rng stream unchanged
     apply_landuse_overrides(world)  # after planting too: rng stream unchanged
+    apply_plaza_levels(world)
     clear_bus_stop_planting(world)
     clear_kerb_return_planting(world)
     apply_medians(world)  # after planting too: rng stream unchanged

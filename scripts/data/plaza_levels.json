@@ -1,0 +1,25 @@
+{
+ "_note": "OSM pedestrian plazas (landuse kind 'plaza') to grade level, like the sports courts in bake/terrain.ts shapeFlatLanduse: the pad is set to the middle of its DTM range and banks back over `bank` metres, never over a road bed. Matched by `at`, a vertex of the OSM ring (within 0.5 m). enrich_world.py apply_plaza_levels sets landuse.level = bank. Every other plaza drapes on the terrain; `_audit` says why.",
+ "plazas": [
+  {
+   "at": [-622.12, -141.77],
+   "name": "SDE3 Plaza",
+   "bank": 5,
+   "source": "OSM highway=pedestrian area (name SDE3 Plaza), no steps mapped in or within 6 m of it; the 96 x 96 DTM (~23 m cells) tilts it 2.0 m across ~25 m (8%), steeper than a step-free paved plaza is usually laid. No photo or survey level: level pad at the DTM mid height is a guess",
+   "confidence": "low"
+  },
+  {
+   "at": [-854.02, -547.52],
+   "bank": 4,
+   "source": "OSM paved area (11 x 11 m) with no steps or building beside it; the DTM tilts it 0.9 m. Level pad is a guess",
+   "confidence": "low"
+  },
+  {
+   "at": [-449.66, -1276.16],
+   "bank": 4,
+   "source": "OSM paved area (11 x 10 m) with no steps mapped; the DTM tilts it 0.7 m. Level pad is a guess",
+   "confidence": "low"
+  }
+ ],
+ "_audit": "2026-12-29, measured on the rebuilt bake terrain (module grades included). Already level through a building module's grades: UTown Town Plaza (-232, -773) fall 6.3 -> 1.4 m (utown-plaza), USC plaza (-55, -363) 5.5 -> 0.5 m (ucc-sports-usc). Left draping because OSM maps steps in or beside them, so the real plaza is terraced and the steps carry the change: COM1 / AS6 (-291, 155) 7.7 m (w1134215327/29/30), EA (-615, -467) 5.8 m (w624227264/67), UCC / YST (-398, -563) 4.8 m (w1186359921), Central Square (-101, -213) 5.6 m (w778590325/28), Amphitheatre (390, 558) 1.7 m (stepped seating w1318166788-90), Chilli Padi (163, 570) 1.4 m (w1132079943), MD4-MD7 (576, 98) 1.4 m (w1186508981), the two TLL scraps (113-118, 238) (w1214527777/79, TLL ramp item). Left draping because a long fall with no mapped steps is most likely a real ramped slope, and levelling it would leave metre-high edges: AS3 / LT 12-13 (-623, 190) 4.2 m over 38 m, MD1-MD4 (475, 122) 4.9 m over 81 m, CL / AS8 forecourt (-438, 25) 8.3 m over 83 m (central.md: stepped stairs and brick retaining walls, not mapped as OSM steps). Left as is: S9 / Frontier (438, 42), 0.2 m on the DTM, tilted to 1.0 m by the Frontier hall grade's falloff."
+}
