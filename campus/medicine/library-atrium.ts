@@ -33,7 +33,7 @@ function bands(b: Builder, f: Face, bay: number) {
       f.panel(0, f.L, Y + lo, Y + hi, kind === 'oak' ? OAK : WHITE, 0.01, 'mid');
       continue;
     }
-    f.panel(0, f.L, Y + lo, Y + hi, PANE, -0.12, 'mid');
+    f.panel(0, f.L, Y + lo, Y + hi, PANE, 0.015, 'mid');
     f.box(0, f.L, Y + lo, Y + lo + 0.06, -0.12, 0.04, FRAME);
     for (let s = 0.03; s < f.L; s += bay) f.box(s - 0.03, s + 0.03, Y + lo, Y + hi, -0.1, 0.03, FRAME);
   }
