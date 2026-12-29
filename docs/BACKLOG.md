@@ -68,7 +68,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
   (-350,-854) -> (-337,-846) matches the modelled one (-346.6,-853.4) -> (-327.4,-846.4) within that fit. The plan is
   now a source of utown-flavours; the 4 m width and exact line stay guesses. New spots utown-flavours-east and
   utown-src-east-tip (vs references/utown-create-plaza/ref_04.jpg). KartaView has nothing within 80 m of the tip.
-- [ ] (in progress 2026-12-29, scheduled run) SRC east-tip stair: check against a closer photo / the OAM UTown tour: the real flight likely curves with the
+- [x] SRC east-tip stair: check against a closer photo / the OAM UTown tour: the real flight likely curves with the
       white wall (built straight along the OSM way), may have an intermediate landing, and may be open to the sky
       (built under the overhanging storeys, 3.2 m clear at the top). Riser count is from the DTM end grades
       (8.6 -> 11.4 m, 18 risers, 0.71 m treads): Town Green there is probably lower (the level-0 shops sit at
@@ -80,6 +80,11 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       slope up from the low south side) and The Ridge 2013 ("Level 1: Restaurants, Convenience Stores ...;
       Level 2: Food court and Gymnasium; Level 3: Swimming Pool") say nothing of the east-tip stair; Architizer
       refuses fetches; the OAM tour has no text. Needs someone to view the 360 tour / a closer photo.)
+  Done 2026-12-29: already rebuilt in campus/utown/src.ts (windingStair round DRUM, src-frame.ts): curved, open to the
+  sky, dark treads inside white curved parapets, level 1 (9.15 m, flush with the Town Green terrace at ~9.1 m) to the
+  Flavours court (14.4 m) to the roof garden (22.7 m), as the architect plans and create-02 show; the straight
+  18-riser flight and the 8.6 m foot above are from the pre-rebuild client. Plans now cited in utown-src's sources,
+  geometry and step count listed as guesses; tools/check-walk.ts walks both flights; new spot utown-src-east-stair.
 - [ ] Bridge decks part 2b: link bridges over service roads with no OSM maxheight are still at grade + 0.35 m:
       NUH / Medical Drive (w109013194, w109013195, w883108098 level=1, w1561302413, w1561302422, w1561302424),
       Hon Sui Sen Drive w142086194 (indoor=yes), Science Park car-park aisles w159814824 / w159814825, and
@@ -773,3 +778,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
 - [ ] Two mapped walks that used to stop at a building now stop in the open: w852236774 at the west cheek of the Stephen
       Riady Centre stair (-477, -866), and w228622149, which reaches the Create Way wall at (-247, -763).
 - [ ] The walk w1207742837 into S16 now stops at the side wall of the Science Drive 1 passage (449, -25). It needs a door.
+- [ ] SRC east-tip stair treads: both flights span the same ~86 deg arc of the drum with no landing, so the lower flight
+      (level 1 to 14.4 m) has ~0.5 m treads at mid-radius and the upper ~0.3 m. Find a photo or the plan's step count to
+      confirm whether the lower flight starts further round (or has a landing) and whether the space under it is enclosed
+      by the white wall seen at grade in references/utown-create-plaza/ref_04.jpg; spot utown-src-east-stair.
