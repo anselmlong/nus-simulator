@@ -12,7 +12,7 @@ import { CAST, GRID, GRID_CELL } from '../app/npc-cast.ts';
 import { Walk } from '../app/walk.ts';
 import { loadWorld } from '../bake/world.ts';
 import { bakedLeaves } from './baked.ts';
-import { drawnOver } from './drawn.ts';
+import { carriageway, drawnOver } from './drawn.ts';
 
 type P2 = [number, number];
 const walk = new Walk({ leaves: bakedLeaves() }),
@@ -302,6 +302,13 @@ const all = runs.map((r) => thin(r).flatMap((p) => p.map((v) => +v.toFixed(1))))
     if (why) failed[why] = (failed[why] ?? 0) + 1;
     return !why;
   });
+for (const [name, x, z] of [
+  ...CAT_SPECS.map((c): [string, number, number] => [c.name, c.x, c.z]),
+  ...Object.entries(people).map(([id, p]): [string, number, number] => [id, p.x, p.z]),
+  ...Object.entries(beside).map(([id, p]): [string, number, number] => [`beside ${id}`, p[0], p[1]]),
+])
+  if (carriageway(x, z).metres > -0.3) throw new Error(`${name} is on the road at ${x},${z}`);
+console.log('nobody stands on a carriageway');
 const out = JSON.stringify({ people, beside, paths });
 writeFileSync(new URL('../app/people-ground.json', import.meta.url), out + '\n');
 console.log(`walked ${Math.round(metres)} m; kept ${paths.length} of ${all.length} paths, ${(out.length / 1000).toFixed(0)} kB; dropped`, failed);
