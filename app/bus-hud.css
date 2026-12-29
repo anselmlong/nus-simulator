@@ -39,6 +39,10 @@
   color: var(--accent);
 }
 
+#bus-arrow.blank {
+  visibility: hidden;
+}
+
 #bus-title {
   grid-column: 2 / 5;
   font-size: 16px;

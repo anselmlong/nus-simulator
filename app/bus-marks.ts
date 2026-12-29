@@ -260,6 +260,8 @@ export class BusMarks {
   update(dt: number, guide: BusGuide, y: number, along: number, left: number): number {
     this.clock += dt;
     if (!this.laid && this.walk.loaded(this.at.x, this.at.z)) this.lay(this.at.y);
+    // Up close the painted bay is enough, and the pointer would hang in front of the view.
+    this.pointer.visible = Math.hypot(along, left) > 13;
     this.pointer.position.y = this.at.y + 7 + Math.sin(this.clock * 2.6) * 0.35;
 
     // Arrows stand still on the road and are only laid again when one falls behind.

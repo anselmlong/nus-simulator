@@ -167,7 +167,9 @@ export class BusHud {
   }
 
   panel(s: PanelState) {
-    this.hide(this.arrow, s.turn === null);
+    // In a shift the arrow keeps its place, so that the words beside it do not jump.
+    this.hide(this.arrow, s.ride === null);
+    this.arrow.classList.toggle('blank', s.turn === null);
     if (s.turn !== null) {
       const deg = Math.round((s.turn * 180) / Math.PI / 4) * 4;
       if (deg !== this.angle) {
@@ -198,7 +200,7 @@ export class BusHud {
   }
 
   setPedal(doors: boolean) {
-    this.text(this.pedal, doors ? 'Open doors' : 'Brake');
+    this.text(this.pedal, doors ? 'Doors' : 'Brake');
     if (this.pedal.classList.contains('ready') !== doors) this.pedal.classList.toggle('ready', doors);
   }
   setRecover(on: boolean) {
