@@ -431,11 +431,12 @@ async function boot() {
       wake();
       return;
     }
-    if (phone && ctl.biking) {
-      playBikeBell();
-      people.bell(ctl.pos);
-      showToast('Ring ring!', 1100);
-    }
+    if (phone && ctl.biking) setBiking(false);
+  };
+  ui.onRingBell = () => {
+    playBikeBell();
+    people.bell(ctl.pos);
+    showToast('Ring ring!', 1100);
   };
 
   actionBtn.addEventListener('click', () => {
@@ -532,6 +533,7 @@ async function boot() {
   };
   ctl.onCamModeChange = (m) => ui.setCamMode(m);
   ctl.onStick = (s) => ui.setStick(s);
+  ctl.onLookStick = (s) => ui.setLookStick(s);
   ctl.onCanvasTap = () => {
     const closedList = ui.closeList();
     const closedChat = chat.closeAll();
@@ -845,7 +847,7 @@ async function boot() {
           ? `Board ${nearbyBus.routeId}${dest ? ` to ${dest}` : ''}`
           : `[E] Board ${nearbyBus.routeId}${dest ? ` to ${dest}` : ''}`;
       } else if (phone && ctl.mode === 'walk' && ctl.biking) {
-        nextLabel = 'Ring bell';
+        nextLabel = 'Get off bike';
       }
       if (nextLabel !== actionKey) {
         actionKey = nextLabel;

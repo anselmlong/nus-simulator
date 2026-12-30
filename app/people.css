@@ -233,7 +233,7 @@ body:has(#talk:not([hidden])) #drive-btn {
 
 @media (pointer: coarse) {
   #talk {
-    bottom: calc(max(24px, env(safe-area-inset-bottom)) + 202px);
+    bottom: calc(max(24px, env(safe-area-inset-bottom)) + 188px);
   }
 }
 

@@ -334,6 +334,7 @@ def run_pass(browser, url, out_dir, paths, only, is_mobile):
 
                 # Fly over the area and land back cleanly.
                 if is_mobile:
+                    page.locator("#menu-btn").tap()
                     page.locator("#mode-fly").tap()
                 else:
                     page.locator("#mode-fly").click()
@@ -369,6 +370,7 @@ def run_pass(browser, url, out_dir, paths, only, is_mobile):
 
                 # Switch back to Walk and verify safe landing.
                 if is_mobile:
+                    page.locator("#menu-btn").tap()
                     page.locator("#mode-walk").tap()
                 else:
                     page.locator("#mode-walk").click()

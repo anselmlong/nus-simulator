@@ -276,6 +276,7 @@ body.pointer-locked canvas {
   padding: 6px;
 }
 
+#dock-items,
 #controls-bar,
 #toy-bar {
   display: contents;
@@ -491,11 +492,12 @@ body.pointer-locked canvas {
 }
 
 /* Touch controls */
+/* Above the look stick */
 #jump-btn,
 #fly-pad {
   position: fixed;
   right: max(20px, env(safe-area-inset-right));
-  bottom: max(24px, env(safe-area-inset-bottom));
+  bottom: calc(max(24px, env(safe-area-inset-bottom)) + 120px);
   z-index: 20;
 }
 
@@ -505,7 +507,8 @@ body.pointer-locked canvas {
   gap: 10px;
 }
 
-#joystick-zone {
+#joystick-zone,
+#look-zone {
   position: fixed;
   left: max(20px, env(safe-area-inset-left));
   bottom: max(24px, env(safe-area-inset-bottom));
@@ -513,7 +516,12 @@ body.pointer-locked canvas {
   pointer-events: none;
 }
 
-#stick {
+#look-zone {
+  left: auto;
+  right: max(20px, env(safe-area-inset-right));
+}
+
+.stick {
   position: relative;
   width: 104px;
   height: 104px;
@@ -522,15 +530,11 @@ body.pointer-locked canvas {
   background: rgba(255, 255, 255, 0.35);
 }
 
-#stick.active {
+.stick.active {
   background: rgba(255, 255, 255, 0.5);
 }
 
-#stick-ring {
-  display: none;
-}
-
-#stick-knob {
+.knob {
   position: absolute;
   left: 50%;
   top: 50%;
@@ -543,17 +547,19 @@ body.pointer-locked canvas {
   transition: transform 0.14s ease-out;
 }
 
-#stick.active #stick-knob {
+.stick.active .knob {
   transition: none;
 }
 
-#stick.sprinting #stick-knob {
+.stick.sprinting .knob {
   background: var(--accent);
 }
 
 @media (pointer: fine) {
   #joystick-zone,
-  #fly-pad {
+  #look-zone,
+  #fly-pad,
+  #menu-btn {
     display: none !important;
   }
 
@@ -578,48 +584,112 @@ body.pointer-locked canvas {
     width: min(270px, calc(100vw - 2 * var(--edge) - 64px));
   }
 
-  /* The dock splits: company, map, waves and sound at the top, ways of moving by the thumb. */
+  .round {
+    width: 56px;
+    height: 56px;
+  }
+
+  /* Everything but moving, looking and jumping waits behind one button. */
   #dock {
-    display: contents;
-  }
-
-  #toy-bar,
-  #controls-bar {
-    position: fixed;
-    right: var(--right);
-    z-index: 20;
-    display: flex;
-    gap: 2px;
-    padding: 4px;
-    border-radius: var(--round);
-    background: var(--bg);
-    box-shadow: var(--shadow);
-  }
-
-  #toy-bar {
     top: var(--top);
+    bottom: auto;
     flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+    pointer-events: none;
   }
 
-  body:has(#fps) #toy-bar {
+  body:has(#fps) #dock {
     top: calc(var(--top) + 48px);
   }
 
-  #controls-bar {
-    right: max(20px, env(safe-area-inset-right));
-    bottom: calc(max(24px, env(safe-area-inset-bottom)) + 76px);
+  #menu-btn,
+  #dock-items {
+    border-radius: var(--round);
+    background: var(--bg);
+    box-shadow: var(--shadow);
+    pointer-events: auto;
   }
 
-  body:has(#fly-pad:not([hidden])) #controls-bar {
-    bottom: calc(max(24px, env(safe-area-inset-bottom)) + 150px);
+  #menu-btn {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+  }
+
+  #dock.open #menu-btn {
+    background: var(--ink);
+    color: var(--bg);
+  }
+
+  #dock-items {
+    display: none;
+    width: 208px;
+    max-height: calc(100dvh - 2 * var(--top) - 60px);
+    padding: 6px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+  }
+
+  #dock.open #dock-items {
+    display: grid;
+  }
+
+  #controls-bar button,
+  #toy-bar > button {
+    display: flex;
+    justify-content: flex-start;
+    gap: 12px;
+    width: auto;
+    padding: 0 10px;
+    white-space: nowrap;
+  }
+
+  /* The open menu covers the pointer's row. */
+  body:has(#dock.open) :is(#goal, #track) {
+    display: none;
+  }
+
+  #controls-bar button::after,
+  #toy-bar > button::after {
+    content: attr(data-label);
+  }
+
+  /* The number online goes after the word. */
+  #chat-btn span {
+    order: 1;
+    margin-left: auto;
+    color: var(--ink-muted);
+  }
+
+  #mute-btn {
+    order: 1;
+  }
+
+  /* Over the left stick, clear of Jump */
+  #action-btn,
+  #drive-btn {
+    left: max(20px, env(safe-area-inset-left));
+    right: calc(max(20px, env(safe-area-inset-right)) + 68px);
+    width: fit-content;
+    max-width: calc(100vw - 108px);
+    margin: 0 auto;
+    transform: none;
+    line-height: 1.2;
+    white-space: normal;
   }
 
   #action-btn {
-    bottom: calc(max(24px, env(safe-area-inset-bottom)) + 142px);
+    bottom: calc(max(24px, env(safe-area-inset-bottom)) + 124px);
   }
 
   #drive-btn {
-    bottom: calc(max(24px, env(safe-area-inset-bottom)) + 200px);
+    bottom: calc(max(24px, env(safe-area-inset-bottom)) + 182px);
   }
 
   #toast {
@@ -648,8 +718,14 @@ body.pointer-locked canvas {
   }
 
   @media (pointer: coarse) {
-    #toy-bar {
-      flex-direction: row;
+    #dock.open #dock-items {
+      grid-template-columns: 1fr 1fr;
+      width: 380px;
+    }
+
+    #action-btn,
+    #drive-btn {
+      right: max(20px, env(safe-area-inset-right));
     }
 
     #action-btn {
