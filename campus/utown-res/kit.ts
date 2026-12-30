@@ -32,6 +32,30 @@ export const PAL = {
   podiumRoof: surf('membrane', '#8a8d8a'),
   metalRoof: surf('metal', '#6f7477'),
 
+  // CAPT and RC4 in daylight (KartaView 1872620185, 1872620073, 1872625433)
+  captWhite: surf('render', '#f4f4f2'),
+  captTeal: surf('glass', '#5d8d90'),
+  captPanel: surf('timber', '#8a5a4c'),
+  captHood: surf('metal', '#9c5f45'),
+  captSlat: surf('metal', '#4a3432'),
+  captFrame: surf('metal', '#423a3d'),
+  captLattice: surf('metal', '#5a3d38'),
+  captSoffit: surf('timber', '#a4552b'),
+  captDoor: surf('metal', '#a3675a'),
+  captShutter: surf('louvre', '#6d5450'),
+  greyShutter: surf('louvre', '#8f9396'),
+  deckRoof: surf('membrane', '#a3a39c'),
+  voidDark: surf('paint', '#2a2a2c'),
+  asphalt: surf('concrete', '#55565a'),
+  kerbWhite: surf('concrete', '#d9d8d2'),
+  totemCream: surf('render', '#e4e0d2'),
+  totemOrange: surf('render', '#d9743a'),
+  totemInk: surf('paint', '#3a3a3a'),
+  wayBlue: surf('sign', '#2a4c9b'),
+  hedgeLawn: surf('hedge', '#6d8f45'),
+  lampGrey: surf('metal', '#8d9499'),
+  pv: surf('solar', '#1f2a3c'),
+
   // UTown Residence (UTR)
   utrBuff: surf('render', '#dfd3c0'),
   utrBuffLight: surf('render', '#e8dfd0'),
@@ -559,6 +583,124 @@ export function plinth(b: Builder, ring: Ring, lowY: number, topY: number, s: Su
 export function obbBox(ring: Ring, insetU: number, insetV: number): P2[] {
   const o = obb(ring);
   return localRect(o.c, o.u, -(o.hu - insetU), o.hu - insetU, -(o.hv - insetV), o.hv - insetV);
+}
+
+/** Metres along `u` (from the origin to `towards`) and `v` (to its left on a north-up map), for buildings that are not square to the grid. */
+export class Axes {
+  readonly L: number;
+  private o: P2;
+  private u: P2;
+  constructor(o: P2, towards: P2) {
+    this.o = o;
+    this.L = dist2(o, towards);
+    this.u = [(towards[0] - o[0]) / this.L, (towards[1] - o[1]) / this.L];
+  }
+  at(u: number, v: number): P2 {
+    const [x, z] = this.u;
+    return [this.o[0] + x * u + z * v, this.o[1] + z * u - x * v];
+  }
+  uv(p: P2): P2 {
+    const [x, z] = this.u,
+      dx = p[0] - this.o[0],
+      dz = p[1] - this.o[1];
+    return [dx * x + dz * z, dx * z - dz * x];
+  }
+  rect(u0: number, u1: number, v0: number, v1: number): P2[] {
+    return clean([this.at(u0, v0), this.at(u1, v0), this.at(u1, v1), this.at(u0, v1)]);
+  }
+  ring(p: readonly P2[]): P2[] {
+    return clean(p.map(([u, v]) => this.at(u, v)));
+  }
+}
+
+/** One face of a building as the viewer in front of it sees it: x runs from the left corner, `out` towards the viewer. */
+export class Wall {
+  readonly L: number;
+  private l: P2;
+  private r: P2;
+  private b: Builder;
+  constructor(b: Builder, left: P2, right: P2) {
+    this.b = b;
+    this.l = left;
+    this.r = right;
+    this.L = dist2(left, right);
+  }
+  box(x0: number, x1: number, y0: number, y1: number, o0: number, o1: number, s: Surface, reach: Reach = 'mid', collide = false) {
+    wallBox(this.b, this.r, this.l, this.L - x1, this.L - x0, y0, y1, o0, o1, s, reach, collide);
+  }
+  quad(x0: number, x1: number, y0: number, y1: number, out: number, s: Surface, reach: Reach = 'mid') {
+    wallQuad(this.b, this.r, this.l, this.L - x1, this.L - x0, y0, y1, out, s, reach);
+  }
+  shelf(x0: number, x1: number, y0: number, y1: number, o0: number, o1: number, s: Surface, reach: Reach = 'mid') {
+    wallShelf(this.b, this.r, this.l, this.L - x1, this.L - x0, y0, y1, o0, o1, s, reach);
+  }
+  text(str: string, x: number, y: number, height: number, out: number, surface: Surface, reach: Reach = 'near') {
+    wallText(this.b, this.r, this.l, str, { fromLeft: x, y, height, out, surface, reach, depth: 0.03 });
+  }
+  /** A dark-framed window lying on the wall, divided into `cols` lights with one bar at `bar` of its height. */
+  window(x0: number, x1: number, y0: number, y1: number, out: number, glass: Surface, frame: Surface, cols: number, bar = 0.35, reach: Reach = 'far') {
+    this.quad(x0, x1, y0, y1, out, glass, reach);
+    for (let i = 0; i <= cols; i++) {
+      const x = lerp(x0 + 0.04, x1 - 0.04, i / cols);
+      this.quad(x - 0.04, x + 0.04, y0, y1, out + 0.02, frame, 'near');
+    }
+    for (const y of [y0 + 0.04, lerp(y0, y1, bar), y1 - 0.04]) this.quad(x0, x1, y - 0.04, y + 0.04, out + 0.02, frame, 'near');
+  }
+  /** A rail of brown horizontal slats between posts. */
+  slats(x0: number, x1: number, y: number, h: number, out: number, s: Surface, reach: Reach = 'mid') {
+    const n = Math.round(h / 0.17);
+    for (let i = 0; i < n; i++) this.box(x0, x1, y + 0.1 + (i * h) / n, y + 0.19 + (i * h) / n, out - 0.03, out + 0.03, s, 'near');
+    this.quad(x0, x1, y + 0.08, y + h, out - 0.035, s, reach);
+  }
+  /** The same rail on a stair or ramp, its foot running from `ya` at x0 to `yb` at x1. */
+  rake(x0: number, x1: number, ya: number, yb: number, h: number, out: number, s: Surface) {
+    const f = wallFrame(this.r, this.l),
+      n = Math.round(h / 0.17);
+    for (let i = 0; i < n; i++) {
+      const lo = 0.1 + (i * h) / n,
+        at = (x: number, y: number): P3 => {
+          const p = f.at(this.L - x, out);
+          return [p[0], y, p[1]];
+        };
+      const q = [at(x0, ya + lo), at(x1, yb + lo), at(x1, yb + lo + 0.1), at(x0, ya + lo + 0.1)] as const;
+      quad3(this.b, q, null, s, 'mid');
+    }
+  }
+}
+
+/** A low NUS totem: orange cap over a cream board, black lettering on both faces. `along` is the way the front reads. */
+export function totem(b: Builder, site: Site, at: P2, along: P2, lines: readonly string[], address: string) {
+  const l = Math.hypot(along[0], along[1]),
+    t: P2 = [along[0] / l, along[1] / l],
+    y = site.ground(at[0], at[1]),
+    end = (k: number): P2 => [at[0] + t[0] * k, at[1] + t[1] * k];
+  b.prism(fat(end(-0.72), end(0.72), 0.14), y - 0.6, y + 1.65, PAL.totemCream, { reach: 'mid' });
+  b.prism(fat(end(-0.74), end(0.74), 0.16), y + 1.65, y + 1.92, PAL.totemOrange, { reach: 'mid', collide: false });
+  for (const k of [0.72, -0.72]) {
+    const f = new Wall(b, end(-k), end(k));
+    lines.forEach((s, i) => f.text(s, 0.2, y + 1.3 - i * 0.2, 0.13, 0.15, PAL.totemInk));
+    f.box(0.2, 1.24, y + 0.93, y + 0.945, 0.14, 0.15, PAL.totemInk, 'near');
+    f.text(address, 0.2, y + 0.8, 0.055, 0.15, PAL.totemInk);
+    f.text('NUS', 1.08, y + 1.74, 0.09, 0.17, PAL.white);
+  }
+}
+const fat = (a: P2, b: P2, half: number): P2[] => {
+  const n = edgeNormal(a, b);
+  return clean([
+    [a[0] + n[0] * half, a[1] + n[1] * half],
+    [b[0] + n[0] * half, b[1] + n[1] * half],
+    [b[0] - n[0] * half, b[1] - n[1] * half],
+    [a[0] - n[0] * half, a[1] - n[1] * half],
+  ]);
+};
+
+/** The grey post with a shallow dish head that lights every college forecourt, about 4 m high. */
+export function dishLamp(b: Builder, site: Site, [x, z]: P2) {
+  const y = site.ground(x, z);
+  b.column(x, z, 0.07, y - 0.3, y + 3.7, PAL.lampGrey, 'mid');
+  const ring = (r: number): P2[] => clean(Array.from({ length: 10 }, (_, i): P2 => [x + r * Math.cos((i * Math.PI) / 5), z + r * Math.sin((i * Math.PI) / 5)]));
+  b.sweep(ring(0.12), [[0, y + 3.6], [0.43, y + 4], [0.43, y + 4.05]], PAL.lampGrey, 'mid');
+  b.prism(ring(0.55), y + 4.04, y + 4.06, PAL.lampGrey, { bottom: PAL.white, reach: 'mid', collide: false, occlude: false });
 }
 
 export { offset };
