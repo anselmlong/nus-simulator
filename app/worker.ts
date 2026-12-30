@@ -61,11 +61,14 @@ function mesh(buf: ArrayBuffer, base: number, h: MeshHeader): MeshData {
     col = new Uint8Array(n * 4),
     a = new Int8Array(v.buffer);
   for (let i = 0; i < n; i++) {
-    const o = i * 16;
+    const o = i * VERTEX_STRIDE;
     pos[i * 4] = s[i * 8];
     pos[i * 4 + 1] = s[i * 8 + 1];
     pos[i * 4 + 2] = s[i * 8 + 2];
-    pos[i * 4 + 3] = v[o + 11];
+    // The GPU reads the ground height and 6 bits of sky visibility from one number, and the drop from the spare normal byte.
+    const w = s[i * 8 + 3] & 0xffff;
+    pos[i * 4 + 3] = (((w & 1023) << 6) | (v[o + 11] >> 2)) - 32768;
+    nrm[i * 4 + 3] = (w >> 10) * 2;
     for (let k = 0; k < 3; k++) nrm[i * 4 + k] = a[o + 8 + k];
     for (let k = 0; k < 4; k++) col[i * 4 + k] = v[o + 12 + k];
   }

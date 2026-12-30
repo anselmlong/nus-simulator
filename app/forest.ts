@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { IMPOSTOR, LEAF, TREE_FLOATS, tileOrigin } from '../shared/format.ts';
 import { PLANT_FLOATS, PLANTS, TREE_SPECIES, treeExtent } from '../shared/flora.ts';
 import * as M from './materials.ts';
+import { PLANT_FAR } from './shaders.ts';
 import { geometry, type Tiles } from './tiles.ts';
 import type { MeshData } from './worker.ts';
 
@@ -11,6 +12,9 @@ const NEAR = 40,
   PLANT = 62;
 /** Trees farther off than this cast their shadow from a baked view: at the shadow map's texel size it looks the same. */
 const CAST_MESH = 32;
+/** Height of the far stand-in against each kind of plant at the same size. */
+const STAND_IN = PLANTS.map((k) => ({ mound: 0.62, hedge: 0, fern: 0.55, strap: 0.7, bush: 1 })[k]),
+  HEDGE = PLANTS.indexOf('hedge');
 /** Light-mesh triangles within MID all round the camera. Past this, in dense wood, the switches come nearer. */
 const DENSE = 1_500_000;
 /** The light mesh starts to fade in this far before NEAR, as in treeVert. */
@@ -104,6 +108,7 @@ export class Forest {
   private lod0: Batch[] = [];
   private lod1: Batch[] = [];
   private plants: Batch[];
+  private plantsFar: Batch;
   private cast: Batch[] = [];
   private castFlat: Batch;
   private light: number[];
@@ -132,7 +137,8 @@ export class Forest {
       this.shadow0.add(cast.mesh);
     });
     this.plants = PLANTS.map((_, i) => new Batch(geos[TREE_SPECIES.length * 2 + i], M.tree, 6000));
-    this.plants.forEach((b) => this.scene.add(b.mesh));
+    this.plantsFar = new Batch(geos[TREE_SPECIES.length * 2 + PLANTS.length], M.tree, 12000);
+    [...this.plants, this.plantsFar].forEach((b) => this.scene.add(b.mesh));
     // Every tree is in the distant draw all the time; the shader folds away the ones near enough to have a mesh.
     const far = new Batch(quad(), M.impostor, data.length / TREE_FLOATS);
     far.begin();
@@ -160,14 +166,15 @@ export class Forest {
     return Math.max(0.5, Math.min(1, Math.sqrt(DENSE / Math.max(1, tris))));
   }
   update(cam: THREE.PerspectiveCamera, frustum: THREE.Frustum, tiles: Tiles) {
-    const all = [...this.lod0, ...this.lod1, ...this.plants],
+    const all = [...this.lod0, ...this.lod1, ...this.plants, this.plantsFar],
       d = this.data,
       p = cam.position,
       s = this.sphere,
       k = this.detail * this.crowding(p),
       near = NEAR * k,
       mid = MID * k,
-      reach = PLANT * this.detail;
+      reach = PLANT * this.detail,
+      end = reach * PLANT_FAR;
     this.eye.copy(p);
     M.shared.uReach.value.set(near, mid, reach);
     all.forEach((b) => b.begin());
@@ -184,14 +191,18 @@ export class Forest {
     });
     for (const l of tiles.leaves.values()) {
       const [x, z] = tileOrigin(0, l.ix, l.iz);
-      if (Math.max(x - p.x, p.x - x - LEAF, z - p.z, p.z - z - LEAF) > reach) continue;
+      if (Math.max(x - p.x, p.x - x - LEAF, z - p.z, p.z - z - LEAF) > end) continue;
       const g = l.shrubs;
       for (let i = 0; i < g.length; i += PLANT_FLOATS) {
         s.center.set(g[i], g[i + 1] + 0.4, g[i + 2]);
-        if (s.center.distanceToSquared(p) > reach * reach) continue;
-        s.radius = g[i + 3] * 1.2;
-        if (frustum.intersectsSphere(s))
-          this.plants[g[i + 4]].add(g[i], g[i + 1], g[i + 2], g[i + 3], 0, g[i + 5], g[i + 6], 2);
+        const q = s.center.distanceTo(p);
+        if (q > end) continue;
+        s.radius = g[i + 3] * 1.4;
+        if (!frustum.intersectsSphere(s)) continue;
+        if (q < reach) this.plants[g[i + 4]].add(g[i], g[i + 1], g[i + 2], g[i + 3], 0, g[i + 5], g[i + 6], 2);
+        // A clipped hedge has a solid heart of its own, so it needs no stand-in.
+        if (q > reach * 0.65 && g[i + 4] !== HEDGE)
+          this.plantsFar.add(g[i], g[i + 1], g[i + 2], g[i + 3] * STAND_IN[g[i + 4]], 0, g[i + 5], g[i + 6], 3);
       }
     }
     all.forEach((b) => b.end());

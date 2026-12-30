@@ -10,6 +10,8 @@ import { finishMesh, type Blob } from './tiles.ts';
  * outside them, so a crown reads as separate lit masses with shade between.
  */
 export const BARK = 255;
+/** A plain leaf blade: solid, coloured as a leaf and not cut out of the atlas. */
+const BLADE = 254;
 
 const norm = (v: P3): P3 => {
   const l = Math.hypot(...v) || 1;
@@ -67,6 +69,12 @@ export class TreeMesh {
       this.v(add(add(c, right, (a * w) / 2), up, (b * h) / 2), n, (a + 1) / 2, (b + 1) / 2, shade, cell),
     );
     this.idx.push(q[0], q[1], q[2], q[0], q[2], q[3]);
+  }
+  /** Two corners across a blade; returns the first. */
+  strip(p: P3, side: P3, half: number, n: P3, shade: number, v: number, cell: number) {
+    const i = this.v(add(p, side, -half), n, 0, v, shade, cell);
+    this.v(add(p, side, half), n, 1, v, shade, cell);
+    return i;
   }
   /** A frond: a strip whose two halves fold up from the rib like a shallow V. */
   frond(pts: P3[], side: P3, width: number, fold: number, shade: number) {
@@ -226,17 +234,17 @@ function foliage(m: TreeMesh, h: Habit, seed: number, density: number, size: num
 
 /** Rain tree: a low fork, long rising limbs, and thin level pads that only cover the top of the umbrella. */
 function umbrella(s: Species): Habit {
-  const n = 40,
+  const n = 46,
     clumps: Clump[] = [];
   for (let i = 0; i < n; i++) {
     const f = (i + 0.5) / n,
       a = i * 2.39996 + (hash(i, 1) - 0.5) * 0.6,
       r = Math.sqrt(f) * lerp(0.84, 0.98, hash(i, 2)) * (0.93 + 0.07 * Math.sin(a * 3)),
-      R = s.radius * lerp(0.2, 0.27, hash(i, 3)),
+      R = s.radius * lerp(0.16, 0.24, hash(i, 3)),
       y = s.height * (0.93 - 0.33 * r ** 2.4 - 0.07 * hash(i, 4)) - R * 0.32;
     clumps.push({ at: [Math.cos(a) * r * (s.radius - R * 0.8), y, Math.sin(a) * r * (s.radius - R * 0.8)], r: R, h: R * 0.42 });
   }
-  return { fork: s.height * 0.2, girth: 0.48, clumps, cell: CELL.feather, density: 1.9, size: 1.55, level: 0.72, arch: 1 };
+  return { fork: s.height * 0.2, girth: 0.52, clumps, cell: CELL.feather, density: 2.1, size: 1.35, level: 0.72, arch: 1 };
 }
 /** Clumps spread over an egg-shaped crown between two heights, with a few inside to close it. */
 function crown(s: Species, base: number, n: number, rel: [number, number], squash: number, broadest: number): Clump[] {
@@ -344,9 +352,52 @@ export function speciesMesh(i: number, lod: 0 | 1): TreeMesh {
   return m;
 }
 
-/** Low planting at unit size: sizes in shared/flora.ts scale it. */
-export function plantMesh(kind: Plant): TreeMesh {
+/** Low planting at unit size: sizes in bake/planting.ts scale it. `far` is the coarse stand-in for every kind. */
+export function plantMesh(kind: Plant | 'far'): TreeMesh {
   const m = new TreeMesh();
+  if (kind === 'strap') {
+    // Long blades from one root, the inner ones upright and the outer ones bent over.
+    for (let i = 0; i < 15; i++) {
+      const a = i * 2.39996,
+        out = lerp(0.12, 0.95, i / 14),
+        L = lerp(0.95, 0.7, i / 14) * lerp(0.85, 1.15, hash(i, 71)),
+        w = lerp(0.055, 0.085, hash(i, 72)),
+        d: P3 = [Math.cos(a), 0, Math.sin(a)],
+        side: P3 = [-d[2], 0, d[0]],
+        ring = [0, 0.4, 0.75, 1].map((t) => {
+          const r = L * (0.05 + out * (0.45 * t + 0.45 * t * t)),
+            y = L * (t * 1.05 - out * 0.62 * t * t) - 0.03,
+            k = w * [0.7, 1, 0.75, 0.08][Math.round(t * 3)],
+            n: P3 = [-d[0] * 0.5 * (1 - out), 0.8, -d[2] * 0.5 * (1 - out)],
+            light = lerp(0.35, 1, t) * lerp(0.75, 1, 1 - i / 28);
+          return m.strip([d[0] * r, y, d[2] * r], side, k, n, light, t, BLADE);
+        });
+      for (let k = 0; k < 3; k++) m.idx.push(ring[k], ring[k] + 1, ring[k + 1] + 1, ring[k], ring[k + 1] + 1, ring[k + 1]);
+    }
+    return m;
+  }
+  if (kind === 'bush' || kind === 'far') {
+    // A few leafy heads at different heights, not one ball.
+    const heads = kind === 'far' ? 3 : 6,
+      per = kind === 'far' ? 3 : 7;
+    for (let h = 0; h < heads; h++) {
+      const a = h * 2.39996,
+        r = h ? 0.27 : 0,
+        c: P3 = [Math.cos(a) * r, lerp(1.0, 0.3, h / heads), Math.sin(a) * r];
+      for (let i = 0; i < per; i++) {
+        const y = 1 - ((i + 0.5) / per) * 1.35,
+          b = i * 2.39996 + h,
+          q = Math.sqrt(Math.max(0, 1 - y * y)),
+          u: P3 = [Math.cos(b) * q, y, Math.sin(b) * q],
+          j = (s: number) => hash(h, i, s, 81) - 0.5,
+          plane = norm(add(u, [j(1), j(2), j(3)], 1.2)),
+          s0 = norm(cross(plane, Math.abs(plane[1]) > 0.95 ? [1, 0, 0] : [0, 1, 0])),
+          w = (kind === 'far' ? 0.85 : 0.5) * lerp(0.85, 1.2, hash(h, i, 82));
+        m.card(add(c, u, 0.24), s0, cross(plane, s0), w, w, add(u, [c[0], 0.35, c[2]]), clamp(0.35 + 0.35 * c[1] + 0.35 * y, 0.22, 1), CELL.broad);
+      }
+    }
+    return m;
+  }
   if (kind === 'fern') {
     // Arching fronds from one root: the fern beds at the ERC and the ground layer of the ridge woods.
     for (let i = 0; i < 11; i++) {

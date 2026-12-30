@@ -9,6 +9,8 @@ const texture = () => ({ value: null as THREE.Texture | null });
 /** Uniform objects are shared by reference, so a value changes once for every program. */
 export const shared = {
   uSun: { value: SUN_DIR },
+  /** 1 in the open. In deep shade the eye opens up, as a camera does (Tiles.openness). */
+  uExposure: { value: 1 },
   uNoise: texture(),
   uDetail: texture(),
   uShadow0: texture(),

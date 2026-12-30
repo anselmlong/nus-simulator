@@ -107,7 +107,10 @@ export function encodeTile(
     origin = originOf(level, ix, iz),
     g = graft(groundMesh(terrain, level, ix, iz), job.verge);
   const header: TileHeader = {
-    solid: tris.length ? encodeMesh(blob, lod, tris, origin, posStep(level), solidAO(occ)) : null,
+    solid: tris.length ? encodeMesh(blob, lod, tris, origin, posStep(level), {
+          ao: solidAO(occ),
+          ground: (x, z) => terrain.at(x, z),
+        }) : null,
     ground: encodeMesh(blob, g, g.idx.a.slice(0, g.idx.n), origin, posStep(level), null),
     tex: blob.add(shapes.texture(level, ix, iz, terrain, occ)),
     kinds: blob.add(shapes.kinds(level, ix, iz)),

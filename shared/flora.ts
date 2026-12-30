@@ -35,8 +35,12 @@ export function treeExtent(s: Species, elevations: readonly number[]): number {
   );
 }
 
-/** Low planting drawn close up. Order is the kind stored with every plant. */
-export const PLANTS = ['mound', 'hedge', 'fern'] as const;
+/**
+ * Low planting. Order is the kind stored with every plant. `strap` is the long-leaved planting of lilies and gingers,
+ * `bush` a loose shrub half as tall again (planting-04, uhall-01, lt-fass-01). One coarse mesh stands for all of them
+ * farther off; it follows them in the mesh file.
+ */
+export const PLANTS = ['mound', 'hedge', 'fern', 'strap', 'bush'] as const;
 export type Plant = (typeof PLANTS)[number];
 /** Per plant: x y z size kind yaw tint. Tint 0 to 1 is a shade of green, 1 to 2 lime, 2 to 3 maroon. */
 export const PLANT_FLOATS = 7;
