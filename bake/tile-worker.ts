@@ -40,6 +40,7 @@ export interface WorkerInit {
   terrainBuf: SharedArrayBuffer;
   spansBuf: SharedArrayBuffer;
   shadeBuf: SharedArrayBuffer;
+  lidsBuf: SharedArrayBuffer;
   lods: { pos: SharedArrayBuffer; nrm: SharedArrayBuffer; col: SharedArrayBuffer }[];
   shapes: SharedGroundShapes;
 }
@@ -109,6 +110,7 @@ export function encodeTile(
   const header: TileHeader = {
     solid: tris.length ? encodeMesh(blob, lod, tris, origin, posStep(level), {
           ao: solidAO(occ),
+          covered: (x, y, z) => occ.covered(x, y, z),
           ground: (x, z) => terrain.at(x, z),
         }) : null,
     ground: encodeMesh(blob, g, g.idx.a.slice(0, g.idx.n), origin, posStep(level), null),
@@ -149,7 +151,7 @@ if (!isMainThread) {
   await MeshoptSimplifier.ready;
   const init = workerData as WorkerInit;
   const terrain = new Terrain(init.terrainBuf);
-  const occ = new Occluders(terrain, { spans: init.spansBuf, shade: init.shadeBuf });
+  const occ = new Occluders(terrain, { spans: init.spansBuf, shade: init.shadeBuf, lids: init.lidsBuf });
   const shapes = new GroundShapes(init.shapes);
   const lods: (SharedLod | null)[] = init.lods.map((l) => ({
     pos: { a: new Float32Array(l.pos) },

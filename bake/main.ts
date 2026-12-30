@@ -168,6 +168,7 @@ class TilePool {
       terrainBuf: terrain.h.buffer as SharedArrayBuffer,
       spansBuf: occ.spans.buffer as SharedArrayBuffer,
       shadeBuf: occ.shade.buffer as SharedArrayBuffer,
+      lidsBuf: occ.lids.buffer as SharedArrayBuffer,
       lods: lods.map((l) => ({
         pos: l.pos.a.buffer as SharedArrayBuffer,
         nrm: l.nrm.a.buffer as SharedArrayBuffer,

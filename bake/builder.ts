@@ -285,6 +285,7 @@ export class Builder {
   /** Let people stand on it. */
   floor(ring: Ring, y: number, holes: readonly Ring[] = []) {
     if (ring.length < 3 || !Number.isFinite(y)) return;
+    this.occ.lid(ring, y, holes);
     const hs = holes.filter((h) => h.length >= 3);
     // Holes join the outline through a seam walked twice, which an even-odd inside test ignores.
     const r = [...ring, ...hs.flatMap((h) => [ring[0], ...h, h[0]]), ...(hs.length ? [ring[0]] : [])];

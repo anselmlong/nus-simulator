@@ -51,7 +51,11 @@ export class Blob {
 }
 
 /** Metres from each corner up to the top edge of its own face. A face is the triangles that share vertices as authored. */
-function drops(m: { pos: { a: Float32Array }; nrm: { a: Float32Array } }, tris: number[] | Uint32Array): Map<number, number> {
+function drops(
+  m: { pos: { a: Float32Array }; nrm: { a: Float32Array } },
+  tris: number[] | Uint32Array,
+  covered: Shading['covered'],
+): Map<number, number> {
   const up = new Map<number, number>(),
     find = (v: number) => {
       let r = v;
@@ -70,9 +74,17 @@ function drops(m: { pos: { a: Float32Array }; nrm: { a: Float32Array } }, tris: 
     const r = find(v);
     top.set(r, Math.max(top.get(r) ?? -Infinity, m.pos.a[v * 3 + 1]));
   }
+  // Faces mostly under a roof, 1.3 m out from themselves, are in rooms or behind deep eaves and never streak.
+  const roofed = new Map<number, number>();
+  for (let t = 0; t < tris.length; t += 3) {
+    const mid = (a: Float32Array, k: number) => (a[tris[t] * 3 + k] + a[tris[t + 1] * 3 + k] + a[tris[t + 2] * 3 + k]) / 3,
+      r = find(tris[t]),
+      under = covered(mid(m.pos.a, 0) + mid(m.nrm.a, 0) * 1.3, mid(m.pos.a, 1), mid(m.pos.a, 2) + mid(m.nrm.a, 2) * 1.3);
+    roofed.set(r, (roofed.get(r) ?? 0) + (under ? 1 : -1));
+  }
   const out = new Map<number, number>();
   for (const v of up.keys())
-    out.set(v, Math.abs(m.nrm.a[v * 3 + 1]) < 0.5 ? top.get(find(v))! - m.pos.a[v * 3 + 1] : WEATHER.none * WEATHER.drop);
+    out.set(v, Math.abs(m.nrm.a[v * 3 + 1]) < 0.5 && roofed.get(find(v))! <= 0 ? top.get(find(v))! - m.pos.a[v * 3 + 1] : WEATHER.none * WEATHER.drop);
   return out;
 }
 
@@ -80,6 +92,7 @@ function drops(m: { pos: { a: Float32Array }; nrm: { a: Float32Array } }, tris: 
 export interface Shading {
   ao: (p: P3, n: P3) => number;
   ground: (x: number, z: number) => number;
+  covered: (x: number, y: number, z: number) => boolean;
 }
 
 /** Quantise, weld, reorder for the vertex cache, compress. `shading` may be null for meshes shaded elsewhere. */
@@ -92,7 +105,7 @@ export function encodeMesh(
   shading: Shading | null,
 ): MeshHeader {
   const idx = new Uint32Array(tris.length),
-    drop = shading && drops(m, tris);
+    drop = shading && drops(m, tris, shading.covered);
   const P = m.pos.a,
     N = m.nrm.a,
     C = m.col.a,

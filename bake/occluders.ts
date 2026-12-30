@@ -42,11 +42,23 @@ const SOLID_STEPS = [0.6, 1.4, 3, 6, 12, 22, 36];
 export class Occluders {
   readonly spans: Int16Array;
   readonly shade: Uint8Array;
+  /** The highest floor or ceiling over each cell. They cast no shade in the bake, but they do keep the rain off. */
+  readonly lids: Int16Array;
   private terrainH: Float32Array;
-  constructor(terrain: Terrain, shared?: { spans: SharedArrayBuffer; shade: SharedArrayBuffer }) {
+  constructor(terrain: Terrain, shared?: { spans: SharedArrayBuffer; shade: SharedArrayBuffer; lids: SharedArrayBuffer }) {
     this.terrainH = terrain.h;
     this.spans = new Int16Array(shared ? shared.spans : new SharedArrayBuffer(N * N * STRIDE * 2));
     this.shade = new Uint8Array(shared ? shared.shade : new SharedArrayBuffer(N * N));
+    this.lids = new Int16Array(shared ? shared.lids : new SharedArrayBuffer(N * N * 2));
+  }
+  lid(ring: Ring, y: number, holes: readonly Ring[] = []) {
+    const [a, b, c, d] = bbox(ring),
+      h = encY(y);
+    for (let z = Math.max(WORLD.minZ, Math.floor(b)); z <= Math.min(WORLD.minZ + N - 1, Math.floor(d)); z++)
+      for (let x = Math.max(WORLD.minX, Math.floor(a)); x <= Math.min(WORLD.minX + N - 1, Math.floor(c)); x++) {
+        const o = (z - WORLD.minZ) * N + (x - WORLD.minX);
+        if (this.lids[o] < h && inside(ring, x + 0.5, z + 0.5) && !holes.some((q) => inside(q, x + 0.5, z + 0.5))) this.lids[o] = h;
+      }
   }
   add(ring: Ring, y0: number, y1: number, holes: readonly Ring[] = []) {
     if (y1 <= y0 || ring.length < 3) return;
@@ -66,6 +78,17 @@ export class Occluders {
         this.insertSpan((row + (x - WORLD.minX)) * STRIDE, b0, t0);
       }
     }
+  }
+  /** Whether something solid stands at or above this point: rain never lands here. */
+  covered(x: number, y: number, z: number): boolean {
+    const ix = Math.floor(x) - WORLD.minX,
+      iz = Math.floor(z) - WORLD.minZ;
+    if (ix < 0 || iz < 0 || ix >= N || iz >= N) return false;
+    if (this.lids[iz * N + ix] >= encY(y)) return true;
+    const o = (iz * N + ix) * STRIDE,
+      h = encY(y + 0.6);
+    for (let m = 0; m < STRIDE; m += 2) if (this.spans[o + m] && this.spans[o + m + 1] > h) return true;
+    return false;
   }
   /** Take away what stands between two heights inside a ring. */
   remove(ring: Ring, y0: number, y1: number) {

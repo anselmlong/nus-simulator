@@ -253,10 +253,11 @@ export function plant(
   }
 
   const low: Put = (kind, x, z, size, yaw, tint) => {
-    // In front of a name the bed is kept clipped low.
-    const s = [size, 0.55, 0.4].find((s) => s <= size && !hides(b, x, z, s * 0.5, terrain.at(x, z) + s * 0.9));
-    if (s) put(kind, x, z, s, yaw, tint);
-    return !!s;
+    // In front of a name only ferns are low enough.
+    const g = terrain.at(x, z);
+    if (!hides(b, x, z, size * 0.5, g + size * 0.9)) return put(kind, x, z, size, yaw, tint);
+    const s = [1.05, 0.8, 0.6].find((s) => !hides(b, x, z, s * 0.5, g + s * 0.6));
+    return s ? put('fern', x, z, s, yaw, tint) : 0;
   };
   const strips = runs(world.shrubs ?? [], b, terrain, near, built, low);
   foot(world, o.owned, terrain, near, built, low, strips);
@@ -267,7 +268,7 @@ export function plant(
   return { trees: instances(b, terrain), plants, strips };
 }
 
-type Put = (kind: Plant, x: number, z: number, size: number, yaw: number, tint: number) => boolean;
+type Put = (kind: Plant, x: number, z: number, size: number, yaw: number, tint: number) => number;
 /** What grows together in one bed: the back row, the front row, and the shade of green (above 1: lime or maroon). */
 const MIXES: { back: Plant; front: Plant; size: [number, number]; tint: number }[] = [
   { back: 'bush', front: 'mound', size: [1.35, 0.95], tint: 0.35 },
