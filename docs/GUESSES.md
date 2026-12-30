@@ -4,12 +4,13 @@ Written by `node tools/guesses.ts` from the building modules. Guesses about stre
 
 ## cde
 
+- **cde-celc**: east, north and south walls: the same cream render with a few slots; roof pitch behind the eave; the dark blue plate by the corner is too small to read and stands blank
 - **cde-e1-e2**: E1 above its first floor: the same galleries with louvre bands, as on E2; E1 and E1A east sides; E2 as it was in 2006; E2A: no photo, drawn in the E2 manner
 - **cde-e3**: E3 main part: white slab bands as on E1 and E2; E3A north and west sides (under scaffold nets in e3a-02); floor heights
 - **cde-e4**: E4 has five floors above Engineering Drive 3 side ground; E4A colours after the 2023 repaint; E4 south side repeats the north
 - **cde-e5**: north side repeats the south; ENGINEERING E5 is on the east end; floor heights
 - **cde-e6**: the curtain section and drum are at the north end; floor heights; east side ground floor; canopy height and column places, set clear of the mapped lane
-- **cde-e7**: the other three sides repeat the fins of the west corner; the taller block at the north-east; roof; floor heights
+- **cde-e7**: roof; how the west side runs on behind the planted tower; heights to about 3 m; depth of the entrance hall behind its glass
 - **cde-e8**: east side repeats the south; seven floors of 3.7 m; roof
 - **cde-ea**: exact corner position of the wedge, solved from ea-02; south ends of both wings and the roof equipment; canopy tilt and node spacing; lobby depth and the planted atrium floor; ground along the east side of LT7A, lowered to match ea-06
 - **cde-ew1**: EW1 eaves at 41 m, scaled from the doors in ew1-01 and ew1-02; EW1 south end; EW1A north end; laboratory interior
@@ -17,7 +18,7 @@ Written by `node tools/guesses.ts` from the building modules. Guesses about stre
 - **cde-lt2-lt7**: outside walls, drawn after LT6: no photo of the outside of LT2 or LT7; row count and the drop from the back row to the stage; which way LT7 faces, from its outline and the slope; the stage doors are left shut
 - **cde-lt6**: top at 50 m; roof; the sides away from the car park
 - **cde-sde1-sde3**: east bar of SDE1: veil on its outer long side and galleries to the courtyard; south end of SDE1 in plain grey with ribbon windows; window rhythm behind the veil; roof equipment
-- **cde-sde2**: north and west sides repeat the south-east; floor heights; roof
+- **cde-sde2**: how far the yellow wall runs west (read as 12.5 m); what its green panel is made of; north and west sides repeat the south-east; floor heights; roof
 - **cde-sde4**: where the glazed rooms and open terraces fall on each level; east screen repeats the west one; north wall openings; the turf bank slope on the south; stair positions between levels; the plinth edge and retaining wall along the lane, set back to clear the mapped road
 - **cde-techno-edge**: east and south walls in plain white with a window band; stall order and hall furniture; stairs between the three floors; depth of the glass box
 - **cde-tlab**: west side above the canopy; roof; floor heights
@@ -64,12 +65,15 @@ Written by `node tools/guesses.ts` from the building modules. Guesses about stre
 
 ## medicine
 
+- **medicine-cels**: the first figures of the last sign line are blurred; read as 30, the published address; hill side and roof: the same glass and a plain pale band; which columns and round openings of the canopy stand where; everything west of the fin is seen edge on: sun-shades in steps, no more is known
 - **medicine-dso**: lower storeys behind MD10/MD11 continue the silver porthole and balcony facades; west and south faces repeat the porthole slab and balcony wing articulation
 - **medicine-kr-mrt**: Exit B (w167631174) exterior look (4.2 m granite walls, flat overhanging fascia, dark escalator mouth) — no exterior photo; underground concourse depth past the open Exit A & Exit B stairwell mouths
 - **medicine-library-atrium**: the hall runs straight in from the main entrance; its length, width and height are read from the perspective of one photo; rooms off the hall, its far doors and the spiral stair are shut or cannot be climbed; floor level 13.4 m, from the ground at the entrance
+- **medicine-library**: the doors face the way the hall runs (east-south-east); photo 01 has no position; storeys of 4.7 m, scaled from the drum: 22.4 m radius against its width in photo 01; the drum is drawn out to its full curve on the north-east, past the 2019 footprint, because photo 01 shows both halves alike; the straight wing, the south wall and the west side repeat the drum bay; no photo shows them finished; roof: flat, no plant shown
 - **medicine-md1**: south and west upper elevations repeat the vertical white fin curtain from the north face; rooftop mechanical enclosure behind the extended fin parapet; uphill south retaining base below the podium datum
-- **medicine-md10**: north, west and south faces repeat the pale mint-grey render and balcony corridor articulation; whether MD10 was repainted after the Nov 2006 photograph
-- **medicine-md11**: west rear facade facing MD7 repeats the white composite panel ribbon windows; exact interior depth of the recessed ground lobby behind the porte-cochère
+- **medicine-md10**: west and south faces: plain mint walls with window strips; what stands behind the louvre bands of the north wing; the totem in front is too small to read and stands blank
+- **medicine-md11**: west and south walls repeat the strips and ribbons of the north wall; the east entrance porch still stands where it did in 2006, now in grey metal; the service lane in front of the garage door lies lower in the photos than in our terrain, so the door is short; exact order of the strip tones
+- **medicine-md2**: uphill side and west side: the same stone slabs without windows; where the glazed slot and the taller part begin: read from one photo, good to about 2 m; roof; how far the glass runs along the north side
 - **medicine-md6**: north elevation facing MD5/MD11 repeats the glazed lab facade; 9-storey academic wing step-down mapped onto the projecting west lobe of w141912974; rooftop chiller bay layout behind the open-grid mechanical crowns
 - **medicine-nucohs**: north rear elevation facing Service Block repeats the blue-grey curtain wall; ground-level drop-off bay layout behind roadside trees
 - **medicine-nuh-krw**: north elevation linking toward Main Building repeats the blue-glass curtain wall; whether facade signage or cladding changed after the 2010 photograph
@@ -112,8 +116,8 @@ Written by `node tools/guesses.ts` from the building modules. Guesses about stre
 
 - **ucc-sports-lkcnhm**: exact 3D vertex positions of the corner facets and subtle vertical fold along the north face; exact roof deck plan inside the sloping parapet; levels of the bridge across Conservatory Drive (deck taken level with the plaza); canopy underside north of the fold, and what lies under it beside the stair; rock height and plaza level within about 1.5 m
 - **ucc-sports-mpsh**: MPSH 1-4 north-east and east elevations repeat the red-brick and cream-band treatment; MPSH 5 and MPSH 6 elevations use the same red-brick, cream-band, and bronze-window palette (no direct photo); exact depth of the set-back upper hall clerestory box on MPSH 1-4
-- **ucc-sports-ucc**: exact heights of the rear concert hall (39.2 m) and theatre (36.4 m) volumes above datum; north back-of-house elevations repeat plain pale concrete with sparse small square windows; exact position and scale of the 2023 wedge sign along the Kent Ridge Crescent drop-off; interior foyer depth behind the porte-cochère doors and simplified curved stair geometry
-- **ucc-sports-usc**: no open exterior photo exists: USC exterior bay rhythm, portal spacing, and dark upper cladding contrast are restrained architectural guesses; no source shows a name sign, so none is drawn; total height 17.6 m above east pool datum (30.4 m elevation) based on 3 storeys with a tall L3 hall; w1173229006 is a grandstand in OSM and lies under the main roof on satellite, so no block is drawn for it; its tiers are left out; outdoor pool deck elevation (13.7 m), 8 Olympic lanes, and starting block dimensions
+- **ucc-sports-ucc**: heights of the concert hall (39.2 m) and theatre (36.4 m) volumes; north side repeats plain pale concrete with sparse small square windows; place of the wedge sign, within three metres; the white shell is 21.6 m along the drive and 8.7 m high: solved from one 2023 photo whose own position is only good to a few metres; its east face and south side repeat what the west face shows; foyer: 9 m deep with a dark back wall; stair and balcony places read through the glass; the museum stone line steps up 0.35 m at a time towards the east
+- **ucc-sports-usc**: heights come from the two solved photos and are good to about 2 m; gold colour in daylight; hall walls above the pool on the east and south: plain grey panels like the tower; the vault falls 5 m along its length and meets the hall roof at 34 m; south end by the two covered bridges: a plain grey block; what was built between here and the wind tunnel in 2023 is not known and not drawn; outdoor pool deck level, lanes and starting blocks
 - **ucc-sports-yst**: height of the top north block (27.05 m); the lower three follow from their proportions in utown-skyline-02; where the blocks split along the curve, and how far south they run; exact overhang depth (4.8 m) and upward sweep angle of the foyer roof; east ground-floor undercroft depth behind the T-post walkway
 
 ## utown-res

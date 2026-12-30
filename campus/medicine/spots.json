@@ -52,5 +52,14 @@
     "pos": [875.0, 21.4, 129.0],
     "look": [886.0, 23.0, 135.0]
   },
-  {"id": "in-medicine-library", "pos": [590.5, 16, -37.6], "look": [620, 17.5, -26], "photo": "commons.wikimedia.org/wiki/File:Atrium_of_Medicine+Science_Library.jpg"}
+  {"id": "in-medicine-library", "pos": [590.5, 16, -37.6], "look": [620, 17.5, -26], "photo": "commons.wikimedia.org/wiki/File:Atrium_of_Medicine+Science_Library.jpg"},
+  {"id": "medicine-library-drum", "pos": [659, 14.6, -9], "look": [622.3, 22.0, -23.1], "photo": ".audit/realism/refs/medicine-science-library/01.jpg"},
+  {"id": "medicine-library-road", "pos": [660.4, 13.1, -36.5], "look": [622.2, 24.2, -31.8], "photo": ".audit/realism/refs/medicine-science-library/08.jpg"},
+  {"id": "medicine-md11-cube", "pos": [643.9, 16.8, 39.0], "look": [606.1, 27.8, 46.1], "photo": ".audit/realism/refs/md10-md11/01.jpg"},
+  {"id": "medicine-md11-junction", "pos": [660.4, 15.6, -36.5], "look": [640.4, 25.3, -3.2], "photo": ".audit/realism/refs/md10-md11/05.jpg"},
+  {"id": "medicine-md10-front", "pos": [643.9, 16.8, 39.0], "look": [614.4, 27.8, 14.3], "photo": ".audit/realism/refs/md10-md11/03.jpg"},
+  {"id": "medicine-cels-tower", "pos": [529, 33.1, 203.6], "look": [492.8, 49.4, 198.5], "photo": ".audit/realism/refs/cels/01.jpg"},
+  {"id": "medicine-cels-dropoff", "pos": [534.5, 36, 243.5], "look": [521.9, 45.7, 280.2], "photo": ".audit/realism/refs/cels/03.jpg"},
+  {"id": "medicine-md2-cube", "pos": [611, 22.2, 186.5], "look": [571.4, 33.5, 192.1], "photo": ".audit/realism/refs/md2/01.jpg"},
+  {"id": "medicine-md2-stone", "pos": [527, 33.1, 204.5], "look": [535.6, 45.5, 167.4], "photo": ".audit/realism/refs/md2/04.jpg"}
 ]
