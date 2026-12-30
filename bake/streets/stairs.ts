@@ -1,5 +1,6 @@
 import { surf, type Builder } from '../builder.ts';
-import { clamp, dist2, edgeNormal, lerp, smooth, type P2, type P3 } from '../geom.ts';
+import { clamp, dist2, edgeNormal, lerp, segDist, smooth, type P2, type P3 } from '../geom.ts';
+import { GROUND_CELL } from '../../shared/format.ts';
 import { packSurface } from '../mesh.ts';
 import type { Terrain } from '../terrain.ts';
 import type { RoadDef, WorldData } from '../world.ts';
@@ -201,6 +202,36 @@ export function planFlights(
     out.push({ road: r, half, treads, rails: r.handrail ?? treads.some((q) => q.y - q.low > PROUD) });
   }
   return out;
+}
+
+/**
+ * A switchback takes its levels from its two ends only (its legs share one stretch of survey ground), so where a leg
+ * runs along a bank the ground can stand above its treads. Cut the ground back to the treads under the flight and
+ * GROUND_CELL / 2 beyond its sides, then up the bank at 1:1. Which flights are cut is printed: each is a guess.
+ */
+export function seatSwitchbacks(t: Terrain, flights: readonly Flight[]): string[] {
+  const cut: string[] = [];
+  for (const f of flights) {
+    if (!f.road.switchback) continue;
+    const T = f.treads,
+      depth = Math.max(...T.flatMap((q) => [0, 0.5, 1].map((u) => t.at(lerp(q.a[0], q.b[0], u), lerp(q.a[1], q.b[1], u)) - q.y)));
+    if (depth < 0.05) continue;
+    const edge = f.half + GROUND_CELL / 2,
+      reach = edge + 3,
+      xs = T.flatMap((q) => [q.a[0], q.b[0]]),
+      zs = T.flatMap((q) => [q.a[1], q.b[1]]);
+    t.lower(Math.min(...xs) - reach, Math.min(...zs) - reach, Math.max(...xs) + reach, Math.max(...zs) + reach, (x, z) => {
+      let best: number | null = null,
+        near = Infinity;
+      for (const q of T) {
+        const d = segDist(x, z, q.a, q.b);
+        if (d < near) [near, best] = [d, q.y - 0.05 + Math.max(0, d - edge)];
+      }
+      return near < reach ? best : null;
+    });
+    cut.push(`${f.road.id} (${depth.toFixed(2)} m)`);
+  }
+  return cut;
 }
 
 export function flight(b: Builder, t: Terrain, f: Flight, ways: Passages) {

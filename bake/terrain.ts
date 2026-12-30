@@ -542,6 +542,15 @@ export class Terrain {
         this.h[k] = d === 0 ? y : lerp(y, this.h[k], smooth(d / f));
       }
   }
+  /** Lowers the ground grid near (x0, z0)-(x1, z1) to at most `cap(x, z)` at each grid point (null leaves it). */
+  lower(x0: number, z0: number, x1: number, z1: number, cap: (x: number, z: number) => number | null) {
+    for (let j = cellLo(z0, WORLD.minZ); j <= cellHi(z1, WORLD.minZ); j++)
+      for (let i = cellLo(x0, WORLD.minX); i <= cellHi(x1, WORLD.minX); i++) {
+        const y = cap(WORLD.minX + i * GROUND_CELL, WORLD.minZ + j * GROUND_CELL),
+          k = j * N + i;
+        if (y !== null && y < this.h[k]) this.h[k] = y;
+      }
+  }
   /** Same triangle split as the drawn mesh, so feet and decals meet the surface exactly. */
   at(x: number, z: number): number {
     return sampleGrid(this.h, x, z);

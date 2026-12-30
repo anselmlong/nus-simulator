@@ -17,7 +17,7 @@ import { markings } from './markings.ts';
 import { atGrade, carriageway, footprints, Grid, PATHS, traceOutline } from './outline.ts';
 import { Passages } from './passages.ts';
 import { signs } from './signs.ts';
-import { flight, planFlights, type Flight } from './stairs.ts';
+import { flight, planFlights, seatSwitchbacks, type Flight } from './stairs.ts';
 import { cutVerge, type Verge } from './verge.ts';
 
 export interface Streets {
@@ -44,6 +44,8 @@ export function streets(b: Builder, occ: Occluders, mapped: WorldData, t: Terrai
     plan = decks(world),
     flights = planFlights(world, t, plan.steps, inBuilding, own, outline),
     ways = new Passages(world, t, plan, flights);
+  const seated = seatSwitchbacks(t, flights);
+  if (seated.length) console.log(`  ${seated.length} switchbacks cut into their banks (guess): ${seated.join(' ')}`);
 
   // What street furniture has to keep clear of.
   const taken = new Grid<{ a: P2; b: P2; half: number; roof: boolean }>(16);

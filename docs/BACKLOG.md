@@ -36,8 +36,17 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
   Done 2026-12-30: not a geometry fault. The walker crossed the whole level-1 arm and stopped at the closed lift doors
   that bridges.ts puts across a liftEnd deck (w1148565259 failed the same way). check-streets now walks liftEnd decks up
   to the doors and no longer lists their lift ends as open ends: foot bridge failures 2 -> 0.
-- [ ] (in progress 2026-12-30, scheduled run) Stairs w459364016 (near (83.9, -54.4)): `tools/check-streets.ts` walking forwards ends at y 20.81 where the tread
+- [x] Stairs w459364016 (near (83.9, -54.4)): `tools/check-streets.ts` walking forwards ends at y 20.81 where the tread
   expects 19.80 (seen 2026-12-30). Find which floor the walker stands on and why it is 1 m above the flight.
+  Done 2026-12-30: the walker stood on grass. A switchback levels its treads from its two end heights only, and its
+  first leg runs along the bank that University Hall's TCT apron grade (falloff 7 m) leaves, so the ground stood up to
+  0.97 m over the treads (w1308256617 at PGPR likewise, 0.96 m). bake/streets/stairs.ts `seatSwitchbacks` now cuts
+  the ground back to the treads under any buried switchback and up the bank at 1:1 (a guess; the bake prints which).
+  Stairs failures 1 -> 0.
+- [ ] (needs a photo, e.g. `scripts/kartaview.py near 84 -55`) Real rise of the U stair w459364016 below University
+  Hall's TCT Wing: it now draws as six 0.15 m treads (20.26 -> 19.49) because the DTM ends sit 2.4 m apart, yet its top
+  joins covered steps w546382550 climbing to 26 m and a steep bank stands behind it, so it likely climbs that bank.
+  w546382550 itself draws no flight (check why: it may be dropped as inside the uhall footprint).
 - [ ] Covered way w1167289508 at (525.7, -534.7): `tools/check-streets.ts` is blocked by a linkway post together with a
   generic building (seen 2026-12-30). Check whether the post stands inside the walking line and move it if so.
 - Railings in `data/guards.json` are a guess: they stand wherever a raised floor had an open edge, in plain steel, and
