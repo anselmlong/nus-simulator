@@ -1,7 +1,7 @@
 /** Railings along raised floors that people could walk off, from data/guards.json (written by tools/check-falls.ts --write). */
 import { readFileSync } from 'node:fs';
 import { surf, type Builder } from './builder.ts';
-import { segDist, type P3 } from './geom.ts';
+import { bbox, inside, segDist, type P2, type P3 } from './geom.ts';
 import type { WorldData } from './world.ts';
 
 /** Higher than this the edge only holds people back: a railing there would change a facade nobody has a photo of. */
@@ -27,9 +27,32 @@ function inTheWay(b: Builder, world: WorldData, [x, y, z]: P3): boolean {
   return false;
 }
 
-/** The parts of a run that block nothing. */
+/** The floors beside a run, for telling whether the edge it guards is still there: buildings get rebuilt after guards.json. */
+function floorsBy(b: Builder, run: P3[]): { ring: P2[]; y: number }[] {
+  const [x0, z0, x1, z1] = bbox(run.map(([x, , z]): P2 => [x, z])),
+    out: { ring: P2[]; y: number }[] = [];
+  for (let i = 0; i < b.floors.length; i += 2 + b.floors[i] * 2) {
+    const [n, y] = [b.floors[i], b.floors[i + 1]],
+      ring = Array.from({ length: n }, (_, k): P2 => [b.floors[i + 2 + k * 2], b.floors[i + 3 + k * 2]]),
+      [a, c, d, e] = bbox(ring);
+    if (a < x1 + 1 && d > x0 - 1 && c < z1 + 1 && e > z0 - 1) out.push({ ring, y });
+  }
+  return out;
+}
+const ON = 0.45;
+
+/** Whether this edge belongs to a planter or a tree seat, which nobody rails. */
+function planted(b: Builder, [x, y, z]: P3): boolean {
+  for (let i = 0; i < b.shrubs.length; i += 4)
+    if (Math.abs(b.shrubs[i] - x) < 2 && Math.abs(b.shrubs[i + 2] - z) < 2 && Math.abs(b.shrubs[i + 1] - y) < 0.8) return true;
+  return b.trees.some((t) => Math.hypot(t.x - x, t.z - z) < 5.5 && Math.abs((t.y ?? b.terrain.at(t.x, t.z)) - y) < 1);
+}
+
+/** The parts of a run that block nothing and still have a floor on one side. */
 function clear(b: Builder, world: WorldData, run: P3[]): P3[][] {
-  const out: P3[][] = [];
+  const out: P3[][] = [],
+    floors = floorsBy(b, run),
+    floor = (x: number, y: number, z: number) => Math.abs(b.terrain.at(x, z) - y) < ON || floors.some((f) => Math.abs(f.y - y) < ON && inside(f.ring, x, z));
   let cur: P3[] = [];
   const end = () => {
     if (cur.length > 1) out.push(cur);
@@ -41,6 +64,13 @@ function clear(b: Builder, world: WorldData, run: P3[]): P3[][] {
       n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[2] - p[2]) / PIECE)),
       at = (k: number) => [0, 1, 2].map((a) => p[a] + ((q[a] - p[a]) * k) / n) as unknown as P3;
     for (let k = 0; k < n; k++) {
+      const [x, y, z] = at(k + 0.5),
+        L = Math.hypot(q[0] - p[0], q[2] - p[2]) || 1,
+        [dx, dz] = [((q[2] - p[2]) / L) * 0.35, (-(q[0] - p[0]) / L) * 0.35];
+      if ((!floor(x + dx, y, z + dz) && !floor(x - dx, y, z - dz)) || planted(b, [x, y, z])) {
+        end();
+        continue;
+      }
       if (inTheWay(b, world, at(k)) || inTheWay(b, world, at(k + 0.5)) || inTheWay(b, world, at(k + 1))) {
         end();
         continue;
@@ -57,11 +87,13 @@ function clear(b: Builder, world: WorldData, run: P3[]): P3[][] {
 
 export function guards(b: Builder, world: WorldData, near: (x: number, z: number, pad?: number) => boolean): number {
   const runs = JSON.parse(readFileSync(new URL('../data/guards.json', import.meta.url), 'utf8')) as P3[][];
-  let n = 0;
+  let n = 0,
+    metres = 0;
   for (const run of runs.filter(([[x, , z]]) => near(x, z)).flatMap((r) => clear(b, world, r))) {
     const [x, y, z] = run[0];
     const drawn = y - b.terrain.at(x, z) < HIGH;
     n++;
+    for (let i = 1; i < run.length; i++) metres += Math.hypot(run[i][0] - run[i - 1][0], run[i][2] - run[i - 1][2]);
     for (let i = 1; i < run.length; i++) {
       const p = run[i - 1],
         q = run[i],
@@ -90,5 +122,6 @@ export function guards(b: Builder, world: WorldData, near: (x: number, z: number
       }
     }
   }
+  console.log(`railings: ${n} runs, ${Math.round(metres)} m`);
   return n;
 }
