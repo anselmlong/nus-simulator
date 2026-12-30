@@ -18,6 +18,8 @@ export interface Passage {
   head: number;
   /** Sides open between columns, left and right of someone walking along `line`. */
   open?: [boolean, boolean];
+  /** Where another way comes in through a side wall: the middle of a 3.2 m opening. */
+  door?: P2;
   floor?: Surface;
   wall?: Surface;
 }
@@ -26,7 +28,7 @@ const PAVE = surf('paver', '#a8a49b'),
   SOFFIT = surf('render', '#dcdad4');
 
 export const PASSAGES: Passage[] = [
-  { way: 'w438846905', building: 'UTown Residence North Tower', line: [[-255.4, -967.5], [-260.6, -965.9], [-255.2, -948], [-251.2, -949.1]], width: 3, y: [18.4, 17.7, 17.9, 18.4], head: 3, open: [true, false] },
+  { way: 'w438846905', building: 'UTown Residence North Tower', line: [[-255.4, -967.5], [-260.6, -965.9], [-255.2, -948], [-251.2, -949.1]], width: 3, y: [18.4, 17.7, 17.9, 18.4], head: 3, open: [true, false], door: [-256.6, -947.6] },
   { way: 'w746945693', building: 'BIZ2', line: [[-98.9, 366], [-98.3, 376.1], [-96.6, 390.5]], width: 3.2, y: [19.75, 20.6, 21.85], head: 2.8 },
   { way: 'w1035571337', building: 'MD11', line: [[568.2, 84], [605.7, 97.6], [610.2, 99.2]], width: 3.2, y: 20.42, head: 3.2, open: [false, true] },
   { way: 'w438383146', building: 'Chinese Library', line: [[-341.2, -68.6], [-309.6, -57.6]], width: 3, y: [44.35, 42], head: 2.8, open: [true, false] },
@@ -75,7 +77,18 @@ export function passage(b: Builder, p: Passage) {
       const [a, c] = [side[i]!, side[i + 1]!],
         L = dist2(a, c);
       if (!p.open?.[s]) {
-        partition(b, a, c, low - 0.4, top, wall, { shift: s ? -1 : 1 });
+        // The stretch of wall from one share of its length to another.
+        const piece = (from: number, to: number) => {
+          if ((to - from) * L > 0.05) partition(b, mix(a, c, from), mix(a, c, to), low - 0.4, top, wall, { shift: s ? -1 : 1 });
+        };
+        const g = p.door,
+          t = g ? ((g[0] - a[0]) * (c[0] - a[0]) + (g[1] - a[1]) * (c[1] - a[1])) / L ** 2 : 0,
+          off = g ? Math.hypot(a[0] + (c[0] - a[0]) * t - g[0], a[1] + (c[1] - a[1]) * t - g[1]) : Infinity;
+        if (off > 1.2 || t < -1.6 / L || t > 1 + 1.6 / L) piece(0, 1);
+        else {
+          piece(0, Math.max(0, t - 1.6 / L));
+          piece(Math.min(1, t + 1.6 / L), 1);
+        }
         continue;
       }
       for (let d = 0.3, m = Math.max(1, Math.round(L / 4)); d < L; d += (L - 0.6) / m) {
