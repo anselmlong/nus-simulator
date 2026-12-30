@@ -39,12 +39,17 @@ function floorsBy(b: Builder, run: P3[]): { ring: P2[]; y: number }[] {
   }
   return out;
 }
-const ON = 0.45;
+const ON = 0.45,
+  RIM = 5;
 
 /** Whether this edge belongs to a planter or a tree seat, which nobody rails. */
 function planted(b: Builder, [x, y, z]: P3): boolean {
-  for (let i = 0; i < b.shrubs.length; i += 4)
-    if (Math.abs(b.shrubs[i] - x) < 2 && Math.abs(b.shrubs[i + 2] - z) < 2 && Math.abs(b.shrubs[i + 1] - y) < 0.8) return true;
+  for (let i = 0; i < b.shrubs.length; i += 4) {
+    const d = Math.hypot(b.shrubs[i] - x, b.shrubs[i + 2] - z),
+      below = y - b.shrubs[i + 1];
+    // soil sits lower than the rim of a raised planter, so a rim can be further from the shrubs
+    if ((d < 2.5 && Math.abs(below) < 0.8) || (d < RIM && below > 0.3 && below < 0.8)) return true;
+  }
   return b.trees.some((t) => Math.hypot(t.x - x, t.z - z) < 5.5 && Math.abs((t.y ?? b.terrain.at(t.x, t.z)) - y) < 1);
 }
 
