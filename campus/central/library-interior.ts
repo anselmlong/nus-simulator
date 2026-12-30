@@ -1,23 +1,31 @@
 import { hash, surf, type Builder, type P2, type Surface } from '../../bake/builder.ts';
 import { Draft, books, clearFront } from './kit.ts';
-import { BLACK, CEIL, FRAME, GLASS_V, GRID_U, L1, LIB, PAINT, SOFFIT, STEEL, WHITE, WOOD, ceiling } from './library-plan.ts';
+import { BAFFLE, BAFFLE_VOID, BLACK, CEIL, FRAME, GLASS_V, GRID_U, L1, LIB, PAINT, SOFFIT, STEEL, WHITE, WOOD, ceiling } from './library-plan.ts';
 
 /**
- * Central Library Level 1, laid out from the CL map 2024 (page 2). Along the Forum glass a concourse runs from the Kent
- * Ridge Crescent door to the park door. North of it lies the study floor, with the gates to Staircase 6 and the lifts,
- * the service desk, the CALR rooms, the Co-op and, behind a solid wall, the cafe at the east tip.
+ * Central Library Level 1, laid out from the CL map 2024 (page 2) and 2021–2024 revamp photos. Along the Forum glass a
+ * concourse runs from the Kent Ridge Crescent door to the park door under the glowing BookBridge. North of it lies the
+ * study floor, with the gates to Staircase 6 and the lifts, service desk, CALR rooms, Co-op and Anna's x Union cafe.
  */
-const CARPET = surf('membrane', '#a3927b'),
+const CARPET = surf('membrane', '#8c8276'),
+  VINYL = surf('paver', '#d4c3a3'),
   TILE = surf('paver', '#b3aca0'),
-  LAMP = surf('sign', '#ffffff'),
-  VOID = surf('render', '#53565a'),
+  LAMP = surf('sign', '#fffdf8'),
+  WARM_GLOW = surf('sign', '#f0c478'),
   GREEN = surf('metal', '#23573b'),
-  OAK = surf('timber', '#c29a62'),
+  OAK = surf('timber', '#c89b62'),
+  WALNUT = surf('timber', '#563928'),
   YELLOW = surf('render', '#e9b80f'),
   ORANGE = surf('render', '#e07a1f'),
-  BLUE = surf('render', '#5a66a6'),
-  MAROON = surf('render', '#6e2433'),
-  TABLE = surf('render', '#5d544b'),
+  SOFA_RED = surf('render', '#bf0a0e'),
+  SOFA_DARK = surf('render', '#353a42'),
+  SOFA_LIGHT = surf('render', '#a5aeb8'),
+  MAGENTA = surf('render', '#7a1f4c'),
+  PURPLE = surf('render', '#4b3a8c'),
+  PINK = surf('render', '#d47c86'),
+  BOOTH_FELT = surf('render', '#9b7142'),
+  BOOTH_IN = surf('render', '#b8b6b0'),
+  TABLE = surf('render', '#4b433b'),
   GLASS = surf('glass', '#93a7a8'),
   INK = surf('render', '#2c2d30');
 /** Inside faces: [u0, v0, u1, v1] of each room that makes up the floor. */
@@ -38,10 +46,11 @@ export function levelOne(b: Builder, d: Draft) {
     b.floor(LIB.rect(r[0], r[1], r[2], r[3]), L1);
     if (!deep) ceiling(b, LIB.rect(r[0], r[1], r[2], Math.min(r[3], 117.6)), CEIL, PAINT, undefined, 'mid');
   }
-  // Behind the glass the hall is two storeys high under white baffles.
-  ceiling(b, LIB.rect(-376.4, 117.5, -325.3, GLASS_V), SOFFIT - 0.02, VOID, [0.95, 0.3, 0], 'mid');
+  // Behind the glass the hall is two storeys high under dense white metal baffles & linear lights (04.jpg, 09.jpg, 11.jpg).
+  ceiling(b, LIB.rect(-376.4, 117.5, -325.3, GLASS_V), SOFFIT - 0.02, BAFFLE_VOID, [0.95, 0.3, 0], 'mid');
   d.box(-376.8, 117.2, -323.2, 121.6, SOFFIT, SOFFIT + 0.3, WHITE, { reach: 'always' });
-  for (let u = -376; u < -325.5; u += 0.7) d.bit(u, 117.6, u + 0.14, GLASS_V - 0.1, SOFFIT - 0.3, SOFFIT - 0.08, WHITE);
+  for (let u = -376; u < -325.5; u += 0.48) d.bit(u, 117.6, u + 0.08, GLASS_V - 0.05, SOFFIT - 0.28, SOFFIT - 0.06, BAFFLE);
+  for (let u = -372; u < -327; u += 4.8) d.bit(u, 119.8, u + 0.1, GLASS_V - 0.4, SOFFIT - 0.32, SOFFIT - 0.27, LAMP);
   d.bit(-360.6, 117.35, -325.2, 117.6, CEIL, SOFFIT, PAINT, 'mid');
 
   const wall = (u0: number, v0: number, u1: number, v1: number, y1 = CEIL, y0 = L1, s: Surface = PAINT) =>
@@ -72,13 +81,42 @@ export function levelOne(b: Builder, d: Draft) {
     sign(t, u + w / 2 - 0.18, v - 0.04, CEIL - 0.61, [-1, 0], 0.16, LAMP);
   };
 
-  // --- Book bridge: a timber-shelved gallery across the back of the entrance hall (clb-04, map page 3).
-  wall(-356, 117.7, -327, 120.4, L1 + 3.35, L1 + 2.75, surf('render', '#d5dbd9'));
-  d.bit(-356, 120.4, -327, 120.5, L1 + 2.75, L1 + 3.5, surf('render', '#c3cfcc'), 'mid');
-  d.bit(-356, 118.3, -327, 118.4, L1 + 3.35, SOFFIT - 0.35, WOOD, 'mid');
-  for (let r = 0; r <= 4; r++) d.bit(-356, 118.4, -327, 118.95, L1 + 3.5 + r * 0.55, L1 + 3.55 + r * 0.55, WOOD);
-  for (let u = -356; u <= -327; u += 1.45) d.bit(u - 0.05, 118.4, u + 0.05, 118.97, L1 + 3.5, L1 + 5.75, WOOD);
-  bookRow(b, [-327, 118.8], [-356, 118.8], L1 + 3.57, 4, 0.55, 0.18);
+  // --- BookBridge: full-storey glowing amber timber-shelved box framed in dark charcoal steel, hung cleanly in front of the Level 3 beam so it glows right through the upper entrance glass (04.jpg, 09.jpg, 11.jpg).
+  wall(-363, 119.5, -325.5, 122.4, L1 + 3.48, L1 + 2.85, surf('render', '#24272b'));
+  // White baffle soffit & linear white lights on underside of the BookBridge (09.jpg)
+  for (let v = 119.6; v < 122.3; v += 0.32) d.bit(-362.8, v, -325.7, v + 0.07, L1 + 2.74, L1 + 2.85, BAFFLE);
+  for (let u = -360; u < -328; u += 5.5) d.bit(u, 120.8, u + 2.8, 120.92, L1 + 2.7, L1 + 2.74, LAMP);
+  // Glowing warm amber backlit timber shelving & dark steel mullions filling the upper glass (04.jpg, 09.jpg, 11.jpg)
+  d.bit(-362.8, 121.45, -325.7, 121.62, L1 + 3.48, SOFFIT - 0.16, WARM_GLOW, 'far');
+  for (let r = 0; r <= 5; r++) d.bit(-362.8, 121.62, -325.7, 122.28, L1 + 3.5 + r * 0.43, L1 + 3.57 + r * 0.43, WOOD, 'mid');
+  for (let u = -362.8; u <= -325.7; u += 1.55) {
+    d.bit(u - 0.05, 121.62, u + 0.05, 122.3, L1 + 3.5, SOFFIT - 0.2, WOOD, 'mid');
+    d.bit(u - 0.04, 122.32, u + 0.04, 122.42, L1 + 3.48, SOFFIT - 0.12, BLACK, 'mid');
+  }
+  d.bit(-363, 122.3, -325.5, 122.44, SOFFIT - 0.22, SOFFIT - 0.08, BLACK, 'mid');
+  bookRow(b, [-325.8, 122.2], [-362.6, 122.2], L1 + 3.58, 5, 0.43, 0.35);
+
+  // Curved sculptural modular sofas & timber stump stools in the double-height entrance hall (05.jpg, 09.jpg).
+  // Bright red curved sofa & ottomans near the west glass bay (05.jpg)
+  for (let i = 0; i < 6; i++) {
+    const u = -368.5 + i * 1.15,
+      v = 122.4 - Math.sin((i / 5) * Math.PI) * 1.1;
+    d.box(u - 0.56, v - 0.45, u + 0.56, v + 0.45, L1, L1 + 0.44, SOFA_RED, { reach: 'near', collide: true });
+    d.bit(u - 0.56, v + 0.24, u + 0.56, v + 0.45, L1 + 0.44, L1 + 0.82, SOFA_RED);
+  }
+  d.box(-365.4, 120.2, -364.3, 121.0, L1, L1 + 0.4, surf('render', '#2d7a46'), { reach: 'near', collide: true });
+  d.box(-363.8, 120.4, -362.8, 121.2, L1, L1 + 0.4, WALNUT, { reach: 'near', collide: true });
+  // Serpentine grey-blue & charcoal modular sofa + round timber stump stools under the BookBridge, clear of entrance doorways (09.jpg)
+  for (let i = 0; i < 6; i++) {
+    const u = -332.4 + i * 1.05,
+      v = 122.1 + Math.sin((i / 5) * Math.PI * 1.4) * 0.65;
+    d.box(u - 0.5, v - 0.45, u + 0.5, v + 0.45, L1, L1 + 0.42, SOFA_DARK, { reach: 'near', collide: true });
+    d.bit(u - 0.5, v - 0.18, u + 0.5, v + 0.18, L1 + 0.42, L1 + 0.76, SOFA_LIGHT);
+  }
+  for (const [su, sv] of [[-334.0, 121.2], [-333.2, 120.2], [-326.6, 121.0]] as const) {
+    const p = LIB.at(su, sv);
+    b.column(p[0], p[1], 0.28, L1, L1 + 0.44, OAK, 'near');
+  }
 
   // --- Kent Ridge Crescent end: art space, book drop outside, piano by the glass.
   sign('COMMUNITY ART SPACE', -371.2, 118.34, L1 + 3.1, [1, 0], 0.2);
@@ -143,7 +181,7 @@ export function levelOne(b: Builder, d: Draft) {
   for (const u of [-348.4, -338.4]) d.bit(u, 58.4, u + 1.4, 58.6, L1 + 2.3, CEIL, PAINT);
   wall(-339.8, 47.6, -339.6, 58.4);
   wall(-329.6, 47.6, -329.4, 77);
-  for (const [a, m] of [[-349.6, BLUE], [-339.6, MAROON]] as const) {
+  for (const [a, m] of [[-349.6, PURPLE], [-339.6, MAGENTA]] as const) {
     let k = 0;
     for (const v of [55.6, 52.6, 49.8]) for (const u of [a + 2.2, a + 5, a + 7.8]) if (k++ < 5) study(d, u, v, m);
     for (const v of [50, 54]) d.bit(a + 9.62, v, a + 9.7, v + 1.6, L1 + 1.2, L1 + 2.1, BLACK);
@@ -167,13 +205,17 @@ export function levelOne(b: Builder, d: Draft) {
 
   cafe(b, d, wall, hang);
 
-  // --- Study floor: tub chairs in blue and maroon round dark tables (ref_02).
+  // --- Study floor: magenta timber-frame armchairs & purple tub chairs (06.jpg) + brown felt study booths (07.jpg) + pink tub chairs (08.jpg).
   let k = 0;
-  for (let v = 64; v < 115; v += 3.5)
+  for (let v = 64; v < 115; v += 3.6)
     for (const u of [-346.4, -343.5, -338.5, -335.2]) {
       k++;
       if (inBox([-352, 91, -344, 118], u, v) || (u > -334.5 && v > 74 && v < 89) || GRID_U.some((g) => Math.abs(g - u) < 1.7 && near(v) < 1.7)) continue;
-      study(d, u, v, (k * 7) % 5 < 2 ? MAROON : BLUE);
+      if (v < 76 && u < -341) {
+        feltBooth(d, u, v);
+      } else {
+        study(d, u, v, k % 5 === 0 ? PINK : (k * 7) % 5 < 2 ? MAGENTA : PURPLE);
+      }
     }
   // Square columns with a timber band at desk height.
   for (const u of GRID_U)
@@ -252,17 +294,25 @@ function cafeTable(d: Draft, u: number, v: number) {
     d.bit(u + s * 0.82 - 0.02, v - 0.21, u + s * 0.82 + 0.02, v + 0.21, L1 + 0.05, L1 + 0.86, TABLE);
   }
 }
-/** A 1.6 m table with four tub chairs. */
+/** Square dark pedestal table with magenta/purple/pink armchairs framed in dark walnut timber (06.jpg, 08.jpg). */
 function study(d: Draft, u: number, v: number, chair: Surface) {
-  d.bit(u - 0.8, v - 0.45, u + 0.8, v + 0.45, L1 + 0.7, L1 + 0.75, TABLE);
+  d.bit(u - 0.72, v - 0.55, u + 0.72, v + 0.55, L1 + 0.7, L1 + 0.75, TABLE);
   d.bit(u - 0.06, v - 0.06, u + 0.06, v + 0.06, L1, L1 + 0.7, BLACK);
-  d.b.barrier(LIB.rect(u - 0.8, v - 0.45, u + 0.8, v + 0.45), L1, L1 + 0.8, true);
+  d.b.barrier(LIB.rect(u - 0.72, v - 0.55, u + 0.72, v + 0.55), L1, L1 + 0.8, true);
   for (const s of [-1, 1])
-    for (const k of [-0.42, 0.42]) {
+    for (const k of [-0.38, 0.38]) {
       const cv = v + s * 0.85;
-      d.bit(u + k - 0.26, cv - 0.25, u + k + 0.26, cv + 0.25, L1 + 0.12, L1 + 0.44, chair);
-      d.bit(u + k - 0.3, cv + s * 0.22 - 0.05, u + k + 0.3, cv + s * 0.22 + 0.05, L1 + 0.3, L1 + 0.85, chair);
+      d.bit(u + k - 0.24, cv - 0.23, u + k + 0.24, cv + 0.23, L1 + 0.16, L1 + 0.44, chair);
+      d.bit(u + k - 0.27, cv + s * 0.21 - 0.04, u + k + 0.27, cv + s * 0.21 + 0.04, L1 + 0.42, L1 + 0.82, WALNUT);
     }
+}
+/** Brown felt acoustic study booth with pale grey interior lining & pale oak desk (07.jpg). */
+function feltBooth(d: Draft, u: number, v: number) {
+  d.box(u - 0.85, v - 0.72, u + 0.85, v - 0.62, L1, L1 + 1.25, BOOTH_FELT, { reach: 'near', collide: true });
+  d.bit(u - 0.85, v - 0.62, u - 0.75, v + 0.65, L1, L1 + 1.25, BOOTH_FELT);
+  d.bit(u + 0.75, v - 0.62, u + 0.85, v + 0.65, L1, L1 + 1.25, BOOTH_FELT);
+  d.bit(u - 0.75, v - 0.62, u + 0.75, v - 0.58, L1 + 0.76, L1 + 1.22, BOOTH_IN);
+  d.bit(u - 0.72, v - 0.56, u + 0.72, v + 0.15, L1 + 0.7, L1 + 0.74, VINYL);
 }
 /** Double-sided green steel range with timber ends (ref_04). */
 function shelf(d: Draft, u: number, v0: number, v1: number) {

@@ -25,17 +25,19 @@ export const GLASS_V = 125;
 export const SOFFIT = 39.3,
   CEIL = L1 + 3.35;
 
-export const WHITE = surf('render', '#dddcd8'),
-  SHADE = surf('render', '#c9c8c4'),
+export const WHITE = surf('render', '#d2d0cb'),
+  SHADE = surf('render', '#c0bfba'),
   MOSAIC = surf('render', '#c9c5c3'),
   PAINT = surf('render', '#e9e6df'),
   DARK = surf('glass', '#2a2a26'),
   FRAME = surf('metal', '#2f2e2b'),
   STEEL = surf('metal', '#c9ccd0'),
   RAIL = surf('metal', '#d6d8d8'),
-  WOOD = surf('timber', '#a9713a'),
-  BRONZE = surf('metal', '#7d4326'),
+  WOOD = surf('timber', '#c8843c'),
+  BRONZE = surf('metal', '#6d3721'),
   BLACK = surf('render', '#1d2024'),
+  BAFFLE_VOID = surf('render', '#22252a'),
+  BAFFLE = surf('render', '#dcdee0'),
   TILE = surf('paver', '#96594a');
 
 /** Lit ceiling. Solids have no lamps, so its normal is turned to the horizon light to keep rooms from going black. */

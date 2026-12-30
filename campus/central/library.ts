@@ -63,22 +63,20 @@ export default defineBuilding({
   replaces: ['w54583490', 'w140087374'],
   replacesRoads: ['w611878399', 'w611878400', 'w1186359924', 'w1284884122', 'w1201226901', 'w1201226902', 'w1201226905', 'w1201226906', 'w1501057099', 'w1501057100', 'w1501057101', 'w876473740', 'w1202236356', 'w1010906807'],
   sources: [
-    'dossiers/central/clb-03.jpg: west front of the Forum wing: columns, setbacks, bands, letters, railings, brick bank',
-    'dossiers/central/clb-01.jpg: garden front, coffered soffits, downpipes, ochre lift tower',
-    'dossiers/central/chinese-lib-01.jpg: storey heights, north core tower with porthole, stair tower, oculus wall, name on the north eave',
-    'dossiers/central/clb-04.jpg and clb-05.jpg: 2024 entrance, gates; cl-forum-01.jpg: seating tiers',
-    'references/clb-forum/ref_02.jpg to ref_04.jpg: Level 1 and stack interiors',
+    'refs/central-library/04.jpg, 11.jpg (clb-04): 2021–2024 revamped Forum entrance: dense white baffle ceiling on dark void, tapering leaning white piers, chestnut-brown mullions, frosted transom band, lit CENTRAL LIBRARY sign, exposed aggregate striped floor, glowing BookBridge',
+    'refs/central-library/05.jpg–09.jpg: entrance hall red & grey-blue curved sofas, timber stump stools, dark-framed BookBridge box, magenta timber armchairs, purple/pink tub chairs, brown felt study booths, timber-ended stacks',
+    'refs/central-library/10.jpg, 12.jpg, 13.jpg (clb-03, clb-01, cl-forum-01): weathered cantilevered concrete slabs, diagonal corner brackets, coffered soffits, downpipes, ochre lift tower, Forum seating tiers & red-brick forecourt',
+    'refs/central-library/01.jpg, 02.jpg, dossiers/central/chinese-lib-01.jpg: 2023 street views, storey heights, north core tower with porthole, stair tower, oculus wall',
     'https://lib.nus.edu.sg/learning/gen_pub/outreach/cl/CLMap_2024.pdf: floor plans of all six levels',
     'OSM w54583490, w140087374 footprints; lift, entrance, ATM, vending and photo booth nodes; Forum steps and bleachers',
   ],
   guesses: [
-    'north and east walls repeat the west terraces',
-    'Level 1 positions are read off a schematic plan',
-    'rises of the Forum tiers and second flight (0.5 m a tier)',
+    'north and east walls repeat the west terraces; Chinese Library road face only partly seen through rain trees in 01.jpg',
+    'Level 1 room positions are read off the 2024 schematic plan',
+    'whether the Forum terracotta seating tiers (13.jpg, 2007) survived the 2021 revamp unchanged; no recent photo shows them',
     'one south column is left out below Level 4 where the mapped steps leave the Forum',
-    'how far the forecourt brick runs north and west of what clb-03 shows, and that it is still there (2007 photo)',
-    'furniture counts, shop and cafe fit-outs, the lift tower glazing',
-    'roof equipment; the solar panels reported in 2021 are not drawn because no photo shows them',
+    'extent of the forecourt brick north and west of what 10.jpg shows',
+    'exact furniture counts and placement in the study hall; roof solar arrays reported in 2021 are not drawn because no photo shows them',
   ],
   grades: [
     // Forecourt, Forum and garden side are one level (clb-03, cl-forum-01, chinese-lib-01).
@@ -190,6 +188,15 @@ function forumWing(b: Builder, d: Draft) {
     strut(b, out(0.62, overExit ? L4 : L1), out(0.62, L5 - 2.4), 0.16, 0.16, RAIL, 'mid');
     strut(b, out(0.62, L5 - 2.4), out(1.9, L5 - 0.6), 0.16, 0.16, RAIL, 'mid');
     strut(b, out(1.9, L5), out(1.9, L6 - 0.5), 0.14, 0.14, RAIL, 'mid');
+    // Diagonal concrete knee-braces supporting the cantilevered Level 5 & Level 6 overhangs (12.jpg).
+    if (o[0] !== 0) {
+      strut(b, LIB.p3(u + o[0] * 0.45, v, L5 - 2.25), LIB.p3(u + o[0] * 2.05, v, L5 - 0.72), 0.24, 0.24, WHITE, 'mid');
+      strut(b, LIB.p3(u + o[0] * 0.45, v, L6 - 2.25), LIB.p3(u + o[0] * 2.45, v, L6 - 0.72), 0.24, 0.24, WHITE, 'mid');
+    }
+    if (o[1] !== 0) {
+      strut(b, LIB.p3(u, v + o[1] * 0.45, L5 - 2.25), LIB.p3(u, v + o[1] * 2.05, L5 - 0.72), 0.24, 0.24, WHITE, 'mid');
+      strut(b, LIB.p3(u, v + o[1] * 0.45, L6 - 2.25), LIB.p3(u, v + o[1] * 2.45, L6 - 0.72), 0.24, 0.24, WHITE, 'mid');
+    }
   }
   // Edge beam on the column line between the brackets.
   b.prism(offset(COLS, 0.3), L5 - 1, L5 - 0.55, WHITE, { holes: [offset(COLS, -0.3)], bottom: WHITE, reach: 'far', collide: false, occlude: false });
