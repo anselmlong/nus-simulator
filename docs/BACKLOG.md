@@ -56,7 +56,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
   with another passage (w526617893 drew a stub wall across the stair; no other check result changed). check-streets
   stairs failures 0, check-walk ok, check-paths unchanged (16 blocked in the open). Spots halls-east-uhall-tct-stair,
   -stair-side. Sizes are from one panorama (low confidence); the U's own rise is split off below.
-- [ ] Covered way w1167289508 at (525.7, -534.7): `tools/check-streets.ts` is blocked by a linkway post together with a
+- [ ] (in progress 2026-12-30, scheduled run) Covered way w1167289508 at (525.7, -534.7): `tools/check-streets.ts` is blocked by a linkway post together with a
   generic building (seen 2026-12-30). Check whether the post stands inside the walking line and move it if so.
 - Railings in `data/guards.json` are a guess: they stand wherever a raised floor had an open edge, in plain steel, and
   photos decide the real ones. `tools/check-falls.ts` still lists about 100 short open edges, for example the
