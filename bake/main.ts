@@ -28,6 +28,7 @@ import { carvePassages } from './carve.ts';
 import { buildGeneric, type GenericSpec } from './generic.ts';
 import { bbox, type P2 } from './geom.ts';
 import { GroundShapes } from './ground.ts';
+import { guards } from './guards.ts';
 import { Occluders } from './occluders.ts';
 import { plant, type Planting } from './planting.ts';
 import { standProud } from './proud.ts';
@@ -134,6 +135,7 @@ export async function assemble(around?: [number, number, number]): Promise<Campu
     }
   carvePassages(builder, occ, world, terrain, near);
   const roads = streets(builder, occ, world, terrain, new Set(modules.flatMap((m) => m.replacesRoads ?? [])), near);
+  guards(builder, world, near);
   const cleared = modules.flatMap((m) => m.clearTrees ?? []);
   const planting = plant(world, builder, terrain, cleared, near);
   for (const t of builder.trees) occ.crown(t.x, t.z, t.radius);

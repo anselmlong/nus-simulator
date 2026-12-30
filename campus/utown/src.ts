@@ -98,13 +98,14 @@ export default defineBuilding({
     'KartaView 1872629177 (2023-03-09, CC BY-SA 4.0): College Avenue West drop-off porch, soffit, struts, map board, tan terrace wall, columns, door',
     'dossiers/utown-core/src-01.jpg, src-02.jpg: Town Green side, disc, pool, name, openings and small windows',
     'dossiers/utown-core/create-02.jpg: open food court end, winding stair, black curtain wall, brown metal roofs, planters',
-    'DP Architects plans and section (view only, docs/sources/utown-core.md section 1): volumes, streets, south-west entry',
+    'DP Architects plans and section (view only, docs/sources/utown-core.md section 1): volumes, streets, south-west entry; east-tip stair open to the sky, curved, black treads in a white curved parapet, level 1 to level 2 to the level-3 roof garden (L1 to L3 plans)',
     'OSM w125774787 outline',
   ],
   guesses: [
     'elevations of the lecture and rehearsal blocks and both sports halls towards the streets and College Avenue West',
     'height and exact outline of the south-west entry canopy',
     'inside of the pool office and the gallery floors behind the hollow wall',
+    'east-tip stair: drum centre, radii and arc (plan fit about 5 m), one even flight per storey with no intermediate landing, so treads are ~0.5 m on the lower flight and ~0.3 m on the upper; real step count unknown',
     'porch w1136122283: canopy height (~L1 + 3.3 m), tan wall length, column spacing and door width, all read off one panorama (KartaView 1872629177)',
   ],
   build(b, site) {
