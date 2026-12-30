@@ -339,3 +339,11 @@ World coordinate convention: `x` = east, `z` = south (metres from origin `lat 1.
 - **MD1 (`w141912739`) vs S9 (`w141906130`)**: S9 sits north-west of MD1 (`c = 400, 68` vs `454, 140`); `md1-01.jpg` looks SSW from north-east of S9 toward MD1's north front (`[420.4, 101.3]`..`[499.1, 130.3]`).
 - **CeLS (`w141913023`) & MD2 (`w141912951`)**: Both sit on steep Kent Ridge slopes (`dh = 23.6 m` and `11.5 m`). Setting `area.ts` heights to `31.5 m` (CeLS, bringing roof to ~`64 m` matching OSM's `63.8 m` elevation) and `23.5 m` (MD2) keeps the upper storeys above uphill ground.
 - **Kent Ridge MRT Exit B (`w167631174`)**: Replaces landmark road `w439837569` (covered descending escalator) and lowers the generic 16 m / 4-storey height to a 1-storey 4.3 m granite escalator enclosure facing bus stop 15139.
+
+## Rebuilt from newer photos (December 2026)
+These replace what sections 9, 10, 12, 13 and the MD2 entry say where they differ. The photos stay private; `sources` in each module names them.
+- **MD11** was re-clad before July 2022: long metal strips in three greys, dark ribbons under hoods, a dark mesh cube with `MEDICINE MD 11` on the Medical Drive corner. The 2006 photos show the old white skin. Solved camera (643.9, 39), looking 259 degrees; wall top 49 m.
+- **MD10**: the wall facing Medical Drive reads `MD10` in 2022. Same camera, looking 310 degrees; gable 35.8 m.
+- **Medicine+Science Library**: the corner drum has centre (612.5, -27.3) and radius 22.4 m, four storeys of 4.7 m (`campus/medicine/library.ts`).
+- **CeLS and Brenner Centre** share outline `w141913023`. The rounded glass tower at the north-west belongs to the Brenner Centre. Its sign box stands on the south end of the narrow limb that the map gives to MD2 (`w141912951`). Enlarged, the sign reads `BRENNER CENTRE / FOR MOLECULAR MEDICINE / 30 MEDICAL DRIVE`; the figures are blurred. Solved camera (529, 203.6), looking 278 degrees; long front 57 m, tower 65 m plus an open crown.
+- **MD2**: glass cube to 45 m, stone body to 42.3 m, west part about 47 m. Camera (626.5, 182.9), looking 261 degrees.
