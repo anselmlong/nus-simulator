@@ -197,9 +197,12 @@ export default defineBuilding({
       [-254.6, -784.2],
       [-250, -785],
       [-211.4, -790],
-      [-210.6, -779],
-      [-233.5, -765.2],
-      [-246, -761],
+      // flush with College Link (w1316185803) and Create Way ramp (w440207146) NW kerbs so the UTown bus stop opens straight onto the road
+      [-209.2, -779.5],
+      [-221.7, -770.2],
+      [-233.5, -764.6],
+      [-240.5, -759.7],
+      [-246, -760.5],
       [-262, -760],
     ];
     b.prism(south, SOFFIT, G - 0.004, PAL.stone, { top: PAL.granite, occlude: false });

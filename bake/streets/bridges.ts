@@ -1,5 +1,5 @@
 import { surf, type Builder } from '../builder.ts';
-import { bbox, dist2, edgeNormal, segDist, type P2, type P3 } from '../geom.ts';
+import { bbox, dist2, edgeNormal, inside, segDist, type P2, type P3 } from '../geom.ts';
 import { packSurface } from '../mesh.ts';
 import type { Terrain } from '../terrain.ts';
 import type { RoadDef } from '../world.ts';
@@ -245,6 +245,18 @@ function abutments(b: Builder, d: Deck, L: P2[], R: P2[]) {
   }
 }
 
+function floorsNear(b: Builder, pts: readonly P2[], pad: number): { ring: P2[]; y: number }[] {
+  const [x0, z0, x1, z1] = bbox(pts as P2[]),
+    out: { ring: P2[]; y: number }[] = [];
+  for (let i = 0; i < b.floors.length; i += 2 + b.floors[i] * 2) {
+    const [n, y] = [b.floors[i], b.floors[i + 1]],
+      ring = Array.from({ length: n }, (_, k): P2 => [b.floors[i + 2 + k * 2], b.floors[i + 3 + k * 2]]),
+      [a, c, d, e] = bbox(ring);
+    if (a < x1 + pad && d > x0 - pad && c < z1 + pad && e > z0 - pad) out.push({ ring, y });
+  }
+  return out;
+}
+
 function edges(
   b: Builder,
   d: Deck,
@@ -254,16 +266,33 @@ function edges(
   o: Outline,
   ways: Passages,
 ) {
-  const lods = b.lods.slice(0, 3);
+  const lods = b.lods.slice(0, 3),
+    nearFloors = d.vehicle ? floorsNear(b, d.pts, Math.max(...hw) + 2) : [];
   for (const s of [1, -1]) {
-    const inner = beside(hw.map((v) => (v - 0.14) * s));
+    const inner = beside(hw.map((v) => (v - 0.14) * s)),
+      outer = d.vehicle ? beside(hw.map((v) => (v + 0.65) * s)) : [];
     const ground = (i: number) => Math.min(d.y[i] - d.g[i], d.y[i] - d.rest[i] + 0.05),
       path = inner.map((e, i): P3 => [e[0], d.y[i], e[1]]);
-    // Railings start where a fall starts; a deck lying on a road or lawn has none. A parapet stops where a footway runs over it.
+    const hasSideFloor = (p: P3, i: number) => {
+      if (!nearFloors.length) return false;
+      const dx = outer[i][0] - inner[i][0],
+        dz = outer[i][1] - inner[i][1],
+        L = Math.hypot(dx, dz) || 1,
+        ox = p[0] + (dx / L) * 0.75,
+        oz = p[2] + (dz / L) * 0.75;
+      return nearFloors.some((f) => Math.abs(f.y - p[1]) < 0.75 && inside(f.ring, ox, oz));
+    };
+    // Railings start where a fall starts; a deck lying on a road, lawn, or flush plaza/bus-stop slab has none. A parapet stops where a footway runs over it.
     const open = (p: P3) => {
       const i = nearest(d, p),
         gap = ground(i);
-      return gap < (d.vehicle ? 0.35 : 0.45) || shared(d, [p[0], p[2]], p[1]) || (gap < 1 && o.dist(p[0], p[2]) > 0.4) || ways.through(d.road.id, p, d.vehicle ? 0.7 : Infinity);
+      return (
+        gap < (d.vehicle ? 0.35 : 0.45) ||
+        shared(d, [p[0], p[2]], p[1]) ||
+        hasSideFloor(p, i) ||
+        (gap < 1 && o.dist(p[0], p[2]) > 0.4) ||
+        ways.through(d.road.id, p, d.vehicle ? 0.7 : Infinity)
+      );
     };
     for (const part of closed(path, open)) {
       const run = simplify3(part, 0.02);

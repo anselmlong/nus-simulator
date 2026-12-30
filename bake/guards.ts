@@ -57,7 +57,8 @@ function planted(b: Builder, [x, y, z]: P3): boolean {
 function clear(b: Builder, world: WorldData, run: P3[]): P3[][] {
   const out: P3[][] = [],
     floors = floorsBy(b, run),
-    floor = (x: number, y: number, z: number) => Math.abs(b.terrain.at(x, z) - y) < ON || floors.some((f) => Math.abs(f.y - y) < ON && inside(f.ring, x, z));
+    floor = (x: number, y: number, z: number, tol = ON) =>
+      Math.abs(b.terrain.at(x, z) - y) < tol || floors.some((f) => Math.abs(f.y - y) < tol && inside(f.ring, x, z));
   let cur: P3[] = [];
   const end = () => {
     if (cur.length > 1) out.push(cur);
@@ -71,8 +72,15 @@ function clear(b: Builder, world: WorldData, run: P3[]): P3[][] {
     for (let k = 0; k < n; k++) {
       const [x, y, z] = at(k + 0.5),
         L = Math.hypot(q[0] - p[0], q[2] - p[2]) || 1,
-        [dx, dz] = [((q[2] - p[2]) / L) * 0.35, (-(q[0] - p[0]) / L) * 0.35];
-      if ((!floor(x + dx, y, z + dz) && !floor(x - dx, y, z - dz)) || planted(b, [x, y, z])) {
+        nx = (q[2] - p[2]) / L,
+        nz = -(q[0] - p[0]) / L,
+        [dx, dz] = [nx * 0.35, nz * 0.35],
+        [bx, bz] = [nx * 0.85, nz * 0.85];
+      if (
+        (!floor(x + dx, y, z + dz) && !floor(x - dx, y, z - dz)) ||
+        (floor(x + bx, y, z + bz, 0.7) && floor(x - bx, y, z - bz, 0.7)) ||
+        planted(b, [x, y, z])
+      ) {
         end();
         continue;
       }
