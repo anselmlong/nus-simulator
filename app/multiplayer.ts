@@ -298,7 +298,7 @@ function drawRoundedRect(
   ctx.closePath();
 }
 
-/** Crisp opaque nameplate matching DESIGN.md (#0b0a10 plate, #f7ebd9 text, 1px border, 3px corners, no glow). */
+/** Crisp opaque nameplate matching DESIGN.md (white plate, dark text). */
 function createNameplateTexture(name: string): { texture: THREE.CanvasTexture; aspect: number } {
   const label = (name || 'Student').slice(0, 24);
   const canvas = document.createElement('canvas');
@@ -313,14 +313,14 @@ function createNameplateTexture(name: string): { texture: THREE.CanvasTexture; a
 
   ctx.clearRect(0, 0, w, h);
   drawRoundedRect(ctx, 1.5, 1.5, w - 3, h - 3, 6);
-  ctx.fillStyle = '#0b0a10';
+  ctx.fillStyle = '#ffffff';
   ctx.fill();
   ctx.lineWidth = 2;
-  ctx.strokeStyle = 'rgba(247, 235, 217, 0.28)';
+  ctx.strokeStyle = 'rgba(29, 36, 51, 0.12)';
   ctx.stroke();
 
   ctx.font = FONT_STACK;
-  ctx.fillStyle = '#f7ebd9';
+  ctx.fillStyle = '#1d2433';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(label, w / 2, h / 2 + 1, w - padX * 1.4);
@@ -406,10 +406,10 @@ function createBubbleTexture(text: string): { texture: THREE.CanvasTexture; aspe
 
   // Bubble body
   drawRoundedRect(ctx, 1.5, 1.5, boxW - 3, boxH - 3, 7);
-  ctx.fillStyle = '#0b0a10';
+  ctx.fillStyle = '#ffffff';
   ctx.fill();
   ctx.lineWidth = 2;
-  ctx.strokeStyle = 'rgba(247, 235, 217, 0.34)';
+  ctx.strokeStyle = 'rgba(29, 36, 51, 0.12)';
   ctx.stroke();
 
   // Bottom pointer triangle
@@ -419,19 +419,19 @@ function createBubbleTexture(text: string): { texture: THREE.CanvasTexture; aspe
   ctx.lineTo(cx, h - 1.5);
   ctx.lineTo(cx + 10, boxH - 2.5);
   ctx.closePath();
-  ctx.fillStyle = '#0b0a10';
+  ctx.fillStyle = '#ffffff';
   ctx.fill();
   ctx.beginPath();
   ctx.moveTo(cx - 10, boxH - 2);
   ctx.lineTo(cx, h - 1.5);
   ctx.lineTo(cx + 10, boxH - 2);
-  ctx.strokeStyle = 'rgba(247, 235, 217, 0.34)';
+  ctx.strokeStyle = 'rgba(29, 36, 51, 0.12)';
   ctx.lineWidth = 2;
   ctx.stroke();
 
   // Text lines
   ctx.font = BUBBLE_FONT;
-  ctx.fillStyle = '#f7ebd9';
+  ctx.fillStyle = '#1d2433';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   const startY = padY + lineH * 0.5;

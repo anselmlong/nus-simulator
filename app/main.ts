@@ -19,7 +19,7 @@ import { People } from './npcs.ts';
 import { Shadows } from './shadows.ts';
 import { Tiles } from './tiles.ts';
 import { Toys } from './toys.ts';
-import { UI } from './ui.ts';
+import { keyLabel, UI } from './ui.ts';
 import { readUrl, writeUrl } from './url.ts';
 import { Walk, type CoarseGround } from './walk.ts';
 
@@ -842,15 +842,15 @@ async function boot() {
       } else if (nearbyBus) {
         const dest = nearbyBus.atStop && nearbyBus.currentStop ? nearbyBus.currentStop : nearbyBus.nextStop;
         nextLabel = phone
-          ? `Board ${nearbyBus.routeId}${dest ? ` · ${dest}` : ''}`
-          : `[E] Board ${nearbyBus.routeId}${dest ? ` · ${dest}` : ''}`;
+          ? `Board ${nearbyBus.routeId}${dest ? ` to ${dest}` : ''}`
+          : `[E] Board ${nearbyBus.routeId}${dest ? ` to ${dest}` : ''}`;
       } else if (phone && ctl.mode === 'walk' && ctl.biking) {
         nextLabel = 'Ring bell';
       }
       if (nextLabel !== actionKey) {
         actionKey = nextLabel;
         actionBtn.hidden = !nextLabel;
-        if (nextLabel) actionBtn.textContent = nextLabel;
+        if (nextLabel) keyLabel(actionBtn, nextLabel);
       }
     }
     const at = `${ctl.camPos.x.toFixed(3)},${ctl.camPos.y.toFixed(3)},${ctl.camPos.z.toFixed(3)},${ctl.pos.x.toFixed(3)},${ctl.pos.y.toFixed(3)},${ctl.pos.z.toFixed(3)},${ctl.yaw.toFixed(4)},${ctl.pitch.toFixed(4)},${ctl.camMode}`,

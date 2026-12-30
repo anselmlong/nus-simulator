@@ -863,6 +863,14 @@ URBAN_ONE_LANE = 6.1
 # lanes=1 ways read as multi-lane carriageways: their lane counts are corrected in road_overrides.json ("lanes").
 # Science Park Drive w482090269 / w539778153 and Vista Exchange Green w581579794 (the last secondary / tertiary
 # lanes=1 one-way ways) were checked the same way and stay 1 lane (road_overrides.json records the reading).
+# 2026-12-30, KartaView 2023-03-09 panoramas read with scripts/kartaview.py ruler (camera ~2.2 m +- 0.2, so +-10%):
+# Sandwich Road w241588661 (332 m) reads 4.4-4.7 m kerb to kerb, 4.0-4.2 m between the outer edges of its double
+# yellow lines, at 1872615241, 1872615529, 1872615657, 1872616281 (straight stretches; it flares at both junctions),
+# so the 4.5 m fallback is kept there as a reading, not a guess (low-medium confidence). The other named lanes=1
+# one-way pieces photographed that day are junction or porch arms inside wider paving (Folkestone Road w241588946,
+# the fork at (-3, -1190): >= 6 m of asphalt in 1872617417 / 1872617353; Kent Ridge Drive w142084664: ~5 m between
+# the white edge line and the junction hatching in 1872821785; Heng Mui Keng Terrace w540527321-4: the paved drop-off
+# loop round w121886001, 1872818329 / 1872818441), so no single carriageway width applies; they keep 4.5 m.
 ONE_LANE_ONEWAY_BY_NAME = {name: URBAN_ONE_LANE for name in (
     "Kent Ridge Crescent", "Ayer Rajah Crescent", "College Avenue East", "College Link", "Portsdown Road",
     "Create Way", "Lower Kent Ridge Road")}
@@ -1512,6 +1520,13 @@ def apply_yellow_line_gaps(world: dict) -> None:
 # BUS1 also draws a 200 mm yellow band on the footpath 125 mm from the kerb line along the stop; it is deliberately
 # NOT painted: the only NUS kerbside stop photo (AS 5, references/isb-stops/ref_01.jpg, 2024) shows the box hatching
 # on the road but a plain grey concrete kerb and red brick paving at the shelter, with no yellow band.
+# Per-stop survey (isb_network.json stops[].busBox, KartaView 2022-23 panoramas, 2026-12-30): style "outline" = the
+# plain BUS1 box (yellow end bars and outer line, no hatching; seen at Opp TCOMS, Information Technology, Ventus and
+# Raffles Hall), "hatchEnd" = AS 5's variant (the last `hatch` m of the box, downstream, hatched in 45 deg stripes
+# behind an inner bar, no outer line seen; `shelterAt` m from the box's upstream outer end to the shelter centre),
+# "bay" = the stop sits in an indented concrete lay-by with a dashed white edge line (LTA bus bay, not BUS1), so no box
+# is painted (the lay-by itself is not modelled yet). Unsurveyed stops get the plain BUS1 box (the drawing has no
+# hatching; the old all-hatched default generalised one photo).
 BUS_BOX_L = 18.0
 BUS_BOX_END = 0.6
 BUS_BOX_SHELTER_AT = 0.67
@@ -1527,8 +1542,10 @@ def apply_bus_stop_boxes(world: dict) -> None:
     get none. Side = the kerb the stop is on; direction of travel = with the node order on the left kerb (Singapore
     drives on the left) or on a one-way way, against it on the right kerb. Always a single box (L = 18 m; how many
     buses each stop is sized for is unsourced, low confidence). The double yellow kerb lines break over the box on
-    that side. Writes roads[].busBoxes = [[side, from_m, to_m]]: the whole box incl. end bars in that way's metres,
-    which may run past the way's ends when the box continues onto the next way (read by terrain.ts, which clips)."""
+    that side. Writes roads[].busBoxes = [[side, from_m, to_m, hatch_from_m?, hatch_to_m?]]: the whole box incl. end
+    bars in that way's metres, which may run past the way's ends when the box continues onto the next way (read by
+    bake/streets/markings.ts, which clips); side + 2 = no outer yellow line; the optional pair is the hatched stretch
+    (per-stop busBox survey, see BUS_BOX_L)."""
     roads = [r for r in world["roads"] if r["kind"] in BUS_BOX_KINDS and not r.get("tunnel") and not r.get("bridge")
              and len(r["pts"]) >= 2]
     total = {r["id"]: sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(r["pts"], r["pts"][1:])) for r in roads}
@@ -1554,13 +1571,16 @@ def apply_bus_stop_boxes(world: dict) -> None:
                 merged.append([sd, a, b])
         r["yellowGaps"] = merged
 
-    def place_box(r: dict, side: int, lo: float, hi: float, hops: int, prev: dict | None = None) -> None:
+    def place_box(r: dict, side: int, lo: float, hi: float, hops: int, prev: dict | None = None,
+                  hatch: tuple | None = None, edge: bool = True) -> None:
         # lo / hi: the whole box in r's metres, may run past either end of r; the part past an end continues on the
-        # next way through a plain 2-way node (no junction), with its coordinates mapped to that way's direction
+        # next way through a plain 2-way node (no junction), with its coordinates mapped to that way's direction.
+        # hatch: (h0, h1) hatched stretch in the same metres (mapped alongside); edge: draw the outer yellow line.
         tot = total[r["id"]]
         if hi <= 0.05 or lo >= tot - 0.05:
             return
-        r.setdefault("busBoxes", []).append([side, round(lo, 2), round(hi, 2)])
+        r.setdefault("busBoxes", []).append([side | (0 if edge else 2), round(lo, 2), round(hi, 2)]
+                                            + ([round(hatch[0], 2), round(hatch[1], 2)] if hatch else []))
         add_gap(r, side, max(lo, 0.0), min(hi, tot))
         if hops <= 0:
             return
@@ -1574,17 +1594,25 @@ def apply_bus_stop_boxes(world: dict) -> None:
             q = nb[0]
             tq = total[q["id"]]
             q_end = tuple(q["pts"][-1]) == node
+            def mv(f):  # map a box-relative stretch (a, b) through the same transform as the box
+                return None if hatch is None else tuple(sorted(f(v) for v in hatch))
             if at_start and q_end:      # q -> r, same direction
-                place_box(q, side, tq + lo, tq + hi, hops - 1, r)
+                place_box(q, side, tq + lo, tq + hi, hops - 1, r, mv(lambda v: tq + v), edge)
             elif at_start:              # q starts here, reversed
-                place_box(q, 1 - side, -hi, -lo, hops - 1, r)
+                place_box(q, 1 - side, -hi, -lo, hops - 1, r, mv(lambda v: -v), edge)
             elif not q_end:             # r -> q, same direction
-                place_box(q, side, lo - tot, hi - tot, hops - 1, r)
+                place_box(q, side, lo - tot, hi - tot, hops - 1, r, mv(lambda v: v - tot), edge)
             else:                       # q ends here, reversed
-                place_box(q, 1 - side, tq + tot - hi, tq + tot - lo, hops - 1, r)
+                place_box(q, 1 - side, tq + tot - hi, tq + tot - lo, hops - 1, r, mv(lambda v: tq + tot - v), edge)
 
-    n = 0
+    survey = {s["id"]: s["busBox"] for s in json.loads(ISB_NETWORK.read_text())["stops"] if s.get("busBox")}
+    n = n_bay = 0
+    styles: dict[str, int] = {}
     for s in world["busStops"]:
+        spec = survey.get(s["id"], {})
+        if spec.get("style") == "bay":
+            n_bay += 1
+            continue
         x, z = s.get("shelterX", s["x"]), s.get("shelterZ", s["z"])
         best = None
         for r in roads:
@@ -1608,10 +1636,15 @@ def apply_bus_stop_boxes(world: dict) -> None:
         gap, r, d, side = best
         oneway = bool(r.get("lanes")) and not r.get("twoWay")
         fwd = oneway or side == 0
-        up = BUS_BOX_SHELTER_AT * BUS_BOX_L + BUS_BOX_END
-        down = (1 - BUS_BOX_SHELTER_AT) * BUS_BOX_L + BUS_BOX_END
+        whole = BUS_BOX_L + 2 * BUS_BOX_END
+        up = spec.get("shelterAt", BUS_BOX_SHELTER_AT * BUS_BOX_L + BUS_BOX_END)
+        down = whole - up
         lo, hi = (d - up, d + down) if fwd else (d - down, d + up)
-        place_box(r, side, lo, hi, 2)
+        hatch = None
+        if spec.get("style") == "hatchEnd":  # the downstream `hatch` m, inner bar included
+            hatch = (hi - spec["hatch"], hi) if fwd else (lo, lo + spec["hatch"])
+        place_box(r, side, lo, hi, 2, hatch=hatch, edge=spec.get("edge", True))
+        styles[spec.get("style", "default")] = styles.get(spec.get("style", "default"), 0) + 1
         n += 1
     # Extra boxes read off imagery (isb_network.json stops[].extraBusBoxes [{from, to, sideTowards?, source}]: world
     # x, z of the box's two ends incl. end bars), e.g. a second bay upstream at a terminal. Painted on the nearest
@@ -1664,9 +1697,10 @@ def apply_bus_stop_boxes(world: dict) -> None:
             place_box(r, side, a, b, 2)
             n_extra += 1
     n += n_extra
-    multi = [r["id"] for r in roads if len([b for b in r.get("busBoxes", []) if b[0] == 0]) > 1
-             or len([b for b in r.get("busBoxes", []) if b[0] == 1]) > 1]
-    print(f"[isb] {n} LTA bus-stop boxes ({n_extra} from imagery) on {sum(1 for r in roads if r.get('busBoxes'))} ways"
+    multi = [r["id"] for r in roads if len([b for b in r.get("busBoxes", []) if b[0] & 1 == 0]) > 1
+             or len([b for b in r.get("busBoxes", []) if b[0] & 1 == 1]) > 1]
+    print(f"[isb] {n} LTA bus-stop boxes ({n_extra} from imagery; styles {styles}; {n_bay} bay stops left unpainted) "
+          f"on {sum(1 for r in roads if r.get('busBoxes'))} ways"
           + (f" (WARN >1 box on one side: {multi})" if multi else ""))
 
 
