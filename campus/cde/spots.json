@@ -10,5 +10,12 @@
   {"id": "cde-e7", "pos": [-386, 31.8, -242], "look": [-369, 34.2, -232.5], "photo": ".audit/dossiers/cde/e7-01.jpg"},
   {"id": "cde-tlab", "pos": [-462, 23.1, -414], "look": [-473, 29.5, -370], "photo": ".audit/dossiers/cde/tlab-02.jpg"},
   {"id": "in-lt2", "pos": [-551.0, 48.65, -293.5], "look": [-561.2, 45.7, -314.8], "photo": "commons.wikimedia.org/wiki/File:NUS_Lecture_Theatre_2_20240409_145650.jpg"},
-  {"id": "in-lt7", "pos": [-588.0, 42.05, -374.7], "look": [-599.8, 39.35, -400.7], "photo": "commons.wikimedia.org/wiki/File:NUS_Lecture_Theatre_7_20240319_121453.jpg"}
+  {"id": "in-lt7", "pos": [-588.0, 42.05, -374.7], "look": [-599.8, 39.35, -400.7], "photo": "commons.wikimedia.org/wiki/File:NUS_Lecture_Theatre_7_20240319_121453.jpg"},
+  {"id": "cde-celc-front", "pos": [-585.9, 28.5, -36.5], "look": [-550.2, 36.8, -20.6], "photo": ".audit/realism/refs/sde2-celc/03.jpg"},
+  {"id": "cde-sde2-yellow", "pos": [-585.9, 28.5, -36.5], "look": [-624.2, 36.8, -28.4], "photo": ".audit/realism/refs/sde2-celc/04.jpg"},
+  {"id": "cde-sde2-yard", "pos": [-575.5, 29.6, -36.5], "look": [-582.5, 31, -46.5], "photo": ".audit/realism/refs/sde2-celc/02.jpg"},
+  {"id": "cde-e7-crescent", "pos": [-276.9, 36, -179.3], "look": [-328.1, 48, -208.6], "photo": ".audit/realism/refs/e7/01.jpg"},
+  {"id": "cde-e7-front", "pos": [-308.8, 38.5, -155.7], "look": [-329.0, 50, -208.2], "photo": ".audit/realism/refs/e7/02.jpg"},
+  {"id": "cde-e7-west", "pos": [-443.7, 60, -250.9], "look": [-367.3, 50, -231.7], "photo": ".audit/realism/refs/e7/05.jpg"},
+  {"id": "cde-e7-street", "pos": [-350.9, 41.9, -156.3], "look": [-343.5, 51.5, -194.4], "photo": ".audit/realism/refs/e7/09.jpg"}
 ]

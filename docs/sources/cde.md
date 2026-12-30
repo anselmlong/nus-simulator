@@ -294,3 +294,9 @@ Heights were read off the photos against the surveyed ground, so they are estima
 | SDE2 | south-east corner and annexe | north and west sides |
 | LT1, LT2, LT7, CELC | outline only | everything else |
 | Links | outlines, E4 to E4A casements, yellow soffit | deck levels, which ones are open covered ways |
+
+## Rebuilt from newer photos (December 2026)
+These replace what sections 4 and 6 say where they differ. The photos stay private; `sources` in each module names them.
+- **SDE2**: the yellow wall is the south wall, from the east corner westwards, not a strip at the south-west corner.
+- **CELC** (`w140084916`): blank cream walls, green sheet-metal eave, one full-height louvre bay at the west corner. Solved camera (-585.9, -36.5), looking 114 degrees; eave 41 m. Our ground at the service doors is about 2 m higher than the photo shows.
+- **E7**: the planted tower stands at the south-west corner, on Kent Ridge Crescent. Heights scaled from two published photos: roof 63 m, crown 69 m, tower 70 m, good to about 3 m. OSM's 32.4 m counts eight storeys from the lower ground.
