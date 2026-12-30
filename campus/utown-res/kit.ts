@@ -52,6 +52,21 @@ export const PAL = {
   totemOrange: surf('render', '#d9743a'),
   totemInk: surf('paint', '#3a3a3a'),
   wayBlue: surf('sign', '#2a4c9b'),
+  // Tembusu and Cinnamon (KartaView 1872624121, 1872623849)
+  boxHead: surf('metal', '#5f666c'),
+  ledge: surf('metal', '#53585d'),
+  crown: surf('louvre', '#777c82'),
+  mesh: surf('louvre', '#a8a9a8'),
+  stoneWall: surf('render', '#cdb49c'),
+  louvreWhite: surf('louvre', '#dcdedd'),
+  louvreGrey: surf('louvre', '#a4a7a8'),
+  louvreDark: surf('louvre', '#4d4f52'),
+  slatGrey: surf('metal', '#85888b'),
+  canopyGrey: surf('metal', '#7d8285'),
+  canopySoffit: surf('metal', '#9a9d9e'),
+  plantRed: surf('metal', '#b5533f'),
+  riserRed: surf('metal', '#c8322b'),
+  redDeck: surf('timber', '#7b5247'),
   hedgeLawn: surf('hedge', '#6d8f45'),
   lampGrey: surf('metal', '#8d9499'),
   pv: surf('solar', '#1f2a3c'),
@@ -625,6 +640,10 @@ export class Wall {
     this.r = right;
     this.L = dist2(left, right);
   }
+  at(x: number, y: number, out: number): P3 {
+    const p = wallFrame(this.r, this.l).at(this.L - x, out);
+    return [p[0], y, p[1]];
+  }
   box(x0: number, x1: number, y0: number, y1: number, o0: number, o1: number, s: Surface, reach: Reach = 'mid', collide = false) {
     wallBox(this.b, this.r, this.l, this.L - x1, this.L - x0, y0, y1, o0, o1, s, reach, collide);
   }
@@ -654,16 +673,10 @@ export class Wall {
   }
   /** The same rail on a stair or ramp, its foot running from `ya` at x0 to `yb` at x1. */
   rake(x0: number, x1: number, ya: number, yb: number, h: number, out: number, s: Surface) {
-    const f = wallFrame(this.r, this.l),
-      n = Math.round(h / 0.17);
+    const n = Math.round(h / 0.17);
     for (let i = 0; i < n; i++) {
-      const lo = 0.1 + (i * h) / n,
-        at = (x: number, y: number): P3 => {
-          const p = f.at(this.L - x, out);
-          return [p[0], y, p[1]];
-        };
-      const q = [at(x0, ya + lo), at(x1, yb + lo), at(x1, yb + lo + 0.1), at(x0, ya + lo + 0.1)] as const;
-      quad3(this.b, q, null, s, 'mid');
+      const lo = 0.1 + (i * h) / n;
+      quad3(this.b, [this.at(x0, ya + lo, out), this.at(x1, yb + lo, out), this.at(x1, yb + lo + 0.1, out), this.at(x0, ya + lo + 0.1, out)], null, s, 'mid');
     }
   }
 }
