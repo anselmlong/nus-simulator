@@ -1,0 +1,47 @@
+name: Deploy to Cloudflare Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Restore cached campus bake
+        id: bake-cache
+        uses: actions/cache@v4
+        with:
+          path: public/campus
+          key: campus-bake-v1-${{ hashFiles('bake/**', 'campus/**', 'data/**', 'shared/**', 'package-lock.json') }}
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Bake campus tiles (skipped on UI-only changes)
+        if: steps.bake-cache.outputs.cache-hit != 'true'
+        run: npm run bake
+
+      - name: Build app
+        run: npx vite build
+
+      - name: Deploy dist/ to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name=nus-simulator --branch=main
