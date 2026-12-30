@@ -155,7 +155,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
   w142084664 / w635371845 and Heng Mui Keng Terrace w540527321-4 are junction / drop-off arms inside wider paving
   (no single width; kept). The rest (Rochester Park, Dover Close East, Ghim Moh Link, Vista Exchange Green, Science
   Park) were driven on other days with other cameras: split off below.
-- [ ] Bus-stop box details still guessed: every stop gets a single-bus box (L = 18 m; LTA BUS1 also has 32 / 46 m for
+- [ ] (in progress 2026-12-30, scheduled run) Bus-stop box details still guessed: every stop gets a single-bus box (L = 18 m; LTA BUS1 also has 32 / 46 m for
       double / triple), the hatching (200 mm stripes, 1.0 m pitch, 45 deg) is read off one dusk photo, and that photo
       (AS 5, 2024) shows the hatching running past the 3 m box across the carriageway with stripes meeting in a chevron.
       Check photos of other ISB stops (Mapillary, NUS pages, Commons) for box length / hatch extent and set per stop in
