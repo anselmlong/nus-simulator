@@ -82,6 +82,12 @@
 {"id":"street-svc-medical","kind":"ref","area":"all","pos":[645.0,15.8,30.5],"look":[640.8,17.0,68.7]},
 {"id":"clementi-bridge-deck","kind":"ref","area":"all","pos":[-583.4,14.4,-826.9],"look":[-584.5,13.6,-760.0]},
 {"id":"sbv-flyover-side","kind":"ref","area":"all","pos":[940.0,60.0,330.0],"look":[1055.0,22.0,220.0]},
+{"id":"sbv-collector-under","kind":"ref","area":"all","pos":[1051.9,22.6,269.2],"look":[1025.4,23.5,239.2],"photo":"KartaView 1872762233 (2023-03-09) on collector w479305360, facing NW (heading 318)"},
+{"id":"sbv-collector-under-se","kind":"ref","area":"all","pos":[1051.9,22.6,269.2],"look":[1078.4,24.0,299.2],"photo":"KartaView 1872762233 (2023-03-09), facing SE"},
+{"id":"aye-sbv-eastbound","kind":"ref","area":"all","pos":[994.3,20.6,142.0],"look":[1059.9,20.8,217.5],"photo":"KartaView 1856588601 (2022-08-02) on the AYE eastbound w479167586, facing SE (heading 139)"},
 {"id":"pgp-terminal","kind":"ref","area":"pgpr","pos":[440.3,23.3,534.7],"look":[470.0,22.5,533.0],"photo":"KartaView 1875950121 (2023-03-29), facing east"},
-{"id":"pgp-terminal-aerial","kind":"ref","area":"pgpr","pos":[415.0,45.0,500.0],"look":[452.0,22.0,532.0]}
+{"id":"pgp-terminal-aerial","kind":"ref","area":"pgpr","pos":[415.0,45.0,500.0],"look":[452.0,22.0,532.0]},
+{"id":"nuh-medical-drive-bridge","kind":"ref","area":"all","pos":[743.0,32.0,412.0],"look":[716.0,31.5,401.0],"photo":"KartaView 393704498 (2019-03-12), down Medical Drive facing WNW"},
+{"id":"sandwich-road","kind":"ref","area":"all","pos":[-116.0,25.0,-891.0],"look":[-138.6,22.6,-910.8],"photo":"KartaView 1872615657 (2023-03-09, GPS (-117.2, -885.9), ~5 m off the OSM way) on Sandwich Road w241588661 facing NW (heading 306): ~4.5 m kerb to kerb, double yellow lines both kerbs"},
+{"id":"nuh-medical-drive-bridge-aerial","kind":"ref","area":"all","pos":[750.0,52.0,445.0],"look":[716.0,31.0,400.0]}
 ]

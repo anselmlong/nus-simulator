@@ -57,22 +57,35 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
   ~3.15 m over the plinth), the two guessed wall-side posts dropped. Lengths, spacing and soffit height are read off one
   panorama (low confidence). The route from the door to the Flavours lobby is split off below; the 2019 flat photo
   394169822 at the porch (-442.8, -846.0) answers HTTP 500 from the CDN, retry it.
-- [ ] Flavours east passage: confirm or move it. No OSM entrance node / photo backs the opening (only bridges
+- [x] Flavours east passage: confirm or move it. No OSM entrance node / photo backs the opening (only bridges
       w1317516794 + w1136122284 ending at both corners of the SRC east face, n4369032386 / n10591242272); check
       the OAM UTown virtual tour (nus.edu.sg/oam/virtual-tour/utown) or Mapillary for the real doors and width.
       (2026-12-15, blocked: the OAM tour page is a 360 viewer with a hotspot menu only ("2. Stephen Riady
       Centre", "13. Food Court", "19. Pickup Point at Level 1", "Walkway at Level 2"); no text, scene data
       not exposed to a fetch. Mapillary needs an API token. Needs someone to view the panoramas.)
-- [ ] SRC east-tip stair: check against a closer photo / the OAM UTown tour: the real flight likely curves with the
+  Done 2026-12-29: confirmed, not moved. The architect L2 plan fitted to w125774787 (docs/sources/utown-core.md, about
+  5 m) shows an opening at the east tip beside the stair and lift straight into the open-air court, and its footbridge
+  (-350,-854) -> (-337,-846) matches the modelled one (-346.6,-853.4) -> (-327.4,-846.4) within that fit. The plan is
+  now a source of utown-flavours; the 4 m width and exact line stay guesses. New spots utown-flavours-east and
+  utown-src-east-tip (vs references/utown-create-plaza/ref_04.jpg). KartaView has nothing within 80 m of the tip.
+- [x] SRC east-tip stair: check against a closer photo / the OAM UTown tour: the real flight likely curves with the
       white wall (built straight along the OSM way), may have an intermediate landing, and may be open to the sky
       (built under the overhanging storeys, 3.2 m clear at the top). Riser count is from the DTM end grades
       (8.6 -> 11.4 m, 18 risers, 0.71 m treads): Town Green there is probably lower (the level-0 shops sit at
       DTM 5.5-7.5), so the real flight is likely taller with normal ~0.3 m treads.
+      (2026-12-29: docs/sources/utown-core.md already reads the architect plans: open to the sky, curved, black
+      treads inside a white curved parapet, running L1 to L2 to the L3 roof garden (L1 to L3 plans, create-02);
+      ref_04.jpg shows the curved white wall wrapping the tip. Rebuild from that; spot utown-src-east-tip.)
       (2026-12-15, blocked: Archello (DP Architects text: "dual system of stacked pedestrian walkways" for the
       slope up from the low south side) and The Ridge 2013 ("Level 1: Restaurants, Convenience Stores ...;
       Level 2: Food court and Gymnasium; Level 3: Swimming Pool") say nothing of the east-tip stair; Architizer
       refuses fetches; the OAM tour has no text. Needs someone to view the 360 tour / a closer photo.)
-- [ ] Bridge decks part 2b: link bridges over service roads with no OSM maxheight are still at grade + 0.35 m:
+  Done 2026-12-29: already rebuilt in campus/utown/src.ts (windingStair round DRUM, src-frame.ts): curved, open to the
+  sky, dark treads inside white curved parapets, level 1 (9.15 m, flush with the Town Green terrace at ~9.1 m) to the
+  Flavours court (14.4 m) to the roof garden (22.7 m), as the architect plans and create-02 show; the straight
+  18-riser flight and the 8.6 m foot above are from the pre-rebuild client. Plans now cited in utown-src's sources,
+  geometry and step count listed as guesses; tools/check-walk.ts walks both flights; new spot utown-src-east-stair.
+- [x] Bridge decks part 2b: link bridges over service roads with no OSM maxheight are still at grade + 0.35 m:
       NUH / Medical Drive (w109013194, w109013195, w883108098 level=1, w1561302413, w1561302422, w1561302424),
       Hon Sui Sen Drive w142086194 (indoor=yes), Science Park car-park aisles w159814824 / w159814825, and
       w142221859, w1167145239 (level:ref 1).
@@ -90,7 +103,15 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       too coarse to place those floors (w109013194 ends 48.7 / 42.9 m). SFAH venue kit (UCI Apr 2025), SFAH
       directions PDF, Alumni Complex page and the OSA BIZ/COM access routes map (May 2026, text layer only) give
       no bridge levels or headroom. Needs NUH / SFAH floor elevations or photos of the bridges.)
-- [ ] SBV flyover shortfalls (bridges.ts keeps the deck at the DTM / 1:12 cap, less than LTA 5.4 m): the
+  Done 2026-12-29: the list was stale. Since the rebuild bake/streets/decks.ts lifts every one of them over its service
+  road at its 4.5 m campus-clearance guess (w109013194, w109013195, w1561302413, w1561302422, w159814824/5, w142221859);
+  w1561302424, w142086194 and w1167145239 are drawn by campus/medicine/nuh-link.ts, central/sfah.ts, soc-biz/com3.ts.
+  Only w883108098 (Medical Drive) still lay at grade: its north end now joins its OSM level-1 arm w1561302420 to
+  elevator n14206033731 (road_overrides.json bridge + liftEnd), so the deck stands level at 34.1 m, 4.5 m over the road;
+  KartaView 393704498 / 393704526 (2019) show it well above Medical Drive. KartaView 1854130073 (2022) shows a 4.5 m
+  height-limit sign on w159814824's fascia, now a sourced maxheight on aisle w464985763 (no move). The other clearances
+  stay the 4.5 m guess. New spots nuh-medical-drive-bridge(-aerial); audit-roads clean there.
+- [x] SBV flyover shortfalls (bridges.ts keeps the deck at the DTM / 1:12 cap, less than LTA 5.4 m): the
       northbound carriageway w121762747 / w633827050 clears the AYE by ~4 m (the DTM has no hump on its side),
       and the southbound deck's south abutment (w22278342 end (1040, 279)) is ~10 m from collector road
       w479305360, which passes under it with ~1-3 m. Needs the real profile: approach embankments on
@@ -99,16 +120,36 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       (2026-12-17, blocked: web search for AYE / SBV flyover levels, clearance or spot heights turns up only
       OneMotoring road-closure plans and news of a 4.5 m height-limit strike on an AYE flyover; no levels.
       Needs SLA / OneMap 3D spot heights or photos of the abutments.)
-- [ ] AYE cutting profile under the SBV flyover ("aye-sbv-cutting", ground_patches.json) is a guessed straight
+  Done 2026-12-29: stale, no change needed. Since the AYE cutting and the LTA grade tries (decks.ts) the decks clear
+  everything under them: deck-minus-ground along w22278342 is 5.5-6.4 m over the AYE and 6.0 m where collector
+  w479305360 passes under it (~(1043, 266)); w121762747 is 5.3-5.9 m over the AYE and collector (only its free ends at
+  (1089, 208) and (1061, 301) fall below 5.4 m, past the carriageways). KartaView 1872762233 / 1875485929 (2023, on the
+  collector under both decks) show the same: ~6 m to the soffit, read against a van (low confidence). New spots
+  sbv-collector-under(-se). The look of the decks and the bank beside the collector are new items at the end.
+- [x] AYE cutting profile under the SBV flyover ("aye-sbv-cutting", ground_patches.json) is a guessed straight
       6.6% grade between the DTM heights at (969, 146) and (1093, 291); expressways are usually far flatter.
       Find the real AYE levels (LTA / SLA spot heights, OneMap 3D, photos) and the real cutting width.
       (2026-12-17, blocked: same search as the item above, no AYE levels found.)
-- [ ] Single-lane one-way widths still at the 4.5 m fallback: Rochester Park (20 ways), Dover Close East, Sandwich
+  Done 2026-12-29: stale. The 6.6% grade came from the old SRTM surface model; since scripts/build_dtm.py (GEDTM30 bare
+  earth on SLA contours) the patch's ends read a = 18.3 m and b = 21.6 m, a 1.7% grade over 191 m, and the AYE profile
+  from (607, -183) to (1342, 487) stays within 13-24 m. KartaView 2022-08-15 eastbound panoramas (1856981353 ...
+  1856981945) and 1856588601 agree: road ahead and behind vanish 0-3 deg above the horizon (a gentle sag), side
+  verticals upright. Source note in ground_patches.json rewritten, no geometry change; cutting width and exact levels
+  stay unsourced. New spot aye-sbv-eastbound (vs 1856588601). Bank / abutment look is a new item at the end.
+- [x] Single-lane one-way widths still at the 4.5 m fallback: Rochester Park (20 ways), Dover Close East, Sandwich
       Road, Ghim Moh Link, Heng Mui Keng Terrace, Kent Ridge Drive, Folkestone Road, Vista Exchange Green (canopy /
       unreadable on z19; the Rochester Park imagery also sits ~3-5 m off OSM), and 343 unnamed lanes=1 one-way
       residential / service ways. Needs clearer imagery, OSM width tags or photos per road.
       (2026-12-18, blocked: osm_roads.json (fresh API pull 2026-12-17) has no width tag on any of these named
       ways; Overpass refuses the sandbox. Needs clearer imagery or photos per road.)
+  Done 2026-12-30 (2023-03-09 drive only): only 43 ways still sit at 4.5 m. New `scripts/kartaview.py ruler` draws
+  ground lines at 1-5 m lateral offsets on a panorama; the camera height for that drive (sequence 8326889) is ~2.2 m
+  +- 0.2 (lamp-post triangulation 2.45 m, sign post 1.8 m, Clementi Road kerb lane 2.1-2.2 m), so readings are +-10%.
+  Sandwich Road w241588661 (332 m) reads 4.4-4.7 m kerb to kerb (1872615241 / 1872615529 / 1872615657 / 1872616281):
+  4.5 m kept as a reading (comment in enrich_world.py), spot sandwich-road. Folkestone w241588946, Kent Ridge Drive
+  w142084664 / w635371845 and Heng Mui Keng Terrace w540527321-4 are junction / drop-off arms inside wider paving
+  (no single width; kept). The rest (Rochester Park, Dover Close East, Ghim Moh Link, Vista Exchange Green, Science
+  Park) were driven on other days with other cameras: split off below.
 - [ ] Bus-stop box details still guessed: every stop gets a single-bus box (L = 18 m; LTA BUS1 also has 32 / 46 m for
       double / triple), the hatching (200 mm stripes, 1.0 m pitch, 45 deg) is read off one dusk photo, and that photo
       (AS 5, 2024) shows the hatching running past the 3 m box across the carriageway with stripes meeting in a chevron.
@@ -134,6 +175,11 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       n4941538233 lies on building:part w1560211595 (3 levels), so both ends are building-relative. NUH and NCIS
       directions pages (2026) mention only the Level 8 Kent Ridge Wing -> Tower Block bridge and MRT Exit C.
       Needs a photo of the bridge / stair to read the rise.)
+      (2026-12-29: the deck is now lifted (4.5 m campus guess over Medical Drive, level to the lift arm w1561302420,
+      ~6.9 m over the level-0 linkway at the landing), so the open part is the dogleg w1561302418: its top no longer
+      touches the deck (connector w1561302419 dropped) and it stays at grade; KartaView 393704498 shows the span but
+      not the north landing. A ~6.9 m rise is more than two 4.96 m flights fit, so the deck may sit lower over a road
+      that dips more than the DTM shows (the photos show a steep fall toward the bridge).)
 - [ ] (blocked: photo or survey level of the terrace above the PGP courts) Switchback rise: w1308256617 (3-leg PGPR switchback, ~46 m of flights) rises only 0.6 m on the DTM end
       grades (13.2 -> 12.6 m), so it draws as 4 long risers; the real stair must rise several metres. Find the levels
       at its ends (photo of the round PGPR building's stair, OSM ele / level) and the real flight length (z19 shows
@@ -765,3 +811,40 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
 - [ ] Two mapped walks that used to stop at a building now stop in the open: w852236774 at the west cheek of the Stephen
       Riady Centre stair (-477, -866), and w228622149, which reaches the Create Way wall at (-247, -763).
 - [ ] The walk w1207742837 into S16 now stops at the side wall of the Science Drive 1 passage (449, -25). It needs a door.
+- [ ] SRC east-tip stair treads: both flights span the same ~86 deg arc of the drum with no landing, so the lower flight
+      (level 1 to 14.4 m) has ~0.5 m treads at mid-radius and the upper ~0.3 m. Find a photo or the plan's step count to
+      confirm whether the lower flight starts further round (or has a landing) and whether the space under it is enclosed
+      by the white wall seen at grade in references/utown-create-plaza/ref_04.jpg; spot utown-src-east-stair.
+- [ ] Medical Drive footbridge w883108098 look: KartaView 393704498 / 393704526 (2019-03-12) show an enclosed span with
+      a white barrel-vault roof and dark glazed sides (a stair climbs beside its south end), but the bake draws the
+      generic open covered deck with railings. Draw it enclosed (bridges.ts or a campus/medicine module); the photos
+      are distant and flat, so vault rise and glazing bays stay low confidence. Spot nuh-medical-drive-bridge.
+- [ ] Ayer Rajah link bridge w159814824 look: KartaView 1854130073 (2022) shows a grey deck with long bougainvillea
+      planter boxes on both parapets and a light metal roof on round posts, one round pier at the east side; the bake
+      draws the generic covered deck. Add planters / roof form if that look is worth it outside campus (low priority).
+- [ ] SBV flyover deck form: KartaView 1872762233 / 1875485929 (2023, collector w479305360 under both decks) show
+      wide decks with a ribbed soffit (closely spaced transverse beams / girders) on rows of round twin columns with
+      crossheads, and a second deck curving off behind; the bake draws a smooth box girder on single piers far apart
+      (spots sbv-collector-under(-se)). Give LTA road flyovers the beam-and-column look where photos show it.
+- [ ] Bank beside the AYE collector under the SBV flyover: the same photos show a steep grassed bank with trees and a
+      guardrail rising ~4-6 m on the collector's south-west side (low confidence, no level); the game has flat lawn
+      there (aye-sbv-cutting's 5 m side blend). Check against more panoramas along w479305358 / w479305360 and add a
+      ground patch if the bank's top can be placed.
+- [ ] AYE eastbound under the SBV flyover vs KartaView 1856588601 (2022-08-02, spot aye-sbv-eastbound): the photo shows a
+      grassed bank on the south-west side rising to the flyover's west abutment and the deck low and close over the
+      carriageway on piers in the median and verge; the game shows a grey retaining wall on that side, flat lawn in front of
+      it and the deck reading thin and far. Check the bank top and abutment against more panoramas (1856981497,
+      1857668473 westbound) before adding a ground patch; also compare the deck soffit height seen from the AYE.
+- [ ] Single-lane one-way widths, part 2: Rochester Park (20 ways: w146668473-5, w547147261/2, w744980416, w744980884,
+      w744982185, w744983479-84, w744984119-24), Dover Close East
+      (w168242583, w449399358, w597147086/7), Ghim Moh Link (w314681144, w541941136, w746955001/2, w1557791351), Vista
+      Exchange Green w581579791, Science Park Road w54518331 and unnamed w688475482 are still at 4.5 m. KartaView has
+      2022-07-01 (1856594601, 1856643289, 1856599833) and 2022-09-07 (1857568153) panoramas there, from other drives:
+      first check that camera's height (triangulate a pole base across two frames from the GPS spacing in the
+      api.kartaview.org/1.0/sequence/photo-list/ POST list, or a
+      kerb lane on a nearby arterial), then read each road with `scripts/kartaview.py ruler PHOTO OUT H`.
+- [ ] Sandwich Road verges: KartaView 2023-03-09 (1872615241 ... 1872616281) shows asphalt meeting grass almost flush
+      (no raised kerb), a ~1-2 m grass verge, then an open concrete U-drain on both sides for most of its length; the
+      model draws raised kerbs with gratings (spot sandwich-road). Check how other campus residential lanes with this
+      edge are drawn, and give Sandwich Road the flush edge + open drain if the bake has one.
+

@@ -863,6 +863,14 @@ URBAN_ONE_LANE = 6.1
 # lanes=1 ways read as multi-lane carriageways: their lane counts are corrected in road_overrides.json ("lanes").
 # Science Park Drive w482090269 / w539778153 and Vista Exchange Green w581579794 (the last secondary / tertiary
 # lanes=1 one-way ways) were checked the same way and stay 1 lane (road_overrides.json records the reading).
+# 2026-12-30, KartaView 2023-03-09 panoramas read with scripts/kartaview.py ruler (camera ~2.2 m +- 0.2, so +-10%):
+# Sandwich Road w241588661 (332 m) reads 4.4-4.7 m kerb to kerb, 4.0-4.2 m between the outer edges of its double
+# yellow lines, at 1872615241, 1872615529, 1872615657, 1872616281 (straight stretches; it flares at both junctions),
+# so the 4.5 m fallback is kept there as a reading, not a guess (low-medium confidence). The other named lanes=1
+# one-way pieces photographed that day are junction or porch arms inside wider paving (Folkestone Road w241588946,
+# the fork at (-3, -1190): >= 6 m of asphalt in 1872617417 / 1872617353; Kent Ridge Drive w142084664: ~5 m between
+# the white edge line and the junction hatching in 1872821785; Heng Mui Keng Terrace w540527321-4: the paved drop-off
+# loop round w121886001, 1872818329 / 1872818441), so no single carriageway width applies; they keep 4.5 m.
 ONE_LANE_ONEWAY_BY_NAME = {name: URBAN_ONE_LANE for name in (
     "Kent Ridge Crescent", "Ayer Rajah Crescent", "College Avenue East", "College Link", "Portsdown Road",
     "Create Way", "Lower Kent Ridge Road")}
