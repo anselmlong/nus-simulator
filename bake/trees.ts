@@ -244,16 +244,16 @@ function umbrella(s: Species): Habit {
       y = s.height * (0.93 - 0.33 * r ** 2.4 - 0.07 * hash(i, 4)) - R * 0.32;
     clumps.push({ at: [Math.cos(a) * r * (s.radius - R * 0.8), y, Math.sin(a) * r * (s.radius - R * 0.8)], r: R, h: R * 0.42 });
   }
-  return { fork: s.height * 0.2, girth: 0.52, clumps, cell: CELL.feather, density: 2.1, size: 1.35, level: 0.72, arch: 1 };
+  return { fork: s.height * 0.2, girth: 0.52, clumps, cell: CELL.feather, density: 1.45, size: 1.35, level: 0.72, arch: 1 };
 }
-/** Clumps spread over an egg-shaped crown between two heights, with a few inside to close it. */
-function crown(s: Species, base: number, n: number, rel: [number, number], squash: number, broadest: number): Clump[] {
+/** Clumps spread over an egg-shaped crown between two heights, with a few inside to close it. `ragged`: how far in from the outline the hollows go, as a share of it. */
+function crown(s: Species, base: number, n: number, rel: [number, number], squash: number, broadest: number, ragged: number): Clump[] {
   return Array.from({ length: n }, (_, i) => {
     const f = (i + 0.5) / n,
       y = lerp(0.02, 0.98, f),
       a = i * 2.39996 + (hash(i, 21) - 0.5) * 0.9,
       wide = Math.sin(Math.PI * clamp(y ** (Math.log(0.5) / Math.log(broadest)), 0.05, 0.95)) ** 0.62,
-      inner = i % 5 === 2 ? 0.35 : lerp(0.82, 1, hash(i, 22)),
+      inner = i % 5 === 2 ? 0.35 : lerp(ragged, 1.06, hash(i, 22)),
       R = s.radius * lerp(rel[0], rel[1], hash(i, 23)),
       r = Math.max(0, s.radius * wide * inner - R * 0.72);
     return {
@@ -268,13 +268,15 @@ function habit(s: Species): Habit {
     case 'raintree':
       return umbrella(s);
     case 'broadleaf':
-      return { fork: s.height * 0.24, girth: 0.3, clumps: crown(s, 0.24, 24, [0.32, 0.44], 0.72, 0.42), cell: CELL.broad, density: 1.9, size: 1.15, level: 0.12, arch: 0.3 };
+      return { fork: s.height * 0.24, girth: 0.3, clumps: crown(s, 0.2, 27, [0.24, 0.44], 0.72, 0.4, 0.62), cell: CELL.broad, density: 1.9, size: 1.15, level: 0.12, arch: 0.3 };
     case 'forest':
-      return { fork: s.height * 0.34, girth: 0.24, clumps: crown(s, 0.26, 26, [0.32, 0.46], 0.75, 0.6), cell: CELL.broad, density: 1.5, size: 1.3, level: 0.1, arch: 0.15 };
+      return { fork: s.height * 0.34, girth: 0.24, clumps: crown(s, 0.26, 28, [0.26, 0.46], 0.75, 0.6, 0.68), cell: CELL.broad, density: 1.5, size: 1.3, level: 0.1, arch: 0.15 };
     case 'shrub':
-      return { fork: 0.35, girth: 0.09, clumps: crown(s, 0, 15, [0.36, 0.5], 0.82, 0.36), cell: CELL.broad, density: 3.6, size: 0.78, level: 0.1, arch: 0.2 };
+      return { fork: 0.35, girth: 0.09, clumps: crown(s, 0, 17, [0.28, 0.5], 0.82, 0.36, 0.66), cell: CELL.broad, density: 3.6, size: 0.78, level: 0.1, arch: 0.2 };
+    case 'slim':
+      return { fork: s.height * 0.16, girth: 0.08, clumps: crown(s, 0.1, 26, [0.26, 0.46], 0.95, 0.3, 0.55), cell: CELL.broad, density: 3.2, size: 0.72, level: 0.15, arch: 0.25 };
     default:
-      return { fork: s.height * 0.26, girth: 0.12, clumps: crown(s, 0.28, 18, [0.3, 0.42], 0.6, 0.45), cell: CELL.fine, density: 3, size: 0.9, level: 0.3, arch: 0.3 };
+      return { fork: s.height * 0.26, girth: 0.12, clumps: crown(s, 0.24, 21, [0.22, 0.42], 0.6, 0.45, 0.6), cell: CELL.fine, density: 3, size: 0.9, level: 0.3, arch: 0.3 };
   }
 }
 

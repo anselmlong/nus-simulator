@@ -114,10 +114,10 @@ vec3 room(vec2 u, vec3 r, float drop, float flat1) {
   vec2 cell = floor(u / vec2(4.8, 3.3)), p = u - cell * vec2(4.8, 3.3); float id = hash1(cell), on = step(0.45, hash1(cell + 7.0));
   float up = r.y > 0.0 ? (3.0 - min(p.y, 2.9)) / max(r.y, 1e-3) : p.y / max(-r.y, 1e-3), back = 6.0 / max(r.z, 0.05), t = min(up, back); vec3 h = vec3(p, 0.0) + r * t;
   vec3 wall = mix(vec3(0.50, 0.47, 0.41), vec3(0.36, 0.42, 0.44), id) * 0.34; float deep = exp(-h.z * 0.28);
-  vec3 c = t < back ? (r.y > 0.0 ? vec3(0.34, 0.34, 0.32) * (0.35 + 0.65 * deep) + on * 1.5 * step(0.5, fract(h.z / 2.4)) * step(abs(fract(h.x / 2.4) - 0.5), 0.09) : vec3(0.16, 0.14, 0.12) * (0.25 + deep)) : wall * (0.45 + 0.55 * on);
+  vec3 c = t < back ? (r.y > 0.0 ? vec3(0.34, 0.34, 0.32) * (0.35 + 0.65 * deep) + on * 0.6 * step(0.5, fract(h.z / 2.4)) * step(abs(fract(h.x / 2.4) - 0.5), 0.09) : vec3(0.16, 0.14, 0.12) * (0.25 + deep)) : wall * (0.45 + 0.55 * on);
   c = mix(c, vec3(0.20, 0.20, 0.19), flat1);
-  float pane = floor(u.x / 1.6), b = hash1(vec2(pane, cell.y)), len = step(0.62, b) * (0.35 + 2.4 * hash1(vec2(cell.y, pane + 3.0)));
-  return mix(c, vec3(0.62, 0.60, 0.55) * (0.9 + 0.1 * step(0.12, fract(u.y / 0.05 * 0.2))), (1.0 - smoothstep(len - 0.04, len + 0.02, drop)) * step(0.62, b) * mix(1.0, 0.5, flat1)); }
+  float pane = floor(u.x / 1.6), b = hash1(vec2(pane, cell.y)), len = step(0.70, b) * (0.35 + 2.4 * hash1(vec2(cell.y, pane + 3.0)));
+  return mix(c, vec3(0.40, 0.39, 0.36), (1.0 - smoothstep(len - 0.04, len + 0.02, drop)) * step(0.70, b) * mix(1.0, 0.5, flat1)); }
 void main() {
   // Every derivative and mipmapped read comes before the switch: inside it they are undefined and sparkle on phones.
   vec3 n = normalize(vN), V = normalize(cameraPosition - vW), alb = lin(vC.rgb), dn = fwidth(vN), dw = fwidth(vW);
@@ -127,19 +127,20 @@ void main() {
   vec4 sc = SCALES[vM]; vec3 nz = texture(uNoise, uv * sc.xy).rgb, nf = texture(uNoise, uv * sc.zw).rgb;
   float ao = vC.a, refl = 0.0, gloss = 0.0, glow = 0.0, wall = level ? 0.0 : 1.0, far1 = smoothstep(0.35, 1.2, max(d.x, d.y)); vec3 inside = vec3(0.0);
   // Weather: rain carries dirt off every ledge and sill, so streaks hang from the top edge of a face and fade as they run down; splash and algae climb from the ground.
-  float worn = smoothstep(0.30, 0.66, nz.r), drip = wall * upright * smoothstep(0.40, 0.72, nf.g + 0.16 * exp(-vH.y * 1.6)) * (exp(-vH.y * 0.75) + 0.16) * (0.35 + 0.65 * worn),
-    damp = wall * smoothstep(1.5, -0.1, vH.x + (0.5 - nz.g) * 1.6) * smoothstep(-0.6, 0.0, vH.x + 0.4) * (0.35 + 0.65 * worn), pond = step(0.9, n.y) * smoothstep(0.38, 0.68, nz.r + 0.12 * (nf.r - 0.5));
+  // Kerbs and steps are too low to show either, and rooms stay dry.
+  float out1 = smoothstep(0.22, 0.5, ao), worn = smoothstep(0.36, 0.68, nz.r), tall = smoothstep(0.35, 1.1, vH.x + vH.y), drip = wall * upright * tall * out1 * smoothstep(0.46, 0.74, nf.g + 0.20 * exp(-vH.y * 2.2)) * (exp(-vH.y * 1.1) + 0.05) * (0.25 + 0.75 * worn),
+    damp = wall * tall * out1 * smoothstep(1.1, -0.1, vH.x + (0.5 - nz.g) * 1.4) * (0.25 + 0.75 * worn), pond = out1 * step(0.9, n.y) * smoothstep(0.38, 0.68, nz.r + 0.12 * (nf.r - 0.5));
   switch (vM) {
     case ${MAT.glass}: {
       vec2 pane = floor(uv / vec2(1.6, 3.2)); vec3 j = fract(sin(vec3(dot(pane, vec2(12.9, 78.2)), dot(pane, vec2(39.3, 11.1)), dot(pane, vec2(73.1, 52.2)))) * 43758.5) - 0.5;
       // The pane keeps its own tint; the room shows through it. Each pane sits a hair out of true, so reflections break from one to the next.
-      vec3 tint = alb / max(max(alb.r, alb.g), max(alb.b, 0.02)); if (wall > 0.5) inside = room(uv, vec3(dot(-V, t), -V.y, max(dot(V, n), 0.02)), vH.y, far1) * mix(vec3(0.85), tint, 0.6) * 0.62 * (0.35 + 0.65 * ao);
-      alb *= 0.50; n = normalize(n + j * 0.018); refl = 0.19; gloss = 1.0; break; }
+      vec3 tint = alb / max(max(alb.r, alb.g), max(alb.b, 0.02)); if (wall > 0.5) inside = room(uv, vec3(dot(-V, t), -V.y, max(dot(V, n), 0.02)), vH.y, far1) * mix(vec3(0.85), tint, 0.7) * (0.14 + 0.5 * smoothstep(0.02, 0.28, max(alb.r, max(alb.g, alb.b)))) * (0.35 + 0.65 * ao); // dark glass lets less out
+      alb *= 0.56; n = normalize(n + j * 0.018); refl = 0.19; gloss = 1.0; break; }
     case ${MAT.water}: n = normalize(n + vec3(nf.r - 0.5, 0.0, nz.g - 0.5) * 0.10); alb *= 0.85 + 0.3 * nf.g; refl = 0.05; gloss = 1.0; break;
     case ${MAT.metal}: alb *= (0.90 + 0.15 * nz.r) * (1.0 - 0.16 * drip - 0.22 * pond); refl = 0.09; break;
     case ${MAT.concrete}: {
       // Fair-faced concrete here is blotched grey with dark run-off below edges (SDE4, CLB, S-block photos).
-      alb *= 0.80 + 0.32 * nz.r + 0.10 * (nz.g - 0.5); alb *= 1.0 - vec3(0.52, 0.53, 0.56) * drip - vec3(0.30, 0.27, 0.34) * damp - vec3(0.26, 0.26, 0.28) * pond;
+      alb *= 0.80 + 0.32 * nz.r + 0.10 * (nz.g - 0.5); alb *= 1.0 - vec3(0.25, 0.26, 0.29) * drip - vec3(0.24, 0.21, 0.27) * damp - vec3(0.26, 0.26, 0.28) * pond;
       alb *= 1.0 - 0.16 * max(upright * joint(uv.x, d.x, 2.4, 0.012), joint(uv.y, d.y, 1.2, 0.012)); break; }
     case ${MAT.brick}: { alb *= 1.0 - vec3(0.30, 0.30, 0.34) * damp - 0.16 * drip; float r = floor(uv.y / 0.075); vec2 id = vec2(floor((uv.x + mod(r, 2.0) * 0.11) / 0.22), r); float each = fract(sin(dot(id, vec2(12.9, 78.2))) * 43758.5);
       alb *= 0.78 + 0.20 * nf.g + 0.18 * nz.r + 0.16 * mix(0.5, each, 1.0 - smoothstep(0.012, 0.04, max(d.x * 0.5, d.y))); alb = mix(alb, vec3(0.42, 0.38, 0.33), 0.5 * max(joint(uv.y, d.y, 0.075, 0.006), joint(uv.x + mod(r, 2.0) * 0.11, d.x, 0.22, 0.006) * (1.0 - smoothstep(0.008, 0.028, max(d.x, d.y))))); break; }
@@ -154,7 +155,7 @@ void main() {
     default: {
       // Painted render: storeys and bays were repainted at different times, then streaked by rain.
       float bay = hash1(floor(uv / vec2(6.6, 3.4))) - 0.5; alb *= 0.90 + 0.13 * nz.r + 0.035 * bay * upright * wall;
-      alb *= 1.0 - vec3(0.36, 0.37, 0.41) * drip - vec3(0.30, 0.27, 0.36) * damp - vec3(0.30, 0.30, 0.33) * pond; }
+      alb *= 1.0 - vec3(0.30, 0.31, 0.35) * drip - vec3(0.20, 0.17, 0.24) * damp - vec3(0.30, 0.30, 0.33) * pond; }
   }
   float nl = max(dot(n, uSun), 0.0), sh = nl > 0.0 ? sunlight(vW, normalize(vN)) : 0.0;
   ao *= 1.0 - 0.38 * wall * exp(-max(vH.x, 0.0) * 3.5); // the crease where a wall meets the ground
@@ -189,7 +190,7 @@ void main() {
   // Cow grass: mottled, yellower where it wears, thin over red-brown earth in deep shade and on steep banks.
   float dry = smoothstep(0.32, 0.70, a.r * 0.62 + b.r * 0.38);
   float tread = smoothstep(0.75, 0.0, min(-d.g, -d.r - 0.16) + 0.5 * (b.g - 0.5)) * (0.4 + 0.6 * b.r); // trodden beside paths and kerbs
-  vec3 lawn = mix(vec3(0.072, 0.086, 0.030), vec3(0.150, 0.145, 0.062), min(1.0, dry + 0.45 * tread)) * (0.45 + 1.0 * g.r) * (0.80 + 0.40 * b.g);
+  vec3 lawn = mix(vec3(0.066, 0.092, 0.029), vec3(0.132, 0.142, 0.054), min(1.0, dry + 0.45 * tread)) * (0.45 + 1.0 * g.r) * (0.80 + 0.40 * b.g);
   vec3 earth = mix(vec3(0.105, 0.068, 0.040), vec3(0.185, 0.128, 0.078), b.g) * (0.55 + 0.9 * g.b);
   float bare = smoothstep(0.62, 0.92, b.r * 0.55 + shade * 0.62 + slope * 0.55 + 0.30 * tread + 0.25 * (g.r - 0.5)); lawn = mix(lawn, earth, bare * 0.85);
   vec3 fallen = mix(vec3(0.20, 0.115, 0.050), vec3(0.30, 0.20, 0.085), b.g) * (0.35 + 0.9 * g.g);
@@ -214,7 +215,7 @@ void main() {
   }
   vec3 tar = (drive == 3 ? vec3(0.205, 0.198, 0.190) : drive == 2 ? vec3(0.210, 0.080, 0.070) : drive == 1 ? vec3(0.150, 0.149, 0.147) : vec3(0.146, 0.146, 0.146)) * (0.66 + 0.44 * a.g + 0.22 * b.r) * (0.62 + 0.76 * g.b);
   // Hairline cracks wander through the older stretches; they are lines of equal noise, so they cost no read of their own.
-  float vein = b.r + 0.35 * b.g, wide = fwidth(vein); if (drive < 3) tar *= 1.0 - 0.38 * smoothstep(0.42, 0.60, a.r) * (1.0 - smoothstep(0.004, 0.004 + wide * 1.5, abs(vein - 0.66))) * (1.0 - smoothstep(0.02, 0.09, wide));
+  float vein = b.r + 0.35 * b.g, wide = fwidth(vein); if (drive < 3) tar *= 1.0 - 0.20 * smoothstep(0.52, 0.66, a.r) * (1.0 - smoothstep(0.004, 0.004 + wide * 1.5, abs(vein - 0.66))) * (1.0 - smoothstep(0.02, 0.09, wide));
   if (drive == 3) {
     // Setts in segmental fans 1.4 m wide, each course a shallow arc.
     float x = fract(q.x / 1.4) - 0.5; vec2 s = vec2(q.x, q.y + 1.1 * x * x), ds = abs(qx) + abs(qy); float r = floor(s.y / 0.1); s.x += mod(r, 2.0) * 0.05;
@@ -260,7 +261,7 @@ void main() {
   if (vCell == 255) vLit = uBarkCol[sp] * (ambient(n, 0.25 + ao * 0.75) * 1.2 + SUN * max(nl, 0.0) * ao * sunlight(w + uSun * 0.4, n));
   else {
     float sh = sunlight(w + uSun * 0.9, vec3(0.0)), back = pow(max(dot(-V, uSun), 0.0), 3.0) * 0.7;
-    vLit = alb * 2.6 * (ambient(n, 0.2 + 0.8 * ao) + SUN * sh * min(1.0, ao * 1.5) * (max(0.0, nl * 0.75 + 0.25) + back * vec3(1.1, 1.2, 0.5)));
+    vLit = alb * 2.6 * (ambient(n, 0.32 + 0.68 * ao) + SUN * sh * min(1.0, ao * 1.5) * (max(0.0, nl * 0.75 + 0.25) + back * vec3(1.1, 1.2, 0.5)));
   }
   vHaze = haze(w); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
 }`;

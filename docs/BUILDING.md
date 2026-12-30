@@ -37,6 +37,11 @@ The baker finds modules by listing `campus/`, so there is no registry. Two modul
 - One building costs no draw calls, because each tile's solids are one draw. It does cost triangles. Keep a large building under about 40,000 triangles at full detail, and a typical block under 15,000.
 - Use the existing surfaces in `shared/materials.ts`. There are no textures on buildings.
 
+## Weather and planting come for free
+
+- Walls are streaked from the top edge of each face you draw and darkened near the ground (`WEATHER` in `shared/format.ts`). Draw a sill, spandrel or parapet as its own face and rain runs from it. Do not paint stains.
+- Trees and beds are planted against bare lawn walls by `bake/planting.ts`. `paving`, `floor` and `clearTrees` keep them off; letters drawn with `text` stay visible.
+
 ## Look at the result
 
 ```sh
