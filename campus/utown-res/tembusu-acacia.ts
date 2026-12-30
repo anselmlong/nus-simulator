@@ -1,4 +1,4 @@
-import { clean, defineBuilding, offset, type Builder, type P2, type Ring, type Site } from '../../bake/builder.ts';
+import { clean, defineBuilding, offset, surf, type Builder, type P2, type Ring, type Site } from '../../bake/builder.ts';
 import { Axes, dishLamp, groundRange, PAL, quad3, totem, Wall } from './kit.ts';
 
 /**
@@ -13,7 +13,8 @@ const STOREY = 3.05,
   /** Above the forecourt: soffit of the open base, top of the mesh screens, first floor of rooms. */
   SOFFIT = 4.4,
   MESH = 7.5,
-  ROOM = 9.3;
+  ROOM = 9.3,
+  RECESS = surf('render', '#b4b8b9');
 
 interface Tower {
   id: string;
@@ -73,7 +74,11 @@ function longFace(f: Wall, b: Builder, y0: number, singles: 'left' | 'right', sh
         w = Math.min(x + 3.1, W - 0.3) - l;
       if (w < 1) continue;
       const open = (ledged && (i === 2 || i === 3)) || (balcony && l > road[0] - 1 && l + w < road[1] + 1);
-      if (open) f.quad(w0 + l - 0.4, w0 + l + w + 0.4, y + 0.3, y + 2.8, 0.03, PAL.voidDark, 'far');
+      if (open) {
+        // Pale recess behind the ledges
+        f.quad(w0 + l - 0.4, w0 + l + w + 0.4, y + 0.3, y + 2.8, 0.03, RECESS, 'far');
+        f.window(w0 + l + 0.3, w0 + l + w - 0.3, y + 0.5, y + 2.4, 0.08, PAL.captTeal, PAL.captFrame, 3);
+      }
       else if (ledged) f.window(w0 + l, w0 + l + w, y + 0.7, y + 2.5, 0.03, PAL.captTeal, PAL.captFrame, 4, 0.3);
       else box(f, b, w0 + l, w, y);
     }
@@ -276,7 +281,7 @@ function tembusuHall(b: Builder, site: Site) {
     out: P2 = [-u[1], u[0]],
     k = out[0] * (N[0] - S[0]) + out[1] * (N[1] - S[1]) > 0 ? 1 : -1,
     p = (along: number, o: number): P2 => [E[0] + u[0] * along + out[0] * k * o, E[1] + u[1] * along + out[1] * k * o];
-  canopy(b, site, clean([p(-3.6, -14), p(-3.6, 3.6), p(f.L + 3, 3.6), p(f.L + 3, 0), p(0, 0), p(0, -14)]), y + 3.5, [p(-3.1, -13), p(-3.1, -8.5), p(-3.1, -4), p(-3.1, 3.1), ...[3, 7.4, 11.8, 16.2, 20.6, 25].map((q) => p(q, 3.1))]);
+  canopy(b, site, clean([p(-3.6, -14), p(-3.6, 3.6), p(f.L + 3, 3.6), p(f.L + 3, 0), p(0, 0), p(0, -14)]), y + 3.5, [p(-3.1, -13), p(-3.1, -8.5), p(-3.1, -4), p(-3.1, 0), ...[3, 7.4, 11.8, 16.2, 20.6, 25].map((q) => p(q, 3.1))]);
 }
 
 /** Thin grey canopy on white posts. */
@@ -525,7 +530,7 @@ export default defineBuilding({
     southWalk(b, site);
     courts(b, site);
     totem(b, site, [-269.6, -1056.6], [0.1, -1], ['Tembusu College'], '26, 28, 30 COLLEGE AVENUE EAST');
-    totem(b, site, [-317.4, -1150.6], [0.1, -1], ['Cinnamon College'], '18, 20, 22 COLLEGE AVENUE EAST');
+    totem(b, site, [-317.4, -1150.6], [0.1, -1], ['Cinnamon College']);
     for (const p of [[-265.6, -1054.6], [-270, -1060.4], [-318, -1160.4], [-316, -1146.6], [-279.6, -1075]] as const) dishLamp(b, site, p);
     // Lawn board by the south path: blue panel with the crest, white panel with the name (Flickr, mark meng)
     const at: P2 = [-338, -1003],

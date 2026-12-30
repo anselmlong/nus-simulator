@@ -1,5 +1,5 @@
 import { defineBuilding, surf, type Builder, type P2, type P3, type Site } from '../../bake/builder.ts';
-import { Axes, Wall } from '../utown-res/kit.ts';
+import { Axes, laid, Wall } from '../utown-res/kit.ts';
 import { groundRange, orientedFace, strut } from './kit.ts';
 
 /**
@@ -25,6 +25,7 @@ const C = {
   slab: surf('concrete', '#a8a49b'),
   rail: surf('metal', '#c6cacd'),
   step: surf('brick', '#8f5444'),
+  tar: surf('paver', '#5c5d5e'),
 };
 const FLOOR = 3,
   DEPTH = 1.5,
@@ -387,10 +388,10 @@ function blockE(b: Builder, site: Site) {
       orientedFace(b, [p(u1, v0, hi - 0.2), p(u1, v1, lo - 0.2), p(u1, v1, lo), p(u1, v0, hi)], [e[0], 0, e[1]], C.teal);
       b.prism(A.rect(u0 + 0.6, u1 - 0.6, v0, wallV), y - 2, lo - 0.05, C.brick, { top: false });
     };
-  lean(-108.6, -93.5, 208.8, 212.1, y + 5.1, y + 5.9, 211.3);
-  lean(-108.6, -95, 207.2, 209.9, y + 7.4, y + 8.1, 209.2);
-  const g = new Wall(b, A.at(-94.1, 211.3), A.at(-108.5, 211.3)),
-    h = new Wall(b, A.at(-95.6, 209.2), A.at(-108.5, 209.2)),
+  lean(-108.6, -93, 209.9, 213.3, y + 5.1, y + 5.9, 212.5);
+  lean(-108.6, -94.5, 207.2, 211, y + 7.4, y + 8.2, 210.3);
+  const g = new Wall(b, A.at(-93.6, 212.5), A.at(-108.5, 212.5)),
+    h = new Wall(b, A.at(-95.1, 210.3), A.at(-108.5, 210.3)),
     G = g.L,
     H = h.L;
   h.quad(0, H, y + 5.8, y + 7.2, 0.02, C.white, 'far');
@@ -476,15 +477,22 @@ export default defineBuilding({
     ...BLOCKS.flatMap((k) => k.yard.map((r) => ({ ring: A.rect(...r), y: k.ff - 0.12, falloff: 6 }))),
     { ring: A.rect(-109, -106, 212, 217), y: 16.85, falloff: 3 },
   ],
-  paving: [{ ring: A.rect(-110.5, -106.5, 211.4, 217.5), kind: 'concrete' },
-    // Fire engine access between Block C and the white wall
-    { ring: [[36, -185.8], [35, -191.8], [29, -190.2], [8, -195.4], [-4, -200], [-5.5, -196.5], [9, -190.5], [30, -185.4]], kind: 'stone' }],
+  // The fire access stays clear of trunks
+  clearTrees: [[[42, -191], [30, -191.8], [10, -196], [-4, -201], [-6, -195.6], [8, -190], [29, -185], [42, -184.6]]],
   build(b, site) {
     for (const k of BLOCKS) block(b, site, k);
     blockC(b);
     blockE(b, site);
     annexA(b, site);
     lawnBuildings(b, site);
+    // Fire engine access between Block C and the white wall
+    laid(b, site, [[41.6, -187.8], [30, -188.4], [9, -193], [-4.5, -198.3]], 2.3, C.tar, 'far', 0.12);
+    // Slabs in the grass up to the double doors
+    for (let i = 0; i < 8; i++)
+      for (let j = 0; j < 8; j++) {
+        const [u, v] = [-110.8 + i * 0.6, 213.1 + j * 0.55];
+        laid(b, site, [A.at(u, v), A.at(u, v + 0.4)], 0.23, C.slab, 'near', 0.04);
+      }
     const d = new Wall(b, A.at(-120.6, 186.5), A.at(-131, 186.5));
     d.text('D', 0.7, BLOCKS[3].ff + FLOOR + 2.55, 0.7, 0.32, C.sign, 'far');
   },

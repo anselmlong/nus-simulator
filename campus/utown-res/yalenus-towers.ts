@@ -8,6 +8,7 @@ import { Axes, quad3, Wall } from './kit.ts';
  * nearly blank but for one slit of small windows, stepped tops behind fluted screens, and stacks of open sky gardens.
  */
 const PORTAL = surf('render', '#d6c3b3');
+const SHADE = surf('render', '#877f72');
 const LOW = 3.6,
   RES = 3.1;
 type Rect = readonly [number, number, number, number];
@@ -91,7 +92,11 @@ export default defineBuilding({
       shaft(b, A, rect(A, [13.8, 17.5, 104, 109.2]), t, 18, RES, { crown: 3.6, kind: (s) => (s === 'W' ? 'grid' : 'blank') });
       shaft(b, A, rect(A, stub), t, 13, RES, { crown: 2, kind: (s) => (s === 'E' ? 'end' : s === 'W' ? 'none' : 'blank') });
       skyGardens(b, A, [18.6, 23.2, 99.6, 104], 'S', t, 20, 2);
-      skyGardens(b, A, [14, 17.5, 109.2, 114.2], 'W', t, 18, 3);
+      skyGardens(b, A, [14, 17.5, 109.2, 114.2], 'W', t, 18, 2);
+      // The wall behind the terraces lies in shade between white frames.
+      const slot = new Wall(b, A.at(17.5, 115.8), A.at(17.5, 109.2));
+      slot.quad(0.3, slot.L, t, t + 19 * RES, 0.06, SHADE, 'far');
+      for (const [u, v] of [[14.2, 109.6], [14.2, 113.9], [17.2, 113.9]] as const) b.prism(A.rect(u - 0.2, u + 0.2, v - 0.2, v + 0.2), t, t + 18 * RES, NC.band, { reach: 'far', collide: false });
       for (const [u, v] of [[18.9, 99.9], [14.2, 113.9]] as const) {
         const c = A.at(u, v);
         b.column(c[0], c[1], 0.3, y - 2.5, t + 18 * RES, NC.band, 'far');
@@ -131,7 +136,8 @@ export default defineBuilding({
       b.prism(A.rect(-13.4, -13, 67.2, 78.6), 16.6, lintel, PORTAL, { reach: 'far' });
       for (const v of [67.2, 72.4, 77.8]) b.prism(A.rect(-13.4, -13, v, v + 0.9), 11.5, 16.6, PORTAL, { reach: 'far' });
       const jamb = new Wall(b, A.at(-24.7, 78.6), A.at(-13, 78.6));
-      jamb.text('NUS College', 0.75, 15.75, 0.13, 0.03, NC.red);
+      // A small red mark stands over the name; its words cannot be read in the photo.
+      jamb.quad(0.75, 1.75, 15.75, 15.88, 0.03, NC.red, 'near');
       jamb.text('Cendana', 0.7, 15.35, 0.3, 0.03, NC.ink, 'mid');
       jamb.text('College', 0.7, 14.9, 0.3, 0.03, NC.ink, 'mid');
       jamb.box(4.2, 11.6, 13.1, 17.5, 0, 0.06, NC.band, 'mid');

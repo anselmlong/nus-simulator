@@ -379,7 +379,7 @@ export class Wall {
 }
 
 /** A low NUS totem: orange cap over a cream board, black lettering on both faces. `along` is the way the front reads. */
-export function totem(b: Builder, site: Site, at: P2, along: P2, lines: readonly string[], address: string) {
+export function totem(b: Builder, site: Site, at: P2, along: P2, lines: readonly string[], address = '') {
   const l = Math.hypot(along[0], along[1]),
     t: P2 = [along[0] / l, along[1] / l],
     y = site.ground(at[0], at[1]),
@@ -390,7 +390,7 @@ export function totem(b: Builder, site: Site, at: P2, along: P2, lines: readonly
     const f = new Wall(b, end(-k), end(k));
     lines.forEach((s, i) => f.text(s, 0.2, y + 1.3 - i * 0.2, 0.13, 0.15, PAL.totemInk));
     f.box(0.2, 1.24, y + 0.93, y + 0.945, 0.14, 0.15, PAL.totemInk, 'near');
-    f.text(address, 0.2, y + 0.8, 0.055, 0.15, PAL.totemInk);
+    if (address) f.text(address, 0.2, y + 0.8, 0.055, 0.15, PAL.totemInk);
     f.text('NUS', 1.08, y + 1.74, 0.09, 0.17, PAL.white);
   }
 }
@@ -414,3 +414,34 @@ export function dishLamp(b: Builder, site: Site, [x, z]: P2) {
 }
 
 export { offset };
+
+/** Asphalt or slabs laid over the slope along a line, with clean edges: a sheet a few centimetres above the ground. */
+export function laid(b: Builder, site: Site, line: readonly P2[], half: number, s: Surface, reach: Reach = 'far', lift = 0.06) {
+  const across = Math.max(2, Math.ceil(half * 2)),
+    rows: P3[][] = [];
+  line.forEach((p, i) => {
+    if (!i) return;
+    const a = line[i - 1],
+      n = Math.max(1, Math.ceil(dist2(a, p))),
+      side = (k: number): P2 => {
+        const q = line[Math.max(0, k - 1)],
+          r = line[Math.min(line.length - 1, k + 1)],
+          l = dist2(q, r);
+        return [-(r[1] - q[1]) / l, (r[0] - q[0]) / l];
+      },
+      [m0, m1] = [side(i - 1), side(i)];
+    for (let k = i > 1 ? 1 : 0; k <= n; k++) {
+      const t = k / n,
+        row: P3[] = [];
+      for (let j = 0; j <= across; j++) {
+        const o = ((2 * j) / across - 1) * half,
+          x = a[0] + (p[0] - a[0]) * t + (m0[0] + (m1[0] - m0[0]) * t) * o,
+          z = a[1] + (p[1] - a[1]) * t + (m0[1] + (m1[1] - m0[1]) * t) * o;
+        row.push([x, site.ground(x, z) + lift, z]);
+      }
+      rows.push(row);
+    }
+  });
+  for (let i = 1; i < rows.length; i++)
+    for (let j = 1; j <= across; j++) quad3(b, [rows[i - 1][j - 1], rows[i - 1][j], rows[i][j], rows[i][j - 1]], [0, 1, 0], s, reach);
+}

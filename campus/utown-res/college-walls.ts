@@ -55,9 +55,15 @@ export function hooded(w: Wall, x0: number, x1: number, y0: number, y1: number, 
   w.quad(x0, x1, y0 + (y1 - y0) * 0.3, y0 + (y1 - y0) * 0.3 + 0.07, 0.05, NC.frame, 'near');
   w.shelf(x0 - 0.12, x1 + 0.12, y1 - 0.02, y1 + 0.07, 0.02, 0.6, NC.hood, 'mid');
 }
-export function clap(w: Wall, x0: number, x1: number, y0: number, y1: number) {
-  const n = Math.max(1, Math.round((y1 - y0) / 0.5));
-  for (let i = 1; i < n; i++) w.quad(x0, x1, y0 + ((y1 - y0) * i) / n - 0.04, y0 + ((y1 - y0) * i) / n + 0.04, 0.02, NC.groove, 'near');
+/** Grooves half a metre apart, stopped short of the `openings` [left, right] they would run into. */
+export function clap(w: Wall, x0: number, x1: number, y0: number, y1: number, openings: readonly (readonly [number, number])[] = []) {
+  const n = Math.max(1, Math.round((y1 - y0) / 0.5)),
+    ends = [x0, ...openings.flatMap(([a, z]) => [a - 0.08, z + 0.08]), x1];
+  for (let i = 1; i < n; i++)
+    for (let k = 0; k < ends.length; k += 2) {
+      const y = y0 + ((y1 - y0) * i) / n;
+      if (ends[k + 1] - ends[k] > 0.05) w.quad(ends[k], ends[k + 1], y - 0.04, y + 0.04, 0.02, NC.groove, 'near');
+    }
 }
 
 function bay(b: Builder, w: Wall, kind: Bay, x0: number, x1: number, y0: number, y1: number) {
@@ -76,20 +82,25 @@ function bay(b: Builder, w: Wall, kind: Bay, x0: number, x1: number, y0: number,
     case 'l':
       clap(w, x0, x1, y0, y0 + H * 0.25);
       return each(4, Math.min(0.72, W * 0.15), (a, z) => w.quad(a, z, y0 + H * 0.24, y0 + H * 0.82, 0.03, NC.louvre, 'far'));
-    case 'p':
-      clap(w, x0, x1, y0, y1);
-      return each(2, Math.min(1.25, W * 0.22), (a, z) => {
-        const s = a < x0 + W / 2 ? 0.28 : -0.28;
-        // A light above the hood and a grey panel below the sill.
-        const l = a + s * W * 0.25,
-          r = z + s * W * 0.25;
+    case 'p': {
+      const wide = Math.min(1.25, W * 0.22),
+        pair = [0.32, 0.68].map((t) => [x0 + W * t - wide / 2, x0 + W * t + wide / 2] as const);
+      clap(w, x0, x1, y0, y1, pair);
+      // A light above the hood and a grey panel below the sill.
+      for (const [l, r] of pair) {
         w.quad(l, r, y0 + H * 0.02, y0 + H * 0.2, 0.03, NC.hood, 'mid');
         hooded(w, l, r, y0 + H * 0.22, y0 + H * 0.78);
         w.quad(l, r, y0 + H * 0.8, y0 + H * 0.96, 0.03, NC.glass, 'mid');
-      });
-    case 's':
-      clap(w, x0, x1, y0, y1);
-      return each(2, Math.min(1.35, W * 0.3), (a, z) => hooded(w, a, z, y0 + H * 0.27, y0 + H * 0.78));
+      }
+      return;
+    }
+    case 's': {
+      const wide = Math.min(1.35, W * 0.3),
+        pair = [0.25, 0.75].map((t) => [x0 + W * t - wide / 2, x0 + W * t + wide / 2] as const);
+      clap(w, x0, x1, y0, y1, pair);
+      for (const [a, z] of pair) hooded(w, a, z, y0 + H * 0.27, y0 + H * 0.78);
+      return;
+    }
     case 'w':
       return each(1, W * 0.68, (a, z) => {
         hooded(w, a, z, y0 + H * 0.25, y0 + H * 0.8);
@@ -121,15 +132,24 @@ function bay(b: Builder, w: Wall, kind: Bay, x0: number, x1: number, y0: number,
         w.quad(a, z, y1 - 1.76, y1 - 1.68, 0.32, NC.frame, 'near');
       });
     case 't':
-      clap(w, x0, x1, y0, y1);
+      clap(w, x0, x1, y0, y1, [0.25, 0.75].map((t) => [x0 + W * (t - 0.085) - 0.09, x0 + W * (t + 0.085) + 0.09] as const));
       return each(2, W * 0.17, (a, z) => {
         w.quad(a - 0.09, z + 0.09, y0 - 0.8, y1 - 0.2, 0.02, NC.band, 'near');
         w.quad(a, z, y0 - 0.7, y1 - 0.25, 0.08, NC.louvre, 'far');
       });
     case 'v':
       clap(w, x0, x1, y0, y1);
-      for (let i = 1; i < 6; i++) w.quad(x0 + (W * i) / 6, x0 + (W * i) / 6 + 0.04, y0, y1 + 0.5, 0.35, NC.rail, 'near');
-      return each(1, W * 0.42, (a, z) => w.box(a, z, y0, y1 + 0.5, 0.02, 0.5, NC.plant, 'mid'));
+      // Two slim columns of leaves on wires, thin at the edges.
+      return each(W > 7 ? 2 : 1, 1.8, (a, z) => {
+        const c = (a + z) / 2;
+        for (const x of [a, a + 0.6, z - 0.6, z]) w.quad(x - 0.015, x + 0.015, y0, y1 + 0.5, 0.4, NC.rail, 'near');
+        w.box(c - 0.12, c + 0.12, y0, y1 + 0.5, 0.05, 0.2, NC.plant, 'mid');
+        for (let y = y0, k = 0; y < y1 + 0.4; y += 0.45, k++)
+          for (const s of [-0.5, 0.5]) {
+            const p = w.at(c + s * (0.7 + 0.35 * Math.sin(k * 2.4 + s)), y, 0.25);
+            b.shrubs.push(p[0], p[1], p[2], 0.75 + 0.2 * Math.cos(k * 1.7 + s));
+          }
+      });
     case 'y':
       w.quad(x0 + 0.1, x1 - 0.1, y0 + 0.1, y1 - 0.1, 0.02, NC.paleLouvre, 'mid');
       return each(1, Math.min(1, W * 0.34), (a, z) => {
