@@ -226,7 +226,7 @@ export function encodeMesh(
     dv.setInt16(o, (w0 << 16) >> 16, true);
     dv.setInt16(o + 2, w0 >> 16, true);
     dv.setInt16(o + 4, (w1 << 16) >> 16, true);
-    if (shading) dv.setUint16(o + 6, (k3[i] >>> 8) | packWeather(shading.ground(px, pz), 0), true);
+    if (shading) dv.setUint16(o + 6, (k3[i] >>> 8) | packWeather(shading.ground(px, pz), WEATHER.none * WEATHER.drop), true);
     dv.setInt8(o + 8, (w1 << 8) >> 24);
     dv.setInt8(o + 9, w1 >> 24);
     dv.setInt8(o + 10, (k3[i] << 24) >> 24);
