@@ -223,7 +223,7 @@ export class Builder {
   trees: TreeSpec[] = [];
   beds: Ring[] = [];
   private occ: Occluders;
-  private terrain: Terrain;
+  readonly terrain: Terrain;
   constructor(occ: Occluders, terrain: Terrain) {
     this.occ = occ;
     this.terrain = terrain;

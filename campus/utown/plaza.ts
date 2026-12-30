@@ -192,7 +192,9 @@ export default defineBuilding({
     b.prism(apron, 7, G - 0.002, PAL.brick, { top: PAL.granite, occlude: false });
     const south: P2[] = [
       [-262, -774],
-      [-250, -774],
+      // laps over the plaza's outline, which stops 4 m short of the south wing
+      [-254.6, -774],
+      [-254.6, -784.2],
       [-250, -785],
       [-211.4, -790],
       [-210.6, -779],

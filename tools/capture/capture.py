@@ -16,9 +16,9 @@ from playwright.sync_api import sync_playwright
 HERE = pathlib.Path(__file__).parent
 ap = argparse.ArgumentParser()
 ap.add_argument("url"); ap.add_argument("out")
-ap.add_argument("--only"); ap.add_argument("--size", default="800x450"); ap.add_argument("--dpr", type=float, default=1)
+ap.add_argument("--only"); ap.add_argument("--spots", help="a spot list to use instead"); ap.add_argument("--size", default="800x450"); ap.add_argument("--dpr", type=float, default=1)
 a = ap.parse_args()
-spots = [s for f in [HERE / "spots.json", *sorted(HERE.parents[1].glob("campus/*/spots.json"))] for s in json.load(open(f))]
+spots = [s for f in ([a.spots] if a.spots else [HERE / "spots.json", *sorted(HERE.parents[1].glob("campus/*/spots.json"))]) for s in json.load(open(f))]
 if a.only:
     want = a.only.split(",")
     spots = [s for s in spots if s["id"] in want]

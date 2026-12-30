@@ -67,10 +67,11 @@ export interface RoadDef {
   yellowGaps?: [number, number, number][];
   /** false: street photos show no double yellow kerb lines on this campus way (road_overrides.json yellowLines) */
   yellowLines?: boolean;
-  /** [side, from, to]: LTA bus-stop box (SDRE14/11/BUS1, 3.0 m out from the kerb) on side 0 (u = 0) or 1 over
-   *  [from, to] metres along pts; may run past the way's ends (continues on the next way), the shader clips
+  /** [side, from, to, hatchFrom?, hatchTo?]: LTA bus-stop box (SDRE14/11/BUS1, 3.0 m out from the kerb) on side 0
+   *  (u = 0) or 1 over [from, to] metres along pts; side + 2: no outer yellow line; the optional pair is a hatched
+   *  stretch (AS 5). May run past the way's ends (continues on the next way), markings.ts clips
    *  (scripts/enrich_world.py apply_bus_stop_boxes) */
-  busBoxes?: [number, number, number][];
+  busBoxes?: number[][];
   /** expressway mainline / ramp (OSM motorway / motorway_link): every lane's width (LTA Civil Design Criteria
    *  E/GD/09/106/A1 table 10.15, 3.7 m) and the left (slow-lane) paved shoulder inside `width` (table 10.17:
    *  2.75 m mainline, 2.0 m ramp); the right shoulder is the rest (scripts/enrich_world.py apply_osm_roads) */

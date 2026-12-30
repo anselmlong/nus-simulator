@@ -170,4 +170,31 @@ check(
   { onSeam, inHole, onDeck },
 );
 
+// SRC east-tip winding stair (campus/utown/src.ts, DRUM in src-frame.ts): both flights climb round the drum,
+// Town Green / level 1 (9.15 m) to the Flavours court (14.4 m), then on to the roof garden (22.7 m).
+{
+  const c = [-360, -857.5],
+    at = (a: number): [number, number] => [c[0] + 11 * Math.cos(a), c[1] + 11 * Math.sin(a)];
+  const arcWalk = (a0: number, a1: number, y0: number) => {
+    let [x, z] = at(a0),
+      y = walk.floor(x, z, y0 + 0.3) ?? y0;
+    const n = 400;
+    for (let i = 1; i <= n; i++) {
+      const [tx, tz] = at(a0 + ((a1 - a0) * i) / n);
+      for (let k = 0; k < 4; k++) {
+        const r = walk.move(x, z, x + (tx - x) / (4 - k), z + (tz - z) / (4 - k), y);
+        x = r.x;
+        z = r.z;
+        y = walk.floor(x, z, r.y) ?? r.y;
+      }
+    }
+    const [ex, ez] = at(a1);
+    return { x, z, y, short: Math.hypot(ex - x, ez - z) };
+  };
+  const low = arcWalk(-1.7, -0.1, 9.15);
+  check('SRC east-tip stair climbs level 1 to the Flavours court (14.4 m)', Math.abs(low.y - 14.4) < 0.2 && low.short < 0.5, low);
+  const high = arcWalk(-1.7, -0.1, 14.4);
+  check('SRC east-tip stair climbs the court to the roof garden (22.7 m)', Math.abs(high.y - 22.7) < 0.2 && high.short < 0.5, high);
+}
+
 process.exitCode = bad ? 1 : 0;

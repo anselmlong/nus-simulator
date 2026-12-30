@@ -133,7 +133,7 @@ function yellowLines(b: Builder, t: Terrain, o: Outline, stones: readonly (reado
       return (
         roads.length > 0 &&
         !roads.some((r) => {
-          const spans = [...(keep.get(r.id) ?? []).flatMap(([p, k]) => [0, 1].map((side) => [side, p, k])), ...(r.busBoxes ?? [])];
+          const spans = [...(keep.get(r.id) ?? []).flatMap(([p, k]) => [0, 1].map((side) => [side, p, k])), ...(r.busBoxes ?? []).map(([k, p, q]) => [k & 1, p, q])];
           if (!spans.length) return false;
           let tr = tracks.get(r);
           if (!tr) tracks.set(r, (tr = new Track(r.pts)));
@@ -207,7 +207,7 @@ export function markings(b: Builder, world: WorldData, t: Terrain, near: (x: num
       junction = [...junctions(r, tr, grid, ends, boxes), ...(keep.get(r.id) ?? [])];
     laneLines(r, tr, without(0, tr.length, [...junction, ...tapers.map(([p, q]): Span => [p, q])]), (path, width) => line(b, t, path, width, white), lead.get(r));
     if (r.kind === 'expressway') for (const tp of tapers) taperEdges(r, tr, tp, without(tp[0], tp[1], junction), (path, width) => line(b, t, path, width, white));
-    for (const [side, from, to] of r.busBoxes ?? []) busBox(b, t, r, tr, side, from, to);
+    for (const [side, from, to, h0, h1] of r.busBoxes ?? []) busBox(b, t, r, tr, side & 1, from, to, !(side & 2), h0 === undefined ? undefined : [h0, h1]);
     const rz = RED_ZONES.find((z) => z.id === r.id);
     if (rz) drawRedZone(b, t, r, tr, rz.from, rz.to);
   }
@@ -232,25 +232,36 @@ function taperEdges(r: RoadDef, tr: Track, [a, e, ha, he]: [number, number, numb
     }
 }
 
-/** SDRE14/11/BUS1: 3 m out from the kerb. Campus boxes add the diagonal hatching of busstop-01, its pitch read by eye. */
-function busBox(b: Builder, t: Terrain, r: RoadDef, tr: Track, side: number, from: number, to: number) {
+/**
+ * SDRE14/11/BUS1: 3 m out from the kerb, yellow end bars and outer line, no hatching. `hatch` (way metres): a stretch
+ * hatched in 45 degree 200 mm stripes behind an inner bar, as KartaView shows at AS 5 (isb_network.json busBox).
+ */
+function busBox(b: Builder, t: Terrain, r: RoadDef, tr: Track, side: number, from: number, to: number, edge: boolean, hatch?: [number, number]) {
   const w = Math.min(BUS_BOX, r.width - 0.5),
     out = (d: number) => (side ? d - r.width / 2 : r.width / 2 - d),
     a = Math.max(0, from),
     e = Math.min(tr.length, to);
   if (e - a < 0.3) return;
-  line(b, t, tr.run(a, e, out(w - 0.05)), 0.1, yellow);
+  if (edge) line(b, t, tr.run(a, e, out(w - 0.05)), 0.1, yellow);
   const bar = (s: number) => {
+    if (s - BUS_BAR / 2 < -0.01 || s + BUS_BAR / 2 > tr.length + 0.01) return;
     const m = [tr.at(s, out(0.1)), tr.at(s, out(w))];
     patch(b, t, m[0], m[1], BUS_BAR, yellow, 2);
   };
-  if (from >= 0) bar(a + BUS_BAR / 2);
-  if (to <= tr.length) bar(e - BUS_BAR / 2);
-  if (r.kind !== 'campus') return;
-  for (let s = from - w; s < to; s += 1.414) {
-    // Clip each 45 degree stripe to the box and to this way.
-    const d0 = Math.max(0.15, a - s),
-      d1 = Math.min(w - 0.1, e - s);
+  bar(from + BUS_BAR / 2);
+  bar(to - BUS_BAR / 2);
+  if (!hatch) return;
+  // Inner bar at the hatch's end inside the box; stripes fill the rest, clipped to the hatch and to this way.
+  const [h0, h1] = hatch,
+    inner0 = h0 > from + 0.5,
+    inner1 = h1 < to - 0.5;
+  if (inner0) bar(h0 + BUS_BAR / 2);
+  if (inner1) bar(h1 - BUS_BAR / 2);
+  const ha = Math.max(0, h0 + (inner0 ? BUS_BAR + 0.4 : 0.15)),
+    he = Math.min(tr.length, h1 - (inner1 ? BUS_BAR + 0.4 : 0.15));
+  for (let s = ha - w; s < he; s += 1.414) {
+    const d0 = Math.max(0.15, ha - s),
+      d1 = Math.min(w - 0.1, he - s);
     if (d1 - d0 > 0.2) line(b, t, [tr.at(s + d0, out(d0)), tr.at(s + d1, out(d1))], 0.2, yellow, 1);
   }
 }

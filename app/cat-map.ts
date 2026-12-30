@@ -21,11 +21,11 @@ interface Host {
   onGo(cat: CatSpec, at: [number, number, number]): void;
 }
 
-const INK = '#f7ebd9',
-  MUTED = '#bfb2a2',
-  BG = '#0b0a10',
-  ACCENT = '#ff6b35',
-  LAND = '#17151f',
+const INK = '#1d2433',
+  MUTED = '#4c586b',
+  BG = '#ffffff',
+  ACCENT = '#d4440c',
+  LAND = '#eef0ea',
   FONT = "system-ui, -apple-system, 'Segoe UI', sans-serif";
 const MIN = 0.12,
   MAX = 8;
@@ -33,7 +33,7 @@ const MIN = 0.12,
 const CATS = [...CAT_SPECS].sort((a, b) => a.z - b.z);
 
 const icon = (d: string) =>
-  `<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true"><path d="${d}"/></svg>`;
+  `<svg width="22" height="22" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 function button(label: string, html: string, onClick: () => void): HTMLButtonElement {
   const b = document.createElement('button');
   b.type = 'button';
@@ -72,7 +72,7 @@ export class Tracker {
       this.text,
       button('Stop showing the way', icon('M5 5l8 8M13 5l-8 8'), () => this.set(null)),
     );
-    document.body.append(this.el);
+    document.querySelector('#where')!.append(this.el);
   }
   get label() {
     return this.target?.label ?? null;
@@ -143,8 +143,7 @@ export class CatMap {
     this.openBtn.id = 'map-btn';
     this.openBtn.title = 'Campus cat map (C)';
     this.openBtn.dataset.ui = '';
-    // With the buttons under the online count, which are laid out from the right.
-    (document.querySelector('#mute-btn') ?? document.body).after(this.openBtn);
+    document.querySelector('#toy-btn')!.before(this.openBtn);
 
     this.el.id = 'cat-map';
     this.el.dataset.ui = '';
@@ -200,6 +199,7 @@ export class CatMap {
     );
     this.el.addEventListener('keydown', (e) => this.key(e), opt);
     window.addEventListener('resize', () => this.redraw(), opt);
+    this.canvas.addEventListener('blur', () => this.canvas.classList.remove('opened'), opt);
     this.canvas.addEventListener('pointerdown', (e) => this.down(e), opt);
     this.canvas.addEventListener('pointermove', (e) => this.drag(e), opt);
     for (const t of ['pointerup', 'pointercancel'] as const) this.canvas.addEventListener(t, (e) => this.up(e), opt);
@@ -225,6 +225,8 @@ export class CatMap {
       if (!this.base) void this.load();
       if (!this.view.k) this.fit();
       this.redraw();
+      // No ring for focus the player didn't move there themselves.
+      this.canvas.classList.add('opened');
       this.canvas.focus({ preventScroll: true });
     } else {
       // A focused button would swallow the walking keys, so focus goes back only to people who came by keyboard.
@@ -270,9 +272,9 @@ export class CatMap {
       water: rings(shapes.water),
       buildings: rings(shapes.buildings),
       roads: [
-        ...roads(shapes.paths, '#37333f', 0.5),
-        ...roads(shapes.local, '#4a4555', 0),
-        ...roads(shapes.main, '#6d6577', 0),
+        ...roads(shapes.paths, '#ffffff', 0.5),
+        ...roads(shapes.local, '#ffffff', 0),
+        ...roads(shapes.main, '#fbe3a8', 0),
       ],
     };
     this.redraw();
@@ -507,11 +509,11 @@ export class CatMap {
       const b = this.base,
         k = v.k * dpr;
       g.setTransform(k, 0, 0, k, c.width / 2 - v.x * k, c.height / 2 - v.z * k);
-      g.fillStyle = '#1f2c24';
+      g.fillStyle = '#cfe3c0';
       g.fill(b.green);
-      g.fillStyle = '#2b4133';
+      g.fillStyle = '#b5d6a5';
       g.fill(b.sport);
-      g.fillStyle = '#23404f';
+      g.fillStyle = '#b4d7ea';
       g.fill(b.water);
       g.lineCap = g.lineJoin = 'round';
       for (const r of b.roads) {
@@ -520,7 +522,7 @@ export class CatMap {
         g.lineWidth = Math.max(r.width, 1.1 / v.k);
         g.stroke(r.path);
       }
-      g.fillStyle = '#978a7d';
+      g.fillStyle = '#c9ccd4';
       g.fill(b.buildings);
     }
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -568,7 +570,7 @@ export class CatMap {
     g.lineTo(0, 4);
     g.lineTo(-9, 9);
     g.closePath();
-    g.fillStyle = '#4cc3ff';
+    g.fillStyle = '#1f6feb';
     g.strokeStyle = BG;
     g.lineWidth = 2.5;
     g.stroke();

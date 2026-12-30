@@ -203,6 +203,13 @@ function legs(from: Berth, to: Berth[], cost: (e: Edge) => number): ({ cost: num
 }
 
 const STEP = 2;
+/** Tight bends with a lamp post on the outside, where the front of the bus swings into it: x, z, and how far to pull the line in. */
+const PULL = [
+  [-278.3, 510.2, 1, -1.2],
+  [-62.3, 317.2, 0, 1.5],
+  [796.8, 551.1, 0, 1],
+] as const,
+  PULL_R = 12;
 const lines: string[] = [];
 for (const route of BUS_ROUTES) {
   const near = new Map<Edge, number>();
@@ -370,8 +377,17 @@ for (const route of BUS_ROUTES) {
       w += g;
     }
     o /= w;
-    return [p.x + p.dz * o, p.z - p.dx * o] as P2;
+    let x = p.x + p.dz * o,
+      z = p.z - p.dx * o;
+    for (const [px, pz, dx, dz] of PULL) {
+      const d = Math.hypot(p.x + p.dz * o - px, p.z - p.dx * o - pz),
+        share = d < PULL_R ? 0.5 + 0.5 * Math.cos((Math.PI * d) / PULL_R) : 0;
+      x += dx * share;
+      z += dz * share;
+    }
+    return [x, z] as P2;
   });
+  const high = lane.map(([x, z], i) => walk.surfaceBelow(x, z, pts[i].y + 1)!);
   // A long bus cannot stand straight in a corner, so slide such a stop along to where the road is straight.
   const way = (a: number, b: number) => {
     const [p, q] = [lane[(a + lane.length) % lane.length], lane[(b + lane.length) % lane.length]];
@@ -388,13 +404,14 @@ for (const route of BUS_ROUTES) {
     if (stopIdx[k] !== s)
       console.log(route.id, route.stops[k].id, 'moved', (stopIdx[k] - s) * STEP, 'm to straight road');
   });
-  // Drop points that a straight line already covers to within 12 cm, but keep every stop.
+  // Drop points that a straight line already covers to within 12 cm, or 40 cm in height, but keep every stop.
   const keep = new Set<number>([0, lane.length - 1, ...stopIdx]);
   const thin = (a: number, b: number) => {
     let far = 0,
       m = -1;
     for (let i = a + 1; i < b; i++) {
-      const d = segDist(lane[i][0], lane[i][1], lane[a], lane[b]);
+      const sag = high[a] + ((high[b] - high[a]) * (i - a)) / (b - a) - high[i],
+        d = Math.max(segDist(lane[i][0], lane[i][1], lane[a], lane[b]), Math.abs(sag) * 0.3);
       if (d > far) [far, m] = [d, i];
     }
     if (far > 0.12) {
@@ -407,7 +424,7 @@ for (const route of BUS_ROUTES) {
   for (let i = 1; i < marks.length; i++) thin(marks[i - 1], marks[i]);
   const kept = [...keep].sort((a, b) => a - b);
   lines.push(
-    `  ${route.id}: {\n    stops: [${stopIdx.map((s) => kept.indexOf(s)).join(', ')}],\n    line: [${kept.map((i) => `${lane[i][0].toFixed(1)},${lane[i][1].toFixed(1)}`).join(',')}],\n  },`,
+    `  ${route.id}: {\n    stops: [${stopIdx.map((s) => kept.indexOf(s)).join(', ')}],\n    line: [${kept.map((i) => `${lane[i][0].toFixed(1)},${lane[i][1].toFixed(1)}`).join(',')}],\n    high: [${kept.map((i) => high[i].toFixed(1)).join(',')}],\n  },`,
   );
   let len = 0;
   for (let i = 1; i < lane.length; i++) len += Math.hypot(lane[i][0] - lane[i - 1][0], lane[i][1] - lane[i - 1][1]);
@@ -423,6 +440,8 @@ export interface BusLane {
   stops: readonly number[];
   /** x, z pairs in metres, a closed loop in the direction of travel. */
   line: readonly number[];
+  /** Height of the road at each point, which on a bridge is that of its deck. */
+  high: readonly number[];
 }
 
 export const BUS_LANES: Record<BusRouteId, BusLane> = {

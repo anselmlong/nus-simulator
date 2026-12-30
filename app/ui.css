@@ -1,17 +1,30 @@
+/* One look for everything on screen: white cards with soft shadows and dark ink. The accent marks only where you are,
+   where to go next, and the one main button. */
 :root {
-  --bg: #0b0a10;
-  --surface: #0e0c15;
-  --surface-hover: #1b1828;
-  --ink: #f7ebd9;
-  --ink-muted: #bfb2a2;
-  --accent: #ff6b35;
-  --border: rgba(247, 235, 217, 0.2);
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-hover: #f0f2f5;
+  --ink: #1d2433;
+  --ink-muted: #5a6577;
+  --accent: #d4440c;
+  --shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+  --round: 16px;
+  --inner: 10px;
+  --edge: 16px;
+  --left: max(var(--edge), env(safe-area-inset-left));
+  --right: max(var(--edge), env(safe-area-inset-right));
+  --top: max(var(--edge), env(safe-area-inset-top));
+  --bottom: max(var(--edge), env(safe-area-inset-bottom));
 }
 
 *,
 *::before,
 *::after {
   box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
 }
 
 html,
@@ -23,7 +36,7 @@ body {
   background: #a9c1d6;
   color: var(--ink);
   font:
-    500 14px/1.4 system-ui,
+    500 15px/1.35 system-ui,
     -apple-system,
     'Segoe UI',
     sans-serif;
@@ -31,6 +44,41 @@ body {
   user-select: none;
   -webkit-touch-callout: none;
   touch-action: none;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+button svg {
+  flex: none;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+kbd {
+  display: inline-block;
+  min-width: 24px;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--bg);
+  font: inherit;
+  font-size: 13px;
+  text-align: center;
 }
 
 canvas {
@@ -53,15 +101,83 @@ body.pointer-locked canvas {
   cursor: none;
 }
 
-body.flying [data-ui] button,
-body.pointer-locked [data-ui] button {
-  cursor: pointer;
+/* Shared shapes */
+.panel,
+#dock,
+#toy-tray,
+#passport,
+#chat.is-open,
+#talk,
+#toast,
+#bus-panel,
+#bus-card,
+#bus-line,
+#status-text,
+#fps {
+  border-radius: var(--round);
+  background: var(--bg);
+  box-shadow: var(--shadow);
 }
 
-/* Status / loading / error screen */
+#action-btn,
+#drive-btn,
+#bus-pad button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 18px;
+  border-radius: 14px;
+  background: var(--bg);
+  box-shadow: var(--shadow);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.primary {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--inner);
+  background: var(--accent);
+  color: var(--bg);
+  font-weight: 600;
+}
+
+.round {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--bg);
+  box-shadow: var(--shadow);
+  touch-action: none;
+}
+
+@media (hover: hover) {
+  #action-btn:hover,
+  #drive-btn:hover,
+  #bus-pad button:hover,
+  .round:hover {
+    background: var(--surface-hover);
+  }
+}
+
+#action-btn:active,
+#bus-pad button:active,
+#bus-pad button.pressed,
+.round:active,
+.round.pressed {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+/* Loading and errors */
 #status {
   position: fixed;
   inset: 0;
+  z-index: 30;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -70,11 +186,6 @@ body.pointer-locked [data-ui] button {
   padding: 24px;
   text-align: center;
   pointer-events: none;
-  z-index: 30;
-}
-
-#status[hidden] {
-  display: none;
 }
 
 #status.blocking {
@@ -84,61 +195,36 @@ body.pointer-locked [data-ui] button {
 
 #status-text {
   margin: 0;
-  padding: 10px 16px;
-  border-radius: 3px;
-  background: var(--bg);
-  color: var(--ink);
-  font-size: 14px;
+  padding: 12px 18px;
 }
 
-#status-retry {
-  min-width: 96px;
-  min-height: 44px;
-  padding: 0 18px;
-  border: 0;
-  border-radius: 3px;
-  background: var(--accent);
-  color: var(--bg);
-  font: 600 14px/1 system-ui, -apple-system, 'Segoe UI', sans-serif;
-  cursor: pointer;
-}
-
-#status-retry[hidden] {
-  display: none;
-}
-
-/* Area picker (top-left) */
-#places-wrap {
+/* Where you are, and where to go next */
+#where {
   position: fixed;
-  top: max(12px, env(safe-area-inset-top));
-  left: max(12px, env(safe-area-inset-left));
+  left: var(--left);
+  top: var(--top);
   z-index: 20;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  max-width: calc(100vw - max(24px, env(safe-area-inset-left) + env(safe-area-inset-right)));
+  width: 264px;
+  padding: 6px;
 }
 
-#places-btn {
-  display: inline-flex;
+#places-btn,
+#goal,
+.place-item {
+  display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 10px;
+  width: 100%;
   min-height: 44px;
-  max-width: min(290px, calc(100vw - 24px));
-  padding: 0 14px;
-  border: 1px solid var(--border);
-  border-radius: 3px;
-  background: var(--bg);
-  color: var(--ink);
-  font: inherit;
-  cursor: pointer;
+  padding: 0 10px;
+  border-radius: var(--inner);
   text-align: left;
 }
 
-#places-btn:hover {
-  background: var(--surface-hover);
+#places-btn {
+  justify-content: space-between;
+  font-size: 16px;
+  font-weight: 650;
 }
 
 #places-label {
@@ -147,51 +233,18 @@ body.pointer-locked [data-ui] button {
   white-space: nowrap;
 }
 
-#places-btn svg {
-  flex: none;
-}
-
 #places-btn[aria-expanded='true'] svg {
   transform: rotate(180deg);
 }
 
 #place-list {
   margin: 0;
-  padding: 4px 0;
+  padding: 0;
   list-style: none;
-  width: min(280px, calc(100vw - max(24px, env(safe-area-inset-left) + env(safe-area-inset-right))));
   max-height: min(62vh, 460px);
   overflow-y: auto;
   overscroll-behavior: contain;
   touch-action: pan-y;
-  border: 1px solid var(--border);
-  border-radius: 3px;
-  background: var(--surface);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
-}
-
-#place-list[hidden] {
-  display: none;
-}
-
-.place-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
-  min-height: 44px;
-  padding: 8px 14px;
-  border: 0;
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.place-item:hover {
-  background: var(--surface-hover);
 }
 
 .place-item[aria-current='location'] {
@@ -199,341 +252,416 @@ body.pointer-locked [data-ui] button {
   color: var(--accent);
 }
 
-/* Bottom-right controls (view switch, then Walk and Fly) */
-#controls-bar {
+@media (hover: hover) {
+  #places-btn:hover,
+  .place-item:hover,
+  #goal:hover {
+    background: var(--surface-hover);
+  }
+}
+
+/* The open list has the panel to itself. */
+#places-wrap:has([aria-expanded='true']) ~ * {
+  display: none !important;
+}
+
+/* The dock */
+#dock {
   position: fixed;
-  right: max(12px, env(safe-area-inset-right));
-  bottom: max(12px, env(safe-area-inset-bottom));
-  z-index: 20;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-#controls-bar[hidden],
-#bike-btn[hidden],
-#view-btn[hidden],
-#jump-btn[hidden],
-#fly-pad[hidden],
-#joystick-zone[hidden] {
-  display: none;
-}
-
-#bike-btn,
-#view-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--border);
-  border-radius: 3px;
-  background: var(--bg);
-  color: var(--ink);
-  font: inherit;
-  cursor: pointer;
-}
-
-#bike-btn:hover,
-#view-btn:hover {
-  background: var(--surface-hover);
-}
-
-#bike-btn[aria-pressed='true'] {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--bg);
-}
-
-#view-btn[data-view='first'] .third,
-#view-btn:not([data-view='first']) .first {
-  display: none;
-}
-
-/* Mobile Jump button (visible only on touch devices in Walk mode) */
-#jump-btn {
-  position: fixed;
-  right: max(12px, env(safe-area-inset-right));
-  bottom: calc(max(12px, env(safe-area-inset-bottom)) + 56px);
-  z-index: 20;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 48px;
-  min-height: 48px;
-  padding: 0;
-  border: 1px solid var(--border);
-  border-radius: 3px;
-  background: var(--bg);
-  color: var(--ink);
-  cursor: pointer;
-}
-
-#jump-btn:active {
-  background: var(--accent);
-  color: var(--bg);
-}
-
-/* Mobile Fly Up/Down buttons (visible only on touch devices in Fly mode) */
-#fly-pad {
-  position: fixed;
-  right: max(12px, env(safe-area-inset-right));
-  bottom: calc(max(12px, env(safe-area-inset-bottom)) + 56px);
+  right: var(--right);
+  bottom: var(--bottom);
   z-index: 20;
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  gap: 2px;
+  padding: 6px;
 }
 
-.fly-btn {
+#controls-bar,
+#toy-bar {
+  display: contents;
+}
+
+#controls-bar button,
+#toy-bar > button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 48px;
-  min-height: 48px;
-  padding: 0;
-  border: 1px solid var(--border);
-  border-radius: 3px;
-  background: var(--bg);
-  color: var(--ink);
-  cursor: pointer;
+  gap: 6px;
+  min-width: 44px;
+  height: 44px;
+  border-radius: var(--inner);
 }
 
-.fly-btn:active,
-.fly-btn.pressed {
-  background: var(--accent);
+@media (hover: hover) {
+  #controls-bar button:hover,
+  #toy-bar > button:hover {
+    background: var(--surface-hover);
+  }
+}
+
+#bike-btn[aria-pressed='true'],
+#toy-bar > button[aria-expanded='true'] {
+  background: var(--ink) !important;
   color: var(--bg);
 }
 
-#mode-group {
-  display: inline-flex;
-  border: 1px solid var(--border);
-  border-radius: 3px;
-  background: var(--bg);
-  overflow: hidden;
+/* One button: the way of moving you are not using */
+.mode-btn[aria-pressed='true'],
+#view-btn[data-view='first'] .third,
+#view-btn:not([data-view='first']) .first {
+  display: none !important;
 }
 
-.mode-btn {
-  min-width: 68px;
-  min-height: 44px;
-  padding: 0 14px;
-  border: 0;
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-  cursor: pointer;
+#chat-btn span:empty {
+  display: none;
 }
 
-.mode-btn:hover {
-  background: var(--surface-hover);
+#chat-btn:has(span:not(:empty)) {
+  padding: 0 10px;
 }
 
-.mode-btn[aria-pressed='true'] {
-  background: var(--accent);
-  color: var(--bg);
-}
-
-/* Context action button (pet cat / board or alight bus) */
-#action-btn {
+/* What E does here */
+#action-btn,
+#drive-btn {
   position: fixed;
   left: 50%;
-  bottom: max(18px, calc(env(safe-area-inset-bottom) + 12px));
+  bottom: calc(var(--bottom) + 4px);
   transform: translateX(-50%);
   z-index: 18;
-  min-height: 44px;
-  padding: 0 16px;
-  border: 1px solid var(--accent);
-  border-radius: 3px;
-  background: var(--bg);
-  color: var(--ink);
-  font: inherit;
-  cursor: pointer;
-  white-space: nowrap;
-  max-width: calc(100vw - 24px);
+  max-width: calc(100vw - 2 * var(--edge));
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 
-#action-btn:hover {
-  background: var(--surface-hover);
+#drive-btn {
+  bottom: calc(var(--bottom) + 62px);
 }
 
-#action-btn:active {
-  background: var(--accent);
-  color: var(--bg);
-}
-
-/* Brief gameplay feedback toast (cat petted, bus boarded) */
 #toast {
   position: fixed;
   left: 50%;
-  top: max(12px, env(safe-area-inset-top));
+  top: var(--top);
   transform: translateX(-50%);
   z-index: 25;
-  padding: 10px 16px;
-  border: 1px solid var(--border);
-  border-radius: 3px;
-  background: var(--bg);
-  color: var(--ink);
-  font-size: 13px;
+  padding: 12px 18px;
+  max-width: calc(100vw - 2 * var(--edge));
+  text-align: center;
   pointer-events: none;
-  opacity: 1;
   transition: opacity 0.25s ease-out;
-  white-space: nowrap;
-  max-width: calc(100vw - 24px);
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 #toast.gone {
   opacity: 0;
 }
 
-@media (max-width: 640px) {
-  #action-btn {
-    bottom: calc(max(14px, env(safe-area-inset-bottom)) + 168px);
-  }
-
-  #toast {
-    top: calc(max(12px, env(safe-area-inset-top)) + 54px);
-  }
-}
-
-@media (max-width: 420px) {
-  #controls-bar {
-    right: max(10px, env(safe-area-inset-right));
-    bottom: max(14px, env(safe-area-inset-bottom));
-    gap: 6px;
-  }
-
-  .mode-btn {
-    min-width: 56px;
-    padding: 0 10px;
-  }
-
-  #jump-btn,
-  #fly-pad {
-    right: max(10px, env(safe-area-inset-right));
-    bottom: calc(max(14px, env(safe-area-inset-bottom)) + 54px);
-  }
-}
-
-/* Frame-rate readout, only with ?fps in the address */
 #fps {
   position: fixed;
-  right: max(12px, env(safe-area-inset-right));
-  top: max(12px, env(safe-area-inset-top));
+  right: var(--right);
+  top: var(--top);
   z-index: 15;
   padding: 10px 14px;
-  border-radius: 3px;
-  background: var(--bg);
-  color: var(--ink);
-  font-size: 13px;
   pointer-events: none;
 }
 
-/* Mobile bottom-left thumbstick pad (always visible on coarse-pointer touch devices) */
-#joystick-zone {
+/* Chat */
+#chat {
   position: fixed;
-  left: max(12px, env(safe-area-inset-left));
-  bottom: max(14px, env(safe-area-inset-bottom));
-  width: 104px;
-  height: 104px;
+  left: var(--left);
+  bottom: var(--bottom);
+  z-index: 19;
+  width: min(340px, calc(100vw - 2 * var(--edge)));
+  pointer-events: none;
+}
+
+#chat.is-open {
+  left: auto;
+  right: var(--right);
+  bottom: calc(var(--bottom) + 64px);
+  z-index: 24;
+  padding: 8px;
+  pointer-events: auto;
+}
+
+.chat-head {
   display: flex;
   align-items: center;
-  justify-content: center;
-  pointer-events: none;
+  gap: 8px;
+  padding-left: 8px;
+}
+
+.chat-head span {
+  flex: 1;
+  font-weight: 650;
+}
+
+.chat-name {
+  max-width: 170px;
+  min-height: 44px;
+  overflow: hidden;
+  color: var(--ink-muted);
+  text-decoration: underline;
+  text-overflow: ellipsis;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+.chat-close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+
+.chat-feed {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.chat-feed.empty {
+  display: none;
+}
+
+.is-open .chat-feed {
+  max-height: min(240px, 34vh);
+  padding: 4px 8px 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+.chat-msg {
+  max-width: 100%;
+  word-break: break-word;
+  transition: opacity 0.25s ease-out;
+}
+
+#chat:not(.is-open) .chat-msg {
+  padding: 7px 12px;
+  border-radius: 14px;
+  background: var(--bg);
+  box-shadow: var(--shadow);
+}
+
+#chat:not(.is-open) .chat-msg.fading {
+  opacity: 0;
+}
+
+.chat-who {
+  margin-right: 6px;
+  font-weight: 650;
+}
+
+.chat-msg.is-system {
+  color: var(--ink-muted);
+}
+
+.chat-error {
+  margin: 0;
+  padding: 0 8px 8px;
+  color: var(--accent);
+}
+
+.chat-row {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.chat-row:last-child {
+  margin: 0;
+}
+
+.chat-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--inner);
+  background: var(--surface-hover);
+  /* 16 px keeps phones from zooming in */
+  font-size: 16px;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.chat-input::placeholder {
+  color: var(--ink-muted);
+}
+
+/* Touch controls */
+#jump-btn,
+#fly-pad {
+  position: fixed;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: max(24px, env(safe-area-inset-bottom));
+  z-index: 20;
+}
+
+#fly-pad {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+#joystick-zone {
+  position: fixed;
+  left: max(20px, env(safe-area-inset-left));
+  bottom: max(24px, env(safe-area-inset-bottom));
   z-index: 16;
+  pointer-events: none;
 }
 
 #stick {
   position: relative;
-  width: 98px;
-  height: 98px;
-  border: 1.5px solid rgba(247, 235, 217, 0.25);
+  width: 104px;
+  height: 104px;
+  border: 2px solid rgba(255, 255, 255, 0.75);
   border-radius: 50%;
-  background: rgba(11, 10, 16, 0.72);
-  pointer-events: none;
-  transition: border-color 0.15s ease-out, background-color 0.15s ease-out;
+  background: rgba(255, 255, 255, 0.35);
 }
 
 #stick.active {
-  border-color: rgba(247, 235, 217, 0.45);
-  background: rgba(11, 10, 16, 0.84);
-}
-
-#stick.sprinting {
-  border-color: var(--accent);
+  background: rgba(255, 255, 255, 0.5);
 }
 
 #stick-ring {
-  position: absolute;
-  inset: 10px;
-  border: 1px solid rgba(247, 235, 217, 0.14);
-  border-radius: 50%;
-  pointer-events: none;
-  transition: border-color 0.15s ease-out;
-}
-
-#stick.sprinting #stick-ring {
-  border-color: var(--accent);
+  display: none;
 }
 
 #stick-knob {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 44px;
-  height: 44px;
-  margin: -22px 0 0 -22px;
-  border: 2px solid var(--bg);
+  width: 48px;
+  height: 48px;
+  margin: -24px 0 0 -24px;
   border-radius: 50%;
-  background: var(--ink);
-  transform: translate3d(0, 0, 0);
-  transition: transform 0.14s ease-out, background-color 0.15s ease-out;
+  background: var(--bg);
+  box-shadow: var(--shadow);
+  transition: transform 0.14s ease-out;
 }
 
 #stick.active #stick-knob {
-  transition: background-color 0.15s ease-out;
+  transition: none;
 }
 
 #stick.sprinting #stick-knob {
   background: var(--accent);
 }
 
-/* Keep desktop completely free of mobile touch pads */
 @media (pointer: fine) {
   #joystick-zone,
   #fly-pad {
     display: none !important;
   }
+
+  /* The centre and the dock would meet. */
+  @media (max-width: 900px) {
+    #action-btn {
+      bottom: calc(var(--bottom) + 68px);
+    }
+
+    #drive-btn {
+      bottom: calc(var(--bottom) + 126px);
+    }
+  }
 }
 
-/* Keep chat trigger, action button and toast clear of touch controls */
 @media (pointer: coarse) {
-  body.has-joystick .nus-mp-chat-wrap {
-    bottom: calc(max(14px, env(safe-area-inset-bottom)) + 114px);
+  :root {
+    --edge: 12px;
+  }
+
+  #where {
+    width: min(270px, calc(100vw - 2 * var(--edge) - 64px));
+  }
+
+  /* The dock splits: company, map, waves and sound at the top, ways of moving by the thumb. */
+  #dock {
+    display: contents;
+  }
+
+  #toy-bar,
+  #controls-bar {
+    position: fixed;
+    right: var(--right);
+    z-index: 20;
+    display: flex;
+    gap: 2px;
+    padding: 4px;
+    border-radius: var(--round);
+    background: var(--bg);
+    box-shadow: var(--shadow);
+  }
+
+  #toy-bar {
+    top: var(--top);
+    flex-direction: column;
+  }
+
+  body:has(#fps) #toy-bar {
+    top: calc(var(--top) + 48px);
+  }
+
+  #controls-bar {
+    right: max(20px, env(safe-area-inset-right));
+    bottom: calc(max(24px, env(safe-area-inset-bottom)) + 76px);
+  }
+
+  body:has(#fly-pad:not([hidden])) #controls-bar {
+    bottom: calc(max(24px, env(safe-area-inset-bottom)) + 150px);
   }
 
   #action-btn {
-    bottom: calc(max(14px, env(safe-area-inset-bottom)) + 168px);
+    bottom: calc(max(24px, env(safe-area-inset-bottom)) + 142px);
+  }
+
+  #drive-btn {
+    bottom: calc(max(24px, env(safe-area-inset-bottom)) + 200px);
   }
 
   #toast {
-    top: calc(max(12px, env(safe-area-inset-top)) + 54px);
+    top: calc(var(--top) + 112px);
+  }
+
+  #chat {
+    bottom: auto;
+    top: calc(var(--top) + 170px);
+    width: min(300px, calc(100vw - 2 * var(--edge) - 64px));
+  }
+
+  #chat.is-open {
+    left: var(--left);
+    right: var(--right);
+    top: auto;
+    bottom: var(--bottom);
+    width: auto;
   }
 }
 
-/* Focus visibility */
-button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
-
-/* Compact landscape phones */
+/* Phones on their side */
 @media (max-height: 440px) {
   #place-list {
-    max-height: calc(100vh - 76px);
+    max-height: calc(100vh - 90px);
+  }
+
+  @media (pointer: coarse) {
+    #toy-bar {
+      flex-direction: row;
+    }
+
+    #action-btn {
+      bottom: max(24px, env(safe-area-inset-bottom));
+    }
+
+    #drive-btn {
+      bottom: calc(max(24px, env(safe-area-inset-bottom)) + 58px);
+    }
+
+    #toast {
+      top: var(--top);
+    }
   }
 }
