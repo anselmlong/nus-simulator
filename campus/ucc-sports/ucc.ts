@@ -1,18 +1,7 @@
-import {
-  clean,
-  defineBuilding,
-  dist2,
-  edgeNormal,
-  hash,
-  lerp,
-  offset,
-  resample,
-  type Builder,
-  type P2,
-  type P3,
-  type Ring,
-} from '../../bake/builder.ts';
-import { PAL, circleRing, groundRange, polyFace, roundStrut, slopedSlab, wallBox, wallText } from './kit.ts';
+import { clean, defineBuilding, dist2, edgeNormal, offset, surf, type Builder, type P2 } from '../../bake/builder.ts';
+import { PAL, groundRange, wallBox, wallText } from './kit.ts';
+import { Plane } from '../parts.ts';
+import { DATUM, FOYER_ROOF, buildFoyer, buildLawn, buildShell, foyerBack } from './ucc-front.ts';
 
 /**
  * University Cultural Centre (UCC, w54583930), its porte-cochère (w314372011),
@@ -22,11 +11,9 @@ import { PAL, circleRing, groundRange, polyFace, roundStrut, slopedSlab, wallBox
  * Eastward along the NUS Museum wall, ground slopes down from ~16 m to ~9.6 m,
  * exposing the multi-course warm brown stone plinth below the horizontal white render band.
  */
-const DATUM = 16.25;
-const FOYER_ROOF = DATUM + 12.6; // 28.85 m (3 tall storeys)
-const FOYER_PARAPET = FOYER_ROOF + 2.15; // 31.0 m (glass parapet with white raking struts)
-const MUSEUM_STONE_TOP = 18.85; // horizontal stone-to-render line (museum-01, ucc-11)
-const MUSEUM_TOP = 30.6; // Museum white parapet (slightly taller than adjacent glazed bay, ucc-11)
+const MUSEUM_STONE_TOP = 17.9; // stone-to-render line at the west end; it steps up to the east (ucc-museum 12)
+const MUSEUM_TOP = 26.6; // 9 m above the drive, read off ucc-museum 02 from 20 m away
+const LOW_TOP = 23.2; // the single-storey white wall between the glazed bay and the museum (ucc-museum 02)
 const HALL_TOP = 39.2; // main concert hall concrete flytower/volume above foyer
 const THEATRE_TOP = 36.4; // secondary theatre volume behind foyer
 
@@ -34,15 +21,19 @@ export default defineBuilding({
   id: 'ucc-sports-ucc',
   replaces: ['w54583930', 'w314372011'],
   sources: [
-    'dossiers/ucc-sports/ucc-01..13.jpg: curved glazed foyer, 6 horizontal bronze rails, glass parapet with white raking triangle struts, pink-beige travertine blocks, concrete theatre volumes, barrel-vault porte-cochère, 2023 brown wedge sign, Ng Eng Teng bronze sculptures, interior balconies and stair',
+    'realism refs ucc-museum/15, 03 (KartaView, 9 March 2023): the white shell over the drive with its brown ribbed fascia, thin dark posts, bollards, brown entrance box and arched wall. It replaced the glazed vault of 2006 (ucc-01)',
+    'realism refs ucc-museum/01, 02, 05, 08, 14: foyer seen through its glass, white blades behind the glass parapet, I WAS HERE letters, silver palms, rain trees, the low wall with four slots between the glazed bay and the museum',
+    'dossiers/ucc-sports/ucc-02..13.jpg: curved glazed foyer, 6 horizontal bronze rails, pink-beige travertine blocks, concrete theatre volumes, 2023 brown wedge sign, Ng Eng Teng bronze sculptures, interior balconies and stair',
     'dossiers/ucc-sports/museum-01.jpg, ucc-11.jpg, lkcnhm-04.jpg: NUS Museum brown stone lower wall, white render upper wall with (1,3,1) vertical grooves, raised dark NUS MUSEUM signs on south and east walls, adjacent 3-storey glazed bay, heritage trail boards',
     'OSM w54583930 (UCC + NUS Museum) and w314372011 (porte-cochère) surveyed footprints',
   ],
   guesses: [
-    'exact heights of the rear concert hall (39.2 m) and theatre (36.4 m) volumes above datum',
-    'north back-of-house elevations repeat plain pale concrete with sparse small square windows',
-    'exact position and scale of the 2023 wedge sign along the Kent Ridge Crescent drop-off',
-    'interior foyer depth behind the porte-cochère doors and simplified curved stair geometry',
+    'heights of the concert hall (39.2 m) and theatre (36.4 m) volumes',
+    'north side repeats plain pale concrete with sparse small square windows',
+    'place of the wedge sign, within three metres',
+    'the white shell is 21.6 m along the drive and 8.7 m high: solved from one 2023 photo whose own position is only good to a few metres; its east face and south side repeat what the west face shows',
+    'foyer: 9 m deep with a dark back wall; stair and balcony places read through the glass',
+    'the museum stone line steps up 0.35 m at a time towards the east',
   ],
   grades: [
     // Level the drop-off court and foyer forecourt lawn gently around DATUM
@@ -52,8 +43,10 @@ export default defineBuilding({
         [-544, -536],
         [-502, -518],
         [-476, -528],
-        [-484, -540],
-        [-538, -564],
+        [-484, -546],
+        [-507, -554],
+        [-531, -570],
+        [-538, -566],
       ]),
       y: DATUM - 0.08,
       falloff: 7,
@@ -84,19 +77,34 @@ export default defineBuilding({
     // out of the tall 15 m museum massing; it is built separately below as the real open-underneath
     // white covered bridge connecting UCC/Museum to LKCNHM & YST (yst-05.jpg, lkcnhm-16.jpg).
     const ring = clean(rawRing.filter((p) => !(p[0] > -368 && p[1] < -545)));
-    const pcRing = clean(site.def('w314372011').poly);
     const g = groundRange(site, ring);
     const low = g.min - 2.0;
 
-    // 1. Main building massing on surveyed footprint, subdivided by architectural zone per edge
-    // Build solid inner roof deck & base foundation across the whole footprint
-    b.prism(offset(ring, -0.35), low, FOYER_ROOF - 0.15, PAL.uccConcrete, {
-      top: PAL.roofDeck,
-      collide: false,
-      occlude: true,
-    });
-    b.barrier(ring, low, FOYER_ROOF, true);
-    b.floor(ring, FOYER_ROOF);
+    // 1. Mass: foyer and theatres on the west, the lower museum on the east, and between them a single-storey piece
+    //    that lets the sky through behind the glazed bay (ucc-museum 02, 11).
+    const from = ring.findIndex((p) => Math.hypot(p[0] + 473.87, p[1] + 536.42) < 1),
+      till = ring.findIndex((p) => Math.hypot(p[0] + 456.17, p[1] + 609.99) < 1),
+      walk = (i: number, j: number) => {
+        const o: P2[] = [];
+        for (let k = i; ; k = (k + 1) % ring.length) {
+          o.push(ring[k]);
+          if (k === j) return o;
+        }
+      };
+    // The foyer is left out of the solid: its front points give way to the back wall of the room.
+    const solid = walk(from, till).filter((p) => !(p[1] > -562 && p[0] < -490 && p[0] > -530)),
+      first = solid.findIndex((p) => Math.hypot(p[0] + 483.72, p[1] + 534.91) < 1) + 1;
+    solid.splice(first, 0, ...foyerBack);
+    const west = clean([...solid, [-451, -560], [-463, -560], [-466, -545], BAY_END]),
+      east = clean([...walk((till + 1) % ring.length, (from + ring.length - 1) % ring.length), [-455, -550], [-451, -560], ring[till]]),
+      notch = clean([BAY_END, [-462.41, -533.46], [-455, -550], [-451, -560], [-463, -560], [-466, -545]]);
+    b.prism(offset(west, -0.35), low, DATUM, PAL.uccConcrete, { top: false, collide: false });
+    b.prism(offset(west, -0.35), DATUM, FOYER_ROOF - 0.15, PAL.uccConcrete, { top: PAL.roofDeck, collide: false });
+    b.prism(offset(east, -0.35), low, MUSEUM_TOP - 0.6, PAL.uccConcrete, { top: PAL.roofDeck, collide: false });
+    b.prism(offset(notch, -0.2), low, LOW_TOP - 0.3, PAL.uccConcrete, { top: PAL.roofDeck, collide: false });
+    b.floor(west, FOYER_ROOF);
+    b.floor(east, MUSEUM_TOP);
+    b.floor(notch, LOW_TOP);
 
     // Walk every edge of the 33-point surveyed ring and dress each elevation authentically
     const n = ring.length;
@@ -105,19 +113,17 @@ export default defineBuilding({
       const c = ring[(i + 1) % n];
       const len = dist2(a, c);
       if (len < 0.3) continue;
+      if (!(mxz(a, c)[1] > -562 && edgeNormal(a, c)[1] > 0.55 && mxz(a, c)[0] > -538 && mxz(a, c)[0] < -482)) b.barrier([a, c], low, FOYER_ROOF);
       const mx = (a[0] + c[0]) / 2;
       const mz = (a[1] + c[1]) / 2;
       const en = edgeNormal(a, c);
 
-      // Zone A: South convex glazed foyer (v23..v28, x in -538..-483, facing south)
-      if (en[1] > 0.55 && mx > -538 && mx < -482 && mz > -562) {
-        buildFoyerEdge(b, a, c, low, mx > -515 && mx < -500);
-        continue;
-      }
+      // Zone A: the foyer glass has its own line (ucc-front.ts)
+      if (en[1] > 0.55 && mx > -538 && mx < -482 && mz > -562) continue;
 
       // Zone B: West pink-beige travertine stone block (v28..v29, x around -543, z around -562)
       if (mx < -536 && mz > -570 && en[1] > 0.5) {
-        buildTravertineEdge(b, a, c, low, FOYER_ROOF + 0.6, true);
+        buildTravertineEdge(b, a, c, low, FOYER_ROOF + 1.6, true);
         continue;
       }
 
@@ -135,11 +141,8 @@ export default defineBuilding({
 
       // Zone D: East travertine stone block & square 3-storey glazed bay (v21..v23, x in -484..-462)
       if (mx >= -484 && mx <= -461 && en[1] > 0.6) {
-        if (mx < -473) {
-          buildTravertineEdge(b, a, c, low, FOYER_ROOF + 0.5, false);
-        } else {
-          buildSecondaryGlazedBay(b, a, c, low, FOYER_ROOF + 0.3);
-        }
+        if (mx < -473) buildTravertineEdge(b, a, c, low, FOYER_ROOF + 1.6, false);
+        else buildEastBay(b, c, a, low, FOYER_ROOF + 2.4);
         continue;
       }
 
@@ -162,20 +165,37 @@ export default defineBuilding({
     // 2. Taller angular pale concrete concert hall & theatre volumes rising behind the foyer (ucc-03, ucc-07, ucc-08)
     buildTheatreVolumes(b);
 
-    // 3. Porte-cochère (w314372011): chunky cream columns, beam fascia & curved glass barrel vault (ucc-01)
-    buildPorteCochere(b, pcRing);
-
-    // 4. Open foyer entrance lobby & curved stair behind the porte-cochère (ucc-09, ucc-10)
-    buildFoyerInterior(b);
+    // 3. The see-through foyer, and the white shell of 2018 to 2023 over the drive
+    buildFoyer(b, low);
+    buildShell(b, site);
 
     // 5. Elevated 1-storey white covered overpass bridge over Conservatory Drive linking UCC/Museum to LKCNHM & YST (yst-05.jpg, lkcnhm-16.jpg)
     buildConservatoryOverpass(b, site);
 
-    // 6. Forecourt features: 2023 brown wedge sign (ucc-12), 3 Ng Eng Teng gold sculptures (ucc-03..05),
-    //    red-brick footpath, Heritage Trail boards (museum-01), and Bismarck / royal palms.
-    buildForecourt(b, site);
+    // 6. Lawn, sculpture, letters, wedge sign and planting; heritage boards at the museum wall
+    buildLawn(b, site);
+    for (const [bx, bz] of [
+      [-419.5, -515.5],
+      [-416.8, -514.5],
+    ] as P2[])
+      heritageBoard(b, bx, bz, site.ground(bx, bz));
   },
 });
+
+const mxz = (a: P2, c: P2): P2 => [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2];
+/** Where the glazed bay east of the foyer turns its corner. */
+const BAY_END: P2 = [-468.3, -534.98];
+
+function heritageBoard(b: Builder, x: number, z: number, g: number) {
+  const w = new Plane([x - 0.62, z - 0.22], [x + 0.62, z + 0.22]);
+  for (const u of [0.14, 1.12]) {
+    const p = w.xz(u, 0);
+    b.column(p[0], p[1], 0.055, g - 0.2, g + 1.75, PAL.boardPost, 'near');
+  }
+  w.bar(b, 0, w.len, g + 0.85, g + 1.7, 0.02, 0.1, PAL.signDark, 'near');
+  w.rect(b, 0.08, w.len - 0.08, g + 0.93, g + 1.52, 0.115, PAL.museumRender, 'near');
+  b.text('KENT RIDGE HERITAGE TRAIL', { at: w.p(0.1, g + 1.58, 0.1), along: w.t, height: 0.055, depth: 0.008, surface: PAL.signWhite, font: 'helvetiker_bold', reach: 'near' });
+}
 
 function buildConservatoryOverpass(b: Builder, site: { ground(x: number, z: number): number }) {
   // Elevated white covered linkway spanning cleanly above Conservatory Drive north of YST's loggia (yst-05.jpg center-left)
@@ -209,127 +229,60 @@ function buildConservatoryOverpass(b: Builder, site: { ground(x: number, z: numb
   }
 }
 
-function buildFoyerEdge(b: Builder, a: P2, c: P2, low: number, hasEntrance: boolean) {
-  const len = dist2(a, c);
-  const t: P2 = [(c[0] - a[0]) / len, (c[1] - a[1]) / len];
-  const n = edgeNormal(a, c);
-  const pt = (u: number, o: number): P2 => [a[0] + t[0] * u + n[0] * o, a[1] + t[1] * u + n[1] * o];
-
-  // Low granite plinth base strip beneath the glass
-  wallBox(b, a, c, 0, len, low, DATUM + 0.15, -0.35, 0.08, PAL.granite, 'always');
-
-  // Main 3-storey clear green-tinted glass curtain wall (leaving open entrance portal under porte-cochère)
-  if (hasEntrance && len > 6) {
-    const d0 = len * 0.28;
-    const d1 = len * 0.72;
-    const doorTop = DATUM + 3.4;
-    b.glazing([pt(0, -0.05), pt(d0, -0.05)], {
-      y0: DATUM + 0.15,
-      y1: FOYER_ROOF,
-      bay: 1.55,
-      glass: PAL.uccGlass,
-      mullion: { width: 0.06, depth: 0.09, surface: PAL.uccBronzeRail },
-      collide: true,
-    });
-    b.glazing([pt(d1, -0.05), pt(len, -0.05)], {
-      y0: DATUM + 0.15,
-      y1: FOYER_ROOF,
-      bay: 1.55,
-      glass: PAL.uccGlass,
-      mullion: { width: 0.06, depth: 0.09, surface: PAL.uccBronzeRail },
-      collide: true,
-    });
-    // Glass above the open entrance doors
-    b.glazing([pt(d0, -0.05), pt(d1, -0.05)], {
-      y0: doorTop,
-      y1: FOYER_ROOF,
-      bay: 1.55,
-      glass: PAL.uccGlass,
-      mullion: { width: 0.06, depth: 0.09, surface: PAL.uccBronzeRail },
-      collide: false,
-    });
-    // Door jamb frames
-    wallBox(b, a, c, d0 - 0.12, d0 + 0.06, DATUM, doorTop, -0.15, 0.1, PAL.uccBronzeRail, 'near');
-    wallBox(b, a, c, d1 - 0.06, d1 + 0.12, DATUM, doorTop, -0.15, 0.1, PAL.uccBronzeRail, 'near');
-  } else {
-    b.glazing([pt(0, -0.05), pt(len, -0.05)], {
-      y0: DATUM + 0.15,
-      y1: FOYER_ROOF,
-      bay: 1.55,
-      glass: PAL.uccGlass,
-      mullion: { width: 0.06, depth: 0.09, surface: PAL.uccBronzeRail },
-      collide: true,
-    });
-  }
-
-  // Translucent pale sky-tinted glass parapet above roof (ucc-03, ucc-06, ucc-12)
-  b.glazing([pt(0, -0.05), pt(len, -0.05)], {
-    y0: FOYER_ROOF,
-    y1: FOYER_PARAPET,
-    bay: 1.55,
-    glass: PAL.uccParapetGlass,
-    mullion: { width: 0.06, depth: 0.08, surface: PAL.uccBronzeRail },
-    collide: false,
-  });
-
-  // Iconic row of white diagonal raking struts visible against the parapet glass (ucc-03, ucc-06, ucc-12)
-  const strutBay = 2.15;
-  const nStruts = Math.max(2, Math.round(len / strutBay));
-  const step = len / nStruts;
-  for (let k = 0; k < nStruts; k++) {
-    const u0 = k * step + 0.15;
-    const u1 = (k + 0.82) * step;
-    const pLow = pt(u0, 0.04);
-    const pHigh = pt(u1, 0.04);
-    const pVert = pt(u1, 0.04);
-    // Diagonal raking bar + vertical post forming the crisp triangular row
-    roundStrut(b, [pLow[0], FOYER_ROOF + 0.12, pLow[1]], [pHigh[0], FOYER_PARAPET - 0.12, pHigh[1]], 0.075, PAL.ystWhite, 6, 'mid');
-    roundStrut(b, [pVert[0], FOYER_ROOF + 0.12, pVert[1]], [pVert[0], FOYER_PARAPET - 0.12, pVert[1]], 0.06, PAL.ystWhite, 6, 'mid');
-  }
-
-  // Six pale-bronze horizontal round rails outside the glass (pairs at L2 & L3, roof soffit, top cap)
-  const railYs = [
-    DATUM + 3.55,
-    DATUM + 4.35,
-    DATUM + 7.75,
-    DATUM + 8.55,
-    FOYER_ROOF,
-    FOYER_PARAPET - 0.05,
-  ];
-  for (const ry of railYs) {
-    wallBox(b, a, c, 0, len, ry - 0.07, ry + 0.07, 0.1, 0.24, PAL.uccBronzeRail, 'mid');
-  }
-
-  // Subtle exterior rhythm of interior pale-green cylindrical columns visible through foyer glass
-  const colStep = 6.2;
-  const nCols = Math.max(1, Math.floor(len / colStep));
-  for (let k = 1; k <= nCols; k++) {
-    const u = (k - 0.5) * (len / nCols);
-    const cp = pt(u, 0.02);
-    if (hasEntrance && u > len * 0.26 && u < len * 0.74) continue;
-    // Slim pale column hint just proud of dark glass reflections so columns read like ucc-03
-    wallBox(b, a, c, u - 0.28, u + 0.28, DATUM + 0.15, FOYER_ROOF - 0.1, -0.02, 0.04, PAL.uccCol, 'near');
-    // Interior structural column behind glass
-    const ic = pt(u, -1.8);
-    b.column(ic[0], ic[1], 0.48, DATUM, FOYER_ROOF - 0.2, PAL.uccCol, 'near');
-    void cp;
-  }
-}
-
+const TRAVERTINE = ['#C6A797', '#BD9C8C', '#CDB0A0', '#B99684'].map((h) => surf('render', h));
 function buildTravertineEdge(b: Builder, a: P2, c: P2, low: number, top: number, isWestBlock: boolean) {
   const len = dist2(a, c);
   wallBox(b, a, c, 0, len, low, top, -0.35, 0.35, PAL.travertine, 'always', true);
-  // Subtle horizontal stone course bands
-  for (let y = DATUM + 1.2; y < top - 0.8; y += 2.2) {
-    wallBox(b, a, c, 0.1, len - 0.1, y, y + 0.06, 0.32, 0.38, PAL.travertineDark, 'near');
+  // Streaky slabs in 0.6 m courses, one stepped full-height recess and thin upside-down L grooves (ucc-museum 05)
+  const w = Plane.edge(a, c),
+    courses: number[] = [];
+  for (let y = DATUM - 0.9; y < top - 0.2; y += 0.62) courses.push(y);
+  courses.push(top - 0.12);
+  w.slabs(b, 0, len, courses, 1.1, 2.3, 0.365, TRAVERTINE, { gap: 0.008 });
+  const groove = (u: number, y0: number, y1: number, back: number) => {
+    w.rect(b, u, u + 0.07, y0, y1, 0.38, PAL.travertineDark, 'mid');
+    if (back) w.rect(b, u - back, u, y1 - 0.07, y1, 0.38, PAL.travertineDark, 'mid');
+  };
+  if (isWestBlock) {
+    w.bar(b, 0, len * 0.24, low, top + 0.4, 0.3, 0.62, PAL.travertine, 'far');
+    w.slabs(b, 0, len * 0.24, courses, 1.1, 2.3, 0.63, TRAVERTINE, { gap: 0.008 });
+    groove(len * 0.45, DATUM + 4.4, DATUM + 8.4, 0.5);
+    groove(len * 0.72, DATUM + 4.2, DATUM + 8, 0.6);
+  } else {
+    groove(len * 0.3, DATUM + 4.6, DATUM + 9.4, 0.5);
+    groove(len * 0.62, DATUM + 4.2, DATUM + 8.8, 0.6);
   }
-  // Signature full-height narrow recessed vertical groove & inverted-L grooves (ucc-03)
-  if (isWestBlock && len > 8) {
-    wallBox(b, a, c, len * 0.34, len * 0.34 + 0.18, DATUM + 1.5, top - 2.2, 0.32, 0.4, PAL.travertineDark, 'near');
-    wallBox(b, a, c, len * 0.68, len * 0.68 + 0.18, DATUM + 1.5, top - 2.2, 0.32, 0.4, PAL.travertineDark, 'near');
+  w.bar(b, 0, len, top - 0.12, top + 0.06, -0.4, 0.42, PAL.travertineDark, 'mid');
+}
+
+/** The glazed corner east of the stone: close rails below, two tall panes above, and the same glass round its side (ucc-museum 02, 11). */
+function buildEastBay(b: Builder, left: P2, vertex: P2, low: number, top: number) {
+  const front = new Plane(left, BAY_END),
+    side = new Plane(front.xz(front.len, 0.4), front.xz(front.len, -7.4));
+  for (const w of [new Plane(front.xz(0, 0.4), front.xz(front.len, 0.4)), side]) {
+    w.rect(b, 0, w.len, low, DATUM + 0.1, 0, PAL.granite);
+    w.rect(b, 0, w.len, DATUM + 0.1, top, 0, PAL.uccBayGlass);
+    b.barrier([w.xz(0), w.xz(w.len)], low, top);
+    const n = Math.round(w.len / 1.8);
+    for (let i = 0; i <= n; i++) w.bar(b, (i * w.len) / n - 0.035, (i * w.len) / n + 0.035, DATUM + 0.1, top, 0, 0.07, PAL.uccMullion, 'mid');
+    for (const y of [1.2, 2.6, 4.2, 5.5, 7, 8.3, 9.7, top - DATUM - 0.1]) w.bar(b, 0, w.len, DATUM + y - 0.09, DATUM + y + 0.09, 0.05, 0.24, PAL.uccBronzeRail, 'far');
   }
-  // Crisp parapet coping
-  wallBox(b, a, c, -0.05, len + 0.05, top - 0.15, top + 0.1, -0.4, 0.42, PAL.travertineDark, 'mid');
+  b.prism(clean([front.xz(0, 0.3), front.xz(front.len, 0.3), front.xz(front.len, -7.2), front.xz(0, -7.2)]), top - 0.3, top - 0.05, PAL.uccConcrete, { reach: 'far', collide: false, occlude: false });
+  // Single-storey white wall with four tall dark slots, up to the museum.
+  const low1 = new Plane(BAY_END, vertex),
+    y0 = DATUM + 0.9,
+    y1 = DATUM + 4.4,
+    slots = [0.8, 2.15, 3.5, 4.75].map((u) => ({ u0: u, u1: u + 0.36, y0, y1 }));
+  low1.rect(b, 0, low1.len, low, DATUM + 0.75, 0.12, PAL.museumStone);
+  low1.pierced(b, 0, low1.len, DATUM + 0.75, LOW_TOP, 0.12, slots, 0.3, PAL.museumRender);
+  for (const h of slots) low1.rect(b, h.u0, h.u1, h.y0, h.y1, -0.17, PAL.mpshWindow);
+  low1.bar(b, 0, low1.len, LOW_TOP - 0.08, LOW_TOP + 0.06, -0.3, 0.16, PAL.uccConcrete, 'mid');
+  // End of the taller museum wall above it.
+  facetSide(b, vertex);
+}
+function facetSide(b: Builder, vertex: P2) {
+  const w = new Plane([-455, -550], vertex);
+  w.rect(b, 0, w.len, LOW_TOP - 0.4, MUSEUM_TOP, 0, PAL.museumRender);
 }
 
 function buildSecondaryGlazedBay(b: Builder, a: P2, c: P2, low: number, top: number) {
@@ -369,6 +322,7 @@ function buildWestWhiteWall(b: Builder, a: P2, c: P2, low: number, top: number) 
   }
 }
 
+const MUSEUM_SLABS = ['#8F6F58', '#9A7755', '#8C7A68', '#84695A', '#98724F', '#937463', '#8A6F5C'].map((h) => surf('concrete', h));
 function buildMuseumEdge(
   b: Builder,
   a: P2,
@@ -378,65 +332,49 @@ function buildMuseumEdge(
   hasSouthSign: boolean,
   hasEastSign: boolean,
 ) {
-  const len = dist2(a, c);
-  // Lower brown stone slab plinth running down into the sloping lawn (museum-01, ucc-11)
-  wallBox(b, a, c, 0, len, low, MUSEUM_STONE_TOP, -0.35, 0.22, PAL.museumStone, 'always', true);
-  // Horizontal stone course joints (about 1.05 m per course)
-  for (let y = low + 1.2; y < MUSEUM_STONE_TOP - 0.3; y += 1.05) {
-    wallBox(b, a, c, 0, len, y, y + 0.06, 0.2, 0.27, PAL.museumStoneDark, 'near');
-  }
-  // Slabs of uneven tone, course by course (museum-01)
-  if (isSouthWall && len > 12) {
-    const SLAB = 1.9;
-    for (let row = 0; row < 6; row++)
-      for (let k = 0; k < Math.floor(len / SLAB); k++) {
-        const r = hash(row, k, a[0]);
-        if (r < 0.42) continue;
-        const y1 = MUSEUM_STONE_TOP - row * 1.05;
-        wallBox(b, a, c, k * SLAB + 0.02, (k + 1) * SLAB - 0.02, y1 - 1.03, y1 - 0.02, 0.2, 0.235, r > 0.72 ? PAL.museumStoneDark : PAL.museumStoneLight, 'near');
-      }
-  }
-
-  // Upper crisp off-white rendered museum wall
-  wallBox(b, a, c, 0, len, MUSEUM_STONE_TOP, MUSEUM_TOP, -0.35, 0.24, PAL.museumRender, 'always', true);
-  // Crisp cornice lip
-  wallBox(b, a, c, 0, len, MUSEUM_TOP - 0.18, MUSEUM_TOP + 0.08, -0.35, 0.3, PAL.uccConcrete, 'mid');
-
-  // Characteristic vertical groove groups (1, then 3 close together, then 1) on the white render (ucc-11, museum-01)
-  if (len > 14) {
-    const groupW = 12.0;
-    const nGroups = Math.max(1, Math.floor((len - 4) / groupW));
-    const startU = (len - nGroups * groupW) / 2;
-    for (let g = 0; g < nGroups; g++) {
-      const baseU = startU + g * groupW;
-      const slots = [0.8, 4.2, 5.4, 6.6, 10.0];
-      for (const du of slots) {
-        if (baseU + du + 0.3 < len - 0.5) {
-          wallBox(
-            b,
-            a,
-            c,
-            baseU + du,
-            baseU + du + 0.22,
-            MUSEUM_STONE_TOP + 2.6,
-            MUSEUM_TOP - 2.0,
-            0.22,
-            0.32,
-            PAL.uccConcrete,
-            'mid',
-          );
-        }
+  const len = dist2(a, c),
+    w = Plane.edge(a, c),
+    // u runs west to east on the south walls. Panels of 10 to 13 m stand a little forward of each other, and the stone line steps up at each.
+    panels = Math.max(1, Math.round(len / 11.5)),
+    pw = len / panels;
+  wallBox(b, a, c, 0, len, low, MUSEUM_TOP, -0.35, 0.05, PAL.museumRender, 'always', true);
+  for (let k = 0; k < panels; k++) {
+    const u0 = k * pw,
+      u1 = u0 + pw,
+      o = 0.2 + 0.14 * (k % 2),
+      stone = isSouthWall ? MUSEUM_STONE_TOP + Math.min(1.05, 0.35 * (hasSouthSign ? k : a[0] > -400 ? 3 : 4)) : MUSEUM_STONE_TOP + 1.05,
+      courses: number[] = [stone - 0.012];
+    for (const h of [1.12, 1.12, 0.14, 1.12, 1.12, 1.12, 1.12, 1.12, 1.12, 1.12]) if (courses[0] > low + 0.5) courses.unshift(courses[0] - h);
+    w.bar(b, u0, u1, low, stone, 0, o - 0.015, PAL.museumStoneDark, 'always');
+    w.rect(b, u0, u1, low, stone, o - 0.012, PAL.museumStone, 'always');
+    w.slabs(b, u0, u1, courses, 0.75, 1.7, o, MUSEUM_SLABS, { gap: 0.011 });
+    // Render above: narrow slots cut in, one, then three close together, then one (ucc-museum 02, 11, 12).
+    const y0 = stone + 1.7,
+      y1 = MUSEUM_TOP - 1.9,
+      slots = (pw > 8 ? [0.13, 0.42, 0.53, 0.64, 0.9] : []).map((f, i) => ({ u0: u0 + f * pw, u1: u0 + f * pw + 0.36, y0: i === 0 || i === 4 ? y0 - 0.3 : y0, y1 }));
+    w.pierced(b, u0, u1, stone, MUSEUM_TOP, o, slots, 0.2, PAL.museumRender);
+    for (const h of slots) w.rect(b, h.u0, h.u1, h.y0, h.y1, o - 0.19, PAL.museumShade, 'far');
+    for (const [u, n] of [[u0, -1], [u1, 1]] as const)
+      b.face([w.p(u, stone, 0), w.p(u, stone, o), w.p(u, MUSEUM_TOP, o), w.p(u, MUSEUM_TOP, 0)], [w.t[0] * n, 0, w.t[1] * n], PAL.museumRender, 'mid');
+    // Joints: one above the slots, one through them.
+    for (const y of [MUSEUM_TOP - 1.35, stone + 4.6]) {
+      let u = u0;
+      for (const h of [...slots, { u0: u1, u1 }]) {
+        w.rect(b, u, h.u0, y, y + 0.022, o + 0.012, PAL.museumShade, 'near');
+        u = h.u1;
+        if (y > y1) u = h.u0;
       }
     }
+    w.bar(b, u0, u1, MUSEUM_TOP - 0.03, MUSEUM_TOP + 0.05, -0.35, o + 0.03, PAL.uccConcrete, 'mid');
   }
 
   // Raised dark grey "NUS MUSEUM" lettering on the south bending wall just above the stone (museum-01)
   if (hasSouthSign) {
     wallText(b, a, c, 'NUS MUSEUM', {
       fromLeft: Math.max(4, len - 22.0),
-      y: MUSEUM_STONE_TOP + 0.95,
-      height: 1.05,
-      out: 0.28,
+      y: MUSEUM_STONE_TOP + 1.35,
+      height: 1.0,
+      out: 0.36,
       depth: 0.12,
       surface: PAL.museumSign,
       font: 'helvetiker_bold',
@@ -449,9 +387,9 @@ function buildMuseumEdge(
   if (hasEastSign) {
     wallText(b, a, c, 'NUS MUSEUM', {
       fromLeft: Math.max(1.5, (len - 9.5) / 2),
-      y: MUSEUM_TOP - 2.8,
+      y: MUSEUM_TOP - 1.7,
       height: 0.9,
-      out: 0.28,
+      out: 0.36,
       depth: 0.12,
       surface: PAL.museumSign,
       font: 'helvetiker_bold',
@@ -515,10 +453,10 @@ function buildTheatreVolumes(b: Builder) {
 
   // Secondary pale concrete Theatre volume behind the eastern foyer / museum junction (ucc-03, ucc-08)
   const theatreRing = clean([
-    [-488, -550],
-    [-432, -536],
-    [-424, -566],
-    [-456, -594],
+    [-488, -548],
+    [-469, -544.5],
+    [-466, -560],
+    [-458, -594],
     [-484, -582],
   ]);
   b.prism(theatreRing, FOYER_ROOF - 0.4, THEATRE_TOP, PAL.uccConcrete, {
@@ -533,232 +471,3 @@ function buildTheatreVolumes(b: Builder) {
   });
 }
 
-function buildPorteCochere(b: Builder, pcRing: Ring) {
-  // Surveyed footprint w314372011: roughly 15 m wide x 18 m deep projecting south from foyer
-  const beamY0 = DATUM + 4.55;
-  const beamY1 = DATUM + 5.35;
-
-  // Thick horizontal cream fascia frame around the porte-cochère perimeter (ucc-01)
-  const innerHole = offset(pcRing, -1.6);
-  b.prism(pcRing, beamY0, beamY1, PAL.uccCream, {
-    holes: innerHole.length >= 3 ? [innerHole] : [],
-    bottom: PAL.uccCream,
-    reach: 'always',
-    collide: false,
-  });
-
-  // Six stout cream cylindrical columns carrying the fascia (ucc-01)
-  const colPts: P2[] = [
-    [-518.6, -526.2],
-    [-512.8, -524.0],
-    [-507.2, -522.0],
-    [-514.8, -535.6],
-    [-509.5, -533.6],
-    [-504.2, -531.6],
-  ];
-  for (const [cx, cz] of colPts) {
-    b.column(cx, cz, 0.42, DATUM - 0.6, beamY0 + 0.05, PAL.uccCream, 'mid');
-  }
-
-  // Shallow arched curved glazed barrel vault centered directly over the porte-cochère OBB (-510.3, -531.7) (ucc-01)
-  const pcCenter: P2 = [-510.3, -531.7];
-  const ux = 0.941; // along drive (WSW -> ENE)
-  const uz = 0.338;
-  const vx = -uz; // perpendicular (across drive depth)
-  const vz = ux;
-  const halfLen = 7.0;
-  const halfSpan = 6.8;
-  const segs = 10;
-  const rise = 1.45;
-  const arcPt = (u: number, f: number): P3 => {
-    const ang = lerp(-0.55, 0.55, f);
-    const s = (f - 0.5) * (halfSpan * 2);
-    const y = beamY1 + rise * Math.cos(ang * (Math.PI / 1.1));
-    return [pcCenter[0] + ux * u + vx * s, y, pcCenter[1] + uz * u + vz * s];
-  };
-  for (let i = 0; i < segs; i++) {
-    const f0 = i / segs;
-    const f1 = (i + 1) / segs;
-    const p00 = arcPt(-halfLen, f0);
-    const p10 = arcPt(halfLen, f0);
-    const p11 = arcPt(halfLen, f1);
-    const p01 = arcPt(-halfLen, f1);
-    polyFace(b, [p00, p10, p11, p01], PAL.uccCanopyGlass, [0, 1, 0], 'mid');
-    polyFace(b, [p01, p11, p10, p00], PAL.uccCanopyGlass, [0, -1, 0], 'mid');
-  }
-  // Curved structural ribs along the barrel vault
-  for (let r = 0; r <= 4; r++) {
-    const u = lerp(-halfLen + 0.3, halfLen - 0.3, r / 4);
-    for (let i = 0; i < segs; i++) {
-      roundStrut(b, arcPt(u, i / segs), arcPt(u, (i + 1) / segs), 0.08, PAL.uccCream, 5, 'near');
-    }
-  }
-}
-
-function buildFoyerInterior(b: Builder) {
-  // Walkable double-height foyer lobby directly behind the open porte-cochère doors (ucc-09, ucc-10)
-  const lobbyRing = clean([
-    [-518, -544],
-    [-498, -537],
-    [-493, -550],
-    [-513, -557],
-  ]);
-  b.prism(lobbyRing, DATUM - 0.4, DATUM + 0.02, PAL.foyerFloor, { reach: 'near', collide: true, occlude: false });
-  // White L2 balcony slab along the back of the lobby
-  const balcRing = clean([
-    [-515, -551],
-    [-496, -544],
-    [-493, -550],
-    [-513, -557],
-  ]);
-  b.prism(balcRing, DATUM + 3.9, DATUM + 4.35, PAL.ystWhite, { bottom: PAL.ystWhite, reach: 'near', collide: true, occlude: false });
-  b.railing(
-    [
-      [-515, -551],
-      [-496, -544],
-    ],
-    DATUM + 4.35,
-    1.05,
-    PAL.uccBronzeRail,
-    PAL.uccParapetGlass,
-  );
-  // Grey-carpeted foyer stair rising to L2 balcony (ucc-09)
-  b.stairs([-503.5, -546.5], [-509.5, -549.5], 2.4, DATUM + 0.02, DATUM + 4.35, PAL.foyerCarpet);
-}
-
-function buildForecourt(b: Builder, site: { ground(x: number, z: number): number }) {
-  // 1. 2023 brown panelled wedge sign "UNIVERSITY / CULTURAL / CENTRE" along the south-west lawn edge (ucc-12)
-  // Oriented facing south-southeast toward Kent Ridge Crescent; high left end (west), sloping down right (east)
-  const sL: P2 = [-533.0, -523.8];
-  const sR: P2 = [-522.8, -519.8];
-  const sLen = dist2(sL, sR);
-  const st: P2 = [(sR[0] - sL[0]) / sLen, (sR[1] - sL[1]) / sLen];
-  const sn: P2 = [-st[1], st[0]]; // ensure normal faces south (+z)
-  const outN: P2 = sn[1] > 0 ? sn : [-sn[0], -sn[1]];
-  const sBase = Math.min(site.ground(sL[0], sL[1]), site.ground(sR[0], sR[1])) - 1.4;
-  const sTopL = site.ground(sL[0], sL[1]) + 3.45;
-  const sTopR = site.ground(sR[0], sR[1]) + 1.95;
-
-  const sPt = (f: number, o: number): P2 => [
-    lerp(sL[0], sR[0], f) + outN[0] * o,
-    lerp(sL[1], sR[1], f) + outN[1] * o,
-  ];
-  const sTopAt = (f: number) => lerp(sTopL, sTopR, f);
-
-  // Left solid wedge portion (f = 0..0.64) + right beam above cutout (f = 0.64..0.90) + right leg (0.90..1.0)
-  const cutY = site.ground(sR[0], sR[1]) + 1.05;
-  const drawWedgeSection = (f0: number, f1: number, yBot: number) => {
-    const a0 = sPt(f0, -0.18),
-      b0 = sPt(f1, -0.18),
-      b1 = sPt(f1, 0.18),
-      a1 = sPt(f0, 0.18);
-    const y0 = sTopAt(f0),
-      y1 = sTopAt(f1);
-    // Front face
-    polyFace(b, [[a1[0], yBot, a1[1]], [b1[0], yBot, b1[1]], [b1[0], y1, b1[1]], [a1[0], y0, a1[1]]], PAL.uccSignBrown, [outN[0], 0, outN[1]], 'mid');
-    // Back face
-    polyFace(b, [[b0[0], yBot, b0[1]], [a0[0], yBot, a0[1]], [a0[0], y0, a0[1]], [b0[0], y1, b0[1]]], PAL.uccSignBrown, [-outN[0], 0, -outN[1]], 'mid');
-    // Sloping top
-    polyFace(b, [[a1[0], y0, a1[1]], [b1[0], y1, b1[1]], [b0[0], y1, b0[1]], [a0[0], y0, a0[1]]], PAL.uccSignBrown, [0, 1, 0], 'mid');
-    // Ends
-    polyFace(b, [[a0[0], yBot, a0[1]], [a1[0], yBot, a1[1]], [a1[0], y0, a1[1]], [a0[0], y0, a0[1]]], PAL.uccSignBrown, [-st[0], 0, -st[1]], 'mid');
-    polyFace(b, [[b1[0], yBot, b1[1]], [b0[0], yBot, b0[1]], [b0[0], y1, b0[1]], [b1[0], y1, b1[1]]], PAL.uccSignBrown, [st[0], 0, st[1]], 'mid');
-  };
-  drawWedgeSection(0, 0.66, sBase);
-  drawWedgeSection(0.66, 0.92, cutY);
-  drawWedgeSection(0.92, 1.0, sBase);
-
-  // Raised pale metal 3-line text "UNIVERSITY / CULTURAL / CENTRE" on the front face (ucc-12)
-  const textStart = sPt(0.08, 0.21);
-  const textY0 = site.ground(sL[0], sL[1]) + 0.92;
-  const lines = ['CENTRE', 'CULTURAL', 'UNIVERSITY'];
-  for (let li = 0; li < lines.length; li++) {
-    b.text(lines[li], {
-      at: [textStart[0], textY0 + li * 0.52, textStart[1]],
-      along: st,
-      height: 0.36,
-      depth: 0.05,
-      surface: PAL.uccSignLetter,
-      font: 'helvetiker_bold',
-      spacing: 1.05,
-      reach: 'mid',
-    });
-  }
-
-  // 2. Three gold-bronze Ng Eng Teng bird-woman sculptures on 2 m grey granite pedestals on the south lawn (ucc-03..05)
-  const sculptures: [number, number, number][] = [
-    [-531.5, -547.5, 0.6],
-    [-522.0, -540.5, 0.45],
-    [-511.5, -536.0, 0.35],
-  ];
-  for (const [sx, sz, yaw] of sculptures) {
-    const gy = site.ground(sx, sz);
-    b.column(sx, sz, 0.24, gy - 0.3, gy + 1.95, PAL.granite, 'near');
-    // Sculpted stylized gold bird-woman body + raised conical head
-    b.box([sx, gy + 1.95, sz], [1.25, 0.62, 0.48], PAL.goldBronze, { yaw, reach: 'near' });
-    b.box([sx + Math.cos(yaw) * 0.42, gy + 2.52, sz + Math.sin(yaw) * 0.42], [0.55, 0.55, 0.42], PAL.goldBronze, {
-      yaw: yaw + 0.25,
-      reach: 'near',
-    });
-  }
-
-  // 3. Red-brick footpath along the outer road edge of the front lawn (ucc-02, ucc-06)
-  const pathPts = resample(
-    [
-      [-555, -540],
-      [-542, -533],
-      [-529, -526],
-      [-516, -522],
-    ],
-    4,
-  );
-  for (let i = 0; i < pathPts.length - 1; i++) {
-    const p0 = pathPts[i];
-    const p1 = pathPts[i + 1];
-    const pn = edgeNormal(p0, p1);
-    const w = 1.6;
-    const seg = clean([
-      p0,
-      p1,
-      [p1[0] + pn[0] * w, p1[1] + pn[1] * w],
-      [p0[0] + pn[0] * w, p0[1] + pn[1] * w],
-    ]);
-    const y = Math.max(site.ground(p0[0], p0[1]), site.ground(p1[0], p1[1])) + 0.05;
-    b.prism(seg, y - 0.4, y, PAL.brickPath, { reach: 'near', collide: false, occlude: false });
-  }
-
-  // 4. Two Kent Ridge Heritage Trail boards in front of the NUS Museum brown stone wall (museum-01)
-  for (const [bx, bz] of [
-    [-419.5, -515.5],
-    [-416.8, -514.5],
-  ] as P2[]) {
-    const gy = site.ground(bx, bz);
-    b.column(bx - 0.4, bz, 0.05, gy - 0.2, gy + 1.5, PAL.museumStoneDark, 'near');
-    b.column(bx + 0.4, bz, 0.05, gy - 0.2, gy + 1.5, PAL.museumStoneDark, 'near');
-    b.box([bx, gy + 0.95, bz], [1.15, 0.9, 0.08], PAL.signDark, { yaw: -0.34, reach: 'near' });
-    b.box([bx, gy + 1.0, bz + 0.05], [1.0, 0.72, 0.05], PAL.museumRender, { yaw: -0.34, reach: 'near' });
-  }
-
-  // 5. Planting: Bismarck palms at the west travertine block + tall royal palms along the foyer curve (ucc-03, ucc-06)
-  b.planting(
-    clean([
-      [-549, -562],
-      [-537, -558],
-      [-539, -553],
-      [-551, -557],
-    ]),
-    { size: 1.4, density: 1.3 },
-  );
-  for (const [px, pz, r] of [
-    [-546, -559, 2.2],
-    [-541, -557, 2.3],
-    [-520, -540, 3.0],
-    [-515, -538, 3.2],
-    [-503, -534, 3.2],
-    [-494, -532, 3.0],
-  ] as const) {
-    b.tree({ x: px, z: pz, radius: r, species: 'palm' });
-  }
-  void circleRing;
-  void slopedSlab;
-}
