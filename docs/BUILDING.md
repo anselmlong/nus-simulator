@@ -39,7 +39,7 @@ The baker finds modules by listing `campus/`, so there is no registry. Two modul
 
 ## Weather and planting come for free
 
-- Walls are streaked from the top edge of each face you draw and darkened near the ground (`WEATHER` in `shared/format.ts`). Draw a sill, spandrel or parapet as its own face and rain runs from it. Do not paint stains.
+- Walls are streaked from the top edge of each face you draw and darkened near the ground (`WEATHER` in `shared/format.ts`). Draw a sill, spandrel or parapet as its own face and rain runs from it. Do not paint stains. Anything with a `floor` or ceiling above it stays clean.
 - Trees and beds are planted against bare lawn walls by `bake/planting.ts`. `paving`, `floor` and `clearTrees` keep them off; letters drawn with `text` stay visible.
 
 ## Look at the result

@@ -128,7 +128,7 @@ void main() {
   float ao = vC.a, refl = 0.0, gloss = 0.0, glow = 0.0, wall = level ? 0.0 : 1.0, far1 = smoothstep(0.35, 1.2, max(d.x, d.y)); vec3 inside = vec3(0.0);
   // Weather: rain carries dirt off every ledge and sill, so streaks hang from the top edge of a face and fade as they run down; splash and algae climb from the ground.
   // Kerbs and steps are too low to show either, and rooms stay dry.
-  float out1 = smoothstep(0.22, 0.5, ao), worn = smoothstep(0.36, 0.68, nz.r), tall = smoothstep(0.35, 1.1, vH.x + vH.y), drip = wall * upright * tall * out1 * smoothstep(0.46, 0.74, nf.g + 0.20 * exp(-vH.y * 1.4)) * (exp(-vH.y * 0.6) + 0.04) * (0.15 + 0.75 * worn),
+  float out1 = smoothstep(0.22, 0.5, ao), worn = smoothstep(0.36, 0.68, nz.r), tall = smoothstep(0.35, 1.1, vH.x + vH.y), drip = wall * upright * tall * out1 * smoothstep(0.42, 0.72, nf.g + 0.24 * exp(-vH.y * 1.1)) * (exp(-vH.y * 0.5) + 0.04) * (0.30 + 0.70 * worn),
     damp = wall * tall * out1 * smoothstep(1.1, -0.1, vH.x + (0.5 - nz.g) * 1.4) * (0.25 + 0.75 * worn), pond = out1 * step(0.9, n.y) * smoothstep(0.38, 0.68, nz.r + 0.12 * (nf.r - 0.5));
   switch (vM) {
     case ${MAT.glass}: {
@@ -140,7 +140,7 @@ void main() {
     case ${MAT.metal}: alb *= (0.90 + 0.15 * nz.r) * (1.0 - 0.16 * drip - 0.22 * pond); refl = 0.09; break;
     case ${MAT.concrete}: {
       // Fair-faced concrete here is blotched grey with dark run-off below edges (SDE4, CLB, S-block photos).
-      alb *= 0.80 + 0.32 * nz.r + 0.10 * (nz.g - 0.5); alb *= 1.0 - vec3(0.30, 0.31, 0.34) * drip - vec3(0.24, 0.21, 0.27) * damp - vec3(0.26, 0.26, 0.28) * pond;
+      alb *= 0.80 + 0.32 * nz.r + 0.10 * (nz.g - 0.5); alb *= 1.0 - vec3(0.34, 0.35, 0.39) * drip - vec3(0.24, 0.21, 0.27) * damp - vec3(0.26, 0.26, 0.28) * pond;
       alb *= 1.0 - 0.16 * max(upright * joint(uv.x, d.x, 2.4, 0.012), joint(uv.y, d.y, 1.2, 0.012)); break; }
     case ${MAT.brick}: { alb *= 1.0 - vec3(0.30, 0.30, 0.34) * damp - 0.16 * drip; float r = floor(uv.y / 0.075); vec2 id = vec2(floor((uv.x + mod(r, 2.0) * 0.11) / 0.22), r); float each = fract(sin(dot(id, vec2(12.9, 78.2))) * 43758.5);
       alb *= 0.78 + 0.20 * nf.g + 0.18 * nz.r + 0.16 * mix(0.5, each, 1.0 - smoothstep(0.012, 0.04, max(d.x * 0.5, d.y))); alb = mix(alb, vec3(0.42, 0.38, 0.33), 0.5 * max(joint(uv.y, d.y, 0.075, 0.006), joint(uv.x + mod(r, 2.0) * 0.11, d.x, 0.22, 0.006) * (1.0 - smoothstep(0.008, 0.028, max(d.x, d.y))))); break; }
@@ -155,7 +155,7 @@ void main() {
     default: {
       // Painted render: storeys and bays were repainted at different times, then streaked by rain.
       float bay = hash1(floor(uv / vec2(6.6, 3.4))) - 0.5; alb *= mix(1.0, 0.90 + 0.13 * nz.r + 0.035 * bay * upright * wall, 0.25 + 0.75 * out1);
-      alb *= 1.0 - vec3(0.34, 0.35, 0.39) * drip - vec3(0.20, 0.17, 0.24) * damp - vec3(0.30, 0.30, 0.33) * pond; }
+      alb *= 1.0 - vec3(0.46, 0.46, 0.52) * drip - vec3(0.20, 0.17, 0.24) * damp - vec3(0.30, 0.30, 0.33) * pond; }
   }
   float nl = max(dot(n, uSun), 0.0), sh = nl > 0.0 ? sunlight(vW, normalize(vN)) : 0.0;
   ao *= 1.0 - 0.38 * wall * exp(-max(vH.x, 0.0) * 3.5); // the crease where a wall meets the ground
