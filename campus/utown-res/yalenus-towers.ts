@@ -8,6 +8,7 @@ import { Axes, quad3, Wall } from './kit.ts';
  * nearly blank but for one slit of small windows, stepped tops behind fluted screens, and stacks of open sky gardens.
  */
 const PORTAL = surf('render', '#d6c3b3');
+const CEILING = surf('render', '#eeebe6');
 const SHADE = surf('render', '#877f72');
 const LOW = 3.6,
   RES = 3.1;
@@ -117,7 +118,7 @@ export default defineBuilding({
       foot(b, A, [-20.6, 0.7, 58.5, 67.2], y, 4.6, { W: ['t', 'p', 's'], S: ['t', 's', 's'], N: ['c', 's', 's'], E: ['p', 's', 's'] }, 3, 4.2);
       // Upper floors carried across the two-bay portal.
       const over = A.rect(-24.7, -13, 67.2, 80.1);
-      b.prism(over, lintel, t, NC.wall, { bottom: PORTAL, top: NC.deck, reach: 'always' });
+      b.prism(over, lintel, t, NC.wall, { bottom: CEILING, top: NC.deck, reach: 'always' });
       faces(b, A, over, (w, side) => {
         if (side === 'S') return;
         w.box(0, w.L, lintel - 0.1, lintel + 0.35, 0, 0.3, NC.band, 'far');
@@ -130,7 +131,11 @@ export default defineBuilding({
         w.box(0, w.L, t - 0.35, t + 0.1, 0, 0.34, NC.band, 'far');
       });
       b.prism(A.rect(-24.7, -13, 78.6, 80.1), 11.5, lintel, NC.wall, { reach: 'always' });
-      b.prism(A.rect(-24.9, -23.6, 72.6, 73.5), 11.5, lintel, NC.band, { reach: 'always' });
+      // Deep white frame round both bays: a jamb on the right too, and a thin wall between the bays set well back (1872626345)
+      b.prism(A.rect(-24.7, -21.6, 67.2, 68.3), 11.5, lintel, NC.wall, { reach: 'always' });
+      for (const [v0, v1] of [[67.1, 68.4], [78.5, 80.1]] as const) b.prism(A.rect(-25, -24.6, v0, v1), 11.5, lintel + 0.35, NC.band, { reach: 'far' });
+      b.prism(A.rect(-25, -24.6, 67.1, 80.1), lintel - 0.35, lintel + 0.35, NC.band, { bottom: CEILING, reach: 'far' });
+      b.prism(A.rect(-20.4, -13.4, 72.8, 73.1), 11.5, lintel, CEILING, { reach: 'always' });
       b.prism(A.rect(-24.7, -11, 67.2, 78.6), 11.2, 13.12, NC.brown, { reach: 'mid' });
       // The far side of the portal: a plain wall with two square openings on to the court.
       b.prism(A.rect(-13.4, -13, 67.2, 78.6), 16.6, lintel, PORTAL, { reach: 'far' });

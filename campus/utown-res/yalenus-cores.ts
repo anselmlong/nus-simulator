@@ -1,5 +1,5 @@
-import { clean, defineBuilding, type Builder, type P2, type Site } from '../../bake/builder.ts';
-import { clap, eavesRoof, faces, NC, NUSC, SAGA, storeys, type Side } from './college-walls.ts';
+import { clean, defineBuilding, surf, type Builder, type P2, type Site } from '../../bake/builder.ts';
+import { clap, eavesRoof, faces, grid, NC, NUSC, SAGA, storeys, type Side } from './college-walls.ts';
 import { groundRange, PAL, Wall, type Axes } from './kit.ts';
 
 /**
@@ -243,9 +243,10 @@ function oculus(b: Builder) {
   const DECK = FLOOR + 4.3,
     R0 = 13.2,
     R1 = 15.9,
-    from = -2.45,
-    to = 2.45,
-    N = 26,
+    // Both ends run in behind the mesh screens by the road
+    from = -2.34,
+    to = 2.34,
+    N = 22,
     at = (r: number, a: number): P2 => A.at(O[0] + 1.6 + r * Math.cos(a), O[1] + r * Math.sin(a));
   for (let i = 0; i < N; i++) {
     const a = from + ((to - from) * i) / N,
@@ -257,16 +258,16 @@ function oculus(b: Builder) {
       const w = new Wall(b, at(r, l), at(r, q));
       // Inner face looks to the pool, outer face to the garden; both carry a rail, the inner one a mesh drape as well.
       for (const s of [w, new Wall(b, at(r, q), at(r, l))]) {
-        s.quad(0, s.L, DECK + 0.08, DECK + 1.05, 0, NC.railMesh, 'mid');
-        if (r === R0) s.quad(0.05, s.L - 0.05, DECK - 2, DECK - 0.55, 0, NC.mesh, 'far');
+        for (let k = 0; k < 4; k++) s.quad(0, s.L, DECK + 0.12 + k * 0.23, DECK + 0.16 + k * 0.23, 0, NC.rail, 'mid');
+        if (r === R0) grid(s, 0.05, s.L - 0.05, DECK - 2, DECK - 0.55, 0);
       }
-      w.box(0, w.L, DECK + 1.04, DECK + 1.14, -0.05, 0.05, NC.rail, 'mid');
+      w.box(0, w.L, DECK + 1.04, DECK + 1.1, -0.03, 0.03, NC.rail, 'far');
+      for (const x of [0, w.L / 2]) w.box(x, x + 0.05, DECK, DECK + 1.04, -0.03, 0.03, NC.rail, 'mid');
     }
-    if (i % 2 === 0 || i === N - 1) {
-      const p = at(R0 + 0.3, i === N - 1 ? z : a),
-        q = at(R1 - 0.3, i === N - 1 ? z : a);
-      b.column(p[0], p[1], 0.22, FLOOR - 0.5, DECK - 0.5, NC.band, 'far');
-      b.column(q[0], q[1], 0.22, FLOOR - 0.5, DECK - 0.5, NC.band, 'mid');
+    // One ring of slim columns under the inner edge
+    if (i) {
+      const p = at(R0 + 0.35, a);
+      b.column(p[0], p[1], 0.17, FLOOR - 0.5, DECK - 0.5, NC.band, 'far');
     }
     // Rooms behind the northern arc, glazed on both floors.
     if (a > 0.75) {
@@ -290,13 +291,16 @@ function oculus(b: Builder) {
       for (let k = 0; k <= 4; k++) w.box(0, w.L, FLOOR + 0.2 + k * 2, FLOOR + 0.3 + k * 2, 0.08, 0.2, NC.rail, 'mid');
     });
   }
+  // One dark drive under the whole roof, from the road to the ring
+  b.prism(clean([...Array.from({ length: 25 }, (_, i) => at(R1 - 0.2, from + ((to - from) * i) / 24)), A.at(-31.6, -38.9), A.at(-31.6, -60.3)]), FLOOR - 0.4, FLOOR + 0.05, DRIVE, { reach: 'far', collide: false, occlude: false });
   // The pool: a drum of black stone brimming with water.
   const disc = (r: number): P2[] => Array.from({ length: 36 }, (_, i): P2 => A.at(O[0] + r * Math.cos((i * Math.PI) / 18), O[1] + r * Math.sin((i * Math.PI) / 18)));
   b.prism(disc(5.4), FLOOR - 0.3, FLOOR + 0.14, PAL.voidDark, { reach: 'mid' });
   b.prism(disc(5.7), FLOOR + 0.14, FLOOR + 0.62, PAL.voidDark, { top: PAL.voidDark, bottom: PAL.voidDark, reach: 'far' });
   b.prism(disc(5.35), FLOOR + 0.6, FLOOR + 0.64, PAL.voidDark, { top: surfWater, reach: 'far', collide: false });
 }
-const surfWater = PAL.ynWater;
+const surfWater = surf('water', '#0f1416');
+const DRIVE = surf('concrete', '#5d5c5a');
 
 function eastCore(b: Builder, site: Site) {
   const A = NUSC,
@@ -385,7 +389,6 @@ export default defineBuilding({
     'ponds, stepping stones and deck in the court placed from one oblique photo',
   ],
   grades: [{ ring: NUSC.rect(-31, 2, -65, -35), y: FLOOR - 0.02, falloff: 3 }],
-  paving: [{ ring: NUSC.rect(-31, 3, -65, -35), kind: 'stone' }],
   clearTrees: [NUSC.rect(-31, 5, -65, -34)],
   build(b, site) {
     westCore(b);

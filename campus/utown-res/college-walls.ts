@@ -8,21 +8,23 @@ export const SAGA = new Axes([-480, -1180], [-479, -1180]);
 
 /** The parts every NUS College building shares, read off the 2023 road views of Cendana, Elm, Saga and the two cores. */
 export const NC = {
-  wall: surf('render', '#dedddb'),
+  wall: surf('render', '#d4d1cc'),
   band: surf('render', '#efefee'),
   groove: surf('paint', '#aeaba5'),
   clap: surf('render', '#dfdbd0'),
   stone: surf('concrete', '#a4968a'),
   brown: surf('brick', '#76594c'),
   hood: surf('metal', '#767c7a'),
-  frame: surf('metal', '#565e5c'),
-  glass: surf('glass', '#587078'),
+  frame: surf('paint', '#3d3732'),
+  spandrel: surf('render', '#b7b8b6'),
+  glass: surf('glass', '#43564f'),
   dark: surf('paint', '#33363a'),
   louvre: surf('louvre', '#70757a'),
   paleLouvre: surf('louvre', '#d3d0c7'),
   crown: surf('render', '#eceae5'),
   crownGap: surf('render', '#c9cac7'),
   mesh: surf('louvre', '#8d9294'),
+  grid: surf('paint', '#8b9092'),
   railMesh: surf('metal', '#9da2a3'),
   rail: surf('metal', '#6a7072'),
   deck: surf('membrane', '#a5a59f'),
@@ -66,6 +68,14 @@ export function clap(w: Wall, x0: number, x1: number, y0: number, y1: number, op
     }
 }
 
+/** Open square mesh in a frame, seen through between its bars. */
+export function grid(w: Wall, x0: number, x1: number, y0: number, y1: number, out: number, pitch = 0.24, reach: Reach = 'mid') {
+  const n = Math.max(1, Math.round((x1 - x0) / pitch)),
+    m = Math.max(1, Math.round((y1 - y0) / pitch));
+  for (let i = 1; i < n; i++) w.quad(x0 + ((x1 - x0) * i) / n - 0.02, x0 + ((x1 - x0) * i) / n + 0.02, y0, y1, out, NC.grid, reach);
+  for (let j = 0; j <= m; j++) w.quad(x0, x1, y0 + ((y1 - y0) * j) / m - 0.025, y0 + ((y1 - y0) * j) / m + 0.025, out + 0.01, NC.grid, 'far');
+}
+
 function bay(b: Builder, w: Wall, kind: Bay, x0: number, x1: number, y0: number, y1: number) {
   const W = x1 - x0,
     H = y1 - y0,
@@ -88,7 +98,7 @@ function bay(b: Builder, w: Wall, kind: Bay, x0: number, x1: number, y0: number,
       clap(w, x0, x1, y0, y1, pair);
       // A light above the hood and a grey panel below the sill.
       for (const [l, r] of pair) {
-        w.quad(l, r, y0 + H * 0.02, y0 + H * 0.2, 0.03, NC.hood, 'mid');
+        w.quad(l, r, y0 + H * 0.02, y0 + H * 0.2, 0.03, NC.spandrel, 'mid');
         hooded(w, l, r, y0 + H * 0.22, y0 + H * 0.78);
         w.quad(l, r, y0 + H * 0.8, y0 + H * 0.96, 0.03, NC.glass, 'mid');
       }
@@ -127,10 +137,7 @@ function bay(b: Builder, w: Wall, kind: Bay, x0: number, x1: number, y0: number,
       return w.box(x0 + W * 0.15, x0 + W * 0.55, y0 + 1.2, y0 + 1.75, 0.05, 0.2, NC.plant, 'near');
     case 'a':
       w.quad(x0, x1, y0, y1 - 0.2, 0.03, NC.dark, 'far');
-      return each(1, W, (a, z) => {
-        w.quad(a, z, y1 - 1.7, y1 - 0.1, 0.3, NC.mesh, 'far');
-        w.quad(a, z, y1 - 1.76, y1 - 1.68, 0.32, NC.frame, 'near');
-      });
+      return each(1, W, (a, z) => grid(w, a, z, y1 - 1.75, y1 - 0.1, 0.1));
     case 't':
       clap(w, x0, x1, y0, y1, [0.25, 0.75].map((t) => [x0 + W * (t - 0.085) - 0.09, x0 + W * (t + 0.085) + 0.09] as const));
       return each(2, W * 0.17, (a, z) => {
@@ -232,7 +239,10 @@ export function shaft(b: Builder, A: Axes, ring: Ring, y0: number, floors: numbe
       for (let i = 0; i < n; i++) {
         const c = 0.5 + (i + 0.5) * step;
         w.quad(c + ww / 2 + 0.06, c + ww / 2 + 0.14, y0, top - 0.5, 0.3, NC.hood, 'near');
-        for (let k = 0; k < floors; k++) hooded(w, c - ww / 2, c + ww / 2, y0 + k * fh + 0.95, y0 + k * fh + 2.5);
+        for (let k = 0; k < floors; k++) {
+          hooded(w, c - ww / 2, c + ww / 2, y0 + k * fh + 0.95, y0 + k * fh + 2.5);
+          w.quad(c - ww / 2, c + ww / 2, y0 + k * fh + 0.55, y0 + k * fh + 0.92, 0.05, NC.spandrel, 'mid');
+        }
       }
       for (let k = 0; k < floors; k++) w.quad(0.45, w.L - 0.45, y0 + k * fh + 0.42, y0 + k * fh + 0.48, 0.015, NC.groove, 'near');
     }
