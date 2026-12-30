@@ -42,7 +42,7 @@ const S = {
   lattice: surf('metal', '#C3C9CC'),
   tilt: surf('glass', '#2B3550'),
   plank: surf('timber', '#A79C74'),
-  soffit: surf('metal', '#A5A29E'),
+  soffit: surf('metal', '#A39C9C'),
   soffitLine: surf('metal', '#6F6D6A'),
   rim: surf('metal', '#C2C2C0'),
   column: surf('metal', '#9E9FA3'),
@@ -54,13 +54,14 @@ const S = {
   yellow: surf('paint', '#D9A02E'),
   floor: surf('paver', '#B9B4AA'),
   hall: surf('render', '#D6D3CB'),
+  day: surf('glass', '#A9C4BE'),
   steel: surf('metal', '#A9AEB2'),
   sign: surf('sign', '#4B4B50'),
 };
 
 /** Main block, and the same without its drop-off corner. */
 const MAIN = clean([[465.79, 217.59], [521.32, 237.01], [547.28, 246.1], [531.75, 289.97], [520.27, 294.6], [512.2, 291.76], [511.18, 294.56], [510.41, 296.69], [506.83, 295.64], [510.86, 282.95], [498.47, 278.33], [503.69, 263.41], [493.24, 259.68], [490.86, 266.53], [477.87, 261.76], [480.26, 255.35], [426.24, 235.64], [436.67, 204.29]]);
-const LOW = clean([[465.79, 217.59], at(2, 0), at(2, 13), at(-3, 13), at(-3, 18), at(-19, 18), at(-19, 13), at(-31.2, 13), [531.75, 289.97], ...MAIN.slice(4)]);
+const LOW = clean([[465.79, 217.59], at(2, 0), at(2, 13), at(-3, 13), at(-3, 18), at(-30, 18), at(-30, 13), at(-31.2, 13), [531.75, 289.97], ...MAIN.slice(4)]);
 /** Curved end of the tower, from the fin round to the inner corner. */
 const CURVE: P2[] = Array.from({ length: 13 }, (_, i): P2 => {
   const t = i / 12,
@@ -320,40 +321,45 @@ function dropOff(b: Builder) {
     const p = at(s, d);
     b.box([p[0], SOFFIT - 0.03, p[1]], [0.3, 0.025, 0.3], S.lamp, { reach: 'near', collide: false });
   }
-  for (const [s, d] of [[-30.2, 7.4], [-18.6, 7], [-9.6, 8.2], [-30.8, -10.7], [-18, -10.8], [-6.6, -10.6]] as const) {
+  for (const [s, d] of [[-30.2, 7.4], [-16.6, 7.2], [-7.6, 8.2], [-30.8, -10.7], [-18, -10.8], [-6.6, -10.6]] as const) {
     const [x, z] = at(s, d);
     b.column(x, z, 0.5, 29, SOFFIT, S.column, 'far');
     for (const y of [35.2, 37.2]) b.column(x, z, 0.505, y, y + 0.03, S.soffitLine, 'near');
   }
 
   // Lobby recess: floor, back wall, magenta counter front, yellow columns, behind clear glass.
-  const room = clean([at(-3, 13), at(-3, 18), at(-19, 18), at(-19, 13)]);
+  const room = clean([at(-3, 13), at(-3, 18), at(-30, 18), at(-30, 13)]);
   b.prism(room, 33, LOBBY, S.hall, { top: S.floor });
-  const back = new Plane(at(-19, 17.9), at(-3, 17.9));
+  const back = new Plane(at(-30, 17.9), at(-3, 17.9));
   back.rect(b, 0, back.len, LOBBY, SOFFIT, 0, S.hall);
-  for (const [s, k] of [[-3.1, -1], [-18.9, 1]] as const) {
+  // Daylight and planting show through the far side of the lobby.
+  for (let u = 1; u < back.len - 3; u += 4.4) {
+    back.rect(b, u, u + 3.7, LOBBY + 1, SOFFIT - 1, 0.03, S.day, 'far');
+    back.rect(b, u + 0.4, u + 3.2, LOBBY + 1, LOBBY + 1.9, 0.04, PAL.roofGreen, 'mid');
+  }
+  for (const [s, k] of [[-3.1, -1], [-29.9, 1]] as const) {
     const w = k < 0 ? new Plane(at(s, 18), at(s, 13)) : new Plane(at(s, 13), at(s, 18));
     w.rect(b, 0, w.len, LOBBY, SOFFIT, 0, S.hall);
   }
-  const counter = new Plane(at(-9.5, 14.4), at(-3.3, 14.4));
+  const counter = new Plane(at(-12.6, 14.4), at(-3.3, 14.4));
   counter.bar(b, 0, counter.len, LOBBY, LOBBY + 1.05, -0.7, 0, S.magenta, 'far');
-  for (const s of [-16.5, -12.3, -6]) {
+  for (const s of [-28.5, -24.6, -15.8, -9]) {
     const [x, z] = at(s, 15.6);
     b.column(x, z, 0.32, LOBBY, SOFFIT, S.yellow, 'mid');
   }
-  openGlazing(b, [at(-19, 13), at(-16.5, 12.6), at(-13.6, 12.5)], LOBBY, SOFFIT, { fin: S.steel, inward: 0.12 });
-  openGlazing(b, [at(-10.4, 12.5), at(-7, 12.6), at(-3, 13)], LOBBY, SOFFIT, { fin: S.steel, inward: 0.12 });
+  openGlazing(b, [at(-30, 13), at(-26.5, 12.7), at(-22.4, 12.5)], LOBBY, SOFFIT, { fin: S.steel, inward: 0.12 });
+  openGlazing(b, [at(-18.6, 12.5), at(-14, 12.5), at(-8.5, 12.7), at(-3, 13)], LOBBY, SOFFIT, { fin: S.steel, inward: 0.12 });
   // Seven pale steps with rails at the thirds.
   const n = 7,
     rise = (LOBBY - FLOOR) / n;
-  for (let i = 0; i < n; i++) b.prism(clean([at(-7.5, 9.9 + i * 0.37), at(-16.5, 9.9 + i * 0.37), at(-16.5, 13.02), at(-7.5, 13.02)]), i ? FLOOR + i * rise - 0.02 : 33, FLOOR + (i + 1) * rise, S.step);
-  for (const s of [-10.4, -13.6]) {
+  for (let i = 0; i < n; i++) b.prism(clean([at(-14, 9.9 + i * 0.37), at(-26.5, 9.9 + i * 0.37), at(-26.5, 13.02), at(-14, 13.02)]), i ? FLOOR + i * rise - 0.02 : 33, FLOOR + (i + 1) * rise, S.step);
+  for (const s of [-18.4, -22.6]) {
     const [p, q] = [at(s, 9.9), at(s, 12.6)];
     b.face([[p[0], FLOOR + 0.95, p[1]], [q[0], LOBBY + 0.95, q[1]], [q[0], LOBBY + 1.01, q[1]], [p[0], FLOOR + 1.01, p[1]]], [T[0], 0, T[1]], S.dark, 'near');
     b.face([[p[0], FLOOR + 0.95, p[1]], [q[0], LOBBY + 0.95, q[1]], [q[0], LOBBY + 1.01, q[1]], [p[0], FLOOR + 1.01, p[1]]], [-T[0], 0, -T[1]], S.dark, 'near');
     for (const [r, y] of [[p, FLOOR], [q, LOBBY]] as const) b.column(r[0], r[1], 0.025, y, y + 1, S.steel, 'near');
   }
-  for (const [a, z] of [[-3.05, -7.5], [-16.5, -18.95]]) b.prism(clean([at(a, 10.6), at(z, 10.6), at(z, 13), at(a, 13)]), 33, LOBBY + 0.05, S.step, { top: PAL.roofGreen });
+  for (const [a, z] of [[-3.05, -14], [-26.5, -29.95]]) b.prism(clean([at(a, 10.6), at(z, 10.6), at(z, 13), at(a, 13)]), 33, LOBBY + 0.05, S.step, { top: PAL.roofGreen });
 
   // West side: beige stone with a steel lift door behind a row of white posts; the rest is plain stone.
   const st = new Plane(at(1.95, 13), at(1.95, 0));
@@ -365,6 +371,6 @@ function dropOff(b: Builder) {
     const [x, z] = st.xz(2.6 + i * 0.52, 1.2);
     b.column(x, z, 0.09, FLOOR - 0.3, FLOOR + 1.2, S.post, 'near');
   }
-  const e = new Plane(at(-31.2, 13), at(-19, 13));
+  const e = new Plane(at(-31.2, 13), at(-30, 13));
   e.rect(b, 0, e.len, 33, SOFFIT, 0.02, S.stone);
 }
