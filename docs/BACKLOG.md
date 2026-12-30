@@ -136,12 +136,20 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
   1856981945) and 1856588601 agree: road ahead and behind vanish 0-3 deg above the horizon (a gentle sag), side
   verticals upright. Source note in ground_patches.json rewritten, no geometry change; cutting width and exact levels
   stay unsourced. New spot aye-sbv-eastbound (vs 1856588601). Bank / abutment look is a new item at the end.
-- [ ] (in progress 2026-12-30, scheduled run) Single-lane one-way widths still at the 4.5 m fallback: Rochester Park (20 ways), Dover Close East, Sandwich
+- [x] Single-lane one-way widths still at the 4.5 m fallback: Rochester Park (20 ways), Dover Close East, Sandwich
       Road, Ghim Moh Link, Heng Mui Keng Terrace, Kent Ridge Drive, Folkestone Road, Vista Exchange Green (canopy /
       unreadable on z19; the Rochester Park imagery also sits ~3-5 m off OSM), and 343 unnamed lanes=1 one-way
       residential / service ways. Needs clearer imagery, OSM width tags or photos per road.
       (2026-12-18, blocked: osm_roads.json (fresh API pull 2026-12-17) has no width tag on any of these named
       ways; Overpass refuses the sandbox. Needs clearer imagery or photos per road.)
+  Done 2026-12-30 (2023-03-09 drive only): only 43 ways still sit at 4.5 m. New `scripts/kartaview.py ruler` draws
+  ground lines at 1-5 m lateral offsets on a panorama; the camera height for that drive (sequence 8326889) is ~2.2 m
+  +- 0.2 (lamp-post triangulation 2.45 m, sign post 1.8 m, Clementi Road kerb lane 2.1-2.2 m), so readings are +-10%.
+  Sandwich Road w241588661 (332 m) reads 4.4-4.7 m kerb to kerb (1872615241 / 1872615529 / 1872615657 / 1872616281):
+  4.5 m kept as a reading (comment in enrich_world.py), spot sandwich-road. Folkestone w241588946, Kent Ridge Drive
+  w142084664 / w635371845 and Heng Mui Keng Terrace w540527321-4 are junction / drop-off arms inside wider paving
+  (no single width; kept). The rest (Rochester Park, Dover Close East, Ghim Moh Link, Vista Exchange Green, Science
+  Park) were driven on other days with other cameras: split off below.
 - [ ] Bus-stop box details still guessed: every stop gets a single-bus box (L = 18 m; LTA BUS1 also has 32 / 46 m for
       double / triple), the hatching (200 mm stripes, 1.0 m pitch, 45 deg) is read off one dusk photo, and that photo
       (AS 5, 2024) shows the hatching running past the 3 m box across the carriageway with stripes meeting in a chevron.
@@ -827,3 +835,16 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       carriageway on piers in the median and verge; the game shows a grey retaining wall on that side, flat lawn in front of
       it and the deck reading thin and far. Check the bank top and abutment against more panoramas (1856981497,
       1857668473 westbound) before adding a ground patch; also compare the deck soffit height seen from the AYE.
+- [ ] Single-lane one-way widths, part 2: Rochester Park (20 ways: w146668473-5, w547147261/2, w744980416, w744980884,
+      w744982185, w744983479-84, w744984119-24), Dover Close East
+      (w168242583, w449399358, w597147086/7), Ghim Moh Link (w314681144, w541941136, w746955001/2, w1557791351), Vista
+      Exchange Green w581579791, Science Park Road w54518331 and unnamed w688475482 are still at 4.5 m. KartaView has
+      2022-07-01 (1856594601, 1856643289, 1856599833) and 2022-09-07 (1857568153) panoramas there, from other drives:
+      first check that camera's height (triangulate a pole base across two frames from the GPS spacing in the
+      api.kartaview.org/1.0/sequence/photo-list/ POST list, or a
+      kerb lane on a nearby arterial), then read each road with `scripts/kartaview.py ruler PHOTO OUT H`.
+- [ ] Sandwich Road verges: KartaView 2023-03-09 (1872615241 ... 1872616281) shows asphalt meeting grass almost flush
+      (no raised kerb), a ~1-2 m grass verge, then an open concrete U-drain on both sides for most of its length; the
+      model draws raised kerbs with gratings (spot sandwich-road). Check how other campus residential lanes with this
+      edge are drawn, and give Sandwich Road the flush edge + open drain if the bake has one.
+

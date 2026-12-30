@@ -88,5 +88,6 @@
 {"id":"pgp-terminal","kind":"ref","area":"pgpr","pos":[440.3,23.3,534.7],"look":[470.0,22.5,533.0],"photo":"KartaView 1875950121 (2023-03-29), facing east"},
 {"id":"pgp-terminal-aerial","kind":"ref","area":"pgpr","pos":[415.0,45.0,500.0],"look":[452.0,22.0,532.0]},
 {"id":"nuh-medical-drive-bridge","kind":"ref","area":"all","pos":[743.0,32.0,412.0],"look":[716.0,31.5,401.0],"photo":"KartaView 393704498 (2019-03-12), down Medical Drive facing WNW"},
+{"id":"sandwich-road","kind":"ref","area":"all","pos":[-116.0,25.0,-891.0],"look":[-138.6,22.6,-910.8],"photo":"KartaView 1872615657 (2023-03-09, GPS (-117.2, -885.9), ~5 m off the OSM way) on Sandwich Road w241588661 facing NW (heading 306): ~4.5 m kerb to kerb, double yellow lines both kerbs"},
 {"id":"nuh-medical-drive-bridge-aerial","kind":"ref","area":"all","pos":[750.0,52.0,445.0],"look":[716.0,31.0,400.0]}
 ]
