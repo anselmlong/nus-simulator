@@ -56,8 +56,14 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
   with another passage (w526617893 drew a stub wall across the stair; no other check result changed). check-streets
   stairs failures 0, check-walk ok, check-paths unchanged (16 blocked in the open). Spots halls-east-uhall-tct-stair,
   -stair-side. Sizes are from one panorama (low confidence); the U's own rise is split off below.
-- [ ] (in progress 2026-12-30, scheduled run) Covered way w1167289508 at (525.7, -534.7): `tools/check-streets.ts` is blocked by a linkway post together with a
+- [x] Covered way w1167289508 at (525.7, -534.7): `tools/check-streets.ts` is blocked by a linkway post together with a
   generic building (seen 2026-12-30). Check whether the post stands inside the walking line and move it if so.
+  Done 2026-12-30: it did. The 3.3 m bay before the corner is mostly over service road w541921346, so its north post
+  went to the bay's far end (f 0.95), which put it 0.2 m off the walking line of the next bay round the corner and
+  0.4 m from the wall of w172495544. bake/streets/linkways.ts now keeps a post 0.6 m clear of the line of any other
+  bay of the same cover and tries 0.85 / 0.15 before giving up (one post campus-wide moved). check-streets covered
+  way failures 1 -> 0 (the way now walks on to the Recreation Centre canopy, counted as into a building); check-walk
+  ok. Spots kr-src-covered-corner, -in. The way runs 0.1-0.25 m off the OSM wall line, so the walk along it is narrow.
 - Railings in `data/guards.json` are a guess: they stand wherever a raised floor had an open edge, in plain steel, and
   photos decide the real ones. `tools/check-falls.ts` still lists about 100 short open edges, for example the
   steps near (-440, -965), Yusof Ishak House near (-167, -230) and the lane near (-350, -850).

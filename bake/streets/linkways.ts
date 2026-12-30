@@ -295,6 +295,11 @@ export function linkways(b: Builder, occ: Occluders, t: Terrain, c: Shelter) {
       return along > -0.4 && along < 1.2 && Math.abs(-x * o.d[1] + z * o.d[0]) < o.half - 0.1;
     });
   const posts: { p: P2; y0: number; y1: number; bay: Bay; flank?: boolean }[] = [];
+  const byCover = new Map<Cover, Bay[]>();
+  for (const y of bays) byCover.set(y.cover, [...(byCover.get(y.cover) ?? []), y]);
+  // A post pushed to the end of a bay (its middle is over a road) can land in the walking line of the next bay round a
+  // corner (w1167289508 at (525.7, -534.7) stood 0.2 m off that line, 0.4 m from a wall): keep it out of there.
+  const inWalk = (p: P2, y: Bay) => byCover.get(y.cover)!.some((o) => o !== y && segDist(p[0], p[1], o.a, o.b) < 0.6);
   for (const y of bays) {
     roof(b, y);
     const n = edgeNormal(y.a, y.b),
@@ -329,7 +334,7 @@ export function linkways(b: Builder, occ: Occluders, t: Terrain, c: Shelter) {
           posts.push({ p, y0: base, y1: lerp(y.ya, y.yb, f) + y.style.clear + 0.02, bay: y, flank });
         };
       // Mid-bay, or wherever along the bay there is no road under it.
-      const f = [0.5, 0.05, 0.95].find((q) => offRoad(at(q)));
+      const f = [0.5, 0.05, 0.95, 0.85, 0.15].find((q) => offRoad(at(q)) && !inWalk(at(q), y));
       if (f === undefined) continue;
       const hit = inOpening(at(f), y.cover);
       if (hit) {
