@@ -12,5 +12,6 @@ scripts/.venv/
 .vercel
 .env*
 .impeccable/
+.wrangler/
 __pycache__/
 public/campus/

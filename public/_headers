@@ -1,0 +1,12 @@
+/campus/manifest.json
+  Cache-Control: public, max-age=0, must-revalidate
+
+/campus/*.bin
+  Content-Type: application/octet-stream
+  Cache-Control: public, max-age=31536000, immutable
+
+/campus/*.webp
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

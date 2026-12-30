@@ -8,6 +8,8 @@
     "bake": "node bake/main.ts",
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit && node bake/main.ts && vite build",
+    "build:app": "tsc --noEmit && vite build",
+    "deploy:pages": "bash scripts/deploy-pages.sh",
     "preview": "vite preview",
     "data": "uv run --with numpy --with scipy --with pillow python scripts/enrich_world.py"
   },
