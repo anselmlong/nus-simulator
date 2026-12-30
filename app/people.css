@@ -2,15 +2,12 @@
 #talk {
   position: fixed;
   left: 50%;
-  bottom: calc(max(18px, env(safe-area-inset-bottom) + 12px) + 56px);
+  bottom: calc(var(--bottom) + 64px);
   transform: translateX(-50%);
   z-index: 19;
-  width: min(440px, calc(100vw - 24px));
+  width: min(440px, calc(100vw - 2 * var(--edge)));
   min-height: 84px;
-  padding: 12px 16px;
-  border: 1px solid var(--border);
-  border-radius: 3px;
-  background: var(--bg);
+  padding: 14px 18px;
   cursor: pointer;
 }
 
@@ -19,28 +16,19 @@
 }
 
 #talk .talk-who {
-  color: var(--accent);
-  font-size: 13px;
+  color: var(--ink-muted);
 }
 
 #talk .talk-line {
-  font-size: 16px;
+  font-size: 17px;
 }
 
 #track {
-  position: fixed;
-  left: max(12px, env(safe-area-inset-left));
-  top: calc(max(12px, env(safe-area-inset-top)) + 52px);
-  z-index: 17;
   display: flex;
   align-items: center;
-  gap: 6px;
-  max-width: min(290px, calc(100vw - 184px));
+  gap: 10px;
+  min-height: 44px;
   padding-left: 10px;
-  border: 1px solid var(--border);
-  border-radius: 3px;
-  background: var(--bg);
-  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
@@ -49,50 +37,32 @@
   color: var(--accent);
 }
 
+#track > button:first-of-type {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  line-height: 1.25;
+  text-align: left;
+}
+
 /* The favour takes the place of the passport's own pointer. */
 body:has(#track:not([hidden])) #goal,
-body.driving #track,
+body.driving #where,
 body:has(#talk:not([hidden])) #drive-btn {
   display: none;
 }
 
-#track > button:first-of-type {
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  font: inherit;
-  line-height: 1.2;
-  text-align: left;
-  white-space: normal;
-  cursor: pointer;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .map-tool {
-  display: inline-flex;
+  display: grid;
   flex: none;
-  align-items: center;
-  justify-content: center;
+  place-items: center;
   width: 44px;
   height: 44px;
-  padding: 0;
-  border: 1px solid var(--border);
-  border-radius: 3px;
-  background: var(--bg);
-  color: var(--ink);
-  cursor: pointer;
+  border-radius: var(--inner);
 }
 
 .map-tool:hover {
   background: var(--surface-hover);
-}
-
-#track .map-tool,
-#cat-map header .map-tool {
-  border: 0;
 }
 
 #cat-map {
@@ -100,7 +70,7 @@ body:has(#talk:not([hidden])) #drive-btn {
   inset: 0;
   z-index: 28;
   display: flex;
-  background: var(--surface);
+  background: var(--bg);
 }
 
 #cat-map .map-view {
@@ -117,38 +87,46 @@ body:has(#talk:not([hidden])) #drive-btn {
   cursor: grab;
 }
 
-#cat-map canvas:focus-visible {
+#cat-map canvas:focus {
+  outline: none;
+}
+
+#cat-map canvas:focus-visible:not(.opened) {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
 
 #cat-map .map-tools {
   position: absolute;
-  right: max(12px, env(safe-area-inset-right));
-  bottom: max(12px, env(safe-area-inset-bottom));
+  right: var(--right);
+  bottom: var(--bottom);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 2px;
+  padding: 4px;
+  border-radius: var(--round);
+  background: var(--bg);
+  box-shadow: var(--shadow);
 }
 
 #cat-map section {
   display: flex;
   flex-direction: column;
   width: 320px;
-  padding-left: env(safe-area-inset-left);
+  padding: 6px 6px 0 max(6px, env(safe-area-inset-left));
 }
 
 #cat-map header {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: max(8px, env(safe-area-inset-top)) 6px 8px 16px;
+  padding: env(safe-area-inset-top) 0 0 10px;
 }
 
 #cat-map h2 {
   margin: 0;
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 650;
 }
 
 #cat-map header span {
@@ -175,14 +153,10 @@ body:has(#talk:not([hidden])) #drive-btn {
   grid-template-columns: 1fr auto;
   gap: 0 12px;
   width: 100%;
-  min-height: 52px;
-  padding: 7px 16px;
-  border: 0;
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
+  min-height: 56px;
+  padding: 8px 10px;
+  border-radius: var(--inner);
   text-align: left;
-  cursor: pointer;
 }
 
 .cat-row:hover,
@@ -199,8 +173,7 @@ body:has(#talk:not([hidden])) #drive-btn {
 }
 
 .cat-more {
-  padding: 2px 16px 14px;
-  background: var(--surface-hover);
+  padding: 8px 10px 14px;
 }
 
 .cat-acts {
@@ -212,19 +185,12 @@ body:has(#talk:not([hidden])) #drive-btn {
 .cat-act {
   flex: 1;
   min-height: 44px;
-  padding: 0 10px;
-  border: 1px solid var(--border);
-  border-radius: 3px;
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-  cursor: pointer;
+  border-radius: var(--inner);
+  background: var(--surface-hover);
 }
 
 .cat-act.primary {
-  border-color: var(--accent);
   background: var(--accent);
-  color: var(--bg);
 }
 
 #cat-map label {
@@ -232,29 +198,22 @@ body:has(#talk:not([hidden])) #drive-btn {
   align-items: center;
   gap: 10px;
   min-height: 44px;
-  padding: 0 16px;
+  padding: 0 10px;
   cursor: pointer;
 }
 
 #cat-map input {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   margin: 0;
   accent-color: var(--accent);
 }
 
 #cat-map section > p {
   margin: 0;
-  padding: 8px 16px max(12px, env(safe-area-inset-bottom));
+  padding: 8px 10px max(12px, env(safe-area-inset-bottom));
   color: var(--ink-muted);
-  font-size: 13px;
-}
-
-#talk[hidden],
-#track[hidden],
-#cat-map[hidden],
-#cat-map label[hidden] {
-  display: none;
+  font-size: 14px;
 }
 
 @media (max-width: 640px) {
@@ -265,17 +224,21 @@ body:has(#talk:not([hidden])) #drive-btn {
   #cat-map section {
     width: 100%;
     height: max(44%, 368px);
-    padding-left: 0;
   }
 
   #cat-map header {
-    padding-top: 4px;
-    padding-bottom: 4px;
+    padding-top: 0;
   }
 }
 
-@media (pointer: coarse), (max-width: 640px) {
+@media (pointer: coarse) {
   #talk {
-    bottom: calc(max(14px, env(safe-area-inset-bottom)) + 222px);
+    bottom: calc(max(24px, env(safe-area-inset-bottom)) + 202px);
+  }
+}
+
+@media (pointer: coarse) and (max-height: 440px) {
+  #talk {
+    bottom: calc(max(24px, env(safe-area-inset-bottom)) + 58px);
   }
 }

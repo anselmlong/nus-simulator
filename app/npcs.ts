@@ -152,9 +152,9 @@ class Plate {
     c.font = `500 ${size}px system-ui, -apple-system, 'Segoe UI', sans-serif`;
     const w = Math.min(636, c.measureText(text).width + 40),
       x = (640 - w) / 2;
-    c.fillStyle = '#0b0a10';
+    c.fillStyle = '#ffffff';
     c.beginPath();
-    c.roundRect(x, 24, w, 68, 8);
+    c.roundRect(x, 24, w, 68, 24);
     c.fill();
     if (this.bubble) {
       c.beginPath();
@@ -163,7 +163,7 @@ class Plate {
       c.lineTo(320, 110);
       c.fill();
     }
-    c.fillStyle = this.bubble ? '#f7ebd9' : '#bfb2a2';
+    c.fillStyle = '#1d2433';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     c.fillText(text, 320, 59, 600);

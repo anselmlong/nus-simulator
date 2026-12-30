@@ -18,6 +18,8 @@ Each run takes the first unchecked item that is not marked `(in progress ...)`, 
 1. `npm run build` typechecks, bakes the campus and builds the site. `node bake/main.ts --around x,z,radius` bakes one spot while working.
 2. `tools/shoot.sh x,z,radius spots.json outdir` photographs fixed cameras. Compare the pictures with the reference photo and look at them yourself.
 3. `node tools/check-walk.ts` tests walking, stairs and floors. `node tools/check-paths.ts` walks every mapped footpath on the baked campus. `node tools/audit-verge.ts` checks no raised verge lies on asphalt. `tools/tour.py` walks and flies through every area in a browser.
+   `node tools/check-falls.ts` lists places where a walker drops through a drawn floor, `--edges` lists raised floors with an
+   open edge, and `--write` adds railings for those to `data/guards.json`; bake again after it.
    `node tools/audit-roads.ts [x,z,radius] [-v]` lists roads that are not built, run into walls or are too steep.
 4. `node tools/guesses.ts` rewrites `docs/GUESSES.md` after a module's `guesses` change.
 5. World coordinates are metres, x east and z south.
@@ -29,6 +31,11 @@ Each run takes the first unchecked item that is not marked `(in progress ...)`, 
 
 Items written before the rebuild name files under `src/`. Those files are gone. The facts and coordinates still hold, and the matching code is in `campus/` or `bake/`.
 
+- [ ] Medical Drive footbridge w1561302420: since its deck was lifted (d52ca9b) `tools/check-streets.ts` finds the walk
+  blocked by the bridge itself at (712.9, 391.0), y 34.1.
+- Railings in `data/guards.json` are a guess: they stand wherever a raised floor had an open edge, in plain steel, and
+  photos decide the real ones. `tools/check-falls.ts` still lists about 100 short open edges, for example the
+  steps near (-440, -965), Yusof Ishak House near (-167, -230) and the lane near (-350, -850).
 - [x] SRC level-1 west lobby: OSM puts a covered drop-off on the SRC's College Avenue West face (roof w1136122283
       over the facade at (-441, -846), taxi stand n1396660243, map board n10591242270, bench, SOS phone n1396660396)
       and level-1 rooms between it and the Flavours lobby (toilets n8071633688 level 1 at (-436.8, -862.2), UTown
@@ -150,7 +157,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
   w142084664 / w635371845 and Heng Mui Keng Terrace w540527321-4 are junction / drop-off arms inside wider paving
   (no single width; kept). The rest (Rochester Park, Dover Close East, Ghim Moh Link, Vista Exchange Green, Science
   Park) were driven on other days with other cameras: split off below.
-- [ ] Bus-stop box details still guessed: every stop gets a single-bus box (L = 18 m; LTA BUS1 also has 32 / 46 m for
+- [x] Bus-stop box details still guessed: every stop gets a single-bus box (L = 18 m; LTA BUS1 also has 32 / 46 m for
       double / triple), the hatching (200 mm stripes, 1.0 m pitch, 45 deg) is read off one dusk photo, and that photo
       (AS 5, 2024) shows the hatching running past the 3 m box across the carriageway with stripes meeting in a chevron.
       Check photos of other ISB stops (Mapillary, NUS pages, Commons) for box length / hatch extent and set per stop in
@@ -158,6 +165,14 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       (2026-12-19, blocked: the Commons API answers 429 (rate limit on the sandbox's shared egress) and the web
       fetch of Commons search pages needs a permission no one was there to grant; Mapillary needs a token. Needs
       a run with Commons access or someone to look at stop photos.)
+  Done 2026-12-30 (KartaView instead of Commons): stops[].busBox in isb_network.json now sets each surveyed stop's
+  marking. Plain BUS1 box (outer line + end bars, no hatching) at Opp TCOMS, Information Technology, Ventus and Raffles
+  Hall; AS 5 hatches only the downstream ~7 m (inner bar, stripes in the kerb lane only, no outer line), the box is
+  ~19 m (single 18 m bay + bars) and starts ~9 m before the shelter centre (low confidence); LT 13, BIZ 2, TCOMS, Opp
+  HSSML, S12, Kent Ridge MRT, Opp Kent Ridge MRT and the Mosque stop are concrete lay-bys with a dashed white edge and
+  get no box. Unsurveyed stops now default to the plain BUS1 box (the drawing has no hatching). New
+  `scripts/kartaview.py plan` draws a top-down ground view with a 1 m grid. Spots isb-as5-box, isb-raffles-box. Bays,
+  the rest of the stops and the AS 5 shelter position are split off at the end.
 - [ ] AS 5 U-drain run beyond the photo: it is drawn only from the pad's east corner to the frame edge (~5.5 m); the
       photo shows it running on east toward Computing Drive and Esri z19 imagery is canopy-covered there. Extend it
       (and check whether it also runs west of the pad, behind the planter) once a street-level photo shows its run.
@@ -847,4 +862,17 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       (no raised kerb), a ~1-2 m grass verge, then an open concrete U-drain on both sides for most of its length; the
       model draws raised kerbs with gratings (spot sandwich-road). Check how other campus residential lanes with this
       edge are drawn, and give Sandwich Road the flush edge + open drain if the bake has one.
-
+- [ ] ISB bus bays: LT 13, BIZ 2, TCOMS, Opp HSSML, S12, Kent Ridge MRT, Opp Kent Ridge MRT and Tentera Diraja Mosque
+      (isb_network.json busBox style "bay", KartaView frames cited there) sit in concrete-surfaced lay-bys set off by a
+      dashed white edge line, with a yellow band at the kerb by the shelter; the game draws a straight kerb, asphalt and
+      no marking there. Read each lay-by's length, depth and taper with `scripts/kartaview.py plan` / `ruler` and add the
+      concrete surface + dashed edge (and the kerb indent, if the panoramas show one) through the bake.
+- [ ] Bus-stop marking survey, part 2: LT 27, Yusof Ishak House, Central Library,
+      University Health Centre, Opp University Hall, Blk S17, NUS Museum, Opp NUSS, The Japanese Primary School (and
+      PGP terminal) still get the default plain BUS1 box. The nearest-panorama crops of the first pass missed the stop
+      or were ambiguous (Museum / UHC look like concrete lay-bys, Central Library shows a grey strip with yellow
+      hatching): pick frames facing the shelter (yaw 90 / -90 ruler) and set busBox per stop.
+- [ ] AS 5 shelter position: KartaView GPS puts the shelter ~10-15 m east of the OSM stop node n1738410355 (2023-03-09
+      drive, whose frames agree with the Computing Drive kerb return) and a 2019 drive ~5 m east. Check against a fixed
+      landmark in the same frames (the foot of steps w849670879 at (-570, 332), the Computing Drive junction, the NUSS
+      sign) and move the shelter, pad, drain, gratings and cover together if the offset holds.

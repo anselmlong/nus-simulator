@@ -657,17 +657,17 @@ export class CampusCats {
     const px = (300 - pillW) / 2;
     const py = (72 - pillH) / 2;
 
-    // Opaque #0b0a10 plate matching DESIGN.md
-    ctx.fillStyle = '#0b0a10';
+    // White plate matching DESIGN.md
+    ctx.fillStyle = '#ffffff';
     drawRoundedRect(ctx, px, py, pillW, pillH, 24);
     ctx.fill();
 
-    ctx.strokeStyle = 'rgba(247, 235, 217, 0.22)';
+    ctx.strokeStyle = 'rgba(29, 36, 51, 0.12)';
     ctx.lineWidth = 2.5;
     drawRoundedRect(ctx, px, py, pillW, pillH, 24);
     ctx.stroke();
 
-    ctx.fillStyle = '#f7ebd9';
+    ctx.fillStyle = '#1d2433';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(labelText, 150, 37, 232);
@@ -694,18 +694,18 @@ export class CampusCats {
     const bx = (400 - boxW) / 2;
     const by = 14;
 
-    // Opaque dark plate with warm accent edge per DESIGN.md
-    ctx.fillStyle = '#0b0a10';
+    // White plate per DESIGN.md
+    ctx.fillStyle = '#ffffff';
     drawRoundedRect(ctx, bx, by, boxW, boxH, 12);
     ctx.fill();
 
-    ctx.strokeStyle = '#ff6b35';
+    ctx.strokeStyle = 'rgba(29, 36, 51, 0.12)';
     ctx.lineWidth = 2.5;
     drawRoundedRect(ctx, bx, by, boxW, boxH, 12);
     ctx.stroke();
 
     // Small downward speech pointer
-    ctx.fillStyle = '#0b0a10';
+    ctx.fillStyle = '#ffffff';
     ctx.beginPath();
     ctx.moveTo(191, by + boxH - 1.5);
     ctx.lineTo(209, by + boxH - 1.5);
@@ -713,7 +713,7 @@ export class CampusCats {
     ctx.closePath();
     ctx.fill();
 
-    ctx.strokeStyle = '#ff6b35';
+    ctx.strokeStyle = 'rgba(29, 36, 51, 0.12)';
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.moveTo(191, by + boxH);
@@ -721,7 +721,7 @@ export class CampusCats {
     ctx.lineTo(209, by + boxH);
     ctx.stroke();
 
-    ctx.fillStyle = '#f7ebd9';
+    ctx.fillStyle = '#1d2433';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(text, 200, by + boxH / 2 + 1, 334);
