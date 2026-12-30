@@ -6,6 +6,7 @@ import {
   lerp,
   type FacadeRecipe,
   type P2,
+  type Surface,
 } from '../../bake/builder.ts';
 import { partition, type Gap } from '../rooms/kit.ts';
 import { wall as bays } from '../central/kit.ts';
@@ -38,6 +39,7 @@ export default defineBuilding({
     'dossiers/soc/com2-05.jpg: wide Computing Drive elevation, bus shelter & covered walkway',
     'dossiers/biz/biz-old-blocks-01.jpg: 2023 south wing with dark slate-grey louvres, red fire-hydrant mains & exterior galvanized steel stair',
     'bba.nus.edu.sg NUS BIZ School Self Guided Walking Tour 2025 (PDF, copyright NUS, looked at only) pages 6-7: Cool Spot, its sign, racks and photo wall, mosaic pillars, LT16 and LT17 signs, steel rails, breeze-block vents, brown doors, gold ceiling with square lights',
+    'comp.nus.edu.sg/about/venues COM2 Level 1 floor plan (public page, copyright NUS, looked at only): drop-off passage, labs on the road side, corridor, the two back doors each of LT16 and LT17',
     'orcatalks.wordpress.com 2020 photo of the hall (copyright, looked at only): ceiling and vents',
     'OSM 2026-12-28: shop n11210351494, entrances n5936531500 and n1345143358, indoor ways w1284584571, w1203478212, w1203478213, w1429049936',
     'OSM w54619699 footprint (155.6 m long, 4 storeys / 16.8 m)',
@@ -61,8 +63,8 @@ export default defineBuilding({
   ],
   // The ground under the building climbs through the passage floor without this.
   grades: [
-    { ring: clean([[-279.4, 271.5], [-273.5, 257.2], [-268, 243.5], [-263.5, 236], [-255.5, 230.5], [-248, 239], [-251, 249.5], [-262.5, 283], [-257.5, 296], [-274, 305], [-280, 287]]), y: 26.0, falloff: 3 },
-    { ring: clean([[-272.0, 302.5], [-255.3, 294.7], [-243.6, 319.9], [-260.3, 327.6]]), y: 23.85, falloff: 1.5 },
+    { ring: clean([[-279.4, 271.5], [-273.5, 257.2], [-268, 243.5], [-263.5, 236], [-255.5, 230.5], [-248, 239], [-247.8, 250.5], [-258.8, 283], [-257.5, 296], [-274, 305], [-280, 287]]), y: 26.0, falloff: 3 },
+    { ring: clean([[-272.0, 302.5], [-255.3, 294.7], [-237.7, 332.6], [-254.4, 340.4]]), y: 23.85, falloff: 1.5 },
   ],
   clearTrees: [
     // Keep the immediate drop-off apron in front of the COM2 portal unobstructed for the camera
@@ -98,7 +100,6 @@ export default defineBuilding({
       reveal: 0.35,
       fins: { every: 1, depth: 0.35, width: 0.65, surface: PAL.com2Beige },
     };
-    b.storeys(fp, { y0: yBase, floors: 2, floorH: (yEntry - yBase) / 2, base: yBase - 1.0 }, plinthRecipe);
 
     // 4 main academic storeys with bold projecting vertical structural piers (~7.4 m pitch) & recessed ribbon windows
     const northRecipe: FacadeRecipe = {
@@ -124,17 +125,23 @@ export default defineBuilding({
 
     const recipe = (a: P2, c: P2) => ((a[1] + c[1]) / 2 > 315 ? southRecipe : northRecipe);
     // Level 1 is hollow: the hall in com2-hall.ts stands behind these walls.
-    const doors: Record<number, Gap[]> = { 5: DOORS.terraceWall, 11: [{ from: dist2(fp[11], fp[12]) - DOORS.lt16.to, to: dist2(fp[11], fp[12]) - DOORS.lt16.from, head: 2.15 }], 12: DOORS.roadWall, 13: DOORS.northCorner };
-    fp.forEach((a, i) => {
-      const c = fp[(i + 1) % fp.length],
+    const flip = (gaps: Gap[]) => gaps.map((g) => ({ ...g, from: dist2(fp[11], fp[12]) - g.to, to: dist2(fp[11], fp[12]) - g.from })).reverse();
+    const doors: Record<number, Gap[]> = { 5: DOORS.terraceWall, 11: flip(DOORS.theatres), 12: DOORS.roadWall, 13: DOORS.northCorner };
+    const front = (i: number, gaps: Gap[], floor: number, draw: (p: P2, q: P2) => void, top: number, wall: Surface) => {
+      const [a, c] = [fp[i], fp[(i + 1) % fp.length]],
         L = dist2(a, c),
         at = (s: number): P2 => [lerp(a[0], c[0], s / L), lerp(a[1], c[1], s / L)];
       let s = 0;
-      for (const g of [...(doors[i] ?? []), { from: L, to: L }]) {
-        if (g.from - s > 0.05) bays(b, at(s), at(g.from), yEntry, 1, floorH, yEntry + floorH, recipe(a, c));
-        if (g.head) partition(b, at(g.from), at(g.to), FLOOR + g.head, yEntry + floorH, PAL.com2Beige, { shift: -1 });
+      for (const g of [...gaps, { from: L, to: L } as Gap]) {
+        if (g.from - s > 0.05) draw(at(s), at(g.from));
+        if (g.head) partition(b, at(g.from), at(g.to), floor + g.head, top, wall, { shift: -1 });
         s = g.to;
       }
+    };
+    fp.forEach((a, i) => {
+      const r = recipe(a, fp[(i + 1) % fp.length]);
+      front(i, i === 11 ? flip(DOORS.theatres.slice(1)) : [], FLOOR, (p, q) => bays(b, p, q, yBase, 2, (yEntry - yBase) / 2, yEntry, plinthRecipe), yEntry, PAL.com2Beige);
+      front(i, doors[i] ?? [], FLOOR, (p, q) => bays(b, p, q, yEntry, 1, floorH, yEntry + floorH, r), yEntry + floorH, PAL.com2Beige);
     });
     com2Hall(b);
     b.storeys(fp, { y0: yEntry + floorH, floors: 3, floorH, parapet }, recipe);
@@ -142,6 +149,8 @@ export default defineBuilding({
     // Dark-grey recessed roof eaves fascia band under the curved metal roof (com2-01.jpg)
     b.roof(fp, yTop, parapet, PAL.roofDeck, PAL.metalDark);
 
+    const uMid = 32.6; // Second bay from the north corner: com2-01, 02, 03 and 05, and the official Level 1 plan
+    const pHalf = 5.6; // Total portal width ~11.2 m
     // --- 2. 4-blade horizontal aluminium sunshade louvres across main facades (com2-01.jpg, biz-old-blocks-01.jpg) ---
     for (let i = 0; i < fp.length; i++) {
       const a = fp[i];
@@ -158,8 +167,7 @@ export default defineBuilding({
         // Skip portal opening zone on the main west entrance edge [12]->[13]
         const isPortalEdge = i === 12;
         if (isPortalEdge && fl === 1) {
-          sunshadeBand(b, a, c, 1.0, 11.5, yLouvre0, yLouvre1, { out: 0.45, depth: 0.16, slats: 4, surface: louvreSurf, reach: 'mid' });
-          sunshadeBand(b, a, c, 24.5, L - 1.0, yLouvre0, yLouvre1, { out: 0.45, depth: 0.16, slats: 4, surface: louvreSurf, reach: 'mid' });
+          sunshadeBand(b, a, c, 1.0, uMid - pHalf - 0.6, yLouvre0, yLouvre1, { out: 0.45, depth: 0.16, slats: 4, surface: louvreSurf, reach: 'mid' });
         } else {
           sunshadeBand(b, a, c, 1.0, L - 1.0, yLouvre0, yLouvre1, { out: 0.45, depth: 0.16, slats: 4, surface: louvreSurf, reach: 'mid' });
         }
@@ -183,8 +191,6 @@ export default defineBuilding({
     const eT: P2 = [(eB[0] - eA[0]) / eL, (eB[1] - eA[1]) / eL];
     const eN = edgeNormal(eA, eB); // points WNW toward Computing Drive (-0.92, -0.38)
 
-    const uMid = 18.2; // Portal center along edge [12]->[13]
-    const pHalf = 5.6; // Total portal width ~11.2 m
     const pierW = 1.65;
     const yPortalTop = yEntry + 8.4; // 2 storeys tall
     const ySignBot = yEntry + 6.1;

@@ -765,6 +765,19 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       verge, but KartaView 1872629177 shows a road-level drive-in bay; this needs a flat ground cut (new ground_patches
       kind, or a landuse asphalt patch) between College Avenue West and the porch, and the lay-by outline (Esri z19 or
       the panorama) before the floor can drop.
+- [ ] Interiors with a photo but no room yet (`docs/sources/interiors.md` has the links): LT4, LT6, LT7A and the Engineering
+      Auditorium (Commons 2024; their doors are not known), Hon Sui Sen Memorial Library lobby (Business School walking
+      tour), UTown Auditorium 1 and LT50 to LT53 (UCI venue PDFs). `campus/rooms/halls.ts` builds a lecture theatre from an
+      outline, a back edge, a stage edge and doors; add a route to `tools/interiors.json` for each.
+- [ ] Check the rooms that were open before against newer Commons photos: LT27 (2024), Block EA (2024), Yusof Ishak House
+      canteen and cafe (2025), Central Library entrances (2024), museum (2015).
+- [ ] Mapped ways still shut at a building: w1007616284 (UCC, stops at (-391.6, -531.7) and (-368.1, -574.3), no photo of the
+      foyer), w876473740 (under the west end of the Central Library, 33.4 to 36.4 m, close under the library hall),
+      w228622149 (Town Plaza, 86 m at 12.9 to 14.3 m). w1154436531 only clips two corners of LT13. Opened 2026-12-29 in
+      `campus/rooms/passages.ts`: w438846905, w746945693, w1035571337 (the MD11 stretch), w438383146. w174886375 (NUH main building, 20 m
+      at 20.1 m) meets a podium drawn 0.6 m above the path; fix the podium level first.
+- [ ] BIZ1 atrium stops at the level 4 soffit (22.3 m) with light panels; the real one rises to a well in the roof. Open the
+      upper floors above it once a photo or plan gives the well's outline.
 - [ ] LTA shelter style at public stops: the coded stops on Kent Ridge Crescent / Lower Kent Ridge Road / Clementi
       Road still get the AS 5 slim shelter (or their mapped OSM roof). KartaView 1872658201 (IT, 2023) shows a
       grey curved-vault roof on dark posts; read each coded stop's shelter off its nearest 2022-23 panorama

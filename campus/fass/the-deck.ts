@@ -212,6 +212,8 @@ export default defineBuilding({
     // --- 2. Outer pavilion roof with huge circular central atrium hole & overhanging eaves ---
     const atriumHole = circleRing(CENTER[0], CENTER[1], 12.2, 24);
     const roofOuter = offset(fp, 0.9);
+    // Keeps the camera of someone walking inside below the ceiling.
+    b.floor(fp, yCeil, [atriumHole]);
     b.prism(roofOuter, yCeil, yRoof, PAL.whiteWall, {
       holes: [atriumHole],
       top: PAL.roofDeck,

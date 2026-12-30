@@ -22,17 +22,10 @@ const banded: GenericSpec = {
     endPier: 1.2,
   },
 };
-/** Lecture theatres: mostly blank white boxes. */
-const theatre: GenericSpec = {
-  source: 'OSM names them lecture theatres; colour from dossiers/central/chinese-lib-01.jpg',
-  recipe: { ...banded.recipe, sill: 2.4, head: 3.1, reveal: 0.2, ledge: { depth: 0.3, thick: 0.3, at: 0, surface: WHITE }, endPier: 3 },
-};
 export const specs: Record<string, GenericSpec> = {
   w54583488: { ...banded, floors: 4 },
   w139979294: { ...banded, floors: 4 },
   w144351224: { ...banded, floors: 4 },
   w142079837: { ...banded, floors: 4 },
   w163560567: { ...banded, floors: 3 },
-  w140087835: theatre,
-  w140087837: theatre,
 };

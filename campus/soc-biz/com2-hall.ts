@@ -15,23 +15,28 @@ const NW: P2 = [-267.2, 246.6],
   SW: P2 = [-281.8, 281.9],
   S2: P2 = [-240.7, 370.3];
 export const NORTH = new Frame(deg(NW, SW), NW);
-const SOUTH = { at: (s: number, t: number): P2 => S.at(s, -t) },
+export const SOUTH = { at: (s: number, t: number): P2 => S.at(s, -t) },
   S = new Frame(deg(SW, S2), SW);
 
 export const FLOOR = 26.13;
-const CEIL = FLOOR + 2.95,
-  LOW = FLOOR - 2.1,
-  WEST = -6.2,
-  EAST = -16.4;
+const CEIL = FLOOR + 2.95;
+export const LOW = FLOOR - 2.1;
+const WEST = -6.2,
+  EAST = -16.4,
+  LABS = -8.7;
 /** The way through to The Terrace, on the wall COM2 and COM3 share. */
 const JOIN: [P2, P2] = [[-246.9, 242.79], [-248.16, 246.59]];
 export const TO_TERRACE: P2[] = [JOIN[0], [-241.2, 242.8], [-241.2, 247], [-248.3, 247], JOIN[1]];
 /** Openings in the outside walls, metres from the corner each wall starts at. */
 export const DOORS = {
-  roadWall: [{ from: 14.25, to: 22.15 }, { from: 35.7, to: 37.9, head: 2.4 }] as Gap[],
+  /** Where the lecture theatres stand against that wall, so COM2 has no windows there. */
+  theatres: [{ from: 4.9, to: 24 }, { from: 43, to: 62 }] as Gap[],
+  roadWall: [{ from: 28.65, to: 36.55 }] as Gap[],
   northCorner: [{ from: 6.2, to: 7.8, head: 2.4 }] as Gap[],
   terraceWall: [{ from: 4.1, to: 8.1, head: 2.95 }] as Gap[],
-  lt16: { from: 12.7, to: 14.9, head: 2.15 } as Gap,
+  /** Metres south along the wall COM2 shares with the lecture theatres. */
+  lt16: [{ from: 9, to: 10.7, head: 2.15 }, { from: 19, to: 20.8, head: 2.15 }] as Gap[],
+  lt17: [{ from: 47, to: 49.4, head: 2.1 }, { from: 57.6, to: 59.4, head: 2.1 }] as Gap[],
 };
 
 const TILE = surf('paver', '#77645a'),
@@ -48,20 +53,19 @@ const TILE = surf('paver', '#77645a'),
 
 export function com2Hall(b: Builder) {
   const N = NORTH;
+  // The labs on the road side stand between the hall and the wall from the portal to the first door of LT16.
   const upper: P2[] = [
     N.at(-11.5, WEST), // 0 west side, north end
     N.at(-7.75, WEST),
     N.at(-6.25, WEST),
-    N.at(0.3, WEST),
-    N.at(2.5, WEST),
-    N.at(16.05, WEST), // 5
-    N.at(23.95, WEST),
-    SOUTH.at(7, 1.2),
-    SOUTH.at(12.7, 1.2),
-    SOUTH.at(14.9, 1.2),
-    SOUTH.at(25.5, 1.2), // 10
+    N.at(1.65, WEST),
+    N.at(9.55, WEST),
+    N.at(9.55, LABS), // 5
+    N.at(41.7, LABS),
+    SOUTH.at(8.8, 1.2),
+    SOUTH.at(25.5, 1.2),
     SOUTH.at(25.5, 3),
-    SOUTH.at(25.5, 15),
+    SOUTH.at(25.5, 15), // 10
     SOUTH.at(14, 15),
     N.at(27, EAST),
     N.at(-7.35, EAST),
@@ -69,26 +73,29 @@ export function com2Hall(b: Builder) {
     N.at(-11.5, EAST),
   ];
   const look = { y0: FLOOR, y1: CEIL, floor: TILE, wall: WHITE, ceiling: GOLD };
-  room(b, upper, { ...look, gaps: { 1: [{ from: 0, to: 1.5, head: 2.4 }], 3: [{ from: 0, to: 2.2, head: 2.4 }], 5: 'open', 8: [{ from: 0, to: 2.2, head: 2.15 }], 11: 'open', 15: 'open' } });
-  // The two mapped doors by the solid block, and the open breezeway behind the portal.
+  room(b, upper, { ...look, gaps: { 1: [{ from: 0, to: 1.5, head: 2.4 }], 3: 'open', 7: DOORS.lt16.map((g) => ({ ...g, from: g.from - 8.8, to: g.to - 8.8 })), 9: 'open', 13: 'open' } });
+  // The mapped corner door by the solid block, and the open breezeway behind the portal.
   room(b, [N.at(-7.75, 0.3), N.at(-6.25, 0.3), N.at(-6.25, WEST), N.at(-7.75, WEST)], { ...look, y1: FLOOR + 2.6, gaps: { 0: 'open', 2: 'open' } });
-  room(b, [N.at(0.3, -0.05), N.at(2.5, -0.05), N.at(2.5, WEST), N.at(0.3, WEST)], { ...look, y1: FLOOR + 2.6, gaps: { 0: 'open', 2: 'open' } });
-  room(b, [N.at(16.05, 0), N.at(23.95, 0), N.at(23.95, WEST), N.at(16.05, WEST)], { ...look, floor: surf('concrete', '#b7b3ab'), y1: FLOOR + 3.9, gaps: { 0: 'open', 2: 'open' } });
-  partition(b, N.at(16.05, WEST), N.at(23.95, WEST), CEIL, FLOOR + 3.9, WHITE);
-  const step = [N.at(16.05, 2.2), N.at(23.95, 2.2), N.at(23.95, 0), N.at(16.05, 0)];
+  room(b, [N.at(1.65, 0), N.at(9.55, 0), N.at(9.55, WEST), N.at(1.65, WEST)], { ...look, floor: surf('concrete', '#b7b3ab'), y1: FLOOR + 3.9, gaps: { 0: 'open', 2: 'open' } });
+  partition(b, N.at(1.65, WEST), N.at(9.55, WEST), CEIL, FLOOR + 3.9, WHITE);
+  const step = [N.at(1.65, 2.2), N.at(9.55, 2.2), N.at(9.55, 0), N.at(1.65, 0)];
   b.prism(step, FLOOR - 0.63, FLOOR, surf('concrete', '#b7b3ab'), { reach: 'mid' });
   // Through the shared wall towards The Terrace.
   room(b, [N.at(-11.35, EAST), N.at(-7.35, EAST), JOIN[1], JOIN[0]], { ...look, gaps: { 0: 'open', 2: 'open' } });
-  // LT16's doorway through the wall both buildings share.
-  room(b, [SOUTH.at(12.7, 1.2), SOUTH.at(14.9, 1.2), SOUTH.at(14.9, -0.6), SOUTH.at(12.7, -0.6)], { ...look, y1: FLOOR + 2.15, gaps: { 0: 'open', 2: 'open' } });
+  // The lecture theatres' doorways through the wall COM2 shares with them.
+  for (const [g, y, t] of [...DOORS.lt16.map((d) => [d, FLOOR, 1.2] as const), ...DOORS.lt17.map((d) => [d, LOW, 3] as const)])
+    room(b, [SOUTH.at(g.from, t), SOUTH.at(g.to, t), SOUTH.at(g.to, -0.05), SOUTH.at(g.from, -0.05)], { ...look, y0: y, y1: y + g.head!, gaps: { 0: 'open', 2: 'open' } });
+  // Shut lab doors along the corridor.
+  const labs = new Face(b, N.at(9.55, LABS), N.at(41.7, LABS));
+  for (const s of [3, 10.5, 18, 25.5]) labs.doors(s, s + 1.8, FLOOR, BROWN, FRAME);
 
   lowerLobby(b, look);
   pillars(b);
   coolSpot(b);
 
   const spots: P2[] = [];
-  for (let u = -9; u < 27; u += 3.6) for (const v of [-7.6, -10.2, -12.8, -15.2]) spots.push(N.at(u, v));
-  for (let s = 9; s < 25; s += 3.6) for (const t of [3, 6.4, 9.8, 13]) if (s > 12 || t < 12) spots.push(SOUTH.at(s, t));
+  for (let u = -9; u < 27; u += 3.6) for (const v of u > 9 ? [-10.2, -12.8, -15.2] : [-7.6, -10.2, -12.8, -15.2]) spots.push(N.at(u, v));
+  for (let s = 9; s < 25; s += 3.6) for (const t of [3, 6.4, 9.8, 13]) if (s > 14 || t < 10) spots.push(SOUTH.at(s, t));
   lamps(b, spots, CEIL, 0.6, 0.6, N.yaw);
 
   const north = new Face(b, N.at(-11.5, EAST), N.at(-11.5, WEST));
@@ -99,9 +106,9 @@ export function com2Hall(b: Builder) {
 
 /** Down by steps to the doors of LT17, under breeze-block vents. */
 function lowerLobby(b: Builder, look: { floor: typeof TILE; wall: typeof TILE; ceiling: typeof TILE }) {
-  const E = 48;
+  const E = 61;
   const ring = [SOUTH.at(25.5, 15), SOUTH.at(25.5, 3), SOUTH.at(E, 3), SOUTH.at(E, 15)];
-  room(b, ring, { ...look, y0: LOW, y1: CEIL, gaps: { 0: 'open' } });
+  room(b, ring, { ...look, y0: LOW, y1: CEIL, gaps: { 0: 'open', 1: DOORS.lt17.map((g) => ({ ...g, from: g.from - 25.5, to: g.to - 25.5 })) } });
   partition(b, ring[0], ring[1], LOW, FLOOR - 0.01, WHITE, { shift: -1, thick: 0.2 });
   b.stairs(SOUTH.at(29.7, 10), SOUTH.at(25.5, 10), 3, LOW, FLOOR, TILE);
   for (const t of [8.45, 11.55]) rake(b, SOUTH.at(25.5, t), SOUTH.at(29.7, t), FLOOR, LOW);
@@ -114,10 +121,9 @@ function lowerLobby(b: Builder, look: { floor: typeof TILE; wall: typeof TILE; c
       for (let r = 0; r < 7; r++)
         for (let c = 0; c < 8; c++) f.panel(s0 + k * 2.6 + c * 0.27, s0 + k * 2.6 + c * 0.27 + 0.17, y + r * 0.17, y + r * 0.17 + 0.09, VENT, 0.02);
   };
-  west.doors(2, 3.8, LOW, BROWN, FRAME);
-  west.doors(10.6, 12.4, LOW, BROWN, FRAME);
   south.doors(5.6, 7.4, LOW, BROWN, FRAME);
-  vents(west, 1.6, 4, CEIL - 1.5);
+  vents(west, 1.6, 7, CEIL - 1.5);
+  vents(west, 24.6, 2, CEIL - 1.5);
   vents(south, 2, 4, CEIL - 1.5);
   const lights: P2[] = [];
   for (let s = 28; s < E; s += 3.6) for (const t of [3, 6.4, 9.8, 13]) lights.push(SOUTH.at(s, t));
@@ -142,7 +148,7 @@ function pillars(b: Builder) {
   };
   for (const u of [-4, 10.8, 18.2, 25.6]) pillar(NORTH, u, -10.9, NORTH.yaw);
   for (const [s, t] of [[17, 5.2], [17, 13.2], [25.1, 5.2], [25.1, 13.2]]) pillar(SOUTH, s, t, S.yaw);
-  for (const [s, t] of [[33, 5.2], [33, 13.2], [40.5, 5.2], [40.5, 13.2]]) pillar(SOUTH, s, t, S.yaw, LOW);
+  for (const [s, t] of [[33, 5.2], [33, 13.2], [40.5, 5.2], [40.5, 13.2], [52.8, 5.2], [52.8, 13.2]]) pillar(SOUTH, s, t, S.yaw, LOW);
   const sign = (text: string, p: P2, q: P2) => {
     for (const [a, c] of [[p, q], [q, p]]) {
       const f = new Face(b, a, c);

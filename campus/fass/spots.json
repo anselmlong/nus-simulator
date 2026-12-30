@@ -46,5 +46,8 @@
     "pos": [-560.0, 27.0, 310.0],
     "look": [-534.0, 40.5, 286.0],
     "photo": ".audit/dossiers/fass/as5-01.jpg"
-  }
+  },
+  {"id": "in-lt8", "pos": [-496.1, 37.6, 264.7], "look": [-486.4, 32.7, 285.6], "photo": ".audit/dossiers/fass/lt8-01.jpg"},
+  {"id": "in-lt9", "pos": [-470.4, 40.3, 188.0], "look": [-455.4, 38.2, 180.8], "photo": "commons.wikimedia.org/wiki/File:NUS_Lecture_Theatre_9_20240319_174644.jpg"},
+  {"id": "in-lt10", "pos": [-482.6, 40.3, 189.5], "look": [-497.6, 37.4, 196.7], "photo": ".audit/dossiers/fass/lt10-01.jpg"}
 ]
