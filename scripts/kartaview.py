@@ -12,6 +12,13 @@
                                                            lateral offsets (white 1, red 2, orange 3, magenta 4, blue 5,
                                                            thin lines at the halves) for a camera H m above the road
                                                            (default 2.2): read kerb-to-kerb widths off the lines.
+  python3 scripts/kartaview.py plan PHOTO_ID OUT.jpg [H] [YAW] [AHEAD] [SIDE]
+                                                           top-down ground plan of a panorama (camera at the centre,
+                                                           heading + YAW up, AHEAD m ahead and behind, default 30,
+                                                           SIDE m either side, default 10, 20 px/m) with a 1 m grid
+                                                           (5 m lines brighter): read lengths of road markings along
+                                                           the road. Flat-road assumption; past ~15 m the scale and
+                                                           the smearing of raised objects get poor.
 
 Camera height: the 2023-03-09 drive (sequence 8326889, 2560 x 1440 source, vFoV 84 deg, roof-mounted, hood in view)
 reads H ~2.2 m +- 0.2 (one lamp-post triangulation from GPS spacing gave 2.45 m, a sign post 1.8 m, and Clementi Road's
@@ -99,6 +106,30 @@ def ruler(im, h: float = 2.2, yaw: float = 0.0, back: bool = False):
     return crop.resize((crop.width * 3 // 10, crop.height * 3 // 10))
 
 
+def plan(im, h: float = 2.2, yaw: float = 0.0, ahead: float = 30.0, side: float = 10.0, ppm: int = 20):
+    """Equirectangular panorama -> top-down view of the ground plane (flat road at h m below the camera)."""
+    import numpy as np
+    from PIL import Image, ImageDraw
+    a = np.asarray(im.convert("RGB"))
+    H, W = a.shape[:2]
+    ys = np.arange(int(2 * ahead * ppm)) / ppm - ahead      # forward metres, top row = +ahead
+    xs = np.arange(int(2 * side * ppm)) / ppm - side        # lateral metres, right positive
+    L, F = np.meshgrid(xs, -ys)
+    az = np.degrees(np.arctan2(L, F)) + yaw
+    dep = np.degrees(np.arctan2(h, np.hypot(F, L)))
+    cx = (((az / 360 + 0.5) % 1) * W).astype(int).clip(0, W - 1)
+    cy = ((0.5 + dep / 180) * H).astype(int).clip(0, H - 1)
+    out = Image.fromarray(a[cy, cx])
+    d = ImageDraw.Draw(out)
+    for m in range(-int(ahead), int(ahead) + 1):
+        y = (ahead - m) * ppm
+        d.line((0, y, out.width, y), fill=(0, 255, 255) if m % 5 == 0 else (0, 110, 110), width=2 if m % 5 == 0 else 1)
+    for m in range(-int(side), int(side) + 1):
+        x = (m + side) * ppm
+        d.line((x, 0, x, out.height), fill=(255, 0, 255) if m % 5 == 0 else (110, 0, 110), width=2 if m % 5 == 0 else 1)
+    return out
+
+
 def main() -> None:
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "near":
@@ -119,6 +150,12 @@ def main() -> None:
         h = float(sys.argv[4]) if len(sys.argv) > 4 else 2.2
         yaw = float(sys.argv[5]) if len(sys.argv) > 5 else 0.0
         ruler(im.convert("RGB"), h, yaw, len(sys.argv) > 6 and sys.argv[6] == "back").save(sys.argv[3], quality=88)
+        print(sys.argv[3], (p.get("shotDate") or "")[:10], p.get("projection"), f"h={h} yaw={yaw}")
+    elif cmd == "plan":
+        im, p = image(sys.argv[2])
+        f = [float(v) for v in sys.argv[4:8]]
+        h, yaw, ahead, side = f + [2.2, 0.0, 30.0, 10.0][len(f):]
+        plan(im, h, yaw, ahead, side).save(sys.argv[3], quality=88)
         print(sys.argv[3], (p.get("shotDate") or "")[:10], p.get("projection"), f"h={h} yaw={yaw}")
     else:
         print(__doc__)
