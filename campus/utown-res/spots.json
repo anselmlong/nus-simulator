@@ -1,17 +1,5 @@
 [
   {
-    "id": "utown-res-tembusu-acacia",
-    "pos": [-408, 10.6, -932],
-    "look": [-392, 24, -976.2],
-    "photo": ".audit/dossiers/utown-core/erc-04.jpg"
-  },
-  {
-    "id": "utown-res-utr",
-    "pos": [-390, 15.8, -955],
-    "look": [-266, 52, -915],
-    "photo": ".audit/dossiers/utown-res/utown-towers-02.jpg"
-  },
-  {
     "id": "utown-res-utr-skyline",
     "pos": [-235, 36, -685],
     "look": [-285, 56, -915],
@@ -42,9 +30,270 @@
     "photo": ".audit/dossiers/utown-res/yalenus-westcore-01.jpg"
   },
   {
-    "id": "utown-res-capt-rc4",
-    "pos": [-405, 14.8, -1265],
-    "look": [-352, 34, -1245],
-    "photo": ".audit/dossiers/utown-res/yalenus-cendana-01.jpg"
+    "id": "utown-res-capt-dropoff",
+    "pos": [-325, 21.8, -1187],
+    "look": [-350, 32.89, -1220],
+    "photo": ".audit/realism/refs/capt/02.jpg"
+  },
+  {
+    "id": "utown-res-capt-gridclose",
+    "pos": [-325, 21.8, -1187],
+    "look": [-350, 37.27, -1216],
+    "photo": ".audit/realism/refs/capt/02.jpg"
+  },
+  {
+    "id": "utown-res-capt-approach",
+    "pos": [-325.7, 21.8, -1178],
+    "look": [-350, 30.86, -1205],
+    "photo": ".audit/realism/refs/capt/03.jpg"
+  },
+  {
+    "id": "utown-res-capt-eastend",
+    "pos": [-323.7, 21.8, -1207.6],
+    "look": [-338, 27.62, -1222]
+  },
+  {
+    "id": "utown-res-capt-north",
+    "pos": [-319.8, 21.7, -1237.1],
+    "look": [-338.97, 26.69, -1242.81],
+    "photo": ".audit/realism/refs/capt/05.jpg"
+  },
+  {
+    "id": "utown-res-capt-dining",
+    "pos": [-313, 21.5, -1250],
+    "look": [-331.77, 25.03, -1256.91],
+    "photo": ".audit/realism/refs/capt/06.jpg"
+  },
+  {
+    "id": "utown-res-rc4-road",
+    "pos": [-308, 22.6, -1287.5],
+    "look": [-317.79, 26.85, -1270.06],
+    "photo": ".audit/realism/refs/rc4/01.jpg"
+  },
+  {
+    "id": "utown-res-rc4-north",
+    "pos": [-329.5, 23.2, -1318.3],
+    "look": [-345, 32.89, -1300],
+    "photo": ".audit/realism/refs/rc4/02.jpg"
+  },
+  {
+    "id": "utown-res-rc4-court",
+    "pos": [-386.3, 17.2, -1256.5],
+    "look": [-376.51, 25.9, -1273.94],
+    "photo": ".audit/realism/refs/rc4/03.jpg"
+  },
+  {
+    "id": "utown-res-capt-aerial",
+    "pos": [-560, 120, -1330],
+    "look": [-350, 40, -1230],
+    "photo": ".audit/realism/refs/capt/10.jpg"
+  },
+  {
+    "id": "utown-res-tem-hall",
+    "pos": [-260.5, 18.6, -1056],
+    "look": [-290.04, 28.35, -1050.79],
+    "photo": ".audit/realism/refs/tembusu/01.jpg"
+  },
+  {
+    "id": "utown-res-tem-east",
+    "pos": [-267, 18.6, -1074],
+    "look": [-296.54, 26.64, -1068.79],
+    "photo": ".audit/realism/refs/tembusu/02.jpg"
+  },
+  {
+    "id": "utown-res-tem-corner",
+    "pos": [-255, 18.9, -1042.6],
+    "look": [-284.34, 24.19, -1048.84],
+    "photo": ".audit/realism/refs/tembusu/03.jpg"
+  },
+  {
+    "id": "utown-res-tem-south",
+    "pos": [-257, 20, -980],
+    "look": [-272.9, 32.12, -1005.44],
+    "photo": ".audit/realism/refs/tembusu/04.jpg"
+  },
+  {
+    "id": "utown-res-cin-road",
+    "pos": [-285.8, 18.3, -1102.6],
+    "look": [-303.85, 30.42, -1126.56],
+    "photo": ".audit/realism/refs/cinnamon-acacia/01.jpg"
+  },
+  {
+    "id": "utown-res-tem-dining",
+    "pos": [-286.4, 18.3, -1107.8],
+    "look": [-315.94, 28.05, -1102.59],
+    "photo": ".audit/realism/refs/tembusu/05.jpg"
+  },
+  {
+    "id": "utown-res-cin-east",
+    "pos": [-298.5, 18.9, -1142.5],
+    "look": [-327.48, 32.89, -1134.74],
+    "photo": ".audit/realism/refs/cinnamon-acacia/02.jpg"
+  },
+  {
+    "id": "utown-res-cin-drop",
+    "pos": [-308, 19.3, -1149],
+    "look": [-336.98, 29.05, -1141.24],
+    "photo": ".audit/realism/refs/cinnamon-acacia/03.jpg"
+  },
+  {
+    "id": "utown-res-cin-hall",
+    "pos": [-315, 20.4, -1170.2],
+    "look": [-344.54, 26.78, -1164.99],
+    "photo": ".audit/realism/refs/cinnamon-acacia/04.jpg"
+  },
+  {
+    "id": "utown-res-cin-north",
+    "pos": [-324.6, 21.4, -1188],
+    "look": [-350.58, 27.78, -1173],
+    "photo": ".audit/realism/refs/cinnamon-acacia/05.jpg"
+  },
+  {
+    "id": "utown-res-tem-court",
+    "pos": [-346, 15.61, -1065],
+    "look": [-316, 20.9, -1065],
+    "photo": ".audit/realism/refs/tembusu/06.jpg"
+  },
+  {
+    "id": "utown-res-cin-court",
+    "pos": [-361, 20.5, -1136.5],
+    "look": [-331.46, 25.79, -1131.29],
+    "photo": ".audit/realism/refs/cinnamon-acacia/06.jpg"
+  },
+  {
+    "id": "utown-res-tem-lawn",
+    "pos": [-352, 18.17, -980],
+    "look": [-334.79, 26.77, -1004.57],
+    "photo": ".audit/realism/refs/tembusu/07.jpg"
+  },
+  {
+    "id": "utown-res-cin-dusk",
+    "pos": [-408, 12.48, -1134],
+    "look": [-378.66, 21.65, -1140.24],
+    "photo": ".audit/realism/refs/cinnamon-acacia/07.jpg"
+  },
+  {
+    "id": "utown-res-tc-aerial",
+    "pos": [-420, 110, -960],
+    "look": [-320, 30, -1090]
+  },
+  {
+    "id": "utown-res-nc-north",
+    "pos": [-499, 17.18, -1290],
+    "look": [-469, 27.01, -1286],
+    "photo": ".audit/realism/refs/nus-college/01.jpg"
+  },
+  {
+    "id": "utown-res-nc-gate",
+    "pos": [-501, 15.4, -1257],
+    "look": [-472.02, 25.15, -1249.24],
+    "photo": ".audit/realism/refs/nus-college/02.jpg"
+  },
+  {
+    "id": "utown-res-nc-short",
+    "pos": [-507, 13.65, -1241],
+    "look": [-480, 22.42, -1241],
+    "photo": ".audit/realism/refs/nus-college/03.jpg"
+  },
+  {
+    "id": "utown-res-nc-west",
+    "pos": [-513, 9.76, -1191],
+    "look": [-483.11, 17.24, -1193.61],
+    "photo": ".audit/realism/refs/nus-college/04.jpg"
+  },
+  {
+    "id": "utown-res-nc-hall",
+    "pos": [-517, 8.78, -1164],
+    "look": [-487.11, 16.26, -1166.61],
+    "photo": ".audit/realism/refs/nus-college/05.jpg"
+  },
+  {
+    "id": "utown-res-nc-oculus",
+    "pos": [-524, 7.48, -1133],
+    "look": [-494, 13.87, -1131],
+    "photo": ".audit/realism/refs/nus-college/06.jpg"
+  },
+  {
+    "id": "utown-res-nc-elmwest",
+    "pos": [-527, 6.95, -1107],
+    "look": [-497, 14.44, -1106],
+    "photo": ".audit/realism/refs/nus-college/07.jpg"
+  },
+  {
+    "id": "utown-res-nc-dock",
+    "pos": [-532, 7.48, -1070],
+    "look": [-502, 16.1, -1068],
+    "photo": ".audit/realism/refs/nus-college/08.jpg"
+  },
+  {
+    "id": "utown-res-nc-saga-w",
+    "pos": [-530, 8.42, -1022],
+    "look": [-504.02, 21.77, -1037],
+    "photo": ".audit/realism/refs/nus-college/09.jpg"
+  },
+  {
+    "id": "utown-res-nc-saga-s",
+    "pos": [-497, 11.09, -980],
+    "look": [-502.21, 25.72, -1009.54],
+    "photo": ".audit/realism/refs/nus-college/10.jpg"
+  },
+  {
+    "id": "utown-res-nc-saga-e",
+    "pos": [-442, 16.55, -993],
+    "look": [-455, 23.85, -1003],
+    "photo": ".audit/realism/refs/nus-college/11.jpg"
+  },
+  {
+    "id": "utown-res-nc-elm-e",
+    "pos": [-436, 17.79, -1019],
+    "look": [-446, 27.68, -1052],
+    "photo": ".audit/realism/refs/nus-college/12.jpg"
+  },
+  {
+    "id": "utown-res-nc-sky",
+    "pos": [-570.3, 66.7, -1406.4],
+    "look": [-521.9, 63.7, -1318.9],
+    "photo": ".audit/realism/refs/nus-college/13.jpg"
+  },
+  {
+    "id": "utown-res-nc-court",
+    "pos": [-452.7, 43, -1114.1],
+    "look": [-487, 11, -1200],
+    "photo": ".audit/realism/refs/nus-college/14.jpg"
+  },
+  {
+    "id": "utown-res-utr-north",
+    "pos": [-263, 19.1, -1036],
+    "look": [-272.8, 32.48, -1007.6],
+    "photo": ".audit/realism/refs/utown-residence/01.jpg"
+  },
+  {
+    "id": "utown-res-utr-entrance",
+    "pos": [-241.5, 21.11, -942],
+    "look": [-262.3, 33.22, -963.6],
+    "photo": ".audit/realism/refs/utown-residence/02.jpg"
+  },
+  {
+    "id": "utown-res-utr-garage",
+    "pos": [-236, 21.35, -945],
+    "look": [-261.4, 33.46, -929.1],
+    "photo": ".audit/realism/refs/utown-residence/03.jpg"
+  },
+  {
+    "id": "utown-res-utr-wing",
+    "pos": [-221, 21.11, -898],
+    "look": [-249.5, 30.85, -907.3],
+    "photo": ".audit/realism/refs/utown-residence/05.jpg"
+  },
+  {
+    "id": "utown-res-utr-drive",
+    "pos": [-250.5, 20.9, -984],
+    "look": [-253.6, 34.24, -954.2],
+    "photo": ".audit/realism/refs/utown-residence/06.jpg"
+  },
+  {
+    "id": "utown-res-utr-air",
+    "pos": [-215, 130, -790],
+    "look": [-280, 45, -945]
   }
 ]

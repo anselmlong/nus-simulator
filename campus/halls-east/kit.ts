@@ -26,7 +26,6 @@ export const PAL = {
   uhallSoffit: surf('render', '#1c1f22'),
   uhallCrate: surf('render', '#3b4044'),
   uhallSign: surf('sign', '#4d545b'),
-  cobble: surf('paver', '#b0ada9'),
   signDark: surf('sign', '#2e3338'),
   signBronze: surf('sign', '#4a3f34'),
   signWhite: surf('sign', '#f2f3f0'),
@@ -38,14 +37,6 @@ export const PAL = {
   steel: surf('metal', '#adb2b5'),
 
   // RVRC (RVA & Ridge View Tower)
-  rvaBrick: surf('brick', '#b95c46'),
-  rvaBand: surf('render', '#eaeae6'),
-  rvaRoof: surf('metal', '#2a2c32'),
-  rvaSteel: surf('metal', '#3c4047'),
-  rvtCoral: surf('render', '#d59a8c'),
-  rvtWhite: surf('render', '#f3efe9'),
-  rvtRoof: surf('rooftile', '#b6523f'),
-  rvtHood: surf('metal', '#eef0ee'),
   glassDark: surf('glass', '#2d373d'),
   glassTeal: surf('glass', '#466168'),
 
@@ -69,7 +60,6 @@ export const PAL = {
   // KEVII & generic
   keviiBrick: surf('brick', '#b05d47'),
   keviiBand: surf('render', '#ece8df'),
-  keviiRoof: surf('rooftile', '#ad523e'),
   roofDeck: surf('membrane', '#949794'),
   concretePlinth: surf('concrete', '#9d9b94'),
   whitePanel: surf('render', '#e6e5e0'),
