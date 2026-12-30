@@ -60,6 +60,7 @@ export default defineBuilding({
     'uphill side and west side: the same stone slabs without windows',
     'where the glazed slot and the taller part begin: read from one photo, good to about 2 m',
     'roof; how far the glass runs along the north side',
+    'the bulge of the mapped outline on the south side is held back 1.2 m to keep the mapped steps free',
   ],
   build(b, site) {
     b.prism(LOWER, 21, BODY, S.back, { top: PAL.roofDeck });
