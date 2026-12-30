@@ -23,6 +23,17 @@
     "photo": ".audit/dossiers/uhall/uhall-05.jpg"
   },
   {
+    "id": "halls-east-uhall-tct-stair",
+    "pos": [80.5, 28.6, -45.0],
+    "look": [90.0, 21.0, -53.5],
+    "photo": "KartaView 1872648777 (2023-03-09), yaw +88 from heading 304"
+  },
+  {
+    "id": "halls-east-uhall-tct-stair-side",
+    "pos": [70.0, 24.0, -62.0],
+    "look": [90.0, 22.0, -49.0]
+  },
+  {
     "id": "halls-east-spectator",
     "pos": [157.0, 11.4, -181.0],
     "look": [151.0, 12.2, -238.0],

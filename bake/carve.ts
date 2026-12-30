@@ -41,7 +41,7 @@ const along = (o: Bay, x: number, z: number) => {
 };
 const ceiling = (o: Bay, x: number, z: number) => lerp(o.top[0], o.top[1], along(o, x, z));
 
-function bays(r: RoadDef, t: Terrain, solid: (x: number, z: number) => boolean): Bay[] {
+function bays(r: RoadDef, t: Terrain, solid: (x: number, z: number) => boolean, joined: (p: P2) => boolean): Bay[] {
   const pts: P2[] = [];
   r.pts.forEach((q, i) => {
     const p = r.pts[i - 1],
@@ -52,6 +52,8 @@ function bays(r: RoadDef, t: Terrain, solid: (x: number, z: number) => boolean):
     const L = dist2(end, before) || 1,
       u: P2 = [(end[0] - before[0]) / L, (end[1] - before[1]) / L],
       on = (d: number): P2 => [end[0] + u[0] * d, end[1] + u[1] * d];
+    // An end that meets another passage is a junction, not where the drive stops: the other way's bays carry on.
+    if (joined(end)) return on(MARGIN);
     let d = 0;
     while (d < FAR && solid(...(on(d) as [number, number]))) d += 0.5;
     return on(d < FAR ? d + OUT : FAR);
@@ -273,7 +275,8 @@ export function carvePassages(b: Builder, occ: Occluders, world: WorldData, t: T
     grid = new Grid<Bay>(size),
     solid = footprints(world),
     ways = world.roads.filter((r) => r.passage && DRIVE.has(r.kind) && r.pts.some((p) => near(p[0], p[1], 40))),
-    all = ways.flatMap((r) => bays(r, t, solid));
+    ends = ways.flatMap((r) => r.pts.map((p) => [r, p] as const)),
+    all = ways.flatMap((r) => bays(r, t, solid, (e) => ends.some(([q, p]) => q !== r && dist2(p, e) < 0.3)));
   if (!all.length) return 0;
   for (const o of all) grid.add(bbox(o.quad), o, 0.1);
   for (const m of b.lods.slice(0, 3)) cutMesh(m, grid, size, solid);

@@ -831,6 +831,15 @@
       "maxheight": 4.5,
       "source": "KartaView 1854130073 (2022-06-22, 360 panorama from (1189.5, 20.9) on this aisle, Ayer Rajah / Blk 69-71) shows a 4.5 m height-limit sign on the fascia of covered link bridge w159814824 over this car-park aisle (bougainvillea planters on its parapet, metal roof on posts). bake/streets/decks.ts holds the deck soffit this far over the aisle (signed limit, so the real clearance may be a little more); it already used its 4.5 m campus-road guess here, so the deck does not move.",
       "confidence": "medium"
+    },
+    "w546382550": {
+      "outdoor": true,
+      "covered": false,
+      "switchback": {
+        "legWidth": 2.0
+      },
+      "source": "KartaView 1872648777 (2023-03-09, 360 panorama from (76.0, -42.4) on Kent Ridge Crescent w140087597; also 1872648825) shows OSM covered steps w546382550 as an open-air straight flight with stainless railings both sides: a landing at road level (~26.1 m) by a glazed door at the TCT Wing's north-west corner, then a flight down south-west along the wing's wall to the U stair w459364016 (~20 m). No roof is seen over it (trees above). OSM runs it ~3.3 m inside the TCT footprint w140087584, which the photo puts the wall behind (uhall.ts notches the corner). Drawn as a 'switchback' so it climbs by arc length between its end heights with a level landing at the 90-degree turn instead of following the module's graded ground; the 2.0 m width is read off the panorama (low confidence).",
+      "confidence": "low"
     }
   },
   "shrubClear": [

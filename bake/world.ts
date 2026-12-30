@@ -95,6 +95,9 @@ export interface RoadDef {
   conveying?: boolean;
   /** highway=steps only: covered=yes */
   covered?: boolean;
+  /** highway=steps only: photos show it in the open beside a building whose OSM footprint takes it in
+   *  (scripts/data/road_overrides.json outdoor), so it is drawn although it lies inside that footprint */
+  outdoor?: boolean;
   /** highway=steps only: OSM indoor=yes (inside a structure the base footprints may miss) */
   indoor?: boolean;
   /** every OSM level < 0 or tunnel=yes (MRT station flights), or a basement car park aisle (road_overrides.json) */

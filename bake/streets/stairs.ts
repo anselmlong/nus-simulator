@@ -88,7 +88,7 @@ export function planFlights(
     const goal = targets.get(r.id),
       half = (r.switchback ? r.width : Math.max(r.width, 2.2)) / 2,
       tr = offRoad(new Track(r.pts), half, o, [goal?.[0] ?? null, goal?.[1] ?? null]);
-    if (tr.length < 0.6 || [0.25, 0.5, 0.75].filter((f) => inBuilding(...tr.at(f * tr.length))).length >= 2) continue;
+    if (tr.length < 0.6 || (!r.outdoor && [0.25, 0.5, 0.75].filter((f) => inBuilding(...tr.at(f * tr.length))).length >= 2)) continue;
     const n = Math.ceil(tr.length / SAMPLE),
       at = (i: number) => (tr.length * i) / n,
       climbed = r.switchback ? climb(tr, half) : (s: number) => s / tr.length;

@@ -772,6 +772,14 @@ def apply_road_merges(world: dict) -> None:
                 raise SystemExit(f"road_overrides {r['id']}.endAt {end_at} is not one of its nodes")
             r["pts"] = r["pts"][: k + 1]
             moved += 1
+        # ids.<way>.outdoor (steps): photos show the flight in the open beside a building whose OSM footprint takes
+        # it in; the stair builder draws it anyway. ids.<way>.covered false: photos show no roof over OSM covered=yes.
+        if src.get("outdoor") is True and r["kind"] == "steps":
+            r["outdoor"] = True
+            rekind += 1
+        if src.get("covered") is False and r.get("covered"):
+            r.pop("covered")
+            rekind += 1
         if src.get("kind") == "footway" and r["kind"] == "covered":
             r["kind"], r["width"] = "footway", 2.6
             rekind += 1

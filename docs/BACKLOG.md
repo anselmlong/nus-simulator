@@ -43,10 +43,19 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
   0.97 m over the treads (w1308256617 at PGPR likewise, 0.96 m). bake/streets/stairs.ts `seatSwitchbacks` now cuts
   the ground back to the treads under any buried switchback and up the bank at 1:1 (a guess; the bake prints which).
   Stairs failures 1 -> 0.
-- [ ] (in progress 2026-12-30, scheduled run) (needs a photo, e.g. `scripts/kartaview.py near 84 -55`) Real rise of the U stair w459364016 below University
+- [x] (needs a photo, e.g. `scripts/kartaview.py near 84 -55`) Real rise of the U stair w459364016 below University
   Hall's TCT Wing: it now draws as six 0.15 m treads (20.26 -> 19.49) because the DTM ends sit 2.4 m apart, yet its top
   joins covered steps w546382550 climbing to 26 m and a steep bank stands behind it, so it likely climbs that bank.
   w546382550 itself draws no flight (check why: it may be dropped as inside the uhall footprint).
+  Done 2026-12-30 (KartaView 1872648777 and 1872648825, 2023-03-09): w546382550 is an open-air flight with steel
+  rails both sides from a road-level landing (~26.1 m) at the TCT Wing's west corner down its SSW wall to the U, and
+  the U ends by the service drive that runs under the wing (w526617890), ~20 m. It was dropped because OSM puts it
+  ~3.3 m inside footprint w140087584. Now drawn (road_overrides outdoor, covered false since no roof shows, 2.0 m
+  wide, climbs by arc length with a landing at its turn); uhall.ts notches the corner 13.5 x 4.4 m so the wall stands
+  behind it and ends the WNW pier row clear of it; carve.ts no longer carries a passage drive 8 m on past a junction
+  with another passage (w526617893 drew a stub wall across the stair; no other check result changed). check-streets
+  stairs failures 0, check-walk ok, check-paths unchanged (16 blocked in the open). Spots halls-east-uhall-tct-stair,
+  -stair-side. Sizes are from one panorama (low confidence); the U's own rise is split off below.
 - [ ] Covered way w1167289508 at (525.7, -534.7): `tools/check-streets.ts` is blocked by a linkway post together with a
   generic building (seen 2026-12-30). Check whether the post stands inside the walking line and move it if so.
 - Railings in `data/guards.json` are a guess: they stand wherever a raised floor had an open edge, in plain steel, and
@@ -905,3 +914,11 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       drive, whose frames agree with the Computing Drive kerb return) and a 2019 drive ~5 m east. Check against a fixed
       landmark in the same frames (the foot of steps w849670879 at (-570, 332), the Computing Drive junction, the NUSS
       sign) and move the shelter, pad, drain, gratings and cover together if the offset holds.
+- [ ] U stair w459364016 rise and foot: it still draws from DTM ends (19.98 -> 19.70, six shallow treads) under the new
+      flight w546382550 (26.1 -> ~20 m); KartaView 1872648777 shows its curved rails well below the road and the
+      service drive under the TCT Wing (w526617890, passage 4.5 m) beyond it. Find a frame from that drive (no
+      KartaView drive covers it; try Commons / Mapillary) to read how far the U falls and where its foot meets the
+      drive, then set its end levels.
+- [ ] TCT Wing SSW (hillside) face: uhall.ts draws the whole face on the OSM line, which KartaView 1872648777 puts
+      ~4.4 m outside the wall at the west corner (the stair runs between). Check the rest of the face (frames
+      1872648745, 1872648809 along Kent Ridge Crescent) and move it back if the offset holds along its length.

@@ -69,6 +69,46 @@ const GROUND_STOREFRONT: FacadeRecipe = {
   mullion: { width: 0.07, depth: 0.12, surface: PAL.uhallFrame },
 };
 
+/**
+ * KartaView 1872648777 (2023-03-09) shows the open stair w546382550 running down the TCT Wing's west corner along its
+ * SSW (hillside) wall, from a road-level landing by a glazed door to the U stair w459364016. OSM draws that flight
+ * ~3.3 m inside footprint w140087584, so the wall stands behind it: cut the corner back to the flight's inner edge
+ * (4.4 m in from the OSM SSW face, 13.5 m along it from the west corner). Both sizes are read off one panorama and
+ * the OSM line (low confidence).
+ */
+const TCT_W_CORNER: P2 = [83.48, -50.87];
+/** Unit vectors from that corner along the OSM SSW face and up the WNW face (both straight there). */
+const TCT_SSW: P2 = [0.851, 0.525];
+const TCT_WNW: P2 = [0.526, -0.851];
+const NOTCH_ALONG = 13.5;
+const NOTCH_IN = 4.4;
+function notchStairCorner(poly: P2[]): P2[] {
+  const n = poly.length,
+    i = poly.findIndex((p) => dist2(p, TCT_W_CORNER) < 0.5);
+  if (i < 0 || n < 4) return poly;
+  const c = poly[i],
+    q1: P2 = [c[0] + TCT_SSW[0] * NOTCH_ALONG, c[1] + TCT_SSW[1] * NOTCH_ALONG],
+    q3: P2 = [c[0] + TCT_WNW[0] * NOTCH_IN, c[1] + TCT_WNW[1] * NOTCH_IN],
+    q2: P2 = [q1[0] + TCT_WNW[0] * NOTCH_IN, q1[1] + TCT_WNW[1] * NOTCH_IN],
+    prev = poly[(i - 1 + n) % n],
+    prevOnSsw = (prev[0] - c[0]) * TCT_SSW[0] + (prev[1] - c[1]) * TCT_SSW[1] > 0,
+    notch = prevOnSsw ? [q1, q2, q3] : [q3, q2, q1],
+    // a vertex on either face that the notch takes in (OSM: one at 12.6 m along the SSW face, one at 3.2 m up the WNW)
+    within = (p: P2) => {
+      const u = (p[0] - c[0]) * TCT_SSW[0] + (p[1] - c[1]) * TCT_SSW[1],
+        v = (p[0] - c[0]) * TCT_WNW[0] + (p[1] - c[1]) * TCT_WNW[1];
+      return u > -0.1 && u < NOTCH_ALONG && v > -0.1 && v < NOTCH_IN;
+    },
+    out: P2[] = [];
+  let k = i;
+  while (within(poly[(k - 1 + n) % n]) && (k - 1 + n) % n !== i) k = (k - 1 + n) % n;
+  // walk once round from the vertex after the notched run, then put the notch where the run was
+  let j = k;
+  while (within(poly[j])) j = (j + 1) % n;
+  for (let m = 0, x = j; m < n; m++, x = (x + 1) % n) if (!within(poly[x])) out.push(poly[x]);
+  return [...out, ...notch];
+}
+
 export default defineBuilding({
   id: 'halls-east-uhall',
   replaces: ['w140087580', 'w140087584'],
@@ -83,12 +123,14 @@ export default defineBuilding({
     'dossiers/uhall/s12-01.jpg: LKC Wing east flank ribbon windows along Science Drive 4',
     'dossiers/uhall/rva-uhall-tct-01.jpg: TCT Wing west flank ribbon windows & rooftop silver louvre screen',
     'OSM w140087580, w140087584 footprints and drop-off loop roads w744601570, w744601571, w546382554',
+    'KartaView 1872648777, 1872648825 (2023-03-09, CC BY-SA): open stair w546382550 down the TCT Wing west corner',
   ],
   guesses: [
     'south hillside rear elevations facing Kent Ridge forest repeat the granite ribbon-window facade',
     'interior behind the glass lobby and skybridge is a dark glazed atrium core',
     'exact drum centre (u=61 m, d=14 m) and diameter (17.2 m) fitted from uhall-01..06 sightlines',
     'TCT Wing stepped terrace tree positions and sculpture form',
+    'TCT Wing west-corner notch for stair w546382550: 13.5 m x 4.4 m from KartaView 1872648777 and the OSM stair line',
   ],
   grades: [
     {
@@ -116,7 +158,7 @@ export default defineBuilding({
   ],
   build(b, site) {
     const lkcPoly = clean(site.def('w140087580').poly);
-    const tctPoly = clean(site.def('w140087584').poly);
+    const tctPoly = notchStairCorner(clean(site.def('w140087584').poly));
     const tctG = groundRange(site, tctPoly);
 
     // Portal opening along LKC Wing frontage: u = 28..53.5 m, d = 0..27 m (wide 25.5 m portal over driveway u=33.6..49.7)
@@ -424,13 +466,15 @@ export default defineBuilding({
     // Thick granite colonnade piers along the WNW edge ([110.3,-94.2] -> [83.5,-50.9], uhall-05)
     const wA: P2 = [110.3, -94.2];
     const wB: P2 = [83.5, -50.9];
-    const wL = dist2(wA, wB);
+    // the pier row ends past the stair notch (notchStairCorner) so its corner pier stands clear of flight w546382550
+    const wEnd: P2 = [TCT_W_CORNER[0] + TCT_WNW[0] * (NOTCH_IN + 0.7), TCT_W_CORNER[1] + TCT_WNW[1] * (NOTCH_IN + 0.7)];
+    const wL = dist2(wA, wEnd);
     const wPiers = 6;
     for (let i = 0; i <= wPiers; i++) {
       const f = i / wPiers;
-      const px = wA[0] + (wB[0] - wA[0]) * f;
-      const pz = wA[1] + (wB[1] - wA[1]) * f;
-      const wt: P2 = [(wB[0] - wA[0]) / wL, (wB[1] - wA[1]) / wL];
+      const px = wA[0] + (wEnd[0] - wA[0]) * f;
+      const pz = wA[1] + (wEnd[1] - wA[1]) * f;
+      const wt: P2 = [(wEnd[0] - wA[0]) / wL, (wEnd[1] - wA[1]) / wL];
       const wn: P2 = edgeNormal(wB, wA); // outward WNW normal [-0.85, -0.53]
       const pRing = frameRect([px, pz], wt, [-wn[0], -wn[1]], -0.7, 0.7, 0.0, 3.3);
       b.prism(pRing, tctMainBase, colY1 + 0.2, PAL.granite, { reach: 'far', collide: true });
