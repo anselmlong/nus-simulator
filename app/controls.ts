@@ -23,12 +23,15 @@ interface TouchPoint {
   x: number;
   y: number;
   t0: number;
-  role: 'move' | 'look' | 'pinch';
+  role: 'move' | 'look' | 'turn' | 'pinch';
 }
 
 const STICK_RADIUS = 38;
 const STICK_DEADZONE = 0.12;
 const STICK_SPRINT_THRESHOLD = 0.85;
+/** Turning with the look stick pushed right over, radians a second. */
+const TURN_YAW = 2.5;
+const TURN_PITCH = 1.4;
 const PITCH_LIMIT = 1.45;
 const THIRD_PITCH_MIN = -1.15;
 const THIRD_PITCH_MAX = 0.52;
@@ -70,7 +73,8 @@ const FLY_CONTROL_CODES = new Set([
  * Desktop: click for mouse look (Esc ends it) or drag, WASD/arrows to move, Shift to sprint (Walk)
  * or descend (Fly), Space to jump (Walk) / rise (Fly) / double-tap to toggle Fly, Ctrl or double-tap W
  * to boost flight speed, wheel to zoom (Walk) or dolly (Fly), V to switch view.
- * Phone: bottom-left thumbstick pad (or left-half drag) with outer >85% sprint ring, right thumb look,
+ * Phone: bottom-left stick (or left-half drag) moves, with outer >85% sprint ring; bottom-right stick turns, and a drag
+ * anywhere else on the right looks too.
  * Jump button in Walk, Up/Down hold buttons in Fly, two-finger pinch in Fly.
  */
 export class Controls {
@@ -128,6 +132,7 @@ export class Controls {
   private touches = new Map<number, TouchPoint>();
   private stickVec = new THREE.Vector2();
   private stickSprint = false;
+  private turnVec = new THREE.Vector2();
   private flyVertical: -1 | 0 | 1 = 0;
   private lastSpaceTap = 0;
   private lastWTap = 0;
@@ -148,6 +153,7 @@ export class Controls {
   onModeChange?: (m: Mode) => void;
   onCamModeChange?: (m: CamMode) => void;
   onStick?: (s: StickState) => void;
+  onLookStick?: (s: StickState) => void;
   onCanvasTap?: () => boolean | void;
   onTeleport?: () => void;
   onJump?: () => void;
@@ -386,9 +392,9 @@ export class Controls {
     return THREE.MathUtils.clamp(p, -PITCH_LIMIT, PITCH_LIMIT);
   }
 
-  private getJoystickPadCenter(): { cx: number; cy: number; padRadius: number } | null {
-    const zone = document.getElementById('joystick-zone');
-    const stick = document.getElementById('stick');
+  private padCenter(zoneId: string, stickId: string): { cx: number; cy: number; padRadius: number } | null {
+    const zone = document.getElementById(zoneId);
+    const stick = document.getElementById(stickId);
     if (!zone || !stick || zone.hidden) return null;
     const rect = stick.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return null;
@@ -399,7 +405,8 @@ export class Controls {
     };
   }
 
-  private updateStickFromOffset(ox: number, oy: number, dx: number, dy: number) {
+  /** Where a thumb this far from the middle puts a stick: `out` gets each axis from -1 to 1. */
+  private tilt(out: THREE.Vector2, ox: number, oy: number, dx: number, dy: number): StickState {
     let rx = dx,
       ry = dy;
     const dist = Math.hypot(rx, ry);
@@ -413,32 +420,46 @@ export class Controls {
       mag = Math.hypot(nx, ny);
     if (mag > STICK_DEADZONE) {
       const s = (mag - STICK_DEADZONE) / (1 - STICK_DEADZONE);
-      this.stickVec.set((nx / mag) * s, (ny / mag) * s);
+      out.set((nx / mag) * s, (ny / mag) * s);
     } else {
-      this.stickVec.set(0, 0);
+      out.set(0, 0);
     }
-    this.stickSprint = rawMag >= STICK_SPRINT_THRESHOLD;
-    this.onStick?.({
-      active: true,
-      ox,
-      oy,
-      dx: rx,
-      dy: ry,
-      sprinting: this.stickSprint,
-      magnitude: rawMag,
-    });
+    return { active: true, ox, oy, dx: rx, dy: ry, magnitude: rawMag };
+  }
+
+  private updateStickFromOffset(ox: number, oy: number, dx: number, dy: number) {
+    const s = this.tilt(this.stickVec, ox, oy, dx, dy);
+    this.stickSprint = s.magnitude! >= STICK_SPRINT_THRESHOLD;
+    this.onStick?.({ ...s, sprinting: this.stickSprint });
+  }
+
+  private releaseTurn() {
+    this.turnVec.set(0, 0);
+    this.onLookStick?.({ active: false, ox: 0, oy: 0, dx: 0, dy: 0 });
   }
 
   private touchDown(e: PointerEvent) {
     const rect = this.el.getBoundingClientRect(),
       leftHalf = e.clientX < rect.left + rect.width * 0.5,
-      now = performance.now();
+      now = performance.now(),
+      within = (pad: { cx: number; cy: number; padRadius: number } | null, spare: number) =>
+        pad !== null && Math.hypot(e.clientX - pad.cx, e.clientY - pad.cy) <= pad.padRadius + spare,
+      has = (role: TouchPoint['role']) => [...this.touches.values()].some((t) => t.role === role),
+      lookPad = this.padCenter('look-zone', 'look-stick'),
+      turning = !has('turn') && within(lookPad, 12);
+
+    if (turning) {
+      const pt: TouchPoint = { id: e.pointerId, ox: lookPad!.cx, oy: lookPad!.cy, x: e.clientX, y: e.clientY, t0: now, role: 'turn' };
+      this.touches.set(e.pointerId, pt);
+      this.onLookStick?.(this.tilt(this.turnVec, pt.ox, pt.oy, pt.x - pt.ox, pt.y - pt.oy));
+      return;
+    }
 
     // In fly mode, two fingers placed on the look side enter pinch-to-dolly without hijacking the joystick.
     if (this.mode === 'fly' && this.touches.size === 1) {
       const first = [...this.touches.values()][0],
         moved = Math.hypot(first.x - first.ox, first.y - first.oy);
-      if (first.role !== 'move' && !leftHalf && (now - first.t0 < 280 || moved < 14)) {
+      if (first.role === 'look' && !leftHalf && (now - first.t0 < 280 || moved < 14)) {
         first.role = 'pinch';
         this.touches.set(e.pointerId, {
           id: e.pointerId,
@@ -456,9 +477,9 @@ export class Controls {
       }
     }
 
-    const pad = this.getJoystickPadCenter();
-    const inPad = pad !== null && Math.hypot(e.clientX - pad.cx, e.clientY - pad.cy) <= pad.padRadius + 24;
-    const hasMove = [...this.touches.values()].some((t) => t.role === 'move');
+    const pad = this.padCenter('joystick-zone', 'stick');
+    const inPad = within(pad, 24);
+    const hasMove = has('move');
     const role: TouchPoint['role'] = (!this.riding || this.driving) && (inPad || leftHalf) && !hasMove ? 'move' : 'look';
     const ox = role === 'move' && inPad && pad ? pad.cx : e.clientX;
     const oy = role === 'move' && inPad && pad ? pad.cy : e.clientY;
@@ -492,6 +513,8 @@ export class Controls {
       }
     } else if (pt.role === 'move') {
       this.updateStickFromOffset(pt.ox, pt.oy, e.clientX - pt.ox, e.clientY - pt.oy);
+    } else if (pt.role === 'turn') {
+      this.onLookStick?.(this.tilt(this.turnVec, pt.ox, pt.oy, e.clientX - pt.ox, e.clientY - pt.oy));
     } else if (pt.role === 'look') {
       const k = 2.6 / Math.max(300, this.el.clientHeight);
       this.addLookDelta(-dx * k, dy * k);
@@ -509,9 +532,11 @@ export class Controls {
       this.stickVec.set(0, 0);
       this.stickSprint = false;
       this.onStick?.({ active: false, ox: 0, oy: 0, dx: 0, dy: 0, sprinting: false, magnitude: 0 });
+    } else if (pt.role === 'turn') {
+      this.releaseTurn();
     } else if (pt.role === 'pinch') {
       // Remaining finger drops cleanly to look.
-      for (const rem of this.touches.values()) rem.role = 'look';
+      for (const rem of this.touches.values()) if (rem.role === 'pinch') rem.role = 'look';
     }
   }
 
@@ -519,6 +544,7 @@ export class Controls {
     this.mouse = null;
     if (this.touches.size) {
       this.touches.clear();
+      this.releaseTurn();
       this.stickVec.set(0, 0);
       this.stickSprint = false;
       this.onStick?.({ active: false, ox: 0, oy: 0, dx: 0, dy: 0, sprinting: false, magnitude: 0 });
@@ -543,7 +569,7 @@ export class Controls {
 
   isLooking(): boolean {
     if (this.locked || this.mouse !== null) return true;
-    for (const t of this.touches.values()) if (t.role === 'look') return true;
+    for (const t of this.touches.values()) if (t.role === 'look' || t.role === 'turn') return true;
     return false;
   }
 
@@ -907,6 +933,12 @@ export class Controls {
       pz0 = this.pos.z,
       yaw0 = this.yaw,
       pitch0 = this.pitch;
+
+    if (this.turnVec.x || this.turnVec.y) {
+      // Finer near the middle, for aiming.
+      const g = Math.sqrt(this.turnVec.length()) * Math.min(dt, 0.1);
+      this.addLookDelta(this.turnVec.x * g * TURN_YAW, this.turnVec.y * g * TURN_PITCH);
+    }
 
     // Smoothly consume accumulated mouse/touch look deltas to remove pointer micro-stutter.
     if (this.pendingYaw !== 0 || this.pendingPitch !== 0) {

@@ -484,8 +484,8 @@ export class Toys {
       nearest = <T extends { x: number; z: number }>(all: readonly T[]) => all.reduce((a, b) => (Math.hypot(b.x - x, b.z - z) < Math.hypot(a.x - x, a.z - z) ? b : a));
     let name: string;
     this.target = null;
-    if (step === 'move') name = phone ? 'Left stick walks, drag right to look' : 'WASD to walk, click to look';
-    else if (step === 'bike') name = phone ? 'Tap the bike button to ride' : 'Press B to ride a bike';
+    if (step === 'move') name = phone ? 'Left stick walks, right stick looks' : 'WASD to walk, click to look';
+    else if (step === 'bike') name = phone ? 'Open the menu and tap Bike' : 'Press B to ride a bike';
     else if (step === 'pet') {
       const r = nearest(this.passport.list());
       name = phone ? `Pet ${r.name}` : `Press E to pet ${r.name}`;
@@ -561,6 +561,8 @@ export class Toys {
       this.toggleMute();
       this.mute.blur();
     });
+    this.mute.dataset.label = 'Sound';
+    this.trayBtn.dataset.label = 'Waves and dances';
     this.trayBtn.title = 'Emotes and tissue';
     this.trayBtn.setAttribute('aria-label', 'Emotes and tissue');
     this.trayBtn.addEventListener('click', () => {

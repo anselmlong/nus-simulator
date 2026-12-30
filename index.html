@@ -38,22 +38,30 @@
     </div>
 
     <div id="dock" data-ui>
-      <div id="controls-bar" hidden>
-        <button id="bike-btn" type="button" aria-pressed="false" aria-label="Ride bicycle" title="Ride bicycle (B)">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="16.5" r="3.6"/><circle cx="18" cy="16.5" r="3.6"/><path d="M6 16.5L10 9h6l2 7.5M10 9l2.5 7.5H6M15 6h3M8 7h3"/></svg>
-        </button>
-        <button id="view-btn" type="button" aria-label="Switch to first-person view" title="Change view (V)">
-          <svg class="third" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7.5" r="3.5"/><path d="M5 20v-1.5a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5V20"/></svg>
-          <svg class="first" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12c3-5 6-7 10-7s7 2 10 7c-3 5-6 7-10 7s-7-2-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
-        </button>
-        <button id="mode-walk" class="mode-btn" type="button" aria-pressed="true" aria-label="Walk" title="Walk">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13" cy="4" r="1.8"/><path d="M13 9l-2.5 5.5 3.5 2.5 1 4.5M10.5 14.5L7 21M7.5 12l2-3.5L13 8l2 3 3 1"/></svg>
-        </button>
-        <button id="mode-fly" class="mode-btn" type="button" aria-pressed="false" aria-label="Fly" title="Fly">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-7-7 17-3-7z"/></svg>
-        </button>
+      <button id="menu-btn" type="button" aria-expanded="false" aria-controls="dock-items" aria-label="Menu" hidden>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <div id="dock-items">
+        <div id="controls-bar" hidden>
+          <button id="bike-btn" data-label="Bike" type="button" aria-pressed="false" aria-label="Ride bicycle" title="Ride bicycle (B)">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="16.5" r="3.6"/><circle cx="18" cy="16.5" r="3.6"/><path d="M6 16.5L10 9h6l2 7.5M10 9l2.5 7.5H6M15 6h3M8 7h3"/></svg>
+          </button>
+          <button id="bell-btn" data-label="Ring bell" type="button" aria-label="Ring bell" hidden>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4"/></svg>
+          </button>
+          <button id="view-btn" data-label="First person" type="button" aria-label="Switch to first-person view" title="Change view (V)">
+            <svg class="third" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7.5" r="3.5"/><path d="M5 20v-1.5a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5V20"/></svg>
+            <svg class="first" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12c3-5 6-7 10-7s7 2 10 7c-3 5-6 7-10 7s-7-2-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+          <button id="mode-walk" data-label="Walk" class="mode-btn" type="button" aria-pressed="true" aria-label="Walk" title="Walk">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13" cy="4" r="1.8"/><path d="M13 9l-2.5 5.5 3.5 2.5 1 4.5M10.5 14.5L7 21M7.5 12l2-3.5L13 8l2 3 3 1"/></svg>
+          </button>
+          <button id="mode-fly" data-label="Fly" class="mode-btn" type="button" aria-pressed="false" aria-label="Fly" title="Fly">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-7-7 17-3-7z"/></svg>
+          </button>
+        </div>
+        <div id="toy-bar"></div>
       </div>
-      <div id="toy-bar"></div>
     </div>
 
     <button id="action-btn" data-ui type="button" hidden></button>
@@ -61,10 +69,11 @@
     <div id="toast" data-ui role="status" aria-live="polite" hidden></div>
 
     <div id="joystick-zone" data-ui aria-hidden="true" hidden>
-      <div id="stick">
-        <div id="stick-ring"></div>
-        <div id="stick-knob"></div>
-      </div>
+      <div id="stick" class="stick"><div class="knob"></div></div>
+    </div>
+
+    <div id="look-zone" data-ui aria-hidden="true" hidden>
+      <div id="look-stick" class="stick"><div class="knob"></div></div>
     </div>
 
     <script type="module" src="/app/main.ts"></script>
