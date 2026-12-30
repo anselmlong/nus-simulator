@@ -38,7 +38,7 @@ const S = {
   rail: surf('metal', '#6A6F73'),
   fin: surf('paint', '#5F4538'),
   finLight: surf('paint', '#7C5340'),
-  finRed: surf('paint', '#6E3F33'),
+  finRed: surf('paint', '#68463A'),
   frame: surf('paint', '#4B3429'),
   crown: surf('louvre', '#7E766D'),
   crownBar: surf('metal', '#8C847A'),

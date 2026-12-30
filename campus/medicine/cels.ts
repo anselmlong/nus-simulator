@@ -49,7 +49,7 @@ const S = {
   lamp: surf('sign', '#F4E8C8'),
   stone: surf('render', '#A89C94'),
   post: surf('metal', '#CFD2D2'),
-  step: surf('render', '#D8D0C2'),
+  step: surf('render', '#BDB3A6'),
   magenta: surf('paint', '#C2185B'),
   yellow: surf('paint', '#D9A02E'),
   floor: surf('paver', '#B9B4AA'),
