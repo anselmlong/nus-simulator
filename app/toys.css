@@ -60,18 +60,21 @@
     display: none;
   }
 
+  /* Opens inside the menu, under its own row */
   #toy-tray {
-    right: calc(100% + 8px);
-    top: 0;
-    bottom: auto;
-    width: 120px;
+    position: static;
+    grid-column: 1 / -1;
+    grid-template-columns: 1fr 1fr;
+    width: auto;
+    padding: 0 0 6px;
+    background: none;
+    box-shadow: none;
   }
-}
 
-@media (pointer: coarse) and (max-height: 440px) {
-  #toy-tray {
-    right: 0;
-    top: calc(100% + 8px);
+  #toy-tray button {
+    justify-content: center;
+    background: var(--surface-hover);
+    margin: 2px;
   }
 }
 

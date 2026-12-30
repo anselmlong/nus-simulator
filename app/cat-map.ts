@@ -141,6 +141,7 @@ export class CatMap {
     this.tracker = tracker;
     this.openBtn = button('Campus cat map', icon('M2.5 4.5l4-2 5 2 4-2v11l-4 2-5-2-4 2zM6.5 2.5v11M11.5 4.5v11'), () => this.toggle(true));
     this.openBtn.id = 'map-btn';
+    this.openBtn.dataset.label = 'Cat map';
     this.openBtn.title = 'Campus cat map (C)';
     this.openBtn.dataset.ui = '';
     document.querySelector('#toy-btn')!.before(this.openBtn);

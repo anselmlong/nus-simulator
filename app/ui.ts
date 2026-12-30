@@ -17,6 +17,8 @@ export class UI {
   private placeList: HTMLUListElement;
   private controlsBar: HTMLDivElement;
   private bikeBtn: HTMLButtonElement;
+  private bellBtn: HTMLButtonElement;
+  private menuOpen = false;
   private viewBtn: HTMLButtonElement;
   private jumpBtn: HTMLButtonElement;
   private flyPad: HTMLDivElement;
@@ -28,8 +30,9 @@ export class UI {
   private statusText: HTMLParagraphElement;
   private statusRetry: HTMLButtonElement;
   private joystickZone: HTMLDivElement;
-  private stickEl: HTMLDivElement;
-  private stickKnob: HTMLDivElement;
+  private lookZone: HTMLDivElement;
+  private menuBtn: HTMLButtonElement;
+  private dock: HTMLDivElement;
   private items = new Map<string, HTMLButtonElement>();
   private open = false;
   private phone: boolean;
@@ -42,6 +45,7 @@ export class UI {
   onSelectArea?: (area: AreaEntry) => void;
   onSelectMode?: (mode: Mode) => void;
   onToggleBike?: () => void;
+  onRingBell?: () => void;
   onToggleCamMode?: () => void;
   onJump?: () => void;
   onFlyVertical?: (dir: -1 | 0 | 1) => void;
@@ -64,8 +68,24 @@ export class UI {
     this.walkBtn = document.querySelector<HTMLButtonElement>('#mode-walk')!;
     this.flyBtn = document.querySelector<HTMLButtonElement>('#mode-fly')!;
     this.joystickZone = document.querySelector<HTMLDivElement>('#joystick-zone')!;
-    this.stickEl = document.querySelector<HTMLDivElement>('#stick')!;
-    this.stickKnob = document.querySelector<HTMLDivElement>('#stick-knob')!;
+    this.lookZone = document.querySelector<HTMLDivElement>('#look-zone')!;
+    this.menuBtn = document.querySelector<HTMLButtonElement>('#menu-btn')!;
+    this.dock = document.querySelector<HTMLDivElement>('#dock')!;
+    this.bellBtn = document.querySelector<HTMLButtonElement>('#bell-btn')!;
+
+    this.menuBtn.addEventListener('click', () => {
+      this.setMenu(!this.menuOpen);
+      this.menuBtn.blur();
+    });
+    this.dock.addEventListener('click', (e) => {
+      // Sound and the list of waves stay open for another tap.
+      const b = (e.target as Element).closest('button');
+      if (b && !b.matches('#menu-btn, #mute-btn, #toy-btn, #bell-btn')) this.setMenu(false);
+    });
+    window.addEventListener('pointerdown', (e) => {
+      if (!this.dock.contains(e.target as Node)) this.setMenu(false);
+    });
+    this.bellBtn.addEventListener('click', () => this.onRingBell?.());
 
     this.placesBtn.addEventListener('click', () => this.toggleList());
     this.placesBtn.addEventListener('keydown', (e) => {
@@ -194,6 +214,7 @@ export class UI {
     this.setActiveArea(activeId);
     document.querySelector<HTMLElement>('#where')!.hidden = false;
     this.controlsBar.hidden = false;
+    this.menuBtn.hidden = !this.phone;
     this.syncWalkControls();
   }
 
@@ -220,11 +241,14 @@ export class UI {
 
   setCamMode(camMode: CamMode) {
     this.viewBtn.dataset.view = camMode;
+    this.viewBtn.dataset.label = camMode === 'third' ? 'First person' : 'Third person';
     this.viewBtn.setAttribute('aria-label', camMode === 'third' ? 'Switch to first-person view' : 'Switch to third-person view');
   }
 
   setBiking(biking: boolean) {
     this.bikeBtn.setAttribute('aria-pressed', String(biking));
+    this.bikeBtn.dataset.label = biking ? 'Get off bike' : 'Bike';
+    this.bellBtn.hidden = !(biking && this.phone);
     this.bikeBtn.setAttribute('aria-label', biking ? 'Dismount bicycle' : 'Ride bicycle');
     this.bikeBtn.title = biking ? 'Dismount bicycle (B)' : 'Ride bicycle (B)';
   }
@@ -247,18 +271,31 @@ export class UI {
     this.flyPad.hidden = !(flying && this.phone);
     const stick = this.phone && ready && (!this.riding || this.driving);
     this.joystickZone.hidden = !stick;
-    document.body.classList.toggle('has-joystick', stick);
+    // The pedals stand there while driving.
+    this.lookZone.hidden = !(this.phone && ready && !this.driving);
   }
 
   setStick(s: StickState) {
-    if (!s.active) {
-      this.stickEl.classList.remove('active', 'sprinting');
-      this.stickKnob.style.transform = 'translate3d(0, 0, 0)';
-      return;
-    }
-    this.stickEl.classList.add('active');
-    this.stickEl.classList.toggle('sprinting', !!s.sprinting);
-    this.stickKnob.style.transform = `translate3d(${s.dx}px, ${s.dy}px, 0)`;
+    this.showStick(this.joystickZone, s);
+  }
+
+  setLookStick(s: StickState) {
+    this.showStick(this.lookZone, s);
+  }
+
+  private showStick(zone: HTMLElement, s: StickState) {
+    const el = zone.querySelector<HTMLElement>('.stick')!;
+    el.classList.toggle('active', s.active);
+    el.classList.toggle('sprinting', s.active && !!s.sprinting);
+    el.querySelector<HTMLElement>('.knob')!.style.transform = `translate3d(${s.dx}px, ${s.dy}px, 0)`;
+  }
+
+  /** Phones keep everything but the sticks and Jump behind one button. */
+  private setMenu(open: boolean) {
+    if (open === this.menuOpen) return;
+    this.menuOpen = open;
+    this.menuBtn.setAttribute('aria-expanded', String(open));
+    this.dock.classList.toggle('open', open);
   }
 
   setStatus(text: string | null, opts?: { blocking?: boolean; retry?: () => void }) {
@@ -277,9 +314,10 @@ export class UI {
   }
 
   closeList(): boolean {
-    if (!this.open) return false;
-    this.setOpen(false);
-    return true;
+    const was = this.open || this.menuOpen;
+    this.setMenu(false);
+    if (this.open) this.setOpen(false);
+    return was;
   }
 
   private toggleList() {

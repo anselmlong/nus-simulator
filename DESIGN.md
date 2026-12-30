@@ -7,7 +7,7 @@ The campus is the interface. Controls stay at the edges and there are as few as 
 - The 3D view fills the window.
 - Top left: one white panel. Its first row names the current area and opens the list of areas. Its second row is the next place, cat, lesson or favour, with an arrow and a distance, and opens the passport. There is never more than one pointer.
 - Bottom right: one dock of icon buttons, for bike, camera, fly, chat, cat map, waves and sound. The active one is filled with ink. Names show on hover.
-- Phones: the dock splits. Chat, map, waves and sound run down the top right; bike, camera and fly sit by the thumb, above Jump. The left half of the screen moves and the right half looks.
+- Phones show only the place panel, two sticks, Jump and one menu button. The left stick moves and the right stick looks; a drag anywhere else on the right half looks too. Fly swaps Jump for Up and Down. The menu holds bike, camera, fly, chat, map, waves and sound, each with its name.
 - Bottom centre: the one thing you can do here, with its key. During a conversation a box above it holds the speaker's name and one line. It never takes the keyboard or the mouse.
 - The chat panel opens over the dock and holds the online count, your name and the message box.
 - The cat map fills the window, north up, with the list of animals on the left, or below it on phones. A filled pin has been met.

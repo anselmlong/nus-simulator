@@ -127,6 +127,7 @@ export class ChatUI {
     this.triggerBtn = document.createElement('button');
     this.triggerBtn.type = 'button';
     this.triggerBtn.id = 'chat-btn';
+    this.triggerBtn.dataset.label = 'Chat';
     this.triggerBtn.setAttribute('aria-label', 'Open chat');
     this.triggerBtn.title = opts.phone ? 'Chat' : 'Press / to chat';
     this.triggerBtn.innerHTML =

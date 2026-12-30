@@ -256,7 +256,8 @@ body.driving #card {
     left: calc(max(20px, env(safe-area-inset-left)) + 112px);
     right: calc(max(20px, env(safe-area-inset-right)) + 116px);
     bottom: max(24px, env(safe-area-inset-bottom));
-    transform: none;
+    width: auto;
+    margin: 0;
     padding: 0 8px;
   }
 
