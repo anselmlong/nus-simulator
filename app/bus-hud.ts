@@ -1,5 +1,6 @@
 /** The driver's panel, messages, result card and touch buttons. Every write is skipped when nothing changed. */
 import './bus-hud.css';
+import { keyLabel } from './ui.ts';
 
 export interface ShiftResult {
   total: number;
@@ -76,7 +77,7 @@ export class BusHud {
       panel = h('div', 'bus-panel', top);
     const icon = h('span', 'bus-arrow', panel);
     icon.innerHTML =
-      '<svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" aria-hidden="true"><path d="M13 23V5M5.5 12L13 4.5 20.5 12"/></svg>';
+      '<svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 23V5M5.5 12L13 4.5 20.5 12"/></svg>';
     this.arrow = icon;
     this.title = h('span', 'bus-title', panel);
     this.far = h('span', 'bus-far', panel);
@@ -95,7 +96,8 @@ export class BusHud {
     this.card = h('section', 'bus-card', top);
     this.card.setAttribute('aria-label', 'Shift result');
     this.pad = h('div', 'bus-pad', root);
-    this.recover = h('button', 'bus-recover', this.pad, phone ? 'Back on road' : '[R] Back on road');
+    this.recover = h('button', 'bus-recover', this.pad);
+    keyLabel(this.recover, phone ? 'Back on road' : '[R] Back on road');
     const horn = h('button', 'bus-horn', this.pad, 'Horn');
     this.pedal = h('button', 'bus-pedal', this.pad, 'Brake');
     horn.title = 'Hold for the other horn';
@@ -153,7 +155,10 @@ export class BusHud {
   /** The button that offers a nearby bus. */
   setOffer(route: string | null) {
     this.hide(this.offer, route === null);
-    if (route !== null) this.text(this.offer, this.phone ? `Drive ${route}` : `[F] Drive ${route}`);
+    const label = this.phone ? `Drive ${route}` : `[F] Drive ${route}`;
+    if (route === null || this.shown.get(this.offer) === label) return;
+    this.shown.set(this.offer, label);
+    keyLabel(this.offer, label);
   }
 
   setDriving(on: boolean) {
