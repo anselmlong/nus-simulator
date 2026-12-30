@@ -347,13 +347,13 @@ function dropOff(b: Builder) {
     const [x, z] = at(s, 15.6);
     b.column(x, z, 0.32, LOBBY, SOFFIT, S.yellow, 'mid');
   }
-  openGlazing(b, [at(-30, 13), at(-26.5, 12.7), at(-22.4, 12.5)], LOBBY, SOFFIT, { fin: S.steel, inward: 0.12 });
+  openGlazing(b, [at(-30, 13), at(-26.5, 12.7), at(-23.9, 12.6)], LOBBY, SOFFIT, { fin: S.steel, inward: 0.12 });
   openGlazing(b, [at(-18.6, 12.5), at(-14, 12.5), at(-8.5, 12.7), at(-3, 13)], LOBBY, SOFFIT, { fin: S.steel, inward: 0.12 });
-  // Seven pale steps with rails at the thirds.
+  // Seven pale steps, where the map has a flight (w1311975809), with rails beside the open doors.
   const n = 7,
     rise = (LOBBY - FLOOR) / n;
   for (let i = 0; i < n; i++) b.prism(clean([at(-14, 9.9 + i * 0.37), at(-26.5, 9.9 + i * 0.37), at(-26.5, 13.02), at(-14, 13.02)]), i ? FLOOR + i * rise - 0.02 : 33, FLOOR + (i + 1) * rise, S.step);
-  for (const s of [-18.4, -22.6]) {
+  for (const s of [-18.4, -23.8]) {
     const [p, q] = [at(s, 9.9), at(s, 12.6)];
     b.face([[p[0], FLOOR + 0.95, p[1]], [q[0], LOBBY + 0.95, q[1]], [q[0], LOBBY + 1.01, q[1]], [p[0], FLOOR + 1.01, p[1]]], [T[0], 0, T[1]], S.dark, 'near');
     b.face([[p[0], FLOOR + 0.95, p[1]], [q[0], LOBBY + 0.95, q[1]], [q[0], LOBBY + 1.01, q[1]], [p[0], FLOOR + 1.01, p[1]]], [-T[0], 0, -T[1]], S.dark, 'near');

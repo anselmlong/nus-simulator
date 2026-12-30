@@ -43,8 +43,9 @@ const SW: P2 = [520.11, 192.51],
   JOINT = 5.6;
 const south = K1.xz(JOINT),
   north: P2 = [533.2, 169.1];
+/** The mapped outline bulges to z 194.7 on the south side; it is kept behind 193.5 so that the mapped steps (w1311975805) come free. */
 const LOWER = clean([A, C, north, south]),
-  UPPER = clean([south, north, [514.88, 162.42], [512.94, 167.44], [506.53, 164.9], [503.09, 174.75], [501.3, 173.85], [496.68, 186.98], [511.01, 192.51], [513.1, 194.74], [519.81, 194.3], SW]);
+  UPPER = clean([south, north, [514.88, 162.42], [512.94, 167.44], [506.53, 164.9], [503.09, 174.75], [501.3, 173.85], [496.68, 186.98], [511.01, 192.51], [512.1, 193.5], [519.9, 193.4], SW]);
 
 export default defineBuilding({
   id: 'medicine-md2',
