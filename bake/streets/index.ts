@@ -66,7 +66,7 @@ export function streets(b: Builder, occ: Occluders, mapped: WorldData, t: Terrai
   crossings(b, place, cross);
   bridges(b, plan, t, outline, world.roads, ways, flights, near);
   for (const f of flights) if (f.road.pts.some((p) => near(p[0], p[1]))) flight(b, t, f, ways);
-  const stopContext = { world, terrain: t, outline, inBuilding, roofed, near },
+  const stopContext = { world, terrain: t, outline, plan, inBuilding, roofed, near },
     stops = siteStops(stopContext);
   linkways(b, occ, t, { shelters: shelterRoofs(stops), roads, plan, flights: flights.filter((f) => f.road.pts.some((p) => near(p[0], p[1]))), outline, inBuilding, ways, near });
   busStops(b, stopContext, stops);

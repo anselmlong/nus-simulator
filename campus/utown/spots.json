@@ -1,4 +1,6 @@
 [
+  {"id": "utown-bus-stop", "pos": [-207, 17, -757], "look": [-221, 15, -774]},
+  {"id": "utown-bus-stop-pad", "pos": [-236, 16.2, -763], "look": [-218, 15, -775]},
   {"id": "utown-core-src", "pos": [-397.2, 17.1, -987.3], "look": [-424.7, 13.5, -945.7], "photo": ".audit/dossiers/utown-core/src-01.jpg"},
   {"id": "utown-core-create-tower", "pos": [-384.7, 16.9, -984.4], "look": [-378.8, 23.3, -935.2], "photo": ".audit/dossiers/utown-core/create-02.jpg"},
   {"id": "utown-core-erc", "pos": [-408, 10.6, -932], "look": [-392, 24, -976.2], "photo": ".audit/dossiers/utown-core/erc-04.jpg"},

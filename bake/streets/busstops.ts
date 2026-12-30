@@ -2,6 +2,7 @@ import { surf, type Builder } from '../builder.ts';
 import { dist2, segDist, type P2, type P3, type Ring } from '../geom.ts';
 import type { Terrain } from '../terrain.ts';
 import { PAD_LENGTH, type BusStopDef, type RoadDef, type WorldData } from '../world.ts';
+import { deckAt, type DeckPlan } from './decks.ts';
 import { cover, grating, setGutterContext } from './gutters.ts';
 import { letters } from './letters.ts';
 import { DRIVE, type Outline } from './outline.ts';
@@ -35,7 +36,8 @@ const slab = surf('concrete', '#b9b7b0'),
   ltaStrip = surf('paint', '#d3dcdb'),
   ltaYellow = surf('paint', '#e2a83e');
 
-const PAD_WIDTH = 3.1;
+const PAD_WIDTH = 3.1,
+  KERB = 0.25;
 
 /** Roof edges in the shelter's frame: along the kerb and across it. */
 interface Roof {
@@ -62,6 +64,7 @@ export interface StopContext {
   world: WorldData;
   terrain: Terrain;
   outline: Outline;
+  plan: DeckPlan;
   inBuilding(x: number, z: number): boolean;
   /** A covered way already shelters this point. */
   roofed(x: number, z: number): boolean;
@@ -69,9 +72,10 @@ export interface StopContext {
 }
 
 /** Nearest carriageway: a real road first, a service lane if the stop sits right beside it or nothing closer exists. */
-function facing(roads: readonly RoadDef[], x: number, z: number): P2 {
+function facing(roads: readonly RoadDef[], x: number, z: number): { foot: P2; road?: RoadDef } {
   let best = Infinity,
-    foot: P2 = [x, z + 10];
+    foot: P2 = [x, z + 10],
+    road: RoadDef | undefined;
   for (const r of roads)
     for (let i = 1; i < r.pts.length; i++) {
       const [a, b] = [r.pts[i - 1], r.pts[i]],
@@ -79,11 +83,12 @@ function facing(roads: readonly RoadDef[], x: number, z: number): P2 {
         d = edge + (r.kind === 'service' && edge > 2 ? 8 : 0);
       if (d >= best) continue;
       best = d;
+      road = r;
       const L = dist2(a, b) ** 2 || 1,
         t = Math.max(0, Math.min(1, ((x - a[0]) * (b[0] - a[0]) + (z - a[1]) * (b[1] - a[1])) / L));
       foot = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
     }
-  return foot;
+  return { foot, road };
 }
 
 /** Signed distance into the nearest driveable carriageway (positive inside); includes bridges, ignores car-park polygons. */
@@ -103,6 +108,8 @@ export interface StopSite {
   x: number;
   z: number;
   yaw: number;
+  /** Top of the pad. */
+  y: number;
   hl: number;
   hw: number;
   /** No room beside the kerb: only the pole is drawn. */
@@ -119,7 +126,7 @@ export function siteStops(c: StopContext): StopSite[] {
     if (!c.near(s.x, s.z)) continue;
     let x = s.shelterX ?? s.x,
       z = s.shelterZ ?? s.z;
-    const road = facing(roads, x, z),
+    const { foot: road, road: beside } = facing(roads, x, z),
       L = dist2(road, [x, z]) || 1,
       toRoad: P2 = [(road[0] - x) / L, (road[1] - z) / L],
       n = s.shelter ? across(s.shelter.dir, toRoad) : toRoad,
@@ -157,7 +164,10 @@ export function siteStops(c: StopContext): StopSite[] {
     }
     const blocked = (u: number, v: number) => c.inBuilding(x + rx * u + n[0] * v, z + rz * u + n[1] * v),
       indoors = blocked(0, 0) || [-3, 0, 3].filter((u) => blocked(u, -1)).length > 1 || !padKerbsClear(x, z, -0.25);
-    out.push({ stop: s, x, z, yaw, hl, hw, indoors, kerbDist });
+    // A stop on a bridge stands level with its deck. The step up from the road is a guess, enough to top the Town Plaza paving.
+    const deck = beside && c.plan.decks.get(beside.id),
+      y = deck?.lifted ? deckAt(deck, road[0], road[1]) + KERB : c.terrain.at(x, z) + 0.12;
+    out.push({ stop: s, x, z, yaw, y, hl, hw, indoors, kerbDist });
   }
   return out;
 }
@@ -169,8 +179,8 @@ export const shelterRoofs = (sites: readonly StopSite[]): Ring[] =>
 
 export function busStops(b: Builder, c: StopContext, sites: readonly StopSite[]) {
   setGutterContext(b, c.world, c.outline);
-  for (const { stop: s, x, z, yaw, hl, hw, indoors, kerbDist } of sites) {
-    const f = frame(x, c.terrain.at(x, z) + 0.12, z, yaw),
+  for (const { stop: s, x, z, yaw, y, hl, hw, indoors, kerbDist } of sites) {
+    const f = frame(x, y, z, yaw),
       covered = !s.shelter?.l && (c.roofed(x, z) || c.roofed(f.at(-2.5, 0, -0.8)[0], f.at(-2.5, 0, -0.8)[2]));
     if (!indoors) {
       cuboid(b.lods.slice(0, 2), f, [-hl, hl], [-0.6, 0], [-hw, hw], slab);
@@ -197,7 +207,7 @@ export function busStops(b: Builder, c: StopContext, sites: readonly StopSite[])
         ]
       : [[hl + 0.5, hw - 0.3], [-hl - 0.5, hw - 0.3], [hl + 0.5, hw - 0.75], [-hl - 0.5, hw - 0.75], [hl - 0.3, hw - 0.2], [0.3 - hl, hw - 0.2]];
     const at = poleCandidates.map(([u, v]) => f.at(u, 0, v)).find((p) => !c.inBuilding(p[0], p[2]) && kerbDist(p[0], p[2]) < -0.3) ?? f.at(hl + 0.5, 0, hw - 0.3);
-    (s.ltaCode ? ltaSign : sign)(b, frame(at[0], c.terrain.at(at[0], at[2]), at[2], yaw), s);
+    (s.ltaCode ? ltaSign : sign)(b, frame(at[0], Math.max(c.terrain.at(at[0], at[2]), y - KERB), at[2], yaw), s);
     for (const [gx, gz, gy] of s.gratings?.at ?? []) grating(b, c.terrain, gx, gz, gy, s.gratings!.l, s.gratings!.w, s.gratings!.bars === 'along', true);
     if (s.cover) cover(b, c.terrain, s.cover);
   }
