@@ -1,9 +1,11 @@
-import { surf, type Builder, type P2, type Surface } from '../../bake/builder.ts';
+import { surf, type Builder, type P2, type P3, type Surface } from '../../bake/builder.ts';
 import { Draft, clearFront, strut } from './kit.ts';
-import { BLACK, BRONZE, GLASS_V, GRID_U, GRID_V, L1, LIB, MOSAIC, RAIL, SHADE, SOFFIT, STEEL, TILE, WHITE, WING } from './library-plan.ts';
+import { BAFFLE, BAFFLE_VOID, BLACK, BRONZE, GLASS_V, GRID_U, GRID_V, L1, LIB, MOSAIC, RAIL, SHADE, SOFFIT, STEEL, TILE, WHITE, WING } from './library-plan.ts';
 
-const LIGHT = surf('paver', '#a8a6a1'),
-  BAND = surf('paver', '#56575a'),
+const LIGHT = surf('paver', '#aeafb0'),
+  BAND = surf('paver', '#63656b'),
+  MAT = surf('paver', '#3b3d40'),
+  TRANSOM_GLASS = surf('glass', '#a8b7b4'),
   STAIR = surf('concrete', '#a9a59b'),
   LAMP = surf('sign', '#fbfbf6');
 const { u0, u1, v1 } = WING;
@@ -15,14 +17,21 @@ const TERRACE = L1 + 2,
   EXIT = 36.9;
 
 export function forum(b: Builder, d: Draft) {
-  d.box(u0 - 1, 117.5, u1 + 1.2, TIER0, L1 - 0.7, L1, LIGHT, { reach: 'always', collide: false });
-  b.floor(LIB.rect(u0 - 1, 117.5, u1 + 1.2, TIER0 + 0.3), L1);
-  d.bit(u0 + 1, GLASS_V + 0.05, u1, GLASS_V + 1.7, L1, L1 + 0.012, BAND);
-  for (let u = u0 + 1.5, k = 0; u < u1 - 1; k++) {
-    const w = [0.5, 0.75, 0.45, 0.9][k % 4];
-    d.bit(u, GLASS_V + 1.7, u + w, GLASS_V + 10.5, L1, L1 + 0.012, BAND);
-    u += w + [1.1, 0.8, 2.1, 1.3, 0.9][k % 5];
+  d.box(u0 - 1, GLASS_V, u1 + 1.2, TIER0, L1 - 0.7, L1, LIGHT, { reach: 'always', collide: false });
+  b.floor(LIB.rect(u0 - 1, GLASS_V, u1 + 1.2, TIER0 + 0.3), L1);
+  // Exposed aggregate plaza floor with softer charcoal stripes of uneven width fanning straight out from the entrance (04.jpg, 11.jpg).
+  d.bit(u0 + 1, GLASS_V + 0.05, u1, GLASS_V + 1.35, L1, L1 + 0.012, BAND);
+  for (let u = u0 + 1.4, k = 0; u < u1 - 1; k++) {
+    const w = [0.55, 0.85, 0.42, 0.95, 0.6][k % 5]!;
+    d.bit(u, GLASS_V + 1.35, u + w, GLASS_V + 11.5, L1, L1 + 0.012, BAND);
+    u += w + [1.15, 0.82, 1.9, 1.25, 0.9][k % 5]!;
   }
+  // Dark charcoal entrance mat & A-frame cafe/library standee sign outside the main doors (11.jpg)
+  d.bit(GRID_U[4] + 2.0, GLASS_V + 0.08, GRID_U[5] - 1.5, GLASS_V + 1.45, L1 + 0.012, L1 + 0.024, MAT);
+  const au = GRID_U[5] + 1.15,
+    av = GLASS_V + 1.35;
+  d.bit(au - 0.28, av - 0.08, au + 0.28, av + 0.08, L1, L1 + 0.92, surf('render', '#2e3136'));
+  d.bit(au - 0.23, av + 0.07, au + 0.23, av + 0.09, L1 + 0.16, L1 + 0.84, surf('sign', '#e9dfd2'));
 
   // Inner columns: the big square ones clad in mosaic (cl-forum-01), under a coffered soffit.
   for (const v of GRID_V.slice(2, -1))
@@ -33,28 +42,36 @@ export function forum(b: Builder, d: Draft) {
   for (const v of GRID_V.slice(1)) if (v < 174 && v > 134) d.bit(u0 + 4, v - 0.3, u1 - 4, v + 0.3, SOFFIT - 0.75, SOFFIT, SHADE, 'mid');
   for (const u of GRID_U.slice(1, -1)) d.bit(u - 0.3, 134, u + 0.3, v1 - 4, SOFFIT - 0.75, SOFFIT, SHADE, 'mid');
   for (let v = 135.2; v < 174; v += 2.53) d.bit(u0 + 4, v - 0.1, u1 - 4, v + 0.1, SOFFIT - 0.4, SOFFIT, SHADE);
-  // White slatted ceiling in front of the 2024 entrance (clb-04).
-  d.bit(u0 + 4.4, GLASS_V, u1 - 4.4, 133.8, SOFFIT - 0.02, SOFFIT, surf('render', '#5b5e60'), 'mid');
-  for (let v = GLASS_V + 0.2; v < 133.8; v += 0.36) d.bit(u0 + 4.4, v, u1 - 4.4, v + 0.11, SOFFIT - 0.28, SOFFIT - 0.1, WHITE);
+  // Dense parallel white metal baffles running OUT from the entrance hall over the plaza on a dark charcoal void (04.jpg, 11.jpg).
+  d.bit(u0 + 3.8, GLASS_V, u1 - 3.8, 134.0, SOFFIT - 0.03, SOFFIT, BAFFLE_VOID, 'mid');
+  for (let u = u0 + 4.2; u < u1 - 4.2; u += u > GRID_U[3] && u < GRID_U[6] ? 0.28 : 0.45) {
+    d.bit(u, GLASS_V, u + 0.06, 133.9, SOFFIT - 0.26, SOFFIT - 0.05, BAFFLE);
+  }
+  for (const u of [GRID_U[4] + 2.4, GRID_U[4] + 5.2, GRID_U[5] + 2.6]) {
+    d.bit(u - 0.06, GLASS_V + 0.6, u + 0.06, 132.5, SOFFIT - 0.29, SOFFIT - 0.25, LAMP);
+  }
 
-  // Forum glass wall. Each bay between piers has four lights; the two entrance bays flank the mapped main entrance.
+  // Forum glass wall: slim chestnut-brown mullions (#6D3721), frosted transom band, and glowing CENTRAL LIBRARY sign (04.jpg, 11.jpg).
   for (let i = 0; i < 7; i++) {
-    const a = GRID_U[i] + 0.65,
-      c = GRID_U[i + 1] - 0.65,
+    const a = GRID_U[i] + 0.66,
+      c = GRID_U[i + 1] - 0.66,
       doors: P2[] = i === 4 || i === 5 ? [[c - a - 4.8, c - a - 1.9]] : [];
     clearFront(b, LIB.at(c, GLASS_V), LIB.at(a, GLASS_V), {
       y0: L1,
       y1: SOFFIT,
-      bay: 1.6,
+      bay: 1.56,
       frame: BRONZE,
-      size: 0.13,
-      transoms: doors.length ? [L1 + 2.75, L1 + 3.55, L1 + 4.6] : [L1 + 1.5, L1 + 2.75, L1 + 3.55],
+      size: 0.085,
+      transoms: [L1 + 2.75, L1 + 3.55, L1 + 4.7],
       gaps: doors,
       head: 2.75,
     });
+    // Pale frosted-glass transom band across the middle of the curtain wall behind the sign (04.jpg, 11.jpg)
+    d.bit(a + 0.05, GLASS_V - 0.03, c - 0.05, GLASS_V + 0.03, L1 + 2.78, L1 + 3.52, TRANSOM_GLASS, 'mid');
   }
-  for (const u of GRID_U) d.box(u - 0.65, GLASS_V - 0.7, u + 0.65, GLASS_V + 0.45, L1, SOFFIT, WHITE, { reach: 'far', collide: true });
-  d.text('CENTRAL LIBRARY', GRID_U[4] + 2.65, GLASS_V + 0.16, L1 + 2.9, [1, 0], 0.28, LAMP, { depth: 0.03, spacing: 1.12 });
+  // Sculptural tapering, leaning white blade piers (wider at the foot, leaning back toward the baffle ceiling: 04.jpg, 11.jpg).
+  for (const u of GRID_U) slantedPier(b, u);
+  d.text('CENTRAL LIBRARY', GRID_U[4] + 2.35, GLASS_V + 0.09, L1 + 2.94, [1, 0], 0.3, LAMP, { depth: 0.03, spacing: 1.1 });
 
   // Red-tiled seating tiers, top terrace, and open red-paved garden-side aisle steps with sloped stainless rails (cl-forum-01).
   const slant = (v: number) => u0 + 0.6 + Math.max(0, (v - 158) * 0.02);
@@ -140,6 +157,27 @@ function picnic(d: Draft, u: number, v: number, y: number) {
     for (const s of [-0.35, 0.35]) d.bit(u + k - 0.05, v + s - 0.05, u + k + 0.05, v + s + 0.05, y, y + 0.7, SHADE);
   }
   d.b.barrier(LIB.rect(u - 1, v - 0.95, u + 1, v + 0.95), y, y + 0.8, true);
+}
+
+/** Tapering leaning white blade pier along the Forum glass wall: wider and projecting forward at the foot, tucking back at the ceiling (04.jpg, 11.jpg). */
+function slantedPier(b: Builder, u: number) {
+  const PIER = surf('render', '#e2e2df'),
+    PIER_SIDE = surf('render', '#c8cacd'),
+    wBot = 0.68,
+    wTop = 0.54,
+    vBack = GLASS_V - 0.62,
+    vBot = GLASS_V + 0.64,
+    vTop = GLASS_V + 0.18,
+    p = (du: number, v: number, y: number): P3 => LIB.p3(u + du, v, y),
+    fN: P3 = [LIB.v[0] * 0.99, 0.09, LIB.v[1] * 0.99];
+  // Front slanted face
+  b.face([p(-wBot, vBot, L1), p(wBot, vBot, L1), p(wTop, vTop, SOFFIT), p(-wTop, vTop, SOFFIT)], fN, PIER, 'far');
+  // Back face inside hall
+  b.face([p(wBot, vBack, L1), p(-wBot, vBack, L1), p(-wTop, vBack, SOFFIT), p(wTop, vBack, SOFFIT)], [-LIB.v[0], 0, -LIB.v[1]], PIER, 'far');
+  // Left & right tapered side faces
+  b.face([p(-wBot, vBack, L1), p(-wBot, vBot, L1), p(-wTop, vTop, SOFFIT), p(-wTop, vBack, SOFFIT)], [-LIB.u[0], 0, -LIB.u[1]], PIER_SIDE, 'far');
+  b.face([p(wBot, vBot, L1), p(wBot, vBack, L1), p(wTop, vBack, SOFFIT), p(wTop, vTop, SOFFIT)], [LIB.u[0], 0, LIB.u[1]], PIER_SIDE, 'far');
+  b.barrier(LIB.rect(u - wBot, vBack, u + wBot, vBot), L1, SOFFIT, true);
 }
 function machine(d: Draft, node: P2, w: number, body: Surface, atm: boolean) {
   const [mu, v] = LIB.inv(node),
