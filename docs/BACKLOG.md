@@ -18,6 +18,8 @@ Each run takes the first unchecked item that is not marked `(in progress ...)`, 
 1. `npm run build` typechecks, bakes the campus and builds the site. `node bake/main.ts --around x,z,radius` bakes one spot while working.
 2. `tools/shoot.sh x,z,radius spots.json outdir` photographs fixed cameras. Compare the pictures with the reference photo and look at them yourself.
 3. `node tools/check-walk.ts` tests walking, stairs and floors. `node tools/check-paths.ts` walks every mapped footpath on the baked campus. `node tools/audit-verge.ts` checks no raised verge lies on asphalt. `tools/tour.py` walks and flies through every area in a browser.
+   `node tools/check-falls.ts` lists places where a walker drops through a drawn floor, `--edges` lists raised floors with an
+   open edge, and `--write` adds railings for those to `data/guards.json`; bake again after it.
    `node tools/audit-roads.ts [x,z,radius] [-v]` lists roads that are not built, run into walls or are too steep.
 4. `node tools/guesses.ts` rewrites `docs/GUESSES.md` after a module's `guesses` change.
 5. World coordinates are metres, x east and z south.
@@ -29,6 +31,9 @@ Each run takes the first unchecked item that is not marked `(in progress ...)`, 
 
 Items written before the rebuild name files under `src/`. Those files are gone. The facts and coordinates still hold, and the matching code is in `campus/` or `bake/`.
 
+- Railings in `data/guards.json` are a guess: they stand wherever a raised floor had an open edge, in plain steel, and
+  photos decide the real ones. `tools/check-falls.ts` still lists about 100 short open edges, for example the
+  steps near (-440, -965), Yusof Ishak House near (-167, -230) and the lane near (-350, -850).
 - [x] SRC level-1 west lobby: OSM puts a covered drop-off on the SRC's College Avenue West face (roof w1136122283
       over the facade at (-441, -846), taxi stand n1396660243, map board n10591242270, bench, SOS phone n1396660396)
       and level-1 rooms between it and the Flavours lobby (toilets n8071633688 level 1 at (-436.8, -862.2), UTown
