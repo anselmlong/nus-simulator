@@ -279,10 +279,10 @@ function oculus(b: Builder) {
       w.box(0, w.L, DECK + 3.6, DECK + 4.4, -0.3, 0.2, NC.band, 'far');
     }
   }
-  // Mesh screens either side of the way in from the road.
+  // Mesh screens either side of the way in from the road, clear of the footpath along it.
   for (const [v0, v1] of [[-61.4, -60.4], [-38.8, -37.8]] as const) {
-    b.prism(A.rect(-30, -21.4, v0, v1), FLOOR - 0.8, FLOOR + 8.6, NC.wall, { reach: 'far' });
-    faces(b, A, A.rect(-30, -21.4, v0, v1), (w) => {
+    b.prism(A.rect(-26.6, -21.4, v0, v1), FLOOR - 0.8, FLOOR + 8.6, NC.wall, { reach: 'far' });
+    faces(b, A, A.rect(-26.6, -21.4, v0, v1), (w) => {
       if (w.L < 3) return;
       const n = Math.round(w.L / 2.4);
       w.quad(0.1, w.L - 0.1, FLOOR + 0.2, FLOOR + 8.4, 0.1, NC.mesh, 'far');

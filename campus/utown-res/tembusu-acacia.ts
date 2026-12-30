@@ -472,8 +472,9 @@ function courts(b: Builder, site: Site) {
   const d: P2 = [-340.6, -1062],
     y = site.ground(...d) + 0.25;
   b.prism(clean([[-345.6, -1066.4], [-338.6, -1069.4], [-333.6, -1060.6], [-339.4, -1056.2], [-344.8, -1059.4]]), y - 1.5, y, PAL.redDeck, { reach: 'far' });
-  b.prism(clean([[-346.6, -1067.4], [-345.6, -1066.4], [-344.8, -1059.4], [-339.4, -1056.2], [-339.2, -1055.2], [-345.8, -1058.6]]), y - 1.5, y + 0.45, PAL.stepStone, { reach: 'far' });
-  b.railing([[-338.6, -1069.4], [-333.6, -1060.6], [-339.4, -1056.2]], y, 1, PAL.lampGrey);
+  b.prism(clean([[-346.6, -1067.4], [-345.6, -1066.4], [-344.8, -1059.4], [-342.6, -1058.1], [-342.4, -1057], [-345.8, -1058.6]]), y - 1.5, y + 0.45, PAL.stepStone, { reach: 'far' });
+  // Gaps where the mapped path from the lobe crosses the deck
+  b.railing([[-336, -1064.8], [-333.6, -1060.6], [-338.4, -1057]], y, 1, PAL.lampGrey);
   for (const [x, z] of [[-331.6, -1067], [-329, -1062.4], [-333, -1072.6]] as const) b.tree({ x, z, radius: 2.1, species: 'ornamental' });
 }
 

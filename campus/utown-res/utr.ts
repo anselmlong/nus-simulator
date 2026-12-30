@@ -19,8 +19,8 @@ const C = {
   terracotta: surf('render', '#c49a82'),
   topBand: surf('render', '#bb9480'),
   shutter: surf('louvre', '#6d6468'),
-  pier: surf('render', '#b06a4e'),
-  canopy: surf('metal', '#4b4543'),
+  pier: surf('render', '#a8705a'),
+  canopy: surf('paint', '#4b4543'),
   canopyRed: surf('timber', '#7a5546'),
   roof: surf('concrete', '#9c9a94'),
   roofEdge: surf('metal', '#86817e'),
@@ -180,7 +180,7 @@ export default defineBuilding({
     const y1 = DRIVE + BASE;
     // North tower and its base.
     {
-      const slab = [1, 55, -45, -23] as const,
+      const slab = [1, 55, -44.2, -23] as const,
         ring = N.rect(...slab),
         g = groundRange(site, ring);
       b.prism(ring, g.min - 1, y1, C.terracotta, { reach: 'always' });
@@ -208,7 +208,7 @@ export default defineBuilding({
       b.prism(N.rect(55.9, 60.2, -44, 2.5), DRIVE + 4.6, DRIVE + 5, C.canopy, { bottom: C.canopyRed, reach: 'far', collide: false });
       for (let v = -43; v <= 1; v += 5.5) b.prism(N.rect(58.2, 59, v - 0.4, v + 0.4), DRIVE - 1.2, DRIVE + 4.6, C.pier, { reach: 'mid' });
       // Entrance block south of the tower.
-      const hall = N.rect(38, 54.6, -60.4, -45);
+      const hall = N.ring([[42.2, -48], [42.2, -44.2], [54.6, -44.2], [54.6, -60.4], [38, -60.4], [38, -48]]);
       const h = groundRange(site, hall);
       b.prism(hall, h.min - 1, y1 - 0.6, C.terracotta, { top: C.roof, reach: 'always' });
       faces(b, N, hall, (w, side) => {
