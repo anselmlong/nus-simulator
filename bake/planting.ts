@@ -333,6 +333,17 @@ function screens(
     ['slim', 1.3, 2.2, 3.3],
     ['slim', 1.3, 2.2, 3.3],
   ];
+  // What the modules really built can stand outside the mapped outline.
+  const walls = new Grid<[P2, P2]>(8);
+  for (let i = 0; i < b.walls.length; i += 6) {
+    const [x0, z0, x1, z1, , y1] = b.walls.slice(i, i + 6);
+    if (!near(x0, z0) || y1 - terrain.at(x0, z0) < 2) continue;
+    const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 4) || 1;
+    for (let k = 0; k < n; k++) {
+      const at = (t: number): P2 => [lerp(x0, x1, t / n), lerp(z0, z1, t / n)];
+      walls.add(...at(k + 0.5), [at(k), at(k + 1)]);
+    }
+  }
   for (const d of world.buildings) {
     if (d.openRoof || d.minHeight || d.partsOnly || !near(d.cx, d.cz)) continue;
     const r = clean(d.poly);
@@ -346,12 +357,13 @@ function screens(
         const t = s + (hash(a[0], a[1], s) - 0.5) * 2,
           kind = KINDS[Math.floor(hash(a[1], a[0], s + 1) * KINDS.length)],
           radius = lerp(kind[1], kind[2], hash(a[0], s, 2)),
-          out = radius + 0.7 + 2.4 * hash(a[1], s, 3),
+          out = radius * 1.15 + 0.7 + 2.4 * hash(a[1], s, 3),
           x = a[0] + ((c[0] - a[0]) * t) / L + n[0] * out,
           z = a[1] + ((c[1] - a[1]) * t) / L + n[1] * out,
           top = terrain.at(x, z) + radius * kind[3];
         if (hash(Math.floor(x / 17), Math.floor(z / 17), 99) > 0.75 || crowded(x, z, radius)) continue;
         if ([-1.1, 0, 1.1].some((u) => taken(x + u, z) || taken(x, z + u))) continue;
+        if (walls.near(x, z, radius + 3).some(([p, q]) => segDist(x, z, p, q) < radius * 1.15 + 0.4)) continue;
         if (!hides(b, x, z, radius + 1.5, top + 0.6)) add({ x, z, radius, species: kind[0] });
       }
     });
