@@ -43,7 +43,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
   0.97 m over the treads (w1308256617 at PGPR likewise, 0.96 m). bake/streets/stairs.ts `seatSwitchbacks` now cuts
   the ground back to the treads under any buried switchback and up the bank at 1:1 (a guess; the bake prints which).
   Stairs failures 1 -> 0.
-- [ ] (needs a photo, e.g. `scripts/kartaview.py near 84 -55`) Real rise of the U stair w459364016 below University
+- [ ] (in progress 2026-12-30, scheduled run) (needs a photo, e.g. `scripts/kartaview.py near 84 -55`) Real rise of the U stair w459364016 below University
   Hall's TCT Wing: it now draws as six 0.15 m treads (20.26 -> 19.49) because the DTM ends sit 2.4 m apart, yet its top
   joins covered steps w546382550 climbing to 26 m and a steep bank stands behind it, so it likely climbs that bank.
   w546382550 itself draws no flight (check why: it may be dropped as inside the uhall footprint).
