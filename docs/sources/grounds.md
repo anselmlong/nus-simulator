@@ -94,6 +94,21 @@ Confirmed plantings by place (NUS Horti Digest 2025 and 2026): Saraca thaipingen
 - Forest edge on Kent Ridge (road-07): the tree line starts directly behind the guardrail, dense understorey to the ground, no clear trunk zone. planting-02 shows the bank toward the expressway. planting-01 is Ficus grossularioides on Kent Ridge.
 - Palms: royal-type palms with grey trunks at EA (2006 photos), clumping red-stem palms at LT27.
 
+### Added by the baker, and how far a photo backs it
+
+`bake/planting.ts` plants more than the survey data holds. The photos in this folder and of nearly every building show it; no survey says where each plant stands.
+
+| What | Backed by | Guess |
+|---|---|---|
+| Rain trees and small trees in `SEEN` | one photo each, named there | position to about 3 m, crown size, species |
+| Trees of 3 to 8 m in front of facades (`screens`) | as1-01, as4-01, com3-01, e4-01, it-building-02, md10-02, pgpr, raffles-hall-01, sheares-hall-01, university-hall-02 | which walls, spacing, species (the narrow `slim` crown is a type, not a named species). None stands where a module clears trees, on paths, or in front of lettering |
+| Beds at the foot of walls (`foot`) | uhall-01, lt-fass-01, as7-01, yih-04, com1-01 | which stretches, plants, heights. 2.4 m of open ground is kept to the nearest path |
+| Loose borders in two rows, one mix of plants to a 34 m patch | planting-04, road-06, yih-04 | mixes and heights |
+| Denser ferns, ginger and shrubs in the woods | road-07, planting-02 | species and density |
+| Streaks under sills, dark splash zone, roof stains | raffles-01 (parapet), s12, clb-03 | strength: the same everywhere, not per building |
+| Clean walls in rooms and behind eaves deeper than 1.3 m | raffles-01 (posts under the canopy) | the depth at which rain stops reaching a wall |
+| Rooms, blinds and lights behind glass | ucc-03, biz1-02, com1-01 | all of it is procedural |
+
 ## 9. Unknown
 - Linkway gutters, downpipes and roof-edge detail.
 - Standard NUS litter bin and bench drawings.

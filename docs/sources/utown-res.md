@@ -11,6 +11,19 @@ Conventions as in ../utown-core/DOSSIER.md. "View-only" = copyrighted page looke
 
 ---
 
+## 0. Read from the 2023 road views (supersedes the sections below where they differ)
+KartaView photos, CC BY-SA 4.0, taken 2023-03-09 from a car roof about 2.4 m up. Camera is about 14 m ahead of the logged position along the logged heading, and headings read about 5 degrees high. Crops are in `.audit/realism/refs/<place>/`, one spot each in `campus/utown-res/spots.json`.
+
+**CAPT** (1872620185, 1872620025, 1872620073, 1872624953, 1872619929). Off-white slab. Long faces: a white grid with a white pier every third bay, teal glass, a reddish-brown panel beside each window and brown metal hoods and slats. Open drop-off under the south-east corner. Signs: totem `College of / Alice & Peter Tan`, `8 COLLEGE AVENUE EAST`.
+**RC4** (1872619577, 1872625433). Same tower type, handed. Totem `Residential / College 4`, `6 COLLEGE AVENUE EAST`.
+**Tembusu** (1872624121, 1872624217, 1872624185, 1872623849, 1872624409). White boxes with grey heads, stone-coloured base walls with grey louvres, steps down to a lower court. Totem `Tembusu College` / `26, 28, 30` / `COLLEGE AVENUE EAST`. Board on the lawn: `NUS`, `Tembusu College`.
+**Cinnamon / Acacia** (1872624377, 1872624601, 1872624633, 1872624761, 1872624809). Same grammar. Totem `Cinnamon College`; its numbers are partly illegible (perhaps `18, 20, 22`), then `COLLEGE AVENUE EAST`. NUS opened Acacia College in this wing in August 2025; no photo of an Acacia sign was found, so none is modelled. Directory by the bus stop: `Education Resource Centre / Tembusu College / Cinnamon College (USP) / Bus Stop / College Avenue East / College of Alice & Peter Tan / Residential College 4`.
+**UTown Residence** (1872624185, 1872623417, 1872620793, 1872621145, 1872623801). Plain white, not cream: the 2020 photo was evening sun. The aerial shows both towers as slabs about 53 by 22 m lying east to west, not north to south. Faces are stacks of teal windows over 0.9 m deep white ledges, split by dark recesses. Bases, piers and the top band of the low wings are terracotta tile; shutters are dark; a flat dark canopy runs along the drive and a clear glass canopy on white arms marks the entrance. Sign `NUS`, orange, facing west.
+**NUS College** (1872626137 to 1872627817). Off-white precast in warm light grey, not tan: raised piers, a double band at every floor, ribbed infill panels, grey metal hoods over windows, slatted louvres at the plant rooms. Two-bay gate through Cendana, sign on the left jamb `Cendana College` under a small college mark (illegible, lettered `NUS College`). Oculus: orange-red gridded ceiling with a square hole, slim white columns, a curved gallery hung with mesh, a round black pool. Saga road range stands on an arcade of round white columns hung with grey mesh. A wall by the way into Elm reads `10`.
+**Looked and failed**: `*.nus.edu.sg` hosts and the Wikimedia API refused automated reading and were left alone. No open photo was found of the RC4 west end, the CAPT north face low down, the garden side of Cinnamon, the UTown Residence court, or the courts of Cendana, Elm and Saga.
+
+---
+
 ## 1. Tembusu College and Cinnamon (Acacia Tower)
 - **World**: Tembusu Tower w124230878 h 70 L 20; Tembusu hall (MPH) w124230875 L 4; learn lobe w124411297 L 2; dining w124236990 L 3. Acacia Tower w124542228 h 70 L 20; south learn lobe w124549211 L 2; USP Office w124543531 L 2; Chua Thian Poh Hall w124543532 h 17.5.
 - **Storeys**: OSM 20. A USP page says Cinnamon has 21 floors and 600 rooms (read as a search quote). Difference is probably how the base is counted; not resolved. Architect: DP Architects.
@@ -131,7 +144,6 @@ View-only pages (copyright; nothing saved):
 ---
 
 ## Modelling notes (implemented in `campus/utown-res/`)
-- **CAPT and RC4 long facade evidence**: `yalenus-cendana-01.jpg` (lower-right background) shows RC4/CAPT's long elevation at close range: crisp white concrete outer frame and parapet with square top vent openings, white structural piers every 3 bays, white slab lines, and deep warm bronze-brown vertical balcony fins framing recessed dark balconies.
-- **UTR signage and heights**: `utown-towers-02.jpg` puts the west-facing orange "NUS" sign on South Tower (`r7765114_0`), with North Tower (`r7765113_0`) behind the ERC prow to the left. Calibrating against CREATE Tower in `utown-towers-02.jpg` and `utown-skyline-01.jpg` gives ~88 m (North, 25F) and ~84 m (South, 24F), matching Skyscraper Center's ~86 m estimate rather than OSM's 96-98.7 m.
-- **Yale-NUS heights**: calibrated to ~3.15 m residential storeys + ~3.45 m podium + stepped fluted lantern crown (~80 m Elm, ~71 m Saga East, ~61 m Saga West, ~84 m Cendana Tall, ~45 m Cendana Short), matching `utown-core/erc-04.jpg`. East Core (`w732229050`) is modelled at 3 storeys to match `yalenus-courtyard-01.jpg` and `yalenus-facade-01.jpg` rather than OSM's 5L/20 m.
-- **Naming**: Cinnamon is retained under OSM id `w124542228` (Acacia Tower); retired Yale-NUS signage is omitted.
+- **UTown Residence**: storeys at 3.25 m over a 6.4 m base give about 86 m to the top of the roof frame, the Skyscraper Center estimate.
+- **NUS College**: lowest floors 3.6 m, rooms 3.1 m. Tops, fitted to one aerial photo from the north-west: Cendana 99 and 57, Elm 87, Saga 83 and 61 m above sea level.
+- **Naming**: buildings and signs say Cendana, Elm, Saga, Cinnamon; the retired Yale-NUS name is not lettered anywhere.

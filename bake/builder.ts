@@ -39,9 +39,9 @@ const REACH: Record<Reach, number> = { near: 0, mid: 1, far: 2, always: 3 };
 /** Ring simplification tolerance per level, metres. */
 const TOLERANCE = [0, 0.12, 0.5, 1.5];
 
-export type TreeSpecies = 'raintree' | 'palm' | 'broadleaf' | 'shrub' | 'ornamental' | 'forest' | 'royalpalm';
+export type TreeSpecies = 'raintree' | 'palm' | 'broadleaf' | 'shrub' | 'ornamental' | 'forest' | 'royalpalm' | 'slim';
 /** Same order as TREE_SPECIES in shared/flora.ts. */
-export const SPECIES: TreeSpecies[] = ['raintree', 'palm', 'broadleaf', 'shrub', 'ornamental', 'forest', 'royalpalm'];
+export const SPECIES: TreeSpecies[] = ['raintree', 'palm', 'broadleaf', 'shrub', 'ornamental', 'forest', 'royalpalm', 'slim'];
 /** Height follows from radius: each species keeps its own proportions. */
 export interface TreeSpec {
   x: number;
@@ -220,6 +220,8 @@ export class Builder {
   walls: number[] = [];
   floors: number[] = [];
   shrubs: number[] = [];
+  /** Lettering on buildings, so that nothing is planted in front of it: middle, half width, height, way it faces. */
+  lettering: { x: number; z: number; half: number; y: number; n: P2 }[] = [];
   trees: TreeSpec[] = [];
   beds: Ring[] = [];
   private occ: Occluders;
@@ -283,6 +285,7 @@ export class Builder {
   /** Let people stand on it. */
   floor(ring: Ring, y: number, holes: readonly Ring[] = []) {
     if (ring.length < 3 || !Number.isFinite(y)) return;
+    this.occ.lid(ring, y, holes);
     const hs = holes.filter((h) => h.length >= 3);
     // Holes join the outline through a seam walked twice, which an even-odd inside test ignores.
     const r = [...ring, ...hs.flatMap((h) => [ring[0], ...h, h[0]]), ...(hs.length ? [ring[0]] : [])];
@@ -704,6 +707,7 @@ export class Builder {
       }
       u += ha * (o.spacing ?? 1);
     }
+    this.lettering.push({ x: o.at[0] + (t[0] * u) / 2, z: o.at[2] + (t[1] * u) / 2, half: u / 2, y: o.at[1], n });
     return u;
   }
   /** A planted bed: soil on the ground plus shrubs that appear close up. */

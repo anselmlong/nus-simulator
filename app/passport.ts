@@ -17,7 +17,7 @@ export const CANTEENS: readonly Canteen[] = [
   { id: 'frontier', name: 'Frontier', x: 447.4, z: 20, cart: { x: 437.4, z: 12, near: 15.9, yaw: 0 } },
   { id: 'fine-food', name: 'Fine Food', x: -290.8, z: -825, cart: { x: -285.8, z: -824, near: 14.4, yaw: 0 } },
   { id: 'flavours', name: 'Flavours', x: -390.5, z: -845.8, cart: { x: -400.5, z: -854.8, near: 9.2, yaw: 0 } },
-  { id: 'the-terrace', name: 'The Terrace', x: -233.7, z: 250.5, cart: { x: -244.7, z: 265.5, near: 26, yaw: 0 } },
+  { id: 'the-terrace', name: 'The Terrace', x: -233.7, z: 250.5, cart: { x: -246.7, z: 267.5, near: 26, yaw: 0 } },
 ];
 
 interface Place {

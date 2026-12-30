@@ -8,6 +8,7 @@ import {
   sdfRange,
   tileOrigin,
   tileSize,
+  WORLD,
   type Manifest,
   type NodeEntry,
 } from '../shared/format.ts';
@@ -55,6 +56,8 @@ export interface LoadedLeaf {
   shrubs: Float32Array;
   /** One byte a square metre, row-major: 1 where the ground is road or paving, 0 on grass and beds. */
   hard?: Uint8Array;
+  /** How much sky the ground sees, 0 to 255 a square metre: low under roofs and crowns. */
+  sky?: Uint8Array;
 }
 
 /** Seconds a swap between two levels of detail takes. */
@@ -229,14 +232,16 @@ export class Tiles {
     g.updateMatrixWorld(true);
     g.matrixAutoUpdate = false;
     // The texture drops its CPU copy on upload, so keep what footsteps need.
-    let hard: Uint8Array | undefined;
+    let hard: Uint8Array | undefined, sky: Uint8Array | undefined;
     if (l === 0) {
       hard = new Uint8Array(LEAF * LEAF);
+      sky = new Uint8Array(LEAF * LEAF);
       for (let j = 0; j < LEAF; j++)
         for (let i = 0; i < LEAF; i++) {
           const at = (v: number) => Math.round(((v + 0.5) / LEAF) * (GROUND_TEX - 1)),
             o = (at(j) * GROUND_TEX + at(i)) * 4;
           hard[j * LEAF + i] = d.tex[o] > 127 || d.tex[o + 1] > 127 ? 1 : 0;
+          sky[j * LEAF + i] = d.tex[o + 3];
         }
     }
     n.tex = new THREE.DataTexture(d.tex, GROUND_TEX, GROUND_TEX);
@@ -269,7 +274,7 @@ export class Tiles {
       this.shadowScene.add(n.shadow);
     }
     add(geometry(d.ground), M.ground(n.tex, n.kinds, ox, oz, s, sdfRange(l)));
-    if (d.collision && d.shrubs) this.leaves.set(n.key, { ix: x, iz: z, collision: d.collision, shrubs: d.shrubs, hard });
+    if (d.collision && d.shrubs) this.leaves.set(n.key, { ix: x, iz: z, collision: d.collision, shrubs: d.shrubs, hard, sky });
     n.group = g;
     n.state = 'ready';
     n.fade = 0;
@@ -309,6 +314,24 @@ export class Tiles {
     };
     this.roots.filter((n) => touches(n.box)).forEach(visit);
     return out;
+  }
+  /** Mean sky seen by the ground in the 20 m ahead, 0 to 1: what a camera held here would set its exposure by. */
+  openness(x: number, z: number, dir: { x: number; z: number }, daylight: (x: number, z: number) => number): number {
+    const turn = Math.atan2(dir.z, dir.x);
+    let sum = 0,
+      n = 0;
+    for (const r of [1.5, 4, 8, 13, 20])
+      for (const a of [-0.45, 0, 0.45]) {
+        const px = x + r * Math.cos(turn + a),
+          pz = z + r * Math.sin(turn + a),
+          u = (px - WORLD.minX) / LEAF,
+          v = (pz - WORLD.minZ) / LEAF,
+          l = this.leaves.get(`0-${Math.floor(u)}-${Math.floor(v)}`);
+        if (!l?.sky) continue;
+        sum += (l.sky[Math.floor((v % 1) * LEAF) * LEAF + Math.floor((u % 1) * LEAF)] / 255) * daylight(px, pz);
+        n++;
+      }
+    return n ? sum / n : 1;
   }
   get rootsReady() {
     return this.roots.every((r) => r.state === 'ready');

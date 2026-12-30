@@ -29,8 +29,17 @@ export const posStep = (level: number) => 1 / (128 >> level);
 /** The signed distances in the ground texture saturate at this many metres. */
 export const sdfRange = (level: number) => 1.6 * (1 << level);
 
-/** Interleaved vertex, 16 bytes: int16 pos xyz + pad, int8 normal xyz + uint8 AO, uint8 rgb + uint8 material. */
+/** Interleaved vertex, 16 bytes: int16 pos xyz + uint16 weather, int8 normal xyz + uint8 AO, uint8 rgb + uint8 material. */
 export const VERTEX_STRIDE = 16;
+/**
+ * Where rain and dirt act on a wall, one uint16 a vertex. Low 10 bits: height of the ground below, decimetres. High 6:
+ * 63 less the metres down from the top edge of the vertex's own face, in steps of 0.2 (0: not a wall, or far down one). Both run evenly across a
+ * face, so the shader can place splash dirt and the streaks under a sill without a texture.
+ */
+export const WEATHER = { ground: 0.1, drop: 0.2, none: 63 } as const;
+export const packWeather = (ground: number, drop: number) =>
+  Math.max(0, Math.min(1023, Math.round(ground / WEATHER.ground))) |
+  (Math.max(0, WEATHER.none - Math.max(0, Math.round(drop / WEATHER.drop))) << 10);
 
 export interface MeshHeader {
   vertexCount: number;
@@ -90,7 +99,7 @@ export interface AreaEntry {
 export interface Manifest {
   version: string;
   nodes: NodeEntry[];
-  /** Instances are TREE_FLOATS float32 each: x y z scale species yaw tint. Meshes: two per species, then PLANTS. */
+  /** Instances are TREE_FLOATS float32 each: x y z scale species yaw tint. Meshes: two per species, then PLANTS, then their far stand-in. */
   trees: { file: string; count: number };
   treeMeshes: { file: string; lods: MeshHeader[] };
   textures: { leaves: string; impostors: string; normals: string; noise: string; detail: string };

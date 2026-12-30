@@ -1,599 +1,397 @@
-import {
-  clean,
-  defineBuilding,
-  dist2,
-  obb,
-  offset,
-  type Builder,
-  type P2,
-  type P3,
-  type Site,
-} from '../../bake/builder.ts';
-import {
-  facing,
-  groundRange,
-  localRect,
-  PAL,
-  pitchedRoof,
-  plinth,
-  quad3,
-  wallBox,
-  wallFrame,
-  wallQuad,
-  yaleNusFace,
-} from './kit.ts';
+import { clean, defineBuilding, type Builder, type P2, type Site } from '../../bake/builder.ts';
+import { clap, eavesRoof, faces, NC, NUSC, SAGA, storeys, type Side } from './college-walls.ts';
+import { groundRange, PAL, Wall, type Axes } from './kit.ts';
 
 /**
- * NUS College (former Yale-NUS College) Cores, Oculus, Courtyard, and Low Residential/Hall Blocks.
- *
- * Covers:
- *   - West Core & Oculus (w732229049)
- *   - East Core (w732229050)
- *   - Central Courtyard (bio-pond, stepping-stone path, viewing deck, retained rain tree)
- *   - 12 low blocks surrounding Saga, Elm and Cendana (w732229035, 037, 038, 039, 042..047, 051, 052)
+ * The low buildings of NUS College (built 2015 as Yale-NUS College): West Core with its square Oculus, East Core, the court
+ * between them, and the three-storey ranges that tie the Cendana, Elm and Saga towers together.
  */
-
-/** Square inward-sloping Oculus canopy with central square hole, warm timber soffit, and tall slender columns (yalenus-campus-01, westcore-02). */
-function buildOculus(b: Builder, c: P2, u: P2, halfU: number, halfV: number, holeHalf: number, yBase: number, yEave: number) {
-  const v: P2 = [-u[1], u[0]];
-  const P = (pu: number, pv: number, y: number): P3 => [
-    c[0] + u[0] * pu + v[0] * pv,
-    y,
-    c[1] + u[1] * pu + v[1] * pv,
-  ];
-  const yInner = yEave - 1.35; // slopes gently inward toward the central oculus opening
-  const thick = 0.24;
-
-  // Four trapezoid roof panels framing the square central hole
-  const panels: [P2, P2, P2, P2][] = [
-    [[-halfU, -halfV], [halfU, -halfV], [holeHalf, -holeHalf], [-holeHalf, -holeHalf]],
-    [[halfU, -halfV], [halfU, halfV], [holeHalf, holeHalf], [holeHalf, -holeHalf]],
-    [[halfU, halfV], [-halfU, halfV], [-holeHalf, holeHalf], [holeHalf, holeHalf]],
-    [[-halfU, halfV], [-halfU, -halfV], [-holeHalf, -holeHalf], [-holeHalf, holeHalf]],
-  ];
-
-  for (const [o0, o1, i1, i0] of panels) {
-    // Dark grey standing-seam top surface
-    quad3(
-      b,
-      [P(o0[0], o0[1], yEave), P(o1[0], o1[1], yEave), P(i1[0], i1[1], yInner), P(i0[0], i0[1], yInner)],
-      [0, 1, 0],
-      PAL.ynRoof,
-      'always',
-    );
-    // Warm orange-brown coffered timber soffit underside
-    quad3(
-      b,
-      [
-        P(o0[0], o0[1], yEave - thick),
-        P(o1[0], o1[1], yEave - thick),
-        P(i1[0], i1[1], yInner - thick),
-        P(i0[0], i0[1], yInner - thick),
-      ],
-      [0, -1, 0],
-      PAL.ynSoffit,
-      'always',
-    );
-    // Outer fascia rim
-    const mx = (o0[0] + o1[0]) / 2;
-    const mv = (o0[1] + o1[1]) / 2;
-    quad3(
-      b,
-      [
-        P(o0[0], o0[1], yEave - thick),
-        P(o1[0], o1[1], yEave - thick),
-        P(o1[0], o1[1], yEave),
-        P(o0[0], o0[1], yEave),
-      ],
-      [u[0] * mx + v[0] * mv, 0, u[1] * mx + v[1] * mv],
-      PAL.ynRoof,
-      'far',
-    );
-    // Inner oculus lip fascia
-    quad3(
-      b,
-      [
-        P(i0[0], i0[1], yInner - thick),
-        P(i1[0], i1[1], yInner - thick),
-        P(i1[0], i1[1], yInner),
-        P(i0[0], i0[1], yInner),
-      ],
-      [-(u[0] * mx + v[0] * mv), 0, -(u[1] * mx + v[1] * mv)],
-      PAL.ynRoof,
-      'far',
-    );
-  }
-
-  // Tall slender round white columns supporting the Oculus roof around the perimeter
-  const cols: [number, number][] = [
-    [-halfU + 2.4, -halfV + 2.4],
-    [0, -halfV + 2.4],
-    [halfU - 2.4, -halfV + 2.4],
-    [halfU - 2.4, 0],
-    [halfU - 2.4, halfV - 2.4],
-    [0, halfV - 2.4],
-    [-halfU + 2.4, halfV - 2.4],
-    [-halfU + 2.4, 0],
-  ];
-  for (const [cu, cv] of cols) {
-    const px = c[0] + u[0] * cu + v[0] * cv;
-    const pz = c[1] + u[1] * cu + v[1] * cv;
-    b.column(px, pz, 0.28, yBase - 0.5, yEave - thick, PAL.ynPilaster, 'far');
-  }
-
-  // Paved Oculus plaza + circular black reflecting pool centered under the opening
-  const deck = localRect(c, u, -halfU + 1.5, halfU - 1.5, -halfV + 1.5, halfV - 1.5);
-  b.prism(deck, yBase - 1.5, yBase + 0.15, PAL.paver, { top: PAL.paver, reach: 'far' });
-  const poolPts: P2[] = [];
-  for (let i = 0; i < 20; i++) {
-    const ang = (i / 20) * Math.PI * 2;
-    poolPts.push([c[0] + Math.cos(ang) * 4.8, c[1] + Math.sin(ang) * 4.8]);
-  }
-  b.prism(clean(poolPts), yBase + 0.1, yBase + 0.28, PAL.ynBronze, { top: PAL.ynWater, reach: 'mid', collide: false });
+type Rect = readonly [u0: number, u1: number, v0: number, v1: number];
+interface Low {
+  id: string;
+  A: Axes;
+  r: Rect;
+  /** First floor level, storey height and storeys. */
+  ff: number;
+  fh: number;
+  rows: Partial<Record<Side, string[]>>;
+  skip?: string;
+  /** Flat roof surface, or a pitched one: rise, hip and direction. */
+  flat?: 'lawn' | 'deck' | 'trellis';
+  pitch?: { r?: Rect; rise: number; hip: number; along?: 'u' | 'v'; plum?: boolean };
+  bay?: number;
 }
 
-/** Draw the 3-storey Yale-NUS colonnade/hall pavilion facade seen on West Core & East Core. */
-function coreFacade(
-  b: Builder,
-  a: P2,
-  c: P2,
-  y0: number,
-  fh: number,
-  o: { colonnade?: boolean; terracottaDeck?: boolean; canopyGlass?: boolean; streetSide?: boolean } = {},
-) {
-  const L = dist2(a, c);
-  if (L < 2) return;
-  const f = wallFrame(a, c);
-  const y1 = y0 + fh;
-  const y2 = y0 + 2 * fh;
-  const y3 = y0 + 3 * fh;
-  const bay = 4.2;
-  const n = Math.max(2, Math.round(L / bay));
-  const bw = L / n;
-
-  // Base recessed cream wall
-  wallQuad(b, a, c, 0, L, y0, y3, 0, PAL.ynCream, 'always');
-
-  // Horizontal cornice bands at L2 and L3
-  wallBox(b, a, c, 0, L, y1 - 0.22, y1 + 0.22, 0.02, 0.36, PAL.ynPilaster, 'far');
-  wallBox(b, a, c, 0, L, y2 - 0.22, y2 + 0.22, 0.02, 0.36, PAL.ynPilaster, 'far');
-
-  if (o.streetSide) {
-    // East Core street elevation along College Ave West (yalenus-facade-01.jpg):
-    // mostly pale cream precast walls with crisp horizontal bands, louvered service bays on L1,
-    // tall slatted vertical screen bays on L2, and an open colonnade on L3 under timber eaves!
-    for (let i = 0; i < n; i++) {
-      const u0 = i * bw + 0.45;
-      const u1 = (i + 1) * bw - 0.45;
-      // L1: pale cream wall with alternate grey louvered service doors
-      if (i % 2 === 1) {
-        wallQuad(b, a, c, u0 + 0.15, u1 - 0.15, y0 + 0.1, y1 - 0.45, 0.04, PAL.ynScreen, 'mid');
-      }
-      // L2: recessed slatted grey metal screen window bays framed cleanly in cream precast
-      wallQuad(b, a, c, u0 + 0.2, u1 - 0.2, y1 + 0.45, y2 - 0.35, 0.04, PAL.ynScreen, 'far');
-      wallBox(b, a, c, (u0 + u1) / 2 - 0.08, (u0 + u1) / 2 + 0.08, y1 + 0.45, y2 - 0.35, 0.02, 0.16, PAL.ynPilaster, 'mid');
-      // L3: bright open-air verandah bays with light railing under overhanging warm timber roof
-      wallQuad(b, a, c, u0, u1, y2 + 0.25, y3 - 0.2, 0.03, PAL.ynCreamShade, 'far');
-      wallBox(b, a, c, u0, u1, y2 + 0.22, y2 + 1.1, 0.04, 0.16, PAL.railMetal, 'near');
-    }
-    for (let i = 0; i <= n; i++) {
-      const u = i * bw;
-      wallBox(b, a, c, u - 0.2, u + 0.2, y0, y3, 0.02, 0.36, PAL.ynPilaster, 'far');
-    }
-    return;
-  }
-
-  // Courtyard elevation (yalenus-westcore-01.jpg): crisp white frames, narrower multi-pane dark windows with white
-  // mullions/dividers, white L2 parapet fascia, and open L3 verandah columns under deep timber soffit
-  for (let i = 0; i < n; i++) {
-    const u0 = i * bw + 0.42;
-    const u1 = (i + 1) * bw - 0.42;
-    const um = (u0 + u1) / 2;
-    // Ground floor dark opening + lattice transom
-    wallQuad(b, a, c, u0, u1, y0 + 0.15, y1 - 0.45, 0.04, PAL.darkGlass, 'far');
-    wallBox(b, a, c, u0, u1, y1 - 0.9, y1 - 0.35, 0.04, 0.18, PAL.ynScreen, 'mid');
-    // Level 2 framed pair of dark slatted windows (crisp white pier between them matching westcore-01)
-    wallQuad(b, a, c, u0 + 0.12, um - 0.18, y1 + 0.48, y2 - 0.38, 0.04, PAL.darkGlass, 'far');
-    wallQuad(b, a, c, um + 0.18, u1 - 0.12, y1 + 0.48, y2 - 0.38, 0.04, PAL.darkGlass, 'far');
-    wallBox(b, a, c, um - 0.14, um + 0.14, y1 + 0.22, y2 - 0.22, 0.02, 0.28, PAL.ynPilaster, 'mid');
-    // Level 3 open verandah alcove + pale railing
-    wallQuad(b, a, c, u0, u1, y2 + 0.22, y3 - 0.18, 0.03, PAL.ynCreamShade, 'far');
-    wallBox(b, a, c, u0, u1, y2 + 0.22, y2 + 1.15, 0.12, 0.22, PAL.ynPilaster, 'mid');
-  }
-
-  // Slender pale vertical columns standing proud on all 3 storeys
-  for (let i = 0; i <= n; i++) {
-    const u = i * bw;
-    wallBox(b, a, c, u - 0.18, u + 0.18, y0, y3, 0.02, 0.38, PAL.ynPilaster, 'far');
-  }
-
-  // Optional protruding 1-storey courtyard colonnade + terracotta deck + planted L2 terrace (West Core east face!)
-  if (o.colonnade) {
-    const depth = 3.4;
-    const colRing = clean([f.at(0, 0), f.at(L, 0), f.at(L, depth), f.at(0, depth)]);
-    // Terracotta-tiled ground colonnade deck
-    b.prism(colRing, y0 - 1.4, y0 + 0.18, PAL.plinth, {
-      top: o.terracottaDeck ? PAL.ynTerracotta : PAL.paver,
-      reach: 'far',
-    });
-    // Flat colonnade roof slab with planted green roof edge (yalenus-courtyard-01 & westcore-01!)
-    b.prism(colRing, y1 - 0.35, y1 + 0.22, PAL.ynPilaster, {
-      top: PAL.hedge,
-      bottom: PAL.ynCreamShade,
-      reach: 'far',
-    });
-    // Colonnade perimeter posts + upper lattice transom
-    for (let i = 0; i <= n; i++) {
-      const u = i * bw;
-      const p = f.at(u, depth - 0.22);
-      b.box([p[0], y0 + 0.18, p[1]], [0.34, fh - 0.5, 0.34], PAL.ynPilaster, { reach: 'far', collide: true });
-    }
-    wallBox(b, a, c, 0, L, y1 - 1.0, y1 - 0.35, depth - 0.24, depth - 0.08, PAL.ynScreen, 'mid');
-    // White parapet to the terrace, and slender columns rising from it to the eaves (yalenus-westcore-01, yalenus-courtyard-01)
-    wallBox(b, a, c, 0, L, y1 + 0.2, y1 + 1.1, depth - 0.2, depth, PAL.ynPilaster, 'far');
-    for (let i = 0; i <= n; i++) {
-      const p = f.at(Math.min(L - 0.15, Math.max(0.15, i * bw)), 2.35);
-      b.box([p[0], y1 + 0.2, p[1]], [0.24, y3 - y1 - 0.2, 0.24], PAL.ynPilaster, { reach: 'far' });
-    }
-  }
-
-  // Optional green-tinted glass path canopy (East Core courtyard side, yalenus-courtyard-01 bottom-right!)
-  if (o.canopyGlass) {
-    const cDepth = 3.2;
-    const cRing = clean([f.at(0, 0.05), f.at(L, 0.05), f.at(L, cDepth), f.at(0, cDepth)]);
-    b.prism(cRing, y1 - 0.2, y1 - 0.08, PAL.ynCanopyGlass, {
-      top: PAL.ynCanopyGlass,
-      bottom: PAL.ynCanopyGlass,
-      reach: 'mid',
-      collide: false,
-      occlude: false,
-    });
-  }
-}
-
-/** Build one 3-storey Yale-NUS low residential/academic wing (yalenus-saga-01, campus-01). */
-function buildLowBlock(
-  b: Builder,
-  site: Site,
-  id: string,
-  o: {
-    floors: number;
-    fh?: number;
-    roof: 'pitched' | 'hip' | 'green';
-    loggia?: boolean;
-    baseY?: number;
+const LOW: Low[] = [
+  // Cendana's dining hall and studios, on the road.
+  {
+    id: 'w732229037',
+    A: NUSC,
+    r: [-24.8, 14.8, 86, 122.6],
+    ff: 14,
+    fh: 3.6,
+    skip: 'E',
+    flat: 'trellis',
+    pitch: { r: [-13, 14.4, 86, 112], rise: 5.6, hip: 11 },
+    rows: { W: ['idrrl-', 'blffsf', 'oo-sss'], N: ['p', 's', 'o'], S: ['w', 's', 's'] },
   },
-) {
-  const d = site.def(id);
-  const ring = clean(d.poly);
-  const g = groundRange(site, ring);
-  // Seat 3-storey blocks near upper side of moderate slopes (with grounded plinth down to g.min - 2.4)
-  // so adjacent courtyard wings align their eaves cleanly as in yalenus-saga-01.jpg.
-  const y0 = o.baseY ?? (g.max - g.min > 1.8 ? g.max - 0.6 : g.min + 0.15);
-  const fh = o.fh ?? 3.55;
-  const top = y0 + o.floors * fh;
+  { id: 'w732229037', A: NUSC, r: [-24.8, -11, 80.1, 86], ff: 14, fh: 3.6, skip: 'NS', flat: 'deck', rows: { W: ['t', 'f', 's'], E: ['w', 's', 's'] } },
+  { id: 'w732229037', A: NUSC, r: [14.8, 23.2, 115.8, 122.8], ff: 14, fh: 3.6, skip: 'EW', flat: 'deck', rows: { N: ['p', 's', 's'] } },
+  // Cendana's court ranges.
+  { id: 'w732229052', A: NUSC, r: [0.7, 46.6, 60, 70.6], ff: 10.4, fh: 3.6, flat: 'lawn', rows: { S: ['w', 's', 's'], N: ['w', 's', 's'] } },
+  { id: 'w732229051', A: NUSC, r: [26.4, 37.6, 70.6, 98], ff: 10.4, fh: 3.6, skip: 'NS', flat: 'lawn', rows: { W: ['w', 's', 's'], E: ['w', 's', 's'] } },
+  // Elm: link to the East Core, north range, road range, dining hall and east range.
+  { id: 'w732229035', A: NUSC, r: [44.7, 52.7, -62.8, -47.4], ff: 8, fh: 3.8, skip: 'NS', flat: 'lawn', rows: { W: ['w', 's'], E: ['w', 's'] } },
+  { id: 'w732229043', A: NUSC, r: [-1.2, 35.4, -80.8, -63], ff: 7, fh: 3.6, flat: 'trellis', rows: { N: ['w', 's', 's'], S: ['w', 's', 's'], W: ['c', 's', 's'] } },
+  { id: 'w732229044', A: NUSC, r: [-25.4, -13.6, -92, -65.4], ff: 5, fh: 3.6, bay: 5.6, flat: 'deck', rows: { W: ['p', 'p', 'p'], E: ['w', 's', 's'], S: ['c', 's', 's'], N: ['w', 's', 's'] } },
+  { id: 'w732229044', A: NUSC, r: [-23.6, -11.6, -113.3, -92], ff: 5, fh: 5.2, skip: 'N', flat: 'lawn', rows: { W: ['ccr'], E: ['w'] } },
+  { id: 'w732229045', A: NUSC, r: [-5.6, 22.4, -113.6, -83], ff: 7.4, fh: 3.7, flat: 'deck', pitch: { rise: 5.6, hip: 12 }, rows: { W: ['w', 'w', '-'], E: ['w', 'w', '-'], S: ['w', 'w', '-'], N: ['w', 'w', '-'] } },
+  { id: 'w732229045', A: NUSC, r: [-24, 0, -126, -113.5], ff: 5.2, fh: 3.8, flat: 'trellis', rows: { W: ['ri', '-c', 'ss'], S: ['w', 's', 's'], E: ['c', 's', 's'] } },
+  { id: 'w732229045', A: NUSC, r: [0, 18.2, -133.4, -113.5], ff: 6.6, fh: 3.6, skip: 'W', flat: 'trellis', rows: { S: ['w', 's', 's'], E: ['w', 's', 's'] } },
+  { id: 'w732229047', A: NUSC, r: [40.8, 55.5, -142.3, -82.5], ff: 12.4, fh: 3.6, flat: 'deck', pitch: { rise: 2.8, hip: 4, plum: true }, rows: { E: ['wwwraa', 's', 'gsssgs'], W: ['w', 's', 's'], N: ['c', 's', 's'], S: ['c', 's', 's'] } },
+  // Saga: road range over an arcade, dining hall, and the links between the towers.
+  { id: 'w732229042', A: SAGA, r: [-41.4, -27.4, -164.6, -135.4], ff: 5.9, fh: 4, bay: 5.8, flat: 'deck', pitch: { rise: 3, hip: 5, plum: true }, rows: { W: ['a', 'w', 'gsss'], N: ['a', 'w', 'g'], E: ['a', 's', 's'], S: ['c', 's', 's'] } },
+  { id: 'w732229046', A: SAGA, r: [-26, 5.2, -155.6, -134], ff: 6.2, fh: 3.8, flat: 'deck', pitch: { r: [-26, 0, -155.6, -134], rise: 4.6, hip: 9 }, rows: { N: ['w', 'w', 's'], S: ['w', 'w', 's'], E: ['c', 's', 's'] } },
+  { id: 'w732229046', A: SAGA, r: [5.2, 20.2, -146.7, -134], ff: 8, fh: 3.6, skip: 'W', flat: 'lawn', rows: { N: ['w', 's'], S: ['w', 's'], E: ['c', 's'] } },
+  { id: 'w732229039', A: SAGA, r: [-17.7, 9.6, -189.8, -179.2], ff: 7, fh: 3.6, skip: 'EW', flat: 'deck', rows: { S: ['v', 'c', 's'], N: ['w', 's', 's'] } },
+  { id: 'w732229038', A: SAGA, r: [20, 30.4, -163.1, -147.5], ff: 11.4, fh: 3.6, skip: 'S', bay: 4.8, flat: 'deck', rows: { E: ['wwr', 's', 's'], W: ['w', 's', 's'], N: ['c', 's', 's'] } },
+];
 
-  plinth(b, ring, g.min - 2.4, y0 + 0.1);
-  b.prism(ring, y0, top, PAL.ynCream, {
-    top: o.roof === 'green' ? PAL.hedge : PAL.podiumRoof,
-    reach: 'always',
-    collide: true,
-    occlude: true,
+function lowBlock(b: Builder, site: Site, d: Low) {
+  const ring = d.A.rect(...d.r),
+    floors = Object.values(d.rows)[0].length,
+    top = d.ff + floors * d.fh,
+    g = groundRange(site, ring);
+  b.prism(ring, Math.min(g.min, d.ff) - 1.2, top, NC.wall, { top: d.flat === 'lawn' ? NC.lawn : NC.deck, reach: 'always' });
+  faces(b, d.A, ring, (w, side) => {
+    if (d.skip?.includes(side)) return;
+    storeys(b, w, d.ff, d.fh, d.bay ?? 6.4, d.rows[side] ?? Array.from({ length: floors }, () => 'c'));
+    if (side === 'W') w.quad(0, w.L, g.min - 0.6, d.ff - 0.2, 0.05, NC.stone, 'far');
+    if (d.pitch && !d.pitch.r) return;
+    // Mesh rail along the roof garden.
+    w.quad(0.2, w.L - 0.2, top + 0.1, top + 1.15, -0.3, NC.railMesh, 'mid');
+    w.box(0.2, w.L - 0.2, top + 1.12, top + 1.2, -0.34, -0.26, NC.rail, 'mid');
   });
+  const [u0, u1, v0, v1] = d.r;
+  if (d.flat === 'trellis') {
+    // A pale slatted sun roof on thin posts covers the terrace.
+    b.prism(d.A.rect(u0 + 0.6, u1 - 0.6, v0 + 0.6, v1 - 0.6), top + 2.3, top + 2.5, NC.band, { top: NC.terrace, bottom: NC.terrace, reach: 'far', collide: false });
+    for (const u of [u0 + 0.9, (u0 + u1) / 2, u1 - 0.9])
+      for (const v of [v0 + 0.9, v1 - 0.9]) {
+        const p = d.A.at(u, v);
+        b.column(p[0], p[1], 0.12, top, top + 2.35, NC.band, 'mid');
+      }
+  }
+  if (d.pitch) {
+    const [a, z, c, e] = d.pitch.r ?? d.r,
+      up = d.pitch.r ? 2.8 : 0.5;
+    if (d.pitch.r) b.prism(d.A.rect(a + 1, z - 1, c + 1, e - 1), top, top + up, NC.wall, { reach: 'always' });
+    else b.prism(ring, top, top + up, NC.wall, { reach: 'always', collide: false });
+    eavesRoof(b, d.A, [a - 1.7, z + 1.7, c - 1.7, e + 1.7], top + up + 0.3, d.pitch.rise, d.pitch.hip, d.pitch.plum ? NC.plum : NC.slate, d.pitch.along);
+  }
+}
 
-  // Dress each exterior wall with Yale-NUS precast pilasters, moulded L1 band, hooded windows & optional L3 loggia
-  for (let i = 0; i < ring.length; i++) {
-    const a = ring[i],
-      c = ring[(i + 1) % ring.length];
-    const len = dist2(a, c);
-    if (len < 1.5) continue;
+/** Two storeys of steel window between raised piers, crossed by deep metal shelves, with a pierced panel at the foot. */
+function steelWindow(w: Wall, x0: number, x1: number, y0: number, y1: number, shelves: number, lattice = false) {
+  w.quad(x0, x1, y0, y1, 0.03, NC.glass, 'far');
+  for (const x of [x0, x0 + (x1 - x0) * 0.28, x1 - (x1 - x0) * 0.28, x1]) w.box(x - 0.05, x + 0.05, y0, y1, 0, 0.16, NC.steel, 'mid');
+  for (let i = 0; i <= shelves; i++) {
+    const y = y0 + ((y1 - y0) * (i + 0.6)) / (shelves + 0.6);
+    w.shelf(x0 - 0.15, x1 + 0.15, y - 0.09, y, 0, 0.5, NC.steel, 'mid');
+  }
+  if (lattice) w.quad(x0, x1, y0, y0 + 1, 0.18, NC.mesh, 'mid');
+}
+/** A long elevation cut into bays by raised piers under the eaves. */
+function bays(w: Wall, y0: number, y1: number, width: number, draw: (a: number, z: number, i: number) => void) {
+  const n = Math.max(1, Math.round(w.L / width)),
+    s = (w.L - 0.6) / n;
+  for (let i = 0; i <= n; i++) w.box(i * s, i * s + 0.6, y0, y1, 0, 0.26, NC.band, 'far');
+  for (let i = 0; i < n; i++) draw(i * s + 0.6, (i + 1) * s, i);
+}
 
-    yaleNusFace(b, a, c, y0, o.floors, fh, {
-      bay: 3.4,
-      openFrac: 0.4,
-      hoodDepth: 0.48,
-      ribbedEnd: len <= 9.5,
-      pilasterEvery: 1,
-    });
+const FLOOR = 5.2,
+  WEST = 6.6,
+  EAST = 7.6,
+  TALL = 4;
+/** Middle of the Oculus. */
+const O: P2 = [-12.8, -49.6];
 
-    // Recessed dark metal vertical bar screen at ground floor (yalenus-saga-01 bottom)
-    if (len > 10) {
-      wallBox(b, a, c, 1.0, len - 1.0, y0 + 0.2, y0 + fh - 0.55, 0.02, 0.12, PAL.ynScreen, 'near');
-      // Prominent moulded white cornice band above ground floor (yalenus-saga-01)
-      wallBox(b, a, c, 0, len, y0 + fh - 0.22, y0 + fh + 0.18, 0.02, 0.3, PAL.ynPilaster, 'far');
+function westCore(b: Builder) {
+  const A = NUSC,
+    top = WEST + 3 * TALL;
+  const body = A.ring([[-28.4, -34], [1.4, -34], [1.4, 52.4], [-25, 52.4], [-25, 20], [-28.4, 20]]);
+  b.prism(body, 3.6, top, NC.wall, { top: NC.deck, reach: 'always' });
+  faces(b, A, body, (w, side, [, v]) => {
+    if (w.L < 5) return;
+    w.box(0, w.L, top - 0.4, top, 0, 0.3, NC.band, 'far');
+    if (side === 'W') {
+      const south = v < 0 || w.L > 40,
+        hall = south ? 29 : 0;
+      w.quad(0, w.L, 3.8, WEST + 0.5, 0.08, NC.stone, 'far');
+      // Studios: clapboard below, steel windows above, an open gallery under the eaves at the north end.
+      const part = (x0: number, x1: number) => {
+        const p0 = w.at(x0, 0, 0),
+          p1 = w.at(x1, 0, 0);
+        return new Wall(b, [p0[0], p0[2]], [p1[0], p1[2]]);
+      };
+      bays(part(0, w.L - hall), WEST + 0.5, top, 6.6, (a, z, i) => {
+        const f = part(0, w.L - hall);
+        clap(f, a, z, WEST + 0.6, WEST + TALL - 0.5);
+        f.shelf(a, z, WEST + TALL - 0.4, WEST + TALL, 0, 0.32, NC.band, 'far');
+        const c = a + (z - a) * (i % 2 ? 0.34 : 0.66);
+        steelWindow(f, c - 1.35, c + 1.35, WEST + TALL + 0.3, top - 0.9, 5);
+        clap(f, i % 2 ? c + 1.8 : a, i % 2 ? z : c - 1.8, WEST + TALL + 0.3, top - 0.9);
+      });
+      if (!south) return;
+      // Performance hall: pairs of slim windows set in projecting grey boxes, clapboard between.
+      const h = part(w.L - hall, w.L);
+      bays(h, WEST + 0.5, top, 7.2, (a, z) => {
+        clap(h, a, z, WEST + 0.6, top - 0.5);
+        for (const t of [0.27, 0.73]) {
+          const c = a + (z - a) * t;
+          h.box(c - 0.62, c - 0.5, WEST + 2, top - 0.7, 0, 0.42, NC.hood, 'mid');
+          h.box(c + 0.5, c + 0.62, WEST + 2, top - 0.7, 0, 0.42, NC.hood, 'mid');
+          h.quad(c - 0.5, c + 0.5, WEST + 2, top - 0.7, 0.05, NC.glass, 'far');
+          for (let k = 0; k <= 4; k++) h.shelf(c - 0.62, c + 0.62, WEST + 2 + k * 2.2, WEST + 2.09 + k * 2.2, 0, 0.42, NC.hood, 'mid');
+        }
+      });
     }
-
-    // Open planted 2-bay loggia cut into top floor on long facades (yalenus-saga-01!)
-    if (o.loggia && o.floors >= 3 && len > 16) {
-      const ly0 = y0 + (o.floors - 1) * fh;
-      const u0 = len * 0.34;
-      const u1 = len * 0.66;
-      wallQuad(b, a, c, u0, u1, ly0 + 0.15, top - 0.15, 0.08, PAL.ynCreamShade, 'far');
-      wallBox(b, a, c, u0, u1, ly0 + 0.15, ly0 + 1.1, 0.06, 0.24, PAL.railMetal, 'mid');
-      wallBox(b, a, c, u0 + 0.5, u1 - 0.5, ly0 + 0.25, ly0 + 1.65, 0.04, 0.22, PAL.hedge, 'mid');
+    if (side === 'E')
+      bays(w, 5, top, 4.1, (a, z) => {
+        w.quad(a + 0.15, z - 0.15, WEST, WEST + TALL - 0.9, 0.03, PAL.darkGlass, 'far');
+        w.quad(a + 0.25, z - 0.25, WEST + TALL + 0.8, WEST + 2 * TALL - 0.8, 0.03, PAL.darkGlass, 'far');
+        for (const t of [0.33, 0.67]) w.quad(a + (z - a) * t - 0.05, a + (z - a) * t + 0.05, WEST + TALL + 0.8, WEST + 2 * TALL - 0.8, 0.06, NC.band, 'near');
+        w.shelf(a, z, WEST + 2 * TALL - 0.3, WEST + 2 * TALL + 0.2, 0, 0.35, NC.band, 'far');
+        clap(w, a, z, WEST + 2 * TALL + 0.3, top - 0.5);
+        w.quad(a + (z - a) * 0.4, a + (z - a) * 0.62, WEST + 2 * TALL + 0.9, WEST + 2 * TALL + 2.3, 0.03, NC.dark, 'mid');
+      });
+    if (side === 'N') storeys(b, w, 10.8, 3.9, 6, ['w', 's']);
+  });
+  // The colonnade on the court: white posts from the lawn, a planted terrace, thinner posts on to the eaves.
+  for (const [v0, v1] of [[-34, -9], [-9, 19.4], [19.4, 50]] as const) {
+    const out = v0 === -9 ? 5.6 : 4.4;
+    b.prism(A.rect(1.4, out, v0, v1), WEST + TALL - 0.35, WEST + TALL + 0.1, NC.band, { top: NC.stone, bottom: NC.band, reach: 'far', collide: false });
+    b.prism(A.rect(1.4, out - 0.3, v0, v1), 3.6, WEST, PAL.ynTerracotta, { reach: 'mid' });
+    b.floor(A.rect(1.4, out - 0.3, v0, v1), WEST);
+    const f = new Wall(b, A.at(out, v0), A.at(out, v1)),
+      n = Math.round((v1 - v0) / 4.1);
+    f.quad(0, f.L, WEST + TALL - 1.5, WEST + TALL - 0.35, -0.3, NC.mesh, 'mid');
+    f.quad(0, f.L, WEST + TALL + 0.1, WEST + TALL + 1.1, -0.1, NC.railMesh, 'mid');
+    f.box(0, f.L, WEST + TALL + 1.08, WEST + TALL + 1.18, -0.15, -0.05, NC.rail, 'mid');
+    for (let i = 0; i <= n; i++) {
+      const v = v0 + ((v1 - v0) * i) / n,
+        p = A.at(out - 0.25, v),
+        q = A.at(2.6, v);
+      b.column(p[0], p[1], 0.2, 4, WEST + TALL, NC.band, 'far');
+      b.column(q[0], q[1], 0.14, WEST + TALL, top + 0.4, NC.band, 'mid');
     }
   }
-
-  const ob = obb(ring);
-  if (o.roof === 'hip' || o.roof === 'pitched') {
-    pitchedRoof(b, ob.c, ob.u, ob.hu, ob.hv, top, Math.min(3.4, Math.max(1.8, ob.hv * 0.2)), {
-      overU: 1.2,
-      overV: 2.0,
-      hip: o.roof === 'hip',
-      roofSurf: PAL.ynRoof,
-      soffitSurf: PAL.ynSoffit,
-      fasciaSurf: PAL.ynRoof,
-      gableSurf: PAL.ynCream,
-    });
-  } else {
-    b.roof(ring, top, 0.85, PAL.hedge, PAL.ynPilaster);
-    const inner = offset(ring, -1.2);
-    if (inner.length >= 3) b.planting(inner, { size: 0.75, density: 0.65, y: top + 0.05 });
+  eavesRoof(b, A, [-32, 4.6, -35.4, 21.5], top + 0.9, 3.4, 0);
+  eavesRoof(b, A, [-28.4, 3.4, 20.5, 55], top + 0.2, 3, 0);
+  b.prism(A.rect(-27.6, 0.6, -33, 20), top, top + 0.7, NC.steel, { reach: 'far', collide: false });
+  // Solar and louvre panel on the slope.
+  for (const [u0, u1] of [[-19, -14.4], [-13.4, -5]] as const) {
+    const y = (u: number) => top + 0.95 + 3.4 * (1 - Math.abs(u + 13.7) / 18.3);
+    const c = [A.at(u0, 2), A.at(u1, 2), A.at(u1, 17), A.at(u0, 17)];
+    b.face(c.map((p, i): [number, number, number] => [p[0], y(i === 1 || i === 2 ? u1 : u0) + 0.05, p[1]]), [0, 1, 0], PAL.pv, 'far');
   }
+}
+
+/** The arrival court: a square roof with a square hole, held on white columns over a round forecourt, a gallery ringing it. */
+function oculus(b: Builder) {
+  const A = NUSC,
+    eave = 17.4,
+    out: Rect = [-31, 5.6, -65.6, -34.4],
+    hole: Rect = [-18, -9.6, -54, -45.2];
+  const P = (u: number, v: number, y: number): [number, number, number] => {
+      const p = A.at(u, v);
+      return [p[0], y, p[1]];
+    },
+    c = (r: Rect, y: number) => [P(r[0], r[2], y), P(r[1], r[2], y), P(r[1], r[3], y), P(r[0], r[3], y)];
+  // Slate slopes rise from the eaves to the lip of the hole; the timber ceiling below is gridded.
+  const o = c(out, eave),
+    h = c(hole, eave + 2.4);
+  [[0, -1], [1, 0], [0, 1], [-1, 0]].forEach(([u, v], i) => {
+    const j = (i + 1) % 4,
+      run = u ? 11 : 9,
+      l = Math.hypot(run, 2.4),
+      n = A.at((u * 2.4) / l, (v * 2.4) / l),
+      z = A.at(0, 0);
+    b.face([o[i], o[j], h[j], h[i]], [n[0] - z[0], run / l, n[1] - z[1]], NC.plum, 'always');
+  });
+  b.prism(A.rect(...out), eave - 0.45, eave, NC.steel, { holes: [A.rect(...hole)], top: false, bottom: NC.soffit, reach: 'always', collide: false });
+  b.prism(A.rect(hole[0] - 0.25, hole[1] + 0.25, hole[2] - 0.25, hole[3] + 0.25), eave - 0.5, eave + 2.5, NC.band, { holes: [A.rect(...hole)], reach: 'far', collide: false });
+  for (let i = 1; i < 7; i++) b.prism(A.rect(hole[0], hole[1], hole[2] + i * 1.25, hole[2] + i * 1.25 + 0.1), eave + 2.1, eave + 2.35, NC.hood, { reach: 'mid', collide: false, occlude: false });
+  const line = (r: Rect) => {
+    b.prism(A.rect(...r), eave - 0.5, eave - 0.44, NC.soffitLine, { reach: 'mid', collide: false, occlude: false, top: false, bottom: NC.soffitLine });
+  };
+  for (let u = out[0] + 1.3; u < out[1]; u += 1.3) {
+    const cut = u > hole[0] && u < hole[1];
+    line([u, u + 0.07, out[2], cut ? hole[2] : out[3]]);
+    if (cut) line([u, u + 0.07, hole[3], out[3]]);
+  }
+  for (let v = out[2] + 1.3; v < out[3]; v += 1.3) {
+    const cut = v > hole[2] && v < hole[3];
+    line([out[0], cut ? hole[0] : out[1], v, v + 0.07]);
+    if (cut) line([hole[1], out[1], v, v + 0.07]);
+  }
+  for (const [u, v] of [[-20.5, -58.6], [-20.5, -40.6], [-15, -62.6], [-15, -37.4], [-3, -61.6], [-3, -38.4], [3.2, -56], [3.2, -43.2]]) {
+    const p = A.at(u, v);
+    b.column(p[0], p[1], 0.34, FLOOR - 0.6, eave - 0.45, NC.band, 'far');
+  }
+  // Ring gallery, open to the road on the west.
+  const DECK = FLOOR + 4.3,
+    R0 = 13.2,
+    R1 = 15.9,
+    from = -2.45,
+    to = 2.45,
+    N = 26,
+    at = (r: number, a: number): P2 => A.at(O[0] + 1.6 + r * Math.cos(a), O[1] + r * Math.sin(a));
+  for (let i = 0; i < N; i++) {
+    const a = from + ((to - from) * i) / N,
+      z = from + ((to - from) * (i + 1)) / N,
+      ring = clean([at(R0, a), at(R1, a), at(R1, z), at(R0, z)]);
+    b.prism(ring, DECK - 0.55, DECK, NC.band, { bottom: NC.band, top: PAL.ynTerracotta, reach: 'far', collide: false });
+    b.floor(ring, DECK);
+    for (const [r, l, q] of [[R0, a, z], [R1, z, a]] as const) {
+      const w = new Wall(b, at(r, l), at(r, q));
+      // Inner face looks to the pool, outer face to the garden; both carry a rail, the inner one a mesh drape as well.
+      for (const s of [w, new Wall(b, at(r, q), at(r, l))]) {
+        s.quad(0, s.L, DECK + 0.08, DECK + 1.05, 0, NC.railMesh, 'mid');
+        if (r === R0) s.quad(0.05, s.L - 0.05, DECK - 2, DECK - 0.55, 0, NC.mesh, 'far');
+      }
+      w.box(0, w.L, DECK + 1.04, DECK + 1.14, -0.05, 0.05, NC.rail, 'mid');
+    }
+    if (i % 2 === 0 || i === N - 1) {
+      const p = at(R0 + 0.3, i === N - 1 ? z : a),
+        q = at(R1 - 0.3, i === N - 1 ? z : a);
+      b.column(p[0], p[1], 0.22, FLOOR - 0.5, DECK - 0.5, NC.band, 'far');
+      b.column(q[0], q[1], 0.22, FLOOR - 0.5, DECK - 0.5, NC.band, 'mid');
+    }
+    // Rooms behind the northern arc, glazed on both floors.
+    if (a > 0.75) {
+      const w = new Wall(b, at(R1 + 0.1, z), at(R1 + 0.1, a));
+      for (const [y0, y1] of [[FLOOR, DECK - 0.6], [DECK, DECK + 3.6]] as const) {
+        w.quad(0, w.L, y0, y1, 0, NC.glass, 'far');
+        for (const x of [0, w.L / 2]) w.box(x, x + 0.1, y0, y1, 0, 0.08, NC.steel, 'mid');
+        w.box(0, w.L, y0 + 2.5, y0 + 2.6, 0, 0.08, NC.steel, 'mid');
+      }
+      w.box(0, w.L, DECK + 3.6, DECK + 4.4, -0.3, 0.2, NC.band, 'far');
+    }
+  }
+  // Mesh screens either side of the way in from the road, clear of the footpath along it.
+  for (const [v0, v1] of [[-61.4, -60.4], [-38.8, -37.8]] as const) {
+    b.prism(A.rect(-26.6, -21.4, v0, v1), FLOOR - 0.8, FLOOR + 8.6, NC.wall, { reach: 'far' });
+    faces(b, A, A.rect(-26.6, -21.4, v0, v1), (w) => {
+      if (w.L < 3) return;
+      const n = Math.round(w.L / 2.4);
+      w.quad(0.1, w.L - 0.1, FLOOR + 0.2, FLOOR + 8.4, 0.1, NC.mesh, 'far');
+      for (let i = 0; i <= n; i++) w.box((i * (w.L - 0.12)) / n, (i * (w.L - 0.12)) / n + 0.12, FLOOR, FLOOR + 8.6, 0.08, 0.2, NC.rail, 'mid');
+      for (let k = 0; k <= 4; k++) w.box(0, w.L, FLOOR + 0.2 + k * 2, FLOOR + 0.3 + k * 2, 0.08, 0.2, NC.rail, 'mid');
+    });
+  }
+  // The pool: a drum of black stone brimming with water.
+  const disc = (r: number): P2[] => Array.from({ length: 36 }, (_, i): P2 => A.at(O[0] + r * Math.cos((i * Math.PI) / 18), O[1] + r * Math.sin((i * Math.PI) / 18)));
+  b.prism(disc(5.4), FLOOR - 0.3, FLOOR + 0.14, PAL.voidDark, { reach: 'mid' });
+  b.prism(disc(5.7), FLOOR + 0.14, FLOOR + 0.62, PAL.voidDark, { top: PAL.voidDark, bottom: PAL.voidDark, reach: 'far' });
+  b.prism(disc(5.35), FLOOR + 0.6, FLOOR + 0.64, PAL.voidDark, { top: surfWater, reach: 'far', collide: false });
+}
+const surfWater = PAL.ynWater;
+
+function eastCore(b: Builder, site: Site) {
+  const A = NUSC,
+    top = EAST + 3 * TALL + 0.6;
+  const body = A.ring([[36, -47.3], [61.8, -47.3], [61.8, 32], [64, 32], [64, 58.4], [40.6, 58.4], [40.6, 28.2], [36, 28.2]]);
+  b.prism(body, 5.4, top, NC.wall, { top: NC.deck, reach: 'always' });
+  faces(b, A, body, (w, side) => {
+    if (w.L < 5) return;
+    w.box(0, w.L, top - 0.4, top, 0, 0.3, NC.band, 'far');
+    if (side === 'W')
+      bays(w, 6, top, 6, (a, z) => {
+        w.quad(a + 0.4, z - 0.4, EAST + 0.2, EAST + TALL - 1, 0.03, PAL.darkGlass, 'far');
+        w.shelf(a, z, EAST + TALL - 0.4, EAST + TALL + 0.1, 0, 0.34, NC.band, 'far');
+        for (const t of [0.3, 0.7]) steelWindow(w, a + (z - a) * t - 0.95, a + (z - a) * t + 0.95, EAST + TALL + 0.5, top - 0.9, 5, true);
+      });
+    else if (side === 'E')
+      bays(w, 9, top, 5.4, (a, z) => {
+        clap(w, a, z, 10.4, EAST + 2 * TALL - 0.6);
+        w.quad(a + 0.4, z - 0.4, EAST + TALL + 1.4, EAST + 2 * TALL - 0.7, 0.03, NC.louvre, 'far');
+        w.shelf(a, z, EAST + 2 * TALL - 0.4, EAST + 2 * TALL + 0.1, 0, 0.34, NC.band, 'far');
+        w.quad(a + 0.3, z - 0.3, EAST + 2 * TALL + 1, top - 0.7, 0.03, PAL.darkGlass, 'far');
+        w.quad(a, z, EAST + 2 * TALL + 0.1, EAST + 2 * TALL + 1.1, 0.12, NC.mesh, 'mid');
+      });
+    else bays(w, 7, top, 6.4, (a, z) => clap(w, a, z, 9, top - 0.5));
+  });
+  eavesRoof(b, A, [32.4, 65, -50, 29.4], top + 0.9, 3.4, 0);
+  eavesRoof(b, A, [37.6, 66.6, 28.6, 50], top + 0.2, 3, 0);
+  b.prism(A.rect(37, 61, -46, 28), top, top + 0.7, NC.steel, { reach: 'far', collide: false });
+  // Two green-roofed studios step down to the walk on the east.
+  for (const [v0, v1] of [[-27, 9], [15, 25.6]] as const) {
+    const ring = A.rect(61.8, 73, v0, v1);
+    b.prism(ring, groundRange(site, ring).min - 1, 14.8, NC.wall, { top: NC.lawn, reach: 'always' });
+    faces(b, A, ring, (w, side) => side !== 'W' && storeys(b, w, 11, 3.8, 5.4, [side === 'E' ? 'w' : 'c']));
+  }
+  // Glass canopy over the path along the court.
+  const c = [A.at(27.6, -30), A.at(35.8, -30), A.at(35.8, 28), A.at(27.6, 28)];
+  b.face(c.map((p, i): [number, number, number] => [p[0], i === 0 || i === 3 ? EAST + 6.4 : EAST + 6.9, p[1]]), [0, 1, 0], PAL.ynCanopyGlass, 'far');
+  b.face([...c].reverse().map((p, i): [number, number, number] => [p[0], i === 0 || i === 3 ? EAST + 6.38 : EAST + 6.88, p[1]]), [0, -1, 0], PAL.ynCanopyGlass, 'far');
+  for (let v = -29; v <= 28; v += 5.7) {
+    const p = A.at(28.6, v);
+    b.column(p[0], p[1], 0.11, 4.5, EAST + 6.4, NC.band, 'mid');
+    const q = A.rect(27.6, 36, v - 0.06, v + 0.06);
+    b.prism(q, EAST + 6.15, EAST + 6.33, NC.band, { reach: 'mid', collide: false, occlude: false });
+  }
+  // Flat-roofed range on to Cendana, its roof covered by panels.
+  lowBlock(b, site, { id: '', A, r: [46.6, 62, 58.4, 106.6], ff: 10.8, fh: 3.6, skip: 'S', flat: 'trellis', rows: { E: ['w', 's', 's'], W: ['w', 's', 's'], N: ['c', 's', 's'] } });
+}
+
+function court(b: Builder, site: Site) {
+  // Three shallow ponds step down beside the West Core.
+  for (const pts of [
+    [[-471.2, -1158], [-464.5, -1157], [-462.7, -1175], [-469.5, -1176]],
+    [[-469.5, -1176], [-462.7, -1175], [-460.9, -1193], [-468, -1194]],
+    [[-468, -1194], [-460.9, -1193], [-459, -1212], [-466.5, -1213]],
+  ] as P2[][]) {
+    const g = groundRange(site, pts);
+    b.prism(clean(pts), g.min - 0.5, g.mid + 0.14, PAL.plinth, { top: PAL.ynWater, reach: 'far', collide: false });
+  }
+  b.planting(clean([[-464.5, -1158], [-461.6, -1158], [-456.5, -1210], [-459.5, -1210]]), { size: 0.72, density: 1.3 });
+  const deck = clean([[-463.5, -1172], [-458.2, -1171.2], [-457.5, -1176.2], [-462.8, -1177]]),
+    dg = groundRange(site, deck);
+  b.prism(deck, dg.min - 0.4, dg.mid + 0.24, PAL.ynSoffitBeam, { reach: 'mid' });
+  for (let i = 0; i < 40; i++) {
+    const t = i / 39,
+      x = -459.5 + Math.sin(t * Math.PI * 1.4) * 3.8 + t * 2.5,
+      z = -1156 - t * 62;
+    b.box([x, site.ground(x, z) + 0.02, z], [1.7, 0.1, 1], PAL.stepStone, { yaw: 0.15, reach: 'near' });
+  }
+  b.tree({ x: -454, z: -1208, radius: 10.5, species: 'raintree' });
+  b.tree({ x: -458, z: -1152, radius: 6.5, species: 'broadleaf' });
 }
 
 export default defineBuilding({
   id: 'yalenus-cores',
-  replaces: [
-    'w732229049', // West Core + Oculus
-    'w732229050', // East Core
-    'w732229035',
-    'w732229037',
-    'w732229038',
-    'w732229039',
-    'w732229042',
-    'w732229043',
-    'w732229044',
-    'w732229045',
-    'w732229046',
-    'w732229047',
-    'w732229051',
-    'w732229052',
-  ],
+  replaces: ['w732229049', 'w732229050', ...new Set(LOW.map((d) => d.id))],
   sources: [
-    'dossiers/utown-res/yalenus-courtyard-01.jpg: West Core & East Core shallow dark-grey standing-seam gable roofs, roof skylight patch, protruding West Core planted colonnade, green glass canopy on East Core, bio-pond, curved stepping-stone path, retained central rain tree, Cendana Dining Hall hipped roof',
-    'dossiers/utown-res/yalenus-westcore-01.jpg: West Core 3-storey elevation, warm orange-brown coffered timber soffit under deep eaves, slender pale columns, patterned metal screens, terracotta colonnade floor, bio-pond, dark timber deck and stepping stones',
-    'dossiers/utown-res/yalenus-westcore-02.jpg: Oculus deep overhanging timber-soffit roof on round columns and curved 2-storey link ramp with railings',
-    'dossiers/utown-res/yalenus-campus-01.jpg: Oculus square inward-sloping roof with square central hole, Elm/Saga dining hall hipped roof, low block roofs',
-    'dossiers/utown-res/yalenus-facade-01.jpg: East Core stepped pitched roofs with glowing orange-brown timber eaves along College Ave West, cream precast walls, horizontal moulded bands, dark bronze windows',
-    'dossiers/utown-res/yalenus-saga-01.jpg: Low block 3-storey cream precast, moulded L1 band, hooded windows, open planted L3 loggia, deep sloping timber-soffit eaves, ground-floor dark metal screens',
-    'OSM w732229049, w732229050, w732229035..052: footprints',
+    'KartaView 1872626137, 1872626345, 1872626553 (Cendana on the road), 1872626697, 1872626665 (West Core studios and performance hall), 1872626793 (Oculus), 1872627049, 1872626969 (Elm on the road and its dock), 1872627385 (Saga arcade), 1872627817 (east range of Elm)',
+    'private references ynarch-15, -17, -27, -40, -44, am-01, am-02, yalenus-westcore-01 and -02, yalenus-courtyard-01, yalenus-facade-01: Oculus ceiling, ring gallery and pool, both sides of the court, roofs from above',
+    'Esri aerial: two staggered roof sheets on each core, the square roof with its hole, green roofs and roof trellises',
+    'OSM outlines and storey counts',
   ],
   guesses: [
-    'west-facing elevations of West Core and west low blocks along Clementi Road repeat the photographed precast/eave grammar',
-    'exact interior dimensions of the Oculus reflecting pool and curved link ramp radius',
-    'East Core modelled at 3 storeys (~14.4 m to ridge) per yalenus-courtyard-01 and yalenus-facade-01 rather than OSM 5L/20 m',
+    'floor levels, taken from the road views and the terrain; storey heights 3.6 m in the ranges and 4 m in the cores',
+    'courtyard faces of the dining halls, which no open photo shows: plain wide windows',
+    'radius of the ring gallery (15 m) and the number of its posts',
+    'ponds, stepping stones and deck in the court placed from one oblique photo',
   ],
+  grades: [{ ring: NUSC.rect(-31, 2, -65, -35), y: FLOOR - 0.02, falloff: 3 }],
+  paving: [{ ring: NUSC.rect(-31, 3, -65, -35), kind: 'stone' }],
+  clearTrees: [NUSC.rect(-31, 5, -65, -34)],
   build(b, site) {
-    // ── 1. West Core + Oculus (w732229049) ──────────────────────────────────
-    {
-      const d = site.def('w732229049');
-      const ring = clean(d.poly);
-      const o = obb(ring);
-      const v: P2 = [-o.u[1], o.u[0]];
-      const g = groundRange(site, ring);
-      const y0 = g.min + 0.15;
-      const fh = 3.65;
-      const yTop = y0 + 3 * fh; // ~11.1 m above courtyard floor (~16.8 m ASL)
-
-      // Main West Core 3-storey hall (north section u = -24..+59, v = -17..+13.5)
-      const hallRing = localRect(o.c, o.u, -24.0, 58.5, -16.8, 13.4);
-      plinth(b, hallRing, g.min - 2.4, y0 + 0.1);
-      b.prism(offset(hallRing, -0.06), y0, yTop, PAL.ynCream, {
-        top: PAL.podiumRoof,
-        reach: 'always',
-        collide: true,
-        occlude: true,
-      });
-
-      for (let i = 0; i < hallRing.length; i++) {
-        const a = hallRing[i],
-          c = hallRing[(i + 1) % hallRing.length];
-        const isCourtFace = facing(a, c, 0.95, 0.14, 0.7);
-        coreFacade(b, a, c, y0, fh, {
-          colonnade: isCourtFace,
-          terracottaDeck: isCourtFace,
-        });
-      }
-
-      // Long shallow standing-seam dark grey gable roof with deep warm timber-soffit eaves (yalenus-courtyard-01 & westcore-01!)
-      const hallC: P2 = [
-        o.c[0] + o.u[0] * 17.25 + v[0] * -1.7,
-        o.c[1] + o.u[1] * 17.25 + v[1] * -1.7,
-      ];
-      pitchedRoof(b, hallC, o.u, 41.25, 15.1, yTop, 3.3, {
-        overU: 2.0,
-        overV: 2.8,
-        hip: false,
-        roofSurf: PAL.ynRoof,
-        soffitSurf: PAL.ynSoffit,
-        fasciaSurf: PAL.ynRoof,
-        gableSurf: PAL.ynCream,
-      });
-      // Skylight louver grid patch centered on West Core roof (visible in yalenus-courtyard-01!)
-      const skyC: P2 = [hallC[0] + o.u[0] * 4, hallC[1] + o.u[1] * 4];
-      const skyRing = localRect(skyC, o.u, -8.5, 8.5, -4.5, 4.5);
-      b.prism(skyRing, yTop + 2.85, yTop + 3.25, PAL.ynCanopyGlass, {
-        top: PAL.ynCanopyGlass,
-        reach: 'mid',
-        collide: false,
-        occlude: false,
-      });
-
-      // South Oculus Square Canopy Pavilion (u = -59..-24, v = -17..+16, yalenus-campus-01 & westcore-02!)
-      const oculusC: P2 = [
-        o.c[0] + o.u[0] * -41.5 + v[0] * -0.5,
-        o.c[1] + o.u[1] * -41.5 + v[1] * -0.5,
-      ];
-      buildOculus(b, oculusC, o.u, 17.2, 16.5, 5.5, y0, yTop - 0.6);
-
-      // Curved 2-storey link bridge/ramp sweeping between Oculus and West Core courtyard edge (yalenus-westcore-02!)
-      const rampC: P2 = [
-        o.c[0] + o.u[0] * -28.0 + v[0] * 6.5,
-        o.c[1] + o.u[1] * -28.0 + v[1] * 6.5,
-      ];
-      const rampPts: P2[] = [];
-      const rOuter = 12.0;
-      const rInner = 8.4;
-      for (let i = 0; i <= 10; i++) {
-        const ang = -0.3 + (i / 10) * 1.45;
-        rampPts.push([rampC[0] + Math.cos(ang) * rOuter, rampC[1] + Math.sin(ang) * rOuter]);
-      }
-      for (let i = 10; i >= 0; i--) {
-        const ang = -0.3 + (i / 10) * 1.45;
-        rampPts.push([rampC[0] + Math.cos(ang) * rInner, rampC[1] + Math.sin(ang) * rInner]);
-      }
-      const rampRing = clean(rampPts);
-      b.prism(rampRing, y0 + fh - 0.45, y0 + fh + 0.15, PAL.ynPilaster, {
-        top: PAL.ynTerracotta,
-        bottom: PAL.ynCreamShade,
-        reach: 'mid',
-      });
-      b.railing(rampPts.slice(0, 11), y0 + fh + 0.15, 1.05, PAL.railMetal, PAL.ynCanopyGlass);
-    }
-
-    // ── 2. East Core (w732229050) ───────────────────────────────────────────
-    {
-      const d = site.def('w732229050');
-      const ring = clean(d.poly);
-      const o = obb(ring);
-      const v: P2 = [-o.u[1], o.u[0]];
-      const g = groundRange(site, ring);
-      // East Core sits along College Ave West (~11 m ASL on street side, dropping to ~6.5 m at courtyard);
-      // ground level at street is ~10.8 m, with a concrete undercroft/retaining base down to courtyard level.
-      const yStreet = Math.max(g.mid, g.max - 1.2);
-      const fh = 3.55;
-      const yTop = yStreet + 3 * fh; // 3 storeys above street (~21.4 m ASL, matching yalenus-facade-01 & courtyard-01!)
-
-      // Two stepped shallow-gable roof pavilions along College Ave West (seen in yalenus-facade-01!)
-      const wings: { u0: number; u1: number; v0: number; v1: number; ridgeBoost: number }[] = [
-        // South Hall (Performance / Auditorium wing, u = -57..-4)
-        { u0: -57.0, u1: -4.0, v0: -18.5, v1: 18.0, ridgeBoost: 0.5 },
-        // North Hall (Library / Common wing, u = -4..+61)
-        { u0: -4.0, u1: 61.0, v0: -13.5, v1: 10.5, ridgeBoost: 0.0 },
-      ];
-
-      // Full footprint retaining plinth down to courtyard level
-      plinth(b, ring, g.min - 2.4, yStreet + 0.1);
-
-      for (const w of wings) {
-        const wr = localRect(o.c, o.u, w.u0, w.u1, w.v0, w.v1);
-        b.prism(offset(wr, -0.06), yStreet, yTop + w.ridgeBoost, PAL.ynCream, {
-          top: PAL.podiumRoof,
-          reach: 'always',
-          collide: true,
-          occlude: true,
-        });
-        for (let i = 0; i < wr.length; i++) {
-          const a = wr[i],
-            c = wr[(i + 1) % wr.length];
-          const isCourtFace = facing(a, c, -0.95, -0.14, 0.7);
-          const isStreetFace = facing(a, c, 0.95, 0.14, 0.7);
-          coreFacade(b, a, c, yStreet, fh, {
-            canopyGlass: isCourtFace,
-            streetSide: isStreetFace,
-          });
-        }
-        const wc: P2 = [
-          o.c[0] + o.u[0] * ((w.u0 + w.u1) / 2) + v[0] * ((w.v0 + w.v1) / 2),
-          o.c[1] + o.u[1] * ((w.u0 + w.u1) / 2) + v[1] * ((w.v0 + w.v1) / 2),
-        ];
-        pitchedRoof(b, wc, o.u, (w.u1 - w.u0) / 2, (w.v1 - w.v0) / 2, yTop + w.ridgeBoost, 3.2, {
-          overU: 1.8,
-          overV: 2.6,
-          hip: false,
-          roofSurf: PAL.ynRoof,
-          soffitSurf: PAL.ynSoffit,
-          fasciaSurf: PAL.ynRoof,
-          gableSurf: PAL.ynCream,
-        });
-      }
-
-      // North & south flat-roofed 2-storey connector links at the ends of East Core
-      for (const [u0, u1, v0, v1] of [
-        [-77.0, -57.0, -15.5, 7.0],
-        [61.0, 77.0, -10.1, 4.5],
-      ] as const) {
-        const lr = localRect(o.c, o.u, u0, u1, v0, v1);
-        const lt = yStreet + 2 * fh;
-        b.prism(lr, yStreet, lt, PAL.ynCream, { top: PAL.hedge, reach: 'always' });
-        b.roof(lr, lt, 0.8, PAL.hedge, PAL.ynPilaster);
-      }
-    }
-
-    // ── 3. Central Courtyard (between West Core & East Core, yalenus-courtyard-01 & westcore-01) ──
-    {
-      // Bio-pond water channel hugging West Core's east colonnade: 3 stepped shallow basins following the slope
-      const basins: P2[][] = [
-        [[-471.2, -1158], [-464.5, -1157], [-462.7, -1175], [-469.5, -1176]],
-        [[-469.5, -1176], [-462.7, -1175], [-460.9, -1193], [-468.0, -1194]],
-        [[-468.0, -1194], [-460.9, -1193], [-459.0, -1212], [-466.5, -1213]],
-      ];
-      for (const pts of basins) {
-        const basin = clean(pts);
-        const bg = groundRange(site, basin);
-        const wy = bg.mid + 0.06;
-        b.prism(offset(basin, 0.28), bg.min - 0.6, wy + 0.04, PAL.plinth, {
-          top: PAL.concrete,
-          reach: 'far',
-          collide: false,
-        });
-        b.prism(basin, bg.min - 0.5, wy + 0.08, PAL.plinth, {
-          top: PAL.ynWater,
-          reach: 'far',
-          collide: false,
-        });
-      }
-      // Wetland reed/shrub planting bordering the pond (follows terrain naturally via undefined y)
-      const reedEdge = clean([
-        [-464.5, -1158],
-        [-461.6, -1158],
-        [-456.5, -1210],
-        [-459.5, -1210],
-      ]);
-      b.planting(reedEdge, { size: 0.72, density: 1.3 });
-
-      // Dark timber viewing deck beside the pond (seated flush on local ground, yalenus-westcore-01 bottom-left)
-      const deck = clean([
-        [-463.5, -1172],
-        [-458.2, -1171.2],
-        [-457.5, -1176.2],
-        [-462.8, -1177.0],
-      ]);
-      const dg = groundRange(site, deck);
-      b.prism(deck, dg.min - 0.4, dg.mid + 0.24, PAL.ynSoffitBeam, { top: PAL.ynSoffitBeam, reach: 'mid' });
-
-      // Curved stepping-stone path winding across the lawn (yalenus-courtyard-01 & westcore-01)
-      for (let i = 0; i < 24; i++) {
-        const t = i / 23;
-        const sx = -459.5 + Math.sin(t * Math.PI * 1.4) * 3.8 + t * 2.5;
-        const sz = -1156 - t * 62;
-        const gy = site.ground(sx, sz);
-        b.box([sx, gy + 0.02, sz], [1.45, 0.1, 0.65], PAL.stepStone, { yaw: 0.15, reach: 'near' });
-      }
-
-      // Large retained heritage rain tree in the north courtyard (prominent in yalenus-courtyard-01 & campus-01)
-      b.tree({ x: -454, z: -1208, radius: 10.5, species: 'raintree' });
-      b.tree({ x: -458, z: -1152, radius: 6.5, species: 'broadleaf' });
-    }
-
-    // ── 4. Yale-NUS Low Blocks (Saga, Elm & Cendana wings + Dining/Performance Halls) ──
-    // Halls with prominent dark-grey hipped roofs (visible in yalenus-campus-01 & yalenus-courtyard-01)
-    buildLowBlock(b, site, 'w732229045', { floors: 3, fh: 3.7, roof: 'hip' }); // Elm/Saga Hall pavilion
-    buildLowBlock(b, site, 'w732229037', { floors: 3, fh: 3.6, roof: 'hip' }); // Cendana Dining Hall pavilion
-
-    // 3-storey residential low blocks with deep overhanging timber-soffit eaves & planted L3 loggias (yalenus-saga-01!)
-    buildLowBlock(b, site, 'w732229047', { floors: 3, fh: 3.55, roof: 'pitched', loggia: true, baseY: 13.0 }); // East wing along Saga/Elm (foreground of yalenus-saga-01!)
-    buildLowBlock(b, site, 'w732229046', { floors: 3, fh: 3.55, roof: 'pitched', loggia: true }); // Saga north-centre low wing
-    buildLowBlock(b, site, 'w732229042', { floors: 3, fh: 3.55, roof: 'pitched', loggia: true }); // Saga west low wing
-    buildLowBlock(b, site, 'w732229043', { floors: 3, fh: 3.55, roof: 'pitched', loggia: false }); // Elm west link wing
-    buildLowBlock(b, site, 'w732229052', { floors: 3, fh: 3.55, roof: 'green', loggia: false }); // Cendana courtyard north link (planted roof deck in yalenus-courtyard-01!)
-    buildLowBlock(b, site, 'w732229038', { floors: 2, fh: 3.65, roof: 'green', loggia: false, baseY: 13.0 }); // Flat-parapet connector between w732229047 and Saga East (yalenus-saga-01!)
-    buildLowBlock(b, site, 'w732229039', { floors: 3, fh: 3.55, roof: 'pitched', loggia: false }); // Saga south bridge wing
-
-    // 2-storey green-roofed low connectors
-    buildLowBlock(b, site, 'w732229035', { floors: 2, fh: 3.6, roof: 'green' });
-    buildLowBlock(b, site, 'w732229044', { floors: 2, fh: 3.6, roof: 'green' });
-    buildLowBlock(b, site, 'w732229051', { floors: 2, fh: 3.6, roof: 'green' });
+    westCore(b);
+    oculus(b);
+    eastCore(b, site);
+    court(b, site);
+    for (const d of LOW) lowBlock(b, site, d);
   },
 });

@@ -1,6 +1,7 @@
 /**
  * node bake/main.ts                      bake the whole campus
  * node bake/main.ts --around x,z,radius  rebake only the tiles touching that box, at every level
+ *                                         several boxes at once: x,z,radius/x,z,radius
  *   --levels 2                         with --around: leave the coarser levels as they were, which is far quicker
  *
  * Reads data/world.json and every module under campus/, writes public/campus/: a manifest, one compressed file per
@@ -138,12 +139,12 @@ export async function assemble(around?: [number, number, number]): Promise<Campu
   const roads = streets(builder, occ, world, terrain, new Set(modules.flatMap((m) => m.replacesRoads ?? [])), near);
   guards(builder, world, near);
   const cleared = modules.flatMap((m) => m.clearTrees ?? []);
-  const planting = plant(world, builder, terrain, cleared, near);
+  const paving = modules.flatMap((m) => m.paving ?? []);
+  const planting = plant(world, builder, terrain, { cleared, paving, owned: owner }, near);
   for (const t of builder.trees) occ.crown(t.x, t.z, t.radius);
   log(
     `${modules.length} modules, ${generic} generic buildings, ${builder.trees.length} trees, ${builder.lods.map((l) => l.triCount).join(' / ')} triangles per level`,
   );
-  const paving = modules.flatMap((m) => m.paving ?? []);
   const shapes = GroundShapes.build(world, { paving, beds: builder.beds, strips: planting.strips, cleared, owned: owner });
   return { builder, terrain, occ, near, planting, streets: roads, shapes };
 }
@@ -167,6 +168,7 @@ class TilePool {
       terrainBuf: terrain.h.buffer as SharedArrayBuffer,
       spansBuf: occ.spans.buffer as SharedArrayBuffer,
       shadeBuf: occ.shade.buffer as SharedArrayBuffer,
+      lidsBuf: occ.lids.buffer as SharedArrayBuffer,
       lods: lods.map((l) => ({
         pos: l.pos.a.buffer as SharedArrayBuffer,
         nrm: l.nrm.a.buffer as SharedArrayBuffer,
@@ -245,12 +247,12 @@ async function bake() {
   await MeshoptEncoder.ready;
   await MeshoptSimplifier.ready;
   const arg = process.argv.indexOf('--around'),
-    around = arg > 0 ? (process.argv[arg + 1].split(',').map(Number) as [number, number, number]) : undefined;
+    around = arg > 0 ? process.argv[arg + 1].split('/').map((b) => b.split(',').map(Number) as [number, number, number]) : undefined;
   const c = await assemble(),
     { builder: b, terrain, occ, shapes } = c;
   // A partial bake still assembles everything, so coarse tiles stay whole; it only skips writing what cannot have changed.
   const touched = (x: number, z: number, half: number) =>
-    !around || Math.max(Math.abs(x - around[0]), Math.abs(z - around[1])) < around[2] + half;
+    !around || around.some((b) => Math.max(Math.abs(x - b[0]), Math.abs(z - b[1])) < b[2] + half);
   const cap = process.argv.indexOf('--levels'),
     levels = around && cap > 0 ? Number(process.argv[cap + 1]) : LEVELS;
   const old = around ? (JSON.parse(readFileSync(new URL('manifest.json', OUT), 'utf8')) as Manifest) : null;
@@ -372,7 +374,7 @@ async function bake() {
     tb = new Blob(),
     lods = [
       ...TREE_SPECIES.flatMap((_, s) => ([0, 1] as const).map((lod) => encodeTree(tb, speciesMesh(s, lod)))),
-      ...PLANTS.map((k) => encodeTree(tb, plantMesh(k))),
+      ...[...PLANTS, 'far' as const].map((k) => encodeTree(tb, plantMesh(k))),
     ];
   const meshB = deflateRawSync(tb.finish({}), { level: 9 });
   digest.update(instB);

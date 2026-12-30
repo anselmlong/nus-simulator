@@ -75,6 +75,13 @@ World coordinate convention: `x` = east, `z` = south (metres from origin `lat 1.
 
 ---
 
+## 2a. RVRC, read from the 2022 and 2023 road views (supersedes section 2 where they differ)
+KartaView photos, CC BY-SA 4.0; crops in `.audit/realism/refs/ridge-view-annex/` and `ridge-view-tower-blocks/`, one spot each in `campus/halls-east/spots.json`.
+- **Annex** (1872649593, 1872648809, 1872646505, 1872650825, 1857576745, 1872648729): three storeys of open galleries, brick piers every 4.25 m, white channels, mesh rails; cream wall and louvres on the lane; the aerial and paths put it about 5 m south-east of its OSM outline.
+- **Tower, Block F** (1857576745, 1872651193): three wings, hipped tiled roofs, curved gallery balconies.
+- **Blocks C, D, E** (1872651097, 1872651305, 1857577257, 1872651737, 1872651561, 1872651753): three storeys (OSM says five), brick with ribbon windows, white corridor parapets, gable ends with white slots. Blocks A and B were not visible from any road; they repeat C to E.
+- **Signs**: stone sign `Ridge View Residential College` with the NUS mark; board `University Hall / Tan Chin Tuan Wing / Car Park 6B / Ridge View Residential College / BLOCK G`; block letters `D`, `E`, `F`; cloth `WELCOME RVRC`; `LOADING AND UNLOADING ONLY`; `Fire Engine Access Keep Clear` (not modelled). The 2006 lettering `RIDGE VIEW RESIDENCES` is gone.
+
 ## 3. Raffles Hall & Kuok Foundation House
 
 - **world.json id(s) and name**:

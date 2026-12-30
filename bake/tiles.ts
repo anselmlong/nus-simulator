@@ -7,6 +7,8 @@ import {
   tilesAcross,
   tileSize,
   VERTEX_STRIDE,
+  packWeather,
+  WEATHER,
   WORLD,
   type MeshHeader,
   type TileHeader,
@@ -48,16 +50,62 @@ export class Blob {
   }
 }
 
-/** Quantise, weld, reorder for the vertex cache, compress. `ao` may be null for meshes shaded elsewhere. */
+/** Metres from each corner up to the top edge of its own face. A face is the triangles that share vertices as authored. */
+function drops(
+  m: { pos: { a: Float32Array }; nrm: { a: Float32Array } },
+  tris: number[] | Uint32Array,
+  covered: Shading['covered'],
+): Map<number, number> {
+  const up = new Map<number, number>(),
+    find = (v: number) => {
+      let r = v;
+      for (let p = up.get(r)!; p !== r; p = up.get(r)!) r = p;
+      up.set(v, r);
+      return r;
+    };
+  for (let t = 0; t < tris.length; t++) if (!up.has(tris[t])) up.set(tris[t], tris[t]);
+  for (let t = 0; t < tris.length; t += 3) {
+    const a = find(tris[t]);
+    up.set(find(tris[t + 1]), a);
+    up.set(find(tris[t + 2]), a);
+  }
+  const top = new Map<number, number>();
+  for (const v of up.keys()) {
+    const r = find(v);
+    top.set(r, Math.max(top.get(r) ?? -Infinity, m.pos.a[v * 3 + 1]));
+  }
+  // Faces mostly under a roof, 1.3 m out from themselves, are in rooms or behind deep eaves and never streak.
+  const roofed = new Map<number, number>();
+  for (let t = 0; t < tris.length; t += 3) {
+    const mid = (a: Float32Array, k: number) => (a[tris[t] * 3 + k] + a[tris[t + 1] * 3 + k] + a[tris[t + 2] * 3 + k]) / 3,
+      r = find(tris[t]),
+      under = covered(mid(m.pos.a, 0) + mid(m.nrm.a, 0) * 1.3, mid(m.pos.a, 1), mid(m.pos.a, 2) + mid(m.nrm.a, 2) * 1.3);
+    roofed.set(r, (roofed.get(r) ?? 0) + (under ? 1 : -1));
+  }
+  const out = new Map<number, number>();
+  for (const v of up.keys())
+    out.set(v, Math.abs(m.nrm.a[v * 3 + 1]) < 0.5 && roofed.get(find(v))! <= 0 ? top.get(find(v))! - m.pos.a[v * 3 + 1] : WEATHER.none * WEATHER.drop);
+  return out;
+}
+
+/** What shades a mesh in the baker: sky visibility, and the ground height for the weathering of walls. */
+export interface Shading {
+  ao: (p: P3, n: P3) => number;
+  ground: (x: number, z: number) => number;
+  covered: (x: number, y: number, z: number) => boolean;
+}
+
+/** Quantise, weld, reorder for the vertex cache, compress. `shading` may be null for meshes shaded elsewhere. */
 export function encodeMesh(
   blob: Blob,
   m: { pos: { a: Float32Array }; nrm: { a: Float32Array }; col: { a: Uint32Array } },
   tris: number[] | Uint32Array,
   origin: P3,
   step: number,
-  ao: ((p: P3, n: P3) => number) | null,
+  shading: Shading | null,
 ): MeshHeader {
-  const idx = new Uint32Array(tris.length);
+  const idx = new Uint32Array(tris.length),
+    drop = shading && drops(m, tris, shading.covered);
   const P = m.pos.a,
     N = m.nrm.a,
     C = m.col.a,
@@ -129,7 +177,7 @@ export function encodeMesh(
       const w0 = (qx & 0xffff) | ((qy & 0xffff) << 16);
       const w1 = (qz & 0xffff) | ((qnx & 0xff) << 16) | ((qny & 0xff) << 24);
       const w2 = C[v] | 0;
-      const w3 = qnz & 0xff;
+      const w3 = (qnz & 0xff) | (drop ? packWeather(0, drop.get(v)!) << 8 : 0);
       let s =
         (Math.imul(w0, 0x9e3779b1) ^
           Math.imul(w1, 0x85ebca77) ^
@@ -178,10 +226,11 @@ export function encodeMesh(
     dv.setInt16(o, (w0 << 16) >> 16, true);
     dv.setInt16(o + 2, w0 >> 16, true);
     dv.setInt16(o + 4, (w1 << 16) >> 16, true);
+    if (shading) dv.setUint16(o + 6, (k3[i] >>> 8) | packWeather(shading.ground(px, pz), WEATHER.none * WEATHER.drop), true);
     dv.setInt8(o + 8, (w1 << 8) >> 24);
     dv.setInt8(o + 9, w1 >> 24);
     dv.setInt8(o + 10, (k3[i] << 24) >> 24);
-    dv.setUint8(o + 11, Math.round(255 * (ao ? ao([px, py, pz], [nx * invL, ny * invL, nz * invL]) : 1)));
+    dv.setUint8(o + 11, Math.round(255 * (shading ? shading.ao([px, py, pz], [nx * invL, ny * invL, nz * invL]) : 1)));
     dv.setUint32(o + 12, C[v], true);
   }
   return finishMesh(blob, new Uint8Array(buf), idx);

@@ -1,7 +1,8 @@
 import { PLANTS, TREE_SPECIES, type Plant } from '../shared/flora.ts';
 import { TREE_FLOATS, WORLD } from '../shared/format.ts';
 import { SPECIES, surf, type Builder, type TreeSpec, type TreeSpecies } from './builder.ts';
-import { bbox, clamp, clean, dist2, hash, inside, lerp, ringDist, segDist, signedDist, type P2, type Ring } from './geom.ts';
+import { bbox, clamp, clean, dist2, edgeNormal, hash, inside, lerp, ringDist, segDist, signedDist, type P2, type Ring } from './geom.ts';
+import type { Paving } from './ground.ts';
 import type { Terrain } from './terrain.ts';
 import { shelterSpine, type WorldData } from './world.ts';
 
@@ -29,6 +30,30 @@ const ROYAL: [number, number, number][] = [
 const COLOURED: [number, number, number][] = [
   [-618, -449, 45],
   [443, -87, 40],
+];
+/**
+ * Single trees that a photo shows and the data lacks: x, z, crown radius, species. Positions are read off one photo each
+ * and are good to three metres or so. In order: yih-04 (2), uhc-01, raffles-01 (4), as5-01, uhall-01 (3), hssml-03,
+ * com1-01, clb-03 (2), nuhs-tower-01 (7).
+ */
+const SEEN: [number, number, number, TreeSpecies][] = [
+  [-165.4, -262.4, 9.5, 'raintree'],
+  [-187.3, -254.9, 9, 'raintree'],
+  [24.2, -225.8, 10.5, 'raintree'],
+  [-265.1, -369.3, 3.6, 'broadleaf'],
+  [-258.3, -380.3, 3.8, 'broadleaf'],
+  [-261.9, -384.4, 3.8, 'broadleaf'],
+  [-270, -370.7, 3.6, 'broadleaf'],
+  [-540.5, 311, 8.5, 'raintree'],
+  [189.9, -83, 3.6, 'broadleaf'],
+  [181, -84, 2.6, 'ornamental'],
+  [187, -98.8, 8, 'raintree'],
+  [-263.3, 399, 3.4, 'broadleaf'],
+  [-309.3, 216.3, 8, 'raintree'],
+  [-421, 3.3, 5.5, 'broadleaf'],
+  [-416, 18.3, 4.5, 'broadleaf'],
+  // The row along the front of the NUHS Tower.
+  ...[-22, -16, -10, -4, 3, 9, 16].map((u, i): [number, number, number, TreeSpecies] => [814.6 + 0.84 * u, 514.5 - 0.55 * u, i % 3 ? 2.6 : 3, i % 3 ? 'slim' : 'broadleaf']),
 ];
 const within = (set: [number, number, number][], x: number, z: number) =>
   set.some(([a, b, r]) => Math.hypot(x - a, z - b) < r);
@@ -63,6 +88,11 @@ class Grid<T> {
 /** One byte per square metre: true where nothing can grow. */
 class Paved {
   private at = new Uint8Array(WORLD.size * WORLD.size);
+  copy(): Paved {
+    const p = new Paved();
+    p.at.set(this.at);
+    return p;
+  }
   private each(box: number[], f: (x: number, z: number) => boolean) {
     const n = WORLD.size;
     for (let j = Math.max(0, Math.floor(box[1] - WORLD.minZ)); j <= Math.min(n - 1, box[3] - WORLD.minZ); j++)
@@ -90,14 +120,14 @@ export function plant(
   world: WorldData,
   b: Builder,
   terrain: Terrain,
-  cleared: Ring[],
+  o: { cleared: Ring[]; paving: Paving[]; owned: ReadonlyMap<string, unknown> },
   near: (x: number, z: number, pad?: number) => boolean,
 ): Planting {
-  const paved = new Paved(),
+  const { cleared } = o,
+    paved = new Paved(),
     walls = new Grid<Ring>(40);
   for (const r of [...world.buildings.map((d) => d.poly as Ring), ...cleared].map((r) => clean(r))) {
     if (r.length < 3) continue;
-    paved.ring(r);
     const [x0, z0, x1, z1] = bbox(r);
     for (let x = x0; x < x1 + 40; x += 40) for (let z = z0; z < z1 + 40; z += 40) walls.add(Math.min(x, x1), Math.min(z, z1), r);
   }
@@ -120,6 +150,23 @@ export function plant(
   }
   for (const l of world.landuse)
     if (l.kind !== 'forest' && l.kind !== 'grass' && l.kind !== 'park') paved.ring(clean(l.poly));
+  for (const d of world.buildings) paved.ring(clean(d.poly));
+  /** What the modules build and pave as well. Rings they clear of trees are not in it: a photographed tree or a low bed may stand there. */
+  const built = paved.copy();
+  for (const p of o.paving) built.ring(clean('ring' in p ? p.ring : p));
+  for (let i = 0; i < b.floors.length; ) {
+    const n = b.floors[i],
+      r: P2[] = [];
+    for (let k = 0; k < n; k++) r.push([b.floors[i + 2 + k * 2], b.floors[i + 3 + k * 2]]);
+    // Decks well overhead leave the ground free.
+    if (r.length > 2 && b.floors[i + 1] - terrain.at(r[0][0], r[0][1]) < 2.2) built.ring(r);
+    i += 2 + n * 2;
+  }
+  for (let i = 0; i < b.walls.length; i += 6) {
+    const [x0, z0, x1, z1, y0] = b.walls.slice(i, i + 6);
+    if (near(x0, z0, 60) && y0 - terrain.at((x0 + x1) / 2, (z0 + z1) / 2) < 1.2) built.path([[x0, z0], [x1, z1]], 0.55);
+  }
+  for (const r of cleared) paved.ring(clean(r));
 
   const woods = world.landuse
     .filter((l) => l.kind === 'forest')
@@ -158,6 +205,15 @@ export function plant(
     }
     add({ x, z, radius: Math.max(1.6, Math.min(radius, room(x, z))), species });
   }
+  for (const [x, z, radius, species] of SEEN) {
+    if (!near(x, z)) continue;
+    // Step aside, up to 4.5 m, from what the model paves at that spot.
+    const spot = Array.from({ length: 60 }, (_, i): P2 => [x + Math.cos(i * 2.4) * i * 0.075, z + Math.sin(i * 2.4) * i * 0.075]).find(
+      ([a, c]) => [-0.7, 0.7].every((d) => !built.has(a + d, c) && !built.has(a, c + d)),
+    );
+    if (spot) add({ x: spot[0], z: spot[1], radius, species });
+  }
+  screens(world, near, (x, z) => paved.has(x, z) || built.has(x, z), b, terrain, (x, z, r) => crowns.near(x, z, 14).some((c) => Math.hypot(c.x - x, c.z - z) < (c.r + r) * 0.62), add);
 
   const plants: number[] = [],
     put = (kind: Plant, x: number, z: number, size: number, yaw: number, tint: number, y = terrain.at(x, z)) =>
@@ -191,17 +247,171 @@ export function plant(
     });
     scan(1.9, 121, (x, z, d, h) => {
       if (h > (d < 10 ? 0.85 : 0.35)) return;
-      const fern = hash(x, z, 5) < 0.55;
-      put(fern ? 'fern' : 'mound', x, z, lerp(1.1, 2.1, hash(z, x, 6)), h * 40, hash(x, z, 7) * 0.6);
+      const k = hash(x, z, 5);
+      put(k < 0.4 ? 'fern' : k < 0.6 ? 'mound' : k < 0.8 ? 'strap' : 'bush', x, z, lerp(1.1, 2.1, hash(z, x, 6)), h * 40, hash(x, z, 7) * 0.6);
     });
   }
 
-  const strips = runs(world.shrubs ?? [], b, terrain, near, paved, put);
+  const low: Put = (kind, x, z, size, yaw, tint) => {
+    // In front of a name only ferns are low enough.
+    const g = terrain.at(x, z);
+    if (!hides(b, x, z, size * 0.5, g + size * 0.9)) return put(kind, x, z, size, yaw, tint);
+    const s = [1.05, 0.8, 0.6].find((s) => !hides(b, x, z, s * 0.5, g + s * 0.6));
+    return s ? put('fern', x, z, s, yaw, tint) : 0;
+  };
+  const strips = runs(world.shrubs ?? [], b, terrain, near, built, low);
+  foot(world, o.owned, terrain, near, built, low, strips);
   for (let i = 0; i < b.shrubs.length; i += 4) {
     const [x, y, z, s] = b.shrubs.slice(i, i + 4);
     put(hash(x, z, 8) < 0.5 ? 'fern' : 'mound', x, z, s * 1.35, hash(z, x) * 6.283, hash(x, z, 9), y);
   }
   return { trees: instances(b, terrain), plants, strips };
+}
+
+type Put = (kind: Plant, x: number, z: number, size: number, yaw: number, tint: number) => number;
+/** What grows together in one bed: the back row, the front row, and the shade of green (above 1: lime or maroon). */
+const MIXES: { back: Plant; front: Plant; size: [number, number]; tint: number }[] = [
+  { back: 'bush', front: 'mound', size: [1.35, 0.95], tint: 0.35 },
+  { back: 'strap', front: 'mound', size: [1.75, 0.8], tint: 0.55 },
+  { back: 'bush', front: 'strap', size: [1.5, 0.85], tint: 0.2 },
+  { back: 'strap', front: 'fern', size: [1.45, 1.05], tint: 0.75 },
+  { back: 'bush', front: 'fern', size: [1.2, 1.15], tint: 0.5 },
+  { back: 'mound', front: 'mound', size: [1.45, 1.05], tint: 0.15 },
+];
+/** One mix to a 34 m patch, so a stretch of path or wall is planted as one job, as groundsmen do. */
+const mixAt = (x: number, z: number) => MIXES[Math.floor(hash(Math.floor(x / 34), Math.floor(z / 34), 91) * MIXES.length)];
+/** Two staggered rows from p to q, the taller one on the left. A guess in kind and height. False when next to nothing could stand. */
+function border(p: P2, q: P2, terrain: Terrain, paved: Paved, put: Put, deep = 0.42): boolean {
+  const d = Math.max(0.01, Math.hypot(q[0] - p[0], q[1] - p[1])),
+    ux = (q[0] - p[0]) / d,
+    uz = (q[1] - p[1]) / d,
+    mix = mixAt(p[0], p[1]);
+  let n = 0;
+  for (let s = 0.25; s < d + 0.2; s += 0.62)
+    for (const row of [1, -1]) {
+      const j = (k: number) => hash(p[0] + s, p[1], k + row) - 0.5,
+        t = s + (row < 0 ? 0.31 : 0) + j(92) * 0.3,
+        o = row * deep + j(93) * 0.28,
+        x = p[0] + ux * t + uz * o,
+        z = p[1] + uz * t - ux * o;
+      if (paved.has(x, z) || hash(x, z, 94) < 0.12) continue;
+      const kind = row > 0 ? mix.back : mix.front;
+      if (put(kind, x, z, mix.size[row > 0 ? 0 : 1] * lerp(0.75, 1.2, hash(x, z, 95)), hash(z, x, 96) * 6.283, clamp(mix.tint + j(97) * 0.5, 0, 0.99))) n++;
+    }
+  return n > d;
+}
+
+/** Whether something this wide and high would stand in front of lettering, on a wall or on a sign of its own. */
+const hides = (b: Builder, x: number, z: number, wide: number, top: number) =>
+  b.lettering.some((o) => {
+    const dx = x - o.x,
+      dz = z - o.z,
+      ahead = dx * o.n[0] + dz * o.n[1];
+    return ahead > -1 && ahead < 16 && Math.abs(dx * o.n[1] - dz * o.n[0]) < o.half + wide && top > o.y;
+  });
+
+/**
+ * Small trees in front of facades. In the photos of all but a few of the 77 places in the survey (as1, as4, com3, e4,
+ * it-building, md10, raffles-hall, sheares-hall, university-hall among them) trees of three to eight metres stand between
+ * path and wall and hide much of the lower storeys. Which wall, how many and what kind are a guess. They stand in
+ * clumps on lawn, clear of paths and never in front of a building's name.
+ */
+function screens(
+  world: WorldData,
+  near: (x: number, z: number) => boolean,
+  taken: (x: number, z: number) => boolean,
+  b: Builder,
+  terrain: Terrain,
+  crowded: (x: number, z: number, r: number) => boolean,
+  add: (t: TreeSpec) => void,
+) {
+  const KINDS: [TreeSpecies, number, number, number][] = [
+    // Species, smallest and largest crown radius, height for each metre of it.
+    ['broadleaf', 2.3, 3.5, 2.2],
+    ['ornamental', 1.9, 3, 1.9],
+    ['shrub', 1.7, 2.5, 1.7],
+    ['slim', 1.3, 2.2, 3.3],
+    ['slim', 1.3, 2.2, 3.3],
+  ];
+  // What the modules really built can stand outside the mapped outline.
+  const walls = new Grid<[P2, P2]>(8);
+  for (let i = 0; i < b.walls.length; i += 6) {
+    const [x0, z0, x1, z1, , y1] = b.walls.slice(i, i + 6);
+    if (!near(x0, z0) || y1 - terrain.at(x0, z0) < 2) continue;
+    const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 4) || 1;
+    for (let k = 0; k < n; k++) {
+      const at = (t: number): P2 => [lerp(x0, x1, t / n), lerp(z0, z1, t / n)];
+      walls.add(...at(k + 0.5), [at(k), at(k + 1)]);
+    }
+  }
+  for (const d of world.buildings) {
+    if (d.openRoof || d.minHeight || d.partsOnly || !near(d.cx, d.cz)) continue;
+    const r = clean(d.poly);
+    if (r.length < 3) continue;
+    r.forEach((a, i) => {
+      const c = r[(i + 1) % r.length],
+        L = Math.hypot(c[0] - a[0], c[1] - a[1]),
+        n = edgeNormal(a, c);
+      if (L < 4) return;
+      for (let s = 1.5; s < L - 1; s += 3.1) {
+        const t = s + (hash(a[0], a[1], s) - 0.5) * 2,
+          kind = KINDS[Math.floor(hash(a[1], a[0], s + 1) * KINDS.length)],
+          radius = lerp(kind[1], kind[2], hash(a[0], s, 2)),
+          out = radius * 1.15 + 0.7 + 2.4 * hash(a[1], s, 3),
+          x = a[0] + ((c[0] - a[0]) * t) / L + n[0] * out,
+          z = a[1] + ((c[1] - a[1]) * t) / L + n[1] * out,
+          top = terrain.at(x, z) + radius * kind[3];
+        if (hash(Math.floor(x / 17), Math.floor(z / 17), 99) > 0.75 || crowded(x, z, radius)) continue;
+        if ([-1.1, 0, 1.1].some((u) => taken(x + u, z) || taken(x, z + u))) continue;
+        if (walls.near(x, z, radius + 3).some(([p, q]) => segDist(x, z, p, q) < radius * 1.15 + 0.4)) continue;
+        if (!hides(b, x, z, radius + 1.5, top + 0.6)) add({ x, z, radius, species: kind[0] });
+      }
+    });
+  }
+}
+
+/**
+ * Planting at the foot of walls. Photos of nearly every building show some (uhall-01, lt-fass-01, as7-01, yih-04,
+ * com1-01), but no survey says where, so its place along each wall and its kinds are a guess. It keeps 2.4 m off every
+ * path end and road, which leaves doors clear.
+ */
+function foot(
+  world: WorldData,
+  owned: ReadonlyMap<string, unknown>,
+  terrain: Terrain,
+  near: (x: number, z: number) => boolean,
+  paved: Paved,
+  put: Put,
+  strips: [P2, P2, number][],
+) {
+  for (const d of world.buildings) {
+    if (d.openRoof || d.minHeight || d.partsOnly || d.pilotis) continue;
+    const r = clean(d.poly),
+      off = owned.has(d.id) ? 0.95 : 1.95;
+    if (r.length < 3) continue;
+    r.forEach((a, i) => {
+      const c = r[(i + 1) % r.length],
+        L = Math.hypot(c[0] - a[0], c[1] - a[1]),
+        n = edgeNormal(a, c),
+        at = (s: number, o: number): P2 => [a[0] + ((c[0] - a[0]) * s) / L + n[0] * o, a[1] + ((c[1] - a[1]) * s) / L + n[1] * o];
+      if (L < 3) return;
+      let from: P2 | null = null;
+      for (let s = 0.6; s <= L - 0.4; s += 1.25) {
+        const p = at(s, off),
+          // Beds come in stretches of ten metres or so with gaps between.
+          on =
+            near(p[0], p[1]) &&
+            hash(Math.floor((p[0] + p[1]) / 11), Math.floor((p[0] - p[1]) / 11), 98) < 0.68 &&
+            [-1.6, 0, 1.6].every((k) => [off - 0.4, off + 0.6, off + 2.4].every((o) => !paved.has(...at(s + k, o)))) &&
+            Math.abs(terrain.at(...at(s, off + 1)) - terrain.at(...at(s, off - 0.5))) < 0.7;
+        if (on && from) {
+          // Outward is on the left going from a to c, so the way back puts the tall row against the wall.
+          if (border(p, from, terrain, paved, put)) strips.push([from, p, 0.95]);
+        }
+        from = on ? p : null;
+      }
+    });
+  }
 }
 
 /**
@@ -214,7 +424,7 @@ function runs(
   terrain: Terrain,
   near: (x: number, z: number) => boolean,
   paved: Paved,
-  put: (kind: Plant, x: number, z: number, size: number, yaw: number, tint: number) => void,
+  put: Put,
 ): [P2, P2, number][] {
   const REACH = 2.5,
     grid = new Grid<number>(REACH),
@@ -274,7 +484,16 @@ function runs(
       tint = coloured ? [0.4, 1.5, 2.5][Math.floor(hash(first.x, first.z, 71) * 3)] : hash(first.x, first.z, 72) * 0.8;
     for (const k of run) {
       const p = s[k];
-      if (!clipped) put('mound', p.x, p.z, p.size * 1.7, p.x * 7.1, shade(tint, p.x, p.z));
+      // A shrub on its own reads as a ball on a lawn, which no photo shows: half go, the rest grow into a short bed.
+      if (!clipped && !p.links.length && !coloured) {
+        if (hash(p.x, p.z, 73) < 0.5) continue;
+        const a = hash(p.z, p.x, 74) * Math.PI,
+          reach = lerp(0.9, 1.7, hash(p.x, p.z, 75)),
+          end = (k: number): P2 => [p.x + Math.cos(a) * reach * k, p.z + Math.sin(a) * reach * k];
+        if (border(end(-1), end(1), terrain, paved, put, 0.35)) strips.push([end(-0.8), end(0.8), 0.7]);
+        continue;
+      }
+      if (!clipped && coloured) put('mound', p.x, p.z, p.size * 1.7, p.x * 7.1, shade(tint, p.x, p.z));
       for (const o of p.links) {
         if (o < k) continue;
         const q = s[o],
@@ -286,8 +505,10 @@ function runs(
           put('hedge', mx, mz, size, Math.atan2(q.z - p.z, q.x - p.x), tint);
           hedge(b, terrain, p, q, size, tint, [p.links.length < 2, q.links.length < 2]);
         } else {
-          put('mound', mx, mz, p.size * 1.3, mx * 5.3, shade(tint, mx, mz));
-          strips.push([[p.x, p.z], [q.x, q.z], 0.65]);
+          const grown = coloured
+            ? put('mound', mx, mz, p.size * 1.3, mx * 5.3, shade(tint, mx, mz))
+            : border([p.x, p.z], [q.x, q.z], terrain, paved, put);
+          if (grown) strips.push([[p.x, p.z], [q.x, q.z], coloured ? 0.65 : 0.85]);
         }
       }
     }

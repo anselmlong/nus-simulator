@@ -114,7 +114,7 @@ export function leafAtlas(): Uint8Array {
       }
     }
   };
-  sprig(CELL.broad, 13, 11, 0.115, 0.046);
+  sprig(CELL.broad, 19, 15, 0.082, 0.034);
   sprig(CELL.fine, 17, 15, 0.066, 0.03);
 
   // Palm frond: v runs along the rib.

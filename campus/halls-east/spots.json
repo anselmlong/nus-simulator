@@ -29,18 +29,6 @@
     "photo": ".audit/dossiers/uhall/spectator-gallery-01.jpg"
   },
   {
-    "id": "halls-east-rvrc-rva",
-    "pos": [82.0, 16.5, -142.0],
-    "look": [52.0, 21.5, -104.0],
-    "photo": ".audit/dossiers/halls/rvrc-rva-01.jpg"
-  },
-  {
-    "id": "halls-east-rvrc-tower",
-    "pos": [100.0, 15.8, -147.0],
-    "look": [64.0, 26.0, -138.5],
-    "photo": ".audit/dossiers/halls/rvrc-01.jpg"
-  },
-  {
     "id": "halls-east-pgpr-drive",
     "pos": [518.0, 27.3, 611.0],
     "look": [450.0, 35.0, 616.0],
@@ -61,5 +49,110 @@
     "id": "halls-east-ke7-stand",
     "pos": [372.0, 40.2, 412.0],
     "look": [397.0, 39.5, 393.0]
+  },
+  {
+    "id": "halls-east-rv-c-corner",
+    "pos": [49, 15.51, -185],
+    "look": [23.02, 20.8, -170],
+    "photo": ".audit/realism/refs/ridge-view-tower-blocks/01.jpg"
+  },
+  {
+    "id": "halls-east-rv-c-tower",
+    "pos": [42, 15.64, -192],
+    "look": [21.93, 23.11, -169.71],
+    "photo": ".audit/realism/refs/ridge-view-tower-blocks/02.jpg"
+  },
+  {
+    "id": "halls-east-rv-e-front",
+    "pos": [-23.5, 17.87, -249.6],
+    "look": [-33.76, 24.24, -221.41],
+    "photo": ".audit/realism/refs/ridge-view-tower-blocks/03.jpg"
+  },
+  {
+    "id": "halls-east-rv-e-corner",
+    "pos": [-45, 19.07, -250.5],
+    "look": [-32.32, 25.44, -223.31],
+    "photo": ".audit/realism/refs/ridge-view-tower-blocks/04.jpg"
+  },
+  {
+    "id": "halls-east-rv-e-east",
+    "pos": [-7, 17.23, -240],
+    "look": [-28.21, 23.6, -218.79],
+    "photo": ".audit/realism/refs/ridge-view-tower-blocks/05.jpg"
+  },
+  {
+    "id": "halls-east-rv-d",
+    "pos": [-68, 20.35, -247.5],
+    "look": [-53, 26.73, -221.52],
+    "photo": ".audit/realism/refs/ridge-view-tower-blocks/06.jpg"
+  },
+  {
+    "id": "halls-east-rva-south",
+    "pos": [59, 25.59, -55.5],
+    "look": [48.74, 30.88, -83.69],
+    "photo": ".audit/realism/refs/ridge-view-annex/01.jpg"
+  },
+  {
+    "id": "halls-east-rva-se",
+    "pos": [71.7, 27.63, -45.4],
+    "look": [59.02, 32.92, -72.59],
+    "photo": ".audit/realism/refs/ridge-view-annex/02.jpg"
+  },
+  {
+    "id": "halls-east-rva-ne",
+    "pos": [104, 15.53, -137.4],
+    "look": [79.43, 20.82, -120.19],
+    "photo": ".audit/realism/refs/ridge-view-annex/03.jpg"
+  },
+  {
+    "id": "halls-east-rva-lawn",
+    "pos": [117, 17.99, -123.8],
+    "look": [88.02, 23.28, -116.04],
+    "photo": ".audit/realism/refs/ridge-view-annex/04.jpg"
+  },
+  {
+    "id": "halls-east-rva-sw",
+    "pos": [9.1, 23.17, -71.8],
+    "look": [19.36, 30.65, -99.99]
+  },
+  {
+    "id": "halls-east-rvt-east",
+    "pos": [77, 16.07, -170],
+    "look": [61.5, 24.94, -138],
+    "photo": ".audit/realism/refs/ridge-view-tower-blocks/07.jpg"
+  },
+  {
+    "id": "halls-east-rva-front",
+    "pos": [82, 15.73, -153.5],
+    "look": [69.32, 19.95, -126.31]
+  },
+  {
+    "id": "halls-east-rvt-f",
+    "pos": [82, 15.73, -153.5],
+    "look": [60.79, 26.65, -132.29],
+    "photo": ".audit/realism/refs/ridge-view-tower-blocks/08.jpg"
+  },
+  {
+    "id": "halls-east-rva-lane",
+    "pos": [38.5, 23.74, -61],
+    "look": [19.22, 27.95, -83.98],
+    "photo": ".audit/realism/refs/ridge-view-tower-blocks/09.jpg"
+  },
+  {
+    "id": "halls-east-rv-box",
+    "pos": [24.4, 15.74, -217],
+    "look": [-0.17, 22.12, -199.79],
+    "photo": ".audit/realism/refs/ridge-view-tower-blocks/10.jpg"
+  },
+  {
+    "id": "halls-east-rv-fins",
+    "pos": [1, 16.96, -236],
+    "look": [-6.76, 23.34, -207.02],
+    "photo": ".audit/realism/refs/ridge-view-tower-blocks/11.jpg"
+  },
+  {
+    "id": "halls-east-rv-aerial",
+    "pos": [90, 95, -300],
+    "look": [-20, 15, -150]
   }
 ]
