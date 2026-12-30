@@ -31,7 +31,7 @@ Each run takes the first unchecked item that is not marked `(in progress ...)`, 
 
 Items written before the rebuild name files under `src/`. Those files are gone. The facts and coordinates still hold, and the matching code is in `campus/` or `bake/`.
 
-- [ ] Medical Drive footbridge w1561302420: since its deck was lifted (d52ca9b) `tools/check-streets.ts` finds the walk
+- [ ] (in progress 2026-12-30, scheduled run) Medical Drive footbridge w1561302420: since its deck was lifted (d52ca9b) `tools/check-streets.ts` finds the walk
   blocked by the bridge itself at (712.9, 391.0), y 34.1.
 - Railings in `data/guards.json` are a guess: they stand wherever a raised floor had an open edge, in plain steel, and
   photos decide the real ones. `tools/check-falls.ts` still lists about 100 short open edges, for example the
