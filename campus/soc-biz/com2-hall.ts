@@ -197,9 +197,9 @@ function coolSpot(b: Builder) {
   for (let r = 0; r < 2; r++) for (let k = 0; k < 6; k++) board.panel(0.14 + k * 0.24, 0.23 + k * 0.24, y + 0.2 + r * 0.36, y + 0.5 + r * 0.36, surf('sign', ['#c8242b', '#2c8a43', '#e8e4da', '#2b6fb5', '#e0b01f'][(k + r * 2) % 5]!), 0.02);
   block(1.05, -13, 1.35, -14.8, 2.08, 2.82, surf('metal', '#cfd3d6'));
   const top = new Face(b, N.at(1.03, -13), N.at(1.03, -14.8));
-  top.panel(0.05, 1.75, y + 2.12, y + 2.78, surf('sign', '#6fc0ee'), 0.01);
-  top.text('COOL SPOT', 0.16, y + 2.42, 0.2, surf('sign', '#c4202b'));
-  top.text('DRINKS & SNACKS', 0.3, y + 2.2, 0.1, surf('sign', '#f3d73a'));
+  top.panel(0.05, 1.75, y + 2.12, y + 2.78, surf('sign', '#f0cc38'), 0.01);
+  top.text('COOL SPOT', 0.16, y + 2.42, 0.2, surf('sign', '#1d428a'));
+  top.text('DRINKS & SNACKS', 0.3, y + 2.2, 0.1, surf('sign', '#1d428a'));
   // Warmer cabinet on its stand, beside the board.
   block(1.05, -12.35, 1.6, -12.95, 0, 0.8, STEEL, true);
   block(1.05, -12.35, 1.6, -12.95, 0.8, 1.75, surf('glass', '#a7a08c'));
