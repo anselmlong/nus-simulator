@@ -14,8 +14,8 @@
   {"id": "cde-celc-front", "pos": [-585.9, 28.5, -36.5], "look": [-550.2, 36.8, -20.6], "photo": ".audit/realism/refs/sde2-celc/03.jpg"},
   {"id": "cde-sde2-yellow", "pos": [-585.9, 28.5, -36.5], "look": [-624.2, 36.8, -28.4], "photo": ".audit/realism/refs/sde2-celc/04.jpg"},
   {"id": "cde-sde2-yard", "pos": [-575.5, 29.6, -36.5], "look": [-582.5, 31, -46.5], "photo": ".audit/realism/refs/sde2-celc/02.jpg"},
-  {"id": "cde-e7-crescent", "pos": [-276.9, 36, -179.3], "look": [-328.1, 48, -208.6], "photo": ".audit/realism/refs/e7/01.jpg"},
-  {"id": "cde-e7-front", "pos": [-308.8, 38.5, -155.7], "look": [-329.0, 50, -208.2], "photo": ".audit/realism/refs/e7/02.jpg"},
-  {"id": "cde-e7-west", "pos": [-443.7, 60, -250.9], "look": [-367.3, 50, -231.7], "photo": ".audit/realism/refs/e7/05.jpg"},
+  {"id": "cde-e7-crescent", "pos": [-297.7, 36.8, -191.2], "look": [-328.1, 47, -208.6], "photo": ".audit/realism/refs/e7/01.jpg"},
+  {"id": "cde-e7-front", "pos": [-316.8, 39, -176.3], "look": [-329.0, 50.5, -208.2], "photo": ".audit/realism/refs/e7/02.jpg"},
+  {"id": "cde-e7-west", "pos": [-428.2, 62, -249], "look": [-367.3, 51, -231.7], "photo": ".audit/realism/refs/e7/05.jpg"},
   {"id": "cde-e7-street", "pos": [-350.9, 41.9, -156.3], "look": [-343.5, 51.5, -194.4], "photo": ".audit/realism/refs/e7/09.jpg"}
 ]

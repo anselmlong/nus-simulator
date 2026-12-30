@@ -33,22 +33,22 @@ const Y = 28.9, // undercroft floor on the west and north
 const S = {
   glass: surf('glass', '#414E5C'),
   window: surf('glass', '#5A6E84'),
-  span: surf('metal', '#565C63'),
-  recess: surf('metal', '#33363A'),
+  span: surf('paint', '#565C63'),
+  recess: surf('paint', '#33363A'),
   rail: surf('metal', '#6A6F73'),
-  fin: surf('metal', '#5F4538'),
-  finLight: surf('metal', '#7C5340'),
-  finRed: surf('metal', '#6E3F33'),
-  frame: surf('metal', '#4B3429'),
+  fin: surf('paint', '#5F4538'),
+  finLight: surf('paint', '#7C5340'),
+  finRed: surf('paint', '#6E3F33'),
+  frame: surf('paint', '#4B3429'),
   crown: surf('louvre', '#7E766D'),
   crownBar: surf('metal', '#8C847A'),
-  crownBack: surf('metal', '#4B4640'),
-  panel: surf('metal', '#24282A'),
-  panelLine: surf('metal', '#34393B'),
+  crownBack: surf('paint', '#4B4640'),
+  panel: surf('paint', '#24282A'),
+  panelLine: surf('paint', '#34393B'),
   leaf: ['#7F8D36', '#5F7230', '#465A2A', '#8C9A3A', '#3A4A22'].map((h) => surf('hedge', h)),
   soffit: surf('metal', '#8D7B66'),
   edge: surf('metal', '#B3B6B4'),
-  base: surf('metal', '#3E3A37'),
+  base: surf('paint', '#3E3A37'),
   brown: surf('render', '#4A3D36'),
   lobby: surf('glass', '#2B3337'),
   column: surf('render', '#DDE1E3'),
@@ -141,12 +141,24 @@ function body(b: Builder) {
   // E7 high on the south-east corner.
   b.text('E7', { at: So.p(UE - 3.3, TOP[1] - 1.75, 0.55), along: So.t, height: 1.3, depth: 0.12, surface: S.letter, font: 'helvetiker_bold', reach: 'far' });
 
+  // Spandrels run on round the curved corners.
+  const spandrels = (ring: P2[], [y0, y1]: [number, number], floors: number) => {
+    const h = (y1 - y0) / floors;
+    for (let k = 0; k < floors; k++) {
+      b.prism(ring, y0 + k * h, y0 + k * h + 1.25, S.span, { collide: false, reach: 'mid' });
+      b.prism(ring, y0 + (k + 1) * h - 0.45, y0 + (k + 1) * h, S.span, { collide: false, reach: 'mid' });
+    }
+  };
+  spandrels(round(-0.02, UE + 0.02, -0.02, VS + 0.02), MID, 3);
+  spandrels(round(-0.02, UE + 0.02, -0.02, VS + 0.02), TOP, 2);
+
   // The bay in front: five floors in one frame, rounded glazed corner to the east.
   const top = 60.6,
     bay = fillet(rect(20, 41.5, 40, 50.5), 1.4, 15),
     front = wall(20.6, 50.5, 41.5, 50.5),
     side = wall(41.5, 50.5, 41.5, VS);
   b.prism(bay, MID[0], top, S.glass, { bottom: S.soffit, top: C.deck });
+  spandrels(fillet(rect(20, 41.52, 40, 50.52), 1.4, 15), [MID[0], top], 5);
   finWall(b, front, 0.4, front.len - 1.4, [MID[0], top], 5, 1.15, S.finLight);
   finWall(b, side, 1.4, side.len - 0.1, [MID[0], top], 5, 1.15, S.finLight);
   b.prism(fillet(rect(20, 41.85, 40, 50.85), 1.6, 15), top, top + 0.4, S.frame, { top: C.deck });
@@ -159,7 +171,10 @@ function body(b: Builder) {
   for (const w of [wall(c[1], c[2], c[0], c[2]), wall(c[1], c[3], c[1], c[2]), wall(c[0], c[2], c[0], c[3]), wall(c[0], c[3], c[1], c[3])]) louvres(b, w, 1.5, w.len - 1.5, TOP[1] + 0.5, CROWN - 0.1, 0.02, 0.16, 0.3, S.crownBar, S.crownBack, 'near');
 }
 
-/** Dark panels with strips of climbers one storey long, each column shifted against the next. */
+/** Length of one strip of climbers, two storeys, and the order of their tones across the wall. */
+const LONG = 8,
+  LEAVES = [0, 4, 3, 1, 2];
+/** Dark panels with strips of climbers, each column shifted against the next. */
 function tower(b: Builder) {
   const [u0, u1, v0, v1] = [-0.5, 20.2, 42, 52.4],
     y0 = 41;
@@ -169,7 +184,7 @@ function tower(b: Builder) {
   b.prism(rect(0.3, 19.6, 26, 51.6), 26, y0 - 0.9, S.base);
   b.prism(rect(0.8, 19.4, 40, 51), y0 - 0.9, y0, S.recess);
   const foot = wall(0.3, 51.6, 19.6, 51.6);
-  foot.slabs(b, 0, foot.len, Array.from({ length: 12 }, (_, k) => 32 + (k * 8.7) / 11), 1.9, 2.1, 0.03, [S.base, surf('metal', '#45403C'), surf('metal', '#38342F')], { reach: 'near' });
+  foot.slabs(b, 0, foot.len, Array.from({ length: 12 }, (_, k) => 32 + (k * 8.7) / 11), 1.9, 2.1, 0.03, [S.base, surf('paint', '#45403C'), surf('paint', '#38342F')], { reach: 'near' });
   foot.rect(b, 6.2, 7.6, 33, 37.6, 0.06, S.panel, 'far');
   for (let k = 0; k < 7; k++) foot.bar(b, 16 + k * 0.42, 16.16 + k * 0.42, 33, y0 - 1, 0, 0.22, S.fin, 'mid');
   const walls = [wall(u0, v1, u1, v1), wall(u0, v0, u0, v1), wall(u1, v1, u1, v0)];
@@ -180,13 +195,14 @@ function tower(b: Builder) {
     for (let i = 0; i < n; i++) {
       const a = i * p + 0.26,
         z = (i + 1) * p - 0.3,
-        shift = 4.1 * [0, 0.5, 0.2, 0.7][(i + wi) % 4];
+        shift = LONG * [0, 0.5, 0.2, 0.7][(i + wi) % 4];
       w.rect(b, i * p, i * p + 0.05, y0, TOWER - 0.1, 0.02, S.panelLine, 'near');
-      for (let y = y0 - shift, k = 0; y < TOWER; y += 4.1, k++) {
+      for (let y = y0 - shift, k = 0; y < TOWER; y += LONG, k++) {
         const lo = Math.max(y0 + 0.1, y + 0.1),
-          hi = Math.min(TOWER - 0.2, y + 4.1 * (hash(i, k, wi) < 0.2 ? 0.55 : 0.95));
+          hi = Math.min(TOWER - 0.2, y + LONG * (hash(i, k, wi) < 0.25 ? 0.7 : 0.96));
         if (hi - lo < 0.5) continue;
-        const t = Math.floor(hash(i, k, 11 + wi) * 5) % 5;
+        // Lime and dark strips stand in turn; a few break the order.
+        const t = LEAVES[(i + (hash(i, k, 11 + wi) < 0.25 ? 1 : 0)) % LEAVES.length];
         w.bar(b, a, z, lo, hi, 0, 0.16, S.leaf[t], 'far');
         // Close up the edges of a strip bulge unevenly.
         const m = Math.max(1, Math.round((hi - lo) / 0.8));
@@ -194,7 +210,7 @@ function tower(b: Builder) {
           const h = (hi - lo) / m,
             q = hash(i, k * 9 + j, wi),
             r = hash(j, i, k);
-w.quad(b, [[a - 0.09 * q, lo + j * h, 0.17], [z + 0.1 * r, lo + j * h, 0.17], [z + 0.1 * q, lo + (j + 1) * h, 0.19 + 0.16 * r], [a - 0.09 * r, lo + (j + 1) * h, 0.19 + 0.16 * r]], S.leaf[q > 0.75 ? (t + 2) % 5 : t], 'near');
+          w.quad(b, [[a - 0.09 * q, lo + j * h, 0.17], [z + 0.1 * r, lo + j * h, 0.17], [z + 0.1 * q, lo + (j + 1) * h, 0.19 + 0.16 * r], [a - 0.09 * r, lo + (j + 1) * h, 0.19 + 0.16 * r]], S.leaf[q > 0.75 ? (t + 2) % 5 : t], 'near');
         }
       }
     }

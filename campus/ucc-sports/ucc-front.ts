@@ -22,7 +22,7 @@ const S = {
   fasciaA: surf('metal', '#74503F'),
   fasciaB: surf('metal', '#6B493A'),
   cap: surf('metal', '#4E3A33'),
-  post: surf('metal', '#2B2C2F'),
+  post: surf('paint', '#2B2C2F'),
   bollard: surf('metal', '#B4B8BA'),
   yellow: surf('paint', '#E3B32C'),
   letter: surf('concrete', '#C9C8C5'),
