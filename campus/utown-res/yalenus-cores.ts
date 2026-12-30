@@ -69,7 +69,7 @@ function lowBlock(b: Builder, site: Site, d: Low) {
     if (side === 'W') w.quad(0, w.L, g.min - 0.6, d.ff - 0.2, 0.05, NC.stone, 'far');
     if (d.pitch && !d.pitch.r) return;
     // Mesh rail along the roof garden.
-    w.quad(0.2, w.L - 0.2, top + 0.1, top + 1.15, -0.3, NC.mesh, 'mid');
+    w.quad(0.2, w.L - 0.2, top + 0.1, top + 1.15, -0.3, NC.railMesh, 'mid');
     w.box(0.2, w.L - 0.2, top + 1.12, top + 1.2, -0.34, -0.26, NC.rail, 'mid');
   });
   const [u0, u1, v0, v1] = d.r;
@@ -176,7 +176,7 @@ function westCore(b: Builder) {
     const f = new Wall(b, A.at(out, v0), A.at(out, v1)),
       n = Math.round((v1 - v0) / 4.1);
     f.quad(0, f.L, WEST + TALL - 1.5, WEST + TALL - 0.35, -0.3, NC.mesh, 'mid');
-    f.quad(0, f.L, WEST + TALL + 0.1, WEST + TALL + 1.1, -0.1, NC.mesh, 'mid');
+    f.quad(0, f.L, WEST + TALL + 0.1, WEST + TALL + 1.1, -0.1, NC.railMesh, 'mid');
     f.box(0, f.L, WEST + TALL + 1.08, WEST + TALL + 1.18, -0.15, -0.05, NC.rail, 'mid');
     for (let i = 0; i <= n; i++) {
       const v = v0 + ((v1 - v0) * i) / n,
@@ -235,7 +235,7 @@ function oculus(b: Builder) {
     line([out[0], cut ? hole[0] : out[1], v, v + 0.07]);
     if (cut) line([hole[1], out[1], v, v + 0.07]);
   }
-  for (const [u, v] of [[-25, -58.4], [-25, -40.8], [-15, -62.6], [-15, -37.4], [-3, -61.6], [-3, -38.4], [3.2, -56], [3.2, -43.2]]) {
+  for (const [u, v] of [[-20.5, -58.6], [-20.5, -40.6], [-15, -62.6], [-15, -37.4], [-3, -61.6], [-3, -38.4], [3.2, -56], [3.2, -43.2]]) {
     const p = A.at(u, v);
     b.column(p[0], p[1], 0.34, FLOOR - 0.6, eave - 0.45, NC.band, 'far');
   }
@@ -257,7 +257,7 @@ function oculus(b: Builder) {
       const w = new Wall(b, at(r, l), at(r, q));
       // Inner face looks to the pool, outer face to the garden; both carry a rail, the inner one a mesh drape as well.
       for (const s of [w, new Wall(b, at(r, q), at(r, l))]) {
-        s.quad(0, s.L, DECK + 0.08, DECK + 1.05, 0, NC.mesh, 'mid');
+        s.quad(0, s.L, DECK + 0.08, DECK + 1.05, 0, NC.railMesh, 'mid');
         if (r === R0) s.quad(0.05, s.L - 0.05, DECK - 2, DECK - 0.55, 0, NC.mesh, 'far');
       }
       w.box(0, w.L, DECK + 1.04, DECK + 1.14, -0.05, 0.05, NC.rail, 'mid');

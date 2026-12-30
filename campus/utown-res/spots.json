@@ -108,8 +108,8 @@
   },
   {
     "id": "utown-res-tem-south",
-    "pos": [-257, 20, -980],
-    "look": [-272.9, 32.12, -1005.44],
+    "pos": [-252, 20, -980],
+    "look": [-267.9, 32.12, -1005.44],
     "photo": ".audit/realism/refs/tembusu/04.jpg"
   },
   {
@@ -162,8 +162,8 @@
   },
   {
     "id": "utown-res-tem-lawn",
-    "pos": [-352, 18.17, -980],
-    "look": [-334.79, 26.77, -1004.57],
+    "pos": [-344.5, 17.51, -990.6],
+    "look": [-334.79, 22.39, -1004.57],
     "photo": ".audit/realism/refs/tembusu/07.jpg"
   },
   {
@@ -245,8 +245,8 @@
   },
   {
     "id": "utown-res-nc-elm-e",
-    "pos": [-436, 17.79, -1019],
-    "look": [-446, 27.68, -1052],
+    "pos": [-438.5, 17.45, -1022],
+    "look": [-446, 26.32, -1052],
     "photo": ".audit/realism/refs/nus-college/12.jpg"
   },
   {

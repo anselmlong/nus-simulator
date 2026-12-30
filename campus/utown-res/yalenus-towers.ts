@@ -7,7 +7,7 @@ import { Axes, quad3, Wall } from './kit.ts';
  * One grammar throughout: off-white precast, a hooded window to every room, a white band every third floor, ends that are
  * nearly blank but for one slit of small windows, stepped tops behind fluted screens, and stacks of open sky gardens.
  */
-const PORTAL = surf('render', '#d8b79c');
+const PORTAL = surf('render', '#d6c3b3');
 const LOW = 3.6,
   RES = 3.1;
 type Rect = readonly [number, number, number, number];
@@ -35,7 +35,7 @@ function skyGardens(b: Builder, A: Axes, r: Rect, front: Side, y0: number, floor
       faces(b, A, rect(A, q), (w, side) => {
         const outer = side === front || (!zigzag && every > 1 && side !== 'N' && side !== 'E');
         if (!outer) return;
-        w.quad(0.1, w.L - 0.1, y + 0.05, y + 1, -0.1, NC.mesh, 'mid');
+        w.quad(0.1, w.L - 0.1, y + 0.05, y + 1, -0.1, NC.railMesh, 'mid');
         w.box(0, w.L, y + 0.98, y + 1.08, -0.14, -0.04, NC.rail, 'mid');
         if ((k * 7 + i * 3) % 3) w.box(w.L * 0.2, w.L * 0.7, y + 0.3, y + 1.35, -0.7, -0.15, NC.plant, 'mid');
       });

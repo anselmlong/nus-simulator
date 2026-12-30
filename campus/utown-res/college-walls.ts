@@ -8,30 +8,31 @@ export const SAGA = new Axes([-480, -1180], [-479, -1180]);
 
 /** The parts every NUS College building shares, read off the 2023 road views of Cendana, Elm, Saga and the two cores. */
 export const NC = {
-  wall: surf('render', '#e9e6de'),
-  band: surf('render', '#f5f3ee'),
-  groove: surf('render', '#cbc6bb'),
+  wall: surf('render', '#dedddb'),
+  band: surf('render', '#efefee'),
+  groove: surf('paint', '#aeaba5'),
   clap: surf('render', '#dfdbd0'),
   stone: surf('concrete', '#a4968a'),
   brown: surf('brick', '#76594c'),
   hood: surf('metal', '#767c7a'),
   frame: surf('metal', '#565e5c'),
-  glass: surf('glass', '#64808c'),
+  glass: surf('glass', '#587078'),
   dark: surf('paint', '#33363a'),
   louvre: surf('louvre', '#70757a'),
   paleLouvre: surf('louvre', '#d3d0c7'),
   crown: surf('render', '#eceae5'),
   crownGap: surf('render', '#c9cac7'),
   mesh: surf('louvre', '#8d9294'),
+  railMesh: surf('metal', '#9da2a3'),
   rail: surf('metal', '#6a7072'),
   deck: surf('membrane', '#a5a59f'),
   lawn: surf('hedge', '#7b8f58'),
   plant: surf('hedge', '#55753c'),
-  slate: surf('metal', '#737b82'),
-  plum: surf('metal', '#7d7378'),
-  soffit: surf('timber', '#a9502e'),
+  slate: surf('metal', '#52575c'),
+  plum: surf('metal', '#5b555a'),
+  soffit: surf('timber', '#c96a42'),
   terrace: surf('louvre', '#c4bba4'),
-  soffitLine: surf('timber', '#7c3820'),
+  soffitLine: surf('timber', '#8d4427'),
   steel: surf('metal', '#4d5457'),
   door: surf('paint', '#dedbd2'),
   cap: surf('metal', '#a4543a'),
@@ -56,7 +57,7 @@ export function hooded(w: Wall, x0: number, x1: number, y0: number, y1: number, 
 }
 export function clap(w: Wall, x0: number, x1: number, y0: number, y1: number) {
   const n = Math.max(1, Math.round((y1 - y0) / 0.5));
-  for (let i = 1; i < n; i++) w.quad(x0, x1, y0 + ((y1 - y0) * i) / n - 0.025, y0 + ((y1 - y0) * i) / n + 0.025, 0.015, NC.groove, 'near');
+  for (let i = 1; i < n; i++) w.quad(x0, x1, y0 + ((y1 - y0) * i) / n - 0.04, y0 + ((y1 - y0) * i) / n + 0.04, 0.02, NC.groove, 'near');
 }
 
 function bay(b: Builder, w: Wall, kind: Bay, x0: number, x1: number, y0: number, y1: number) {
@@ -110,7 +111,7 @@ function bay(b: Builder, w: Wall, kind: Bay, x0: number, x1: number, y0: number,
       return w.quad(x0 + W * 0.62, x1 - 0.1, y0, y1 - 0.25, 0.08, NC.louvre, 'far');
     case 'g':
       w.quad(x0 + 0.1, x1 - 0.1, y0 + 0.35, y1 - 0.25, 0.03, NC.dark, 'far');
-      w.quad(x0 + 0.1, x1 - 0.1, y0 + 0.35, y0 + 1.35, 0.1, NC.mesh, 'mid');
+      w.quad(x0 + 0.1, x1 - 0.1, y0 + 0.35, y0 + 1.35, 0.1, NC.railMesh, 'mid');
       w.box(x0 + 0.1, x1 - 0.1, y0 + 1.33, y0 + 1.42, 0.05, 0.16, NC.rail, 'mid');
       return w.box(x0 + W * 0.15, x0 + W * 0.55, y0 + 1.2, y0 + 1.75, 0.05, 0.2, NC.plant, 'near');
     case 'a':
@@ -123,7 +124,7 @@ function bay(b: Builder, w: Wall, kind: Bay, x0: number, x1: number, y0: number,
       clap(w, x0, x1, y0, y1);
       return each(2, W * 0.17, (a, z) => {
         w.quad(a - 0.09, z + 0.09, y0 - 0.8, y1 - 0.2, 0.02, NC.band, 'near');
-        w.quad(a, z, y0 - 0.7, y1 - 0.25, 0.03, NC.louvre, 'far');
+        w.quad(a, z, y0 - 0.7, y1 - 0.25, 0.08, NC.louvre, 'far');
       });
     case 'v':
       clap(w, x0, x1, y0, y1);
@@ -132,8 +133,8 @@ function bay(b: Builder, w: Wall, kind: Bay, x0: number, x1: number, y0: number,
     case 'y':
       w.quad(x0 + 0.1, x1 - 0.1, y0 + 0.1, y1 - 0.1, 0.02, NC.paleLouvre, 'mid');
       return each(1, Math.min(1, W * 0.34), (a, z) => {
-        w.quad(a - 0.12, z + 0.12, y0 + 0.1, y1 - 0.1, 0.03, NC.band, 'mid');
-        w.quad(a, z, y0 + 0.2, y1 - 0.2, 0.04, NC.louvre, 'far');
+        w.quad(a - 0.12, z + 0.12, y0 + 0.1, y1 - 0.1, 0.06, NC.band, 'mid');
+        w.quad(a, z, y0 + 0.2, y1 - 0.2, 0.12, NC.louvre, 'far');
       });
     case 'q':
       return w.quad(x0 + 0.15, x1 - 0.15, y0 + 0.1, y1 - 0.15, 0.03, NC.paleLouvre, 'mid');

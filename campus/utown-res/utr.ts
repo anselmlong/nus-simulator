@@ -16,15 +16,16 @@ const C = {
   frame: surf('metal', '#5c6468'),
   void: surf('paint', '#565b60'),
   louvre: surf('louvre', '#6b7075'),
-  terracotta: surf('brick', '#c08468'),
-  topBand: surf('brick', '#b98c74'),
-  shutter: surf('louvre', '#4a4347'),
+  terracotta: surf('render', '#c49a82'),
+  topBand: surf('render', '#bb9480'),
+  shutter: surf('louvre', '#6d6468'),
+  pier: surf('render', '#b06a4e'),
   canopy: surf('metal', '#4b4543'),
   canopyRed: surf('timber', '#7a5546'),
   roof: surf('concrete', '#9c9a94'),
   roofEdge: surf('metal', '#86817e'),
   rail: surf('metal', '#4a4e52'),
-  clear: surf('glass', '#a9c4c4'),
+  clear: surf('glass', '#cfe0e0'),
   notice: surf('sign', '#e8e0cc'),
   tan: surf('render', '#cdb486'),
 };
@@ -205,7 +206,7 @@ export default defineBuilding({
       e.box(0, 0.35, y1, y1 + 6 * RES, 0, 0.9, C.ledge, 'far');
       // Long flat canopy over the drive on terracotta piers.
       b.prism(N.rect(55.9, 60.2, -44, 2.5), DRIVE + 4.6, DRIVE + 5, C.canopy, { bottom: C.canopyRed, reach: 'far', collide: false });
-      for (let v = -43; v <= 1; v += 5.5) b.prism(N.rect(58.2, 59, v - 0.4, v + 0.4), DRIVE - 1.2, DRIVE + 4.6, C.terracotta, { reach: 'mid' });
+      for (let v = -43; v <= 1; v += 5.5) b.prism(N.rect(58.2, 59, v - 0.4, v + 0.4), DRIVE - 1.2, DRIVE + 4.6, C.pier, { reach: 'mid' });
       // Entrance block south of the tower.
       const hall = N.rect(38, 54.6, -60.4, -45);
       const h = groundRange(site, hall);

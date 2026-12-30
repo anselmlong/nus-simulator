@@ -47,7 +47,7 @@ export const PAL = {
   ledge: surf('metal', '#53585d'),
   crown: surf('louvre', '#777c82'),
   mesh: surf('louvre', '#a8a9a8'),
-  stoneWall: surf('render', '#cdb49c'),
+  stoneWall: surf('render', '#d2c6b8'),
   louvreWhite: surf('louvre', '#dcdedd'),
   louvreGrey: surf('louvre', '#a4a7a8'),
   louvreDark: surf('louvre', '#4d4f52'),
