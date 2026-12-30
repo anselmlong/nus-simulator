@@ -1,369 +1,222 @@
-import {
-  clean,
-  defineBuilding,
-  dist2,
-  obb,
-  offset,
-  type Builder,
-  type P2,
-  type Ring,
-} from '../../bake/builder.ts';
-import {
-  facing,
-  groundRange,
-  localRect,
-  PAL,
-  plinth,
-  wallBox,
-  wallQuad,
-  yaleNusFace,
-} from './kit.ts';
+import { defineBuilding, surf, type Builder, type P2, type P3 } from '../../bake/builder.ts';
+import { crown, faces, NC, NUSC, SAGA, shaft, storeys, type Side } from './college-walls.ts';
+import { Axes, quad3, Wall } from './kit.ts';
 
 /**
- * NUS College (former Yale-NUS College) residential towers — Pelli Clarke Pelli & Forum Architects, 2015.
- *
- * Models all five towers:
- *   - Cendana Tall  (w732229053, 25F) & Cendana Short (w732229054, 13F)
- *   - Elm Tower     (w732229048, 24F)
- *   - Saga East     (w732229040, 21F) & Saga West     (w732229041, 18F)
- *
- * Storey heights are calibrated to ~3.15 m residential + ~3.45 m podium + stepped fluted lantern crown
- * (matching Elm's measured ~78-80 m top in utown-core/erc-04.jpg rather than OSM's 4 m/storey estimate).
+ * The five residential towers of NUS College (built 2015 as Yale-NUS College): Cendana, Elm and Saga.
+ * One grammar throughout: off-white precast, a hooded window to every room, a white band every third floor, ends that are
+ * nearly blank but for one slit of small windows, stepped tops behind fluted screens, and stacks of open sky gardens.
  */
+const PORTAL = surf('render', '#d6c3b3');
+const SHADE = surf('render', '#877f72');
+const LOW = 3.6,
+  RES = 3.1;
+type Rect = readonly [number, number, number, number];
+const rect = (A: Axes, [a, b, c, d]: Rect) => A.rect(a, b, c, d);
 
-/** Fluted translucent pale lantern crown wrapping a stepped tower top (yalenus-campus-02, erc-04). */
-function lanternCrown(b: Builder, ring: Ring, y0: number, h: number) {
-  const insetRing = offset(ring, -0.55);
-  const crown = insetRing.length >= 3 ? insetRing : ring;
-  b.prism(crown, y0, y0 + h, PAL.ynCrown, {
-    top: PAL.podiumRoof,
-    bottom: PAL.ynPilaster,
-    reach: 'always',
+/** Three storeys at the foot, in the same dress as the low blocks beside them. */
+function foot(b: Builder, A: Axes, r: Rect | P2[], y0: number, deep: number, rows: Partial<Record<Side, string[]>>, floors = 3, bay = 6.2) {
+  const ring = typeof r[0] === 'number' ? rect(A, r as Rect) : A.ring(r as P2[]);
+  b.prism(ring, y0 - deep, y0 + floors * LOW, NC.wall, { top: NC.deck, reach: 'always' });
+  faces(b, A, ring, (w, side) => {
+    storeys(b, w, y0, LOW, bay, rows[side] ?? Array.from({ length: floors }, () => 'p'));
+    if (rows[side]?.[0] === 't') w.quad(0, w.L, y0 - deep, y0 - 1.4, 0.26, NC.brown, 'mid');
   });
-  // Vertical white pilaster ribs creating the fluted screen texture
-  for (let i = 0; i < crown.length; i++) {
-    const a = crown[i],
-      c = crown[(i + 1) % crown.length];
-    const L = dist2(a, c);
-    if (L < 1.5) continue;
-    const n = Math.max(2, Math.round(L / 1.45));
-    for (let j = 0; j <= n; j++) {
-      const u = (L * j) / n;
-      wallBox(b, a, c, u - 0.1, u + 0.1, y0, y0 + h + 0.15, 0.02, 0.22, PAL.ynPilaster, 'far');
+}
+
+/** Open terraces stacked in a slot: a slab, a rail and a planter each, the odd ones half a floor higher when `zigzag`. */
+function skyGardens(b: Builder, A: Axes, r: Rect, front: Side, y0: number, floors: number, every: number, zigzag = false) {
+  const U = front === 'N' || front === 'S',
+    mid = U ? (r[0] + r[1]) / 2 : (r[2] + r[3]) / 2,
+    parts: Rect[] = !zigzag ? [r] : U ? [[r[0], mid, r[2], r[3]], [mid, r[1], r[2], r[3]]] : [[r[0], r[1], r[2], mid], [r[0], r[1], mid, r[3]]];
+  parts.forEach((q, i) => {
+    for (let k = 0; k * every + i / 2 < floors; k++) {
+      const y = y0 + (k * every + i / 2) * RES;
+      b.prism(rect(A, q), y - 0.32, y, NC.band, { bottom: NC.band, reach: 'far', collide: false });
+      faces(b, A, rect(A, q), (w, side) => {
+        const outer = side === front || (!zigzag && every > 1 && side !== 'N' && side !== 'E');
+        if (!outer) return;
+        w.quad(0.1, w.L - 0.1, y + 0.05, y + 1, -0.1, NC.railMesh, 'mid');
+        w.box(0, w.L, y + 0.98, y + 1.08, -0.14, -0.04, NC.rail, 'mid');
+        if ((k * 7 + i * 3) % 3) w.box(w.L * 0.2, w.L * 0.7, y + 0.3, y + 1.35, -0.7, -0.15, NC.plant, 'mid');
+      });
     }
-    // Luminous fluted inset panel strip near top of screen
-    wallQuad(b, a, c, 0.2, L - 0.2, y0 + 0.35, y0 + h - 0.25, 0.04, PAL.ynCrownLit, 'mid');
-  }
-  b.roofPlant(crown, y0 + h, PAL.ynCreamShade);
-}
-
-/**
- * Draw a vertical stack of 2-storey open sky-garden terraces inset along wall edge a -> c
- * between u0 and u1 (as seen on Elm north face in yalenus-campus-01 & yalenus-facade-01,
- * Cendana west face in yalenus-cendana-01, and Saga West in yalenus-campus-02).
- */
-function skyGardenColumn(
-  b: Builder,
-  a: P2,
-  c: P2,
-  u0: number,
-  u1: number,
-  y0: number,
-  floors: number,
-  fh: number,
-  projectOut = 0.65,
-) {
-  const y1 = y0 + floors * fh;
-  // Dark recessed sky-garden void backdrop
-  wallQuad(b, a, c, u0, u1, y0, y1, 0.04, PAL.darkGlass, 'far');
-  // Side framing piers
-  wallBox(b, a, c, u0 - 0.35, u0 + 0.15, y0, y1, 0.02, projectOut + 0.15, PAL.ynPilaster, 'far');
-  wallBox(b, a, c, u1 - 0.15, u1 + 0.35, y0, y1, 0.02, projectOut + 0.15, PAL.ynPilaster, 'far');
-
-  // Every 2 storeys: projecting white sky-garden terrace slab + parapet + green planter box
-  for (let k = 0; k < floors; k += 2) {
-    const sy = y0 + k * fh;
-    // Crisp white balcony floor slab
-    wallBox(b, a, c, u0 - 0.1, u1 + 0.1, sy, sy + 0.36, 0.02, projectOut + 0.3, PAL.ynPilaster, 'far');
-    // Light balustrade rail at outer edge
-    wallBox(b, a, c, u0 + 0.15, u1 - 0.15, sy + 0.36, sy + 1.15, projectOut + 0.12, projectOut + 0.24, PAL.ynCrown, 'mid');
-    // Greenery hedge strip sitting on the sky-garden balcony
-    wallBox(b, a, c, u0 + 0.4, u1 - 0.4, sy + 0.36, sy + 1.45, 0.12, projectOut + 0.08, PAL.hedge, 'mid');
-  }
-}
-
-/**
- * Draw a Yale-NUS face that has a central sky-garden slot flanked by regular hooded window bays
- * (e.g. Elm's north face in yalenus-campus-01.jpg & yalenus-facade-01.jpg).
- */
-function faceWithSkyGarden(
-  b: Builder,
-  a: P2,
-  c: P2,
-  y0: number,
-  floors: number,
-  fh: number,
-  slotFrac0: number,
-  slotFrac1: number,
-  projectOut = 0.7,
-) {
-  const L = dist2(a, c);
-  const dx = (c[0] - a[0]) / L;
-  const dz = (c[1] - a[1]) / L;
-  const pt = (u: number): P2 => [a[0] + dx * u, a[1] + dz * u];
-  const u0 = L * slotFrac0;
-  const u1 = L * slotFrac1;
-
-  if (u0 > 2.2) yaleNusFace(b, a, pt(u0), y0, floors, fh, { bay: 2.95, pilasterEvery: 1 });
-  skyGardenColumn(b, a, c, u0, u1, y0, floors, fh, projectOut);
-  if (L - u1 > 2.2) yaleNusFace(b, pt(u1), c, y0, floors, fh, { bay: 2.95, pilasterEvery: 1 });
-}
-
-/** Standard Yale-NUS tower shaft built from a polygon with automatic hooded long faces & ribbed short ends. */
-function dressTowerRing(
-  b: Builder,
-  ring: Ring,
-  y0: number,
-  floors: number,
-  fh: number,
-  custom?: (a: P2, c: P2, len: number, idx: number) => boolean,
-) {
-  const top = y0 + floors * fh;
-  b.prism(ring, y0, top, PAL.ynCream, {
-    top: PAL.podiumRoof,
-    reach: 'always',
-    collide: true,
-    occlude: true,
+    // The raking underside of the stair that joins one terrace to the next.
+    if (zigzag)
+      for (let k = 0; k < floors - 1; k++) {
+        const y = y0 + k * RES,
+          v0 = r[2] + 0.4,
+          v1 = r[2] + 1.6,
+          at = (u: number, v: number, h: number): P3 => {
+            const p = U ? A.at(u, v) : A.at(r[0] + (v - r[2]), r[2] + (u - r[0]));
+            return [p[0], h, p[1]];
+          };
+        if (i || !U) continue;
+        quad3(b, [at(r[0] + 1, v0, y), at(r[1] - 1, v0, y + RES / 2), at(r[1] - 1, v1, y + RES / 2), at(r[0] + 1, v1, y)], null, NC.wall, 'mid');
+      }
   });
-  for (let i = 0; i < ring.length; i++) {
-    const a = ring[i],
-      c = ring[(i + 1) % ring.length];
-    const len = dist2(a, c);
-    if (len < 1.2) continue;
-    if (custom?.(a, c, len, i)) continue;
-    const isNarrowEnd = len <= 10.6;
-    yaleNusFace(b, a, c, y0, floors, fh, {
-      bay: 3.1,
-      ribbedEnd: isNarrowEnd,
-      pilasterEvery: len > 16 ? 2 : 1,
-    });
-  }
 }
 
 export default defineBuilding({
   id: 'yalenus-towers',
-  replaces: [
-    'w732229053', // Cendana Tall (25F)
-    'w732229054', // Cendana Short (13F)
-    'w732229048', // Elm Tower (24F)
-    'w732229040', // Saga East Tower (21F)
-    'w732229041', // Saga West Tower (18F)
-  ],
+  replaces: ['w732229053', 'w732229054', 'w732229048', 'w732229040', 'w732229041'],
   sources: [
-    'dossiers/utown-res/yalenus-saga-01.jpg: Saga East tower cream precast, raised white pilasters, 3-storey cornices, paired bronze casements with spiky grey shelf-hoods, ribbed narrow end with single window column',
-    'dossiers/utown-res/yalenus-elm-01.jpg & yalenus-elm-02.jpg: Elm stepped lower west shoulder (~10-11F), main 24F L-shaft, recessed inner sky-balcony stack, stepped translucent lantern crown',
-    'dossiers/utown-res/yalenus-campus-01.jpg & yalenus-facade-01.jpg: Elm north face central stacked 2-storey planted sky gardens flanked by 3 bays each side; Saga West massing',
-    'dossiers/utown-res/yalenus-cendana-01.jpg: Cendana Tall west/SW deep 2-storey projecting sky-garden balconies, hooded windows, stepped top',
-    'dossiers/utown-res/yalenus-courtyard-01.jpg: Cendana Short 13F massing and stepped lift-core crown',
-    'dossiers/utown-res/yalenus-campus-02.jpg: Dusk overview of all five towers showing stepped shoulders, glowing fluted lantern crowns, and Saga West sky-garden stack',
-    'dossiers/utown-core/erc-04.jpg: Saga East crown & Elm calibrated height (~78-80 m, ~3.15 m/storey residential)',
-    'OSM w732229040, 041, 048, 053, 054: footprints and verified storey counts (21, 18, 24, 25, 13)',
+    'KartaView 1872626137, 1872626345, 1872626553 (road front of Cendana 2023): wall, piers, bands, gate and its sign',
+    'KartaView 1872627577, 1872627737, 1872627817 (foot of the Saga towers and Elm from the east)',
+    'private references yalenus-elm-01 and -02 (Elm from the south-west and south), yalenus-cendana-01 (Cendana from the south), yalenus-saga-01, yalenus-courtyard-01, ynarch-14, -16, -22 and am-06 (all five from the air and the north-west)',
+    'Esri aerial of the roofs; OSM outlines and storey counts 25, 13, 24, 21 and 18',
   ],
   guesses: [
-    'exact floor-to-floor height (3.15 m residential, 3.45 m podium) and hood projection depth (0.68 m)',
-    'upper stepped-shoulder split lines on Cendana Tall and Saga towers inferred from OSM notches and yalenus-campus-02',
-    'no Yale-NUS signage added (name retired)',
+    'storey heights: 3.6 m for the three lowest floors, 3.1 m above',
+    'heights at which the shoulders of Elm, Cendana and Saga step in, counted off oblique photos to within two floors',
+    'the west face of the shorter Saga tower: sky gardens seen only at night in one photo',
+    'east faces of Cendana: windows repeated from the south view',
   ],
-  build(b, site) {
-    const POD_FH = 3.45;
-    const RES_FH = 3.15;
-
-    // ── 1. Elm Tower (w732229048, 24F, ~79 m) ───────────────────────────────
+  grades: [{ ring: NUSC.rect(-26, -13, 67.5, 79), y: 13.05, falloff: 2.5 }],
+  build(b) {
+    // Cendana, 25 storeys.
     {
-      const d = site.def('w732229048');
-      const ring = clean(d.poly);
-      const o = obb(ring);
-      const g = groundRange(site, ring);
-      const y0 = g.min + 0.2;
-      const podH = 2 * POD_FH;
-      const podTop = y0 + podH;
-
-      plinth(b, ring, g.min - 2.4, y0 + 0.1);
-      dressTowerRing(b, ring, y0, 2, POD_FH);
-
-      // Lower west shoulder wing (u = -18.4..-6.2, v = -4.5..+5.3) rises 10 storeys total (8 above podium), seen in yalenus-elm-01 & elm-02
-      const westShoulder = localRect(o.c, o.u, -18.4, -5.8, -4.5, 5.3);
-      const shFloors = 8;
-      const shTop = podTop + shFloors * RES_FH;
-      dressTowerRing(b, westShoulder, podTop, shFloors, RES_FH);
-      b.roof(westShoulder, shTop, 1.1, PAL.podiumRoof, PAL.ynPilaster);
-
-      // Main 24-storey L-shaped Elm shaft (22 storeys above 2-storey podium)
-      const mainNorth = localRect(o.c, o.u, -6.2, 18.4, -14.5, -2.6);
-      const mainSouth = localRect(o.c, o.u, -0.8, 9.1, -3.2, 14.5);
-      const mainFloors = 22; // 2 + 22 = 24 storeys (~76.2 m + 3.8 m crown = ~80.0 m)
-      const mainTop = podTop + mainFloors * RES_FH;
-
-      // North bar (with central stacked 2-storey planted sky gardens on its north face! yalenus-campus-01 & facade-01)
-      dressTowerRing(b, mainNorth, podTop, mainFloors, RES_FH, (a, c, len) => {
-        if (len > 20 && facing(a, c, 0.15, -0.98, 0.7)) {
-          faceWithSkyGarden(b, a, c, podTop, mainFloors, RES_FH, 0.36, 0.64, 0.85);
-          return true;
-        }
-        return false;
-      });
-      // South projecting wing (with inner SE recessed sky-balcony notch on east face! yalenus-elm-02)
-      dressTowerRing(b, mainSouth, podTop, mainFloors, RES_FH, (a, c, len) => {
-        if (len > 14 && facing(a, c, 0.98, 0.15, 0.7)) {
-          faceWithSkyGarden(b, a, c, podTop, mainFloors, RES_FH, 0.12, 0.34, 0.5);
-          return true;
-        }
-        return false;
-      });
-
-      // Stepped fluted lantern crowns on both L arms (yalenus-campus-02)
-      lanternCrown(b, localRect(o.c, o.u, -5.6, 17.6, -13.9, -3.2), mainTop, 3.8);
-      lanternCrown(b, localRect(o.c, o.u, -0.2, 8.5, -3.0, 13.8), mainTop, 3.8);
-    }
-
-    // ── 2. Saga East Tower (w732229040, 21F, ~70.8 m) ───────────────────────
-    {
-      const d = site.def('w732229040');
-      const ring = clean(d.poly);
-      const o = obb(ring);
-      const g = groundRange(site, ring);
-      const y0 = g.min + 0.2;
-      const podTop = y0 + 3 * POD_FH;
-
-      plinth(b, ring, g.min - 2.4, y0 + 0.1);
-      dressTowerRing(b, ring, y0, 3, POD_FH);
-
-      // Primary tall N-S shaft (18 residential storeys above 3-storey podium = 21F, seen in yalenus-saga-01 & erc-04)
-      const mainShaft = localRect(o.c, o.u, -12.8, 9.0, -10.4, 0.0);
-      const mainFloors = 18;
-      const mainTop = podTop + mainFloors * RES_FH;
-      dressTowerRing(b, mainShaft, podTop, mainFloors, RES_FH);
-      lanternCrown(b, mainShaft, mainTop, 3.8);
-
-      // West stepped wing (15 residential storeys above 3F podium = 18F, steps down cleanly beside main shaft in yalenus-saga-01)
-      const westWing = localRect(o.c, o.u, 3.0, 12.8, -3.5, 10.4);
-      const westFloors = 15;
-      const westTop = podTop + westFloors * RES_FH;
-      dressTowerRing(b, westWing, podTop, westFloors, RES_FH);
-      lanternCrown(b, westWing, westTop, 3.2);
-    }
-
-    // ── 3. Saga West Tower (w732229041, 18F, ~61.2 m) ───────────────────────
-    {
-      const d = site.def('w732229041');
-      const ring = clean(d.poly);
-      const o = obb(ring);
-      const g = groundRange(site, ring);
-      const y0 = g.min + 0.2;
-      const podTop = y0 + 3 * POD_FH;
-
-      plinth(b, ring, g.min - 2.4, y0 + 0.1);
-      dressTowerRing(b, ring, y0, 3, POD_FH);
-
-      // Main 18F shaft (15 residential above 3F podium) with west-facing sky-garden stack (yalenus-campus-02 foreground!)
-      const mainFloors = 15;
-      const mainTop = podTop + mainFloors * RES_FH;
-      const westArm = localRect(o.c, o.u, -8.0, 12.5, -12.0, 1.0);
-      const eastArm = localRect(o.c, o.u, -12.5, -1.8, -6.4, 12.0);
-
-      dressTowerRing(b, westArm, podTop, mainFloors, RES_FH, (a, c, len) => {
-        if (len > 15 && facing(a, c, -0.99, 0, 0.7)) {
-          faceWithSkyGarden(b, a, c, podTop, mainFloors, RES_FH, 0.34, 0.6, 0.75);
-          return true;
-        }
-        return false;
-      });
-      dressTowerRing(b, eastArm, podTop, mainFloors - 1, RES_FH);
-      lanternCrown(b, westArm, mainTop, 3.6);
-      lanternCrown(b, eastArm, podTop + (mainFloors - 1) * RES_FH, 3.2);
-    }
-
-    // ── 4. Cendana Tall Tower (w732229053, 25F, ~83.6 m) ────────────────────
-    {
-      const d = site.def('w732229053');
-      const ring = clean(d.poly);
-      const o = obb(ring);
-      const g = groundRange(site, ring);
-      const y0 = g.min + 0.2;
-      const podTop = y0 + 3 * POD_FH;
-
-      plinth(b, ring, g.min - 2.4, y0 + 0.1);
-      dressTowerRing(b, ring, y0, 3, POD_FH);
-
-      // Full 25F tall core (22 residential storeys above 3F podium) with dramatic projecting 2-storey sky-garden
-      // balconies on the west/SW side (yalenus-cendana-01.jpg & yalenus-campus-02.jpg).
-      // Both wings extend from y0 so neither can ever overhang a narrower podium corner.
-      const mainFloors = 22;
-      const mainTop = podTop + mainFloors * RES_FH;
-      const tallShaft = localRect(o.c, o.u, -12.8, 12.6, -4.9, 8.6);
-      const westWing = localRect(o.c, o.u, -6.9, 4.9, -12.8, -4.5);
-
-      plinth(b, tallShaft, g.min - 2.4, y0 + 0.1);
-      plinth(b, westWing, g.min - 2.4, y0 + 0.1);
-      dressTowerRing(b, tallShaft, y0, 3, POD_FH);
-      dressTowerRing(b, westWing, y0, 3, POD_FH);
-
-      dressTowerRing(b, tallShaft, podTop, mainFloors, RES_FH, (a, c, len) => {
-        if (len > 18 && facing(a, c, -0.98, -0.12, 0.7)) {
-          faceWithSkyGarden(b, a, c, podTop, mainFloors, RES_FH, 0.42, 0.76, 1.35);
-          return true;
-        }
-        return false;
-      });
-      // Lower stepped west shoulder (~16F total, 13 above podium, visible in yalenus-campus-02)
-      const shFloors = 13;
-      dressTowerRing(b, westWing, podTop, shFloors, RES_FH);
-      b.roof(westWing, podTop + shFloors * RES_FH, 1.1, PAL.podiumRoof, PAL.ynPilaster);
-
-      // Stepped fluted lantern crown on Cendana Tall
-      lanternCrown(b, tallShaft, mainTop, 4.0);
-      // Higher central penthouse lantern box (visible in yalenus-campus-02 top-left)
-      const capCore = localRect(o.c, o.u, -4.5, 6.5, -3.5, 6.5);
-      lanternCrown(b, capCore, mainTop + 3.8, 3.6);
-    }
-
-    // ── 5. Cendana Short Tower (w732229054, 13F, ~45.2 m) ───────────────────
-    {
-      const d = site.def('w732229054');
-      const ring = clean(d.poly);
-      const o = obb(ring);
-      const g = groundRange(site, ring);
-      const y0 = g.min + 0.2;
-      const podTop = y0 + 3 * POD_FH;
-
-      plinth(b, ring, g.min - 2.4, y0 + 0.1);
-      dressTowerRing(b, ring, y0, 3, POD_FH);
-
-      const resFloors = 10; // 3 + 10 = 13 storeys (~41.8 m + 3.4 m crown = ~45.2 m)
-      const resTop = podTop + resFloors * RES_FH;
-      dressTowerRing(b, ring, podTop, resFloors, RES_FH);
-      // Use the actual L-shaped tower ring (never a wider bounding rectangle) so the crown stays flush!
-      lanternCrown(b, ring, resTop, 3.4);
-      // Tall crisp white/cream stair-core bay rising on the west side (prominent on left of Cendana Short in yalenus-courtyard-01!)
-      const coreBox = localRect(o.c, o.u, 3.0, 12.6, -2.5, 10.6);
-      plinth(b, coreBox, g.min - 2.4, y0 + 0.1);
-      b.prism(coreBox, y0, resTop + 4.4, PAL.ynCream, {
-        top: PAL.podiumRoof,
-        reach: 'always',
-        occlude: false,
-      });
-      // Corner pilasters and 3-storey scoring on the stair core
-      for (let i = 0; i < coreBox.length; i++) {
-        const a = coreBox[i],
-          c = coreBox[(i + 1) % coreBox.length];
-        const L = dist2(a, c);
-        wallBox(b, a, c, 0, 0.4, podTop, resTop + 4.4, 0.02, 0.22, PAL.ynPilaster, 'far');
-        wallBox(b, a, c, L - 0.4, L, podTop, resTop + 4.4, 0.02, 0.22, PAL.ynPilaster, 'far');
-        for (let k = 3; k <= resFloors + 1; k += 3) {
-          const y = podTop + k * RES_FH;
-          wallBox(b, a, c, 0, L, y - 0.14, y + 0.14, 0.02, 0.22, PAL.ynPilaster, 'far');
-        }
+      const A = NUSC,
+        y = 14,
+        t = y + 3 * LOW,
+        bar: Rect = [23.2, 36, 98, 123.8],
+        wing: Rect = [13.8, 23.2, 104, 115.8],
+        stub: Rect = [36, 40.1, 116.4, 121.6];
+      for (const r of [bar, wing, stub]) foot(b, A, r, y, 3.6, { E: ['w', 's', 's'], S: ['-', 's', 's'], N: ['p', 'p', 'p'], W: ['c', 'p', 'p'] });
+      // The north-west corner stands clear of the stair front and has rooms on both sides; south of it the west face is covered.
+      const top = shaft(b, A, A.rect(23.2, 36, 115.8, 123.8), t, 22, RES, { bay: 3.6, kind: (s) => (s === 'S' ? 'none' : 'grid') });
+      shaft(b, A, A.rect(23.2, 36, 98, 115.8), t, 22, RES, { bay: 3.6, kind: (s) => (s === 'S' ? 'end' : s === 'E' ? 'grid' : 'none') });
+      crown(b, A, rect(A, bar), top, 6.4);
+      // The stair front beside it: blank but for one slit, as high as the shaft.
+      shaft(b, A, rect(A, [17.5, 23.2, 104, 115.8]), t, 22, RES, { crown: 5.6, kind: (s) => (s === 'N' ? 'end' : s === 'S' ? 'grid' : 'blank') });
+      shaft(b, A, rect(A, [13.8, 17.5, 104, 109.2]), t, 18, RES, { crown: 3.6, kind: (s) => (s === 'W' ? 'grid' : 'blank') });
+      shaft(b, A, rect(A, stub), t, 13, RES, { crown: 2, kind: (s) => (s === 'E' ? 'end' : s === 'W' ? 'none' : 'blank') });
+      skyGardens(b, A, [18.6, 23.2, 99.6, 104], 'S', t, 20, 2);
+      skyGardens(b, A, [14, 17.5, 109.2, 114.2], 'W', t, 18, 2);
+      // The wall behind the terraces lies in shade between white frames.
+      const slot = new Wall(b, A.at(17.5, 115.8), A.at(17.5, 109.2));
+      slot.quad(0.3, slot.L, t, t + 19 * RES, 0.06, SHADE, 'far');
+      for (const [u, v] of [[14.2, 109.6], [14.2, 113.9], [17.2, 113.9]] as const) b.prism(A.rect(u - 0.2, u + 0.2, v - 0.2, v + 0.2), t, t + 18 * RES, NC.band, { reach: 'far', collide: false });
+      for (const [u, v] of [[18.9, 99.9], [14.2, 113.9]] as const) {
+        const c = A.at(u, v);
+        b.column(c[0], c[1], 0.3, y - 2.5, t + 18 * RES, NC.band, 'far');
       }
+      // Open steel frame left standing over the gardens.
+      for (const v of [110, 114]) {
+        const w = new Wall(b, A.at(14, v), A.at(17.5, v));
+        w.box(0, w.L, top - 8.6, top - 8.4, -0.08, 0.08, NC.rail, 'mid');
+        w.box(0, 0.16, t + 18 * RES, top - 8.4, -0.08, 0.08, NC.rail, 'mid');
+      }
+    }
+    // Cendana, 13 storeys, standing over the college gate.
+    {
+      const A = NUSC,
+        y = 14,
+        t = y + 3 * LOW,
+        lintel = 17.9;
+      foot(b, A, [-20.6, 0.7, 58.5, 67.2], y, 4.6, { W: ['t', 'p', 's'], S: ['t', 's', 's'], N: ['c', 's', 's'], E: ['p', 's', 's'] }, 3, 4.2);
+      // Upper floors carried across the two-bay portal.
+      const over = A.rect(-24.7, -13, 67.2, 80.1);
+      b.prism(over, lintel, t, NC.wall, { bottom: PORTAL, top: NC.deck, reach: 'always' });
+      faces(b, A, over, (w, side) => {
+        if (side === 'S') return;
+        w.box(0, w.L, lintel - 0.1, lintel + 0.35, 0, 0.3, NC.band, 'far');
+        for (const x of [0, w.L / 2 - 0.35, w.L - 0.7]) w.box(x, x + 0.7, lintel, t, 0, 0.24, NC.band, 'far');
+        for (const k of [1, 2]) {
+          const f = y + k * LOW + (k === 1 ? 0.3 : 0);
+          if (k === 2) w.shelf(0, w.L, f - 0.5, f + 0.14, 0, 0.32, NC.band, 'far');
+          for (const c of side === 'W' ? [0.17, 0.36, 0.64, 0.83] : [0.25, 0.75]) hoodedAt(w, w.L * c, f + 0.95);
+        }
+        w.box(0, w.L, t - 0.35, t + 0.1, 0, 0.34, NC.band, 'far');
+      });
+      b.prism(A.rect(-24.7, -13, 78.6, 80.1), 11.5, lintel, NC.wall, { reach: 'always' });
+      b.prism(A.rect(-24.9, -23.6, 72.6, 73.5), 11.5, lintel, NC.band, { reach: 'always' });
+      b.prism(A.rect(-24.7, -11, 67.2, 78.6), 11.2, 13.12, NC.brown, { reach: 'mid' });
+      // The far side of the portal: a plain wall with two square openings on to the court.
+      b.prism(A.rect(-13.4, -13, 67.2, 78.6), 16.6, lintel, PORTAL, { reach: 'far' });
+      for (const v of [67.2, 72.4, 77.8]) b.prism(A.rect(-13.4, -13, v, v + 0.9), 11.5, 16.6, PORTAL, { reach: 'far' });
+      const jamb = new Wall(b, A.at(-24.7, 78.6), A.at(-13, 78.6));
+      // A small red mark stands over the name; its words cannot be read in the photo.
+      jamb.quad(0.75, 1.75, 15.75, 15.88, 0.03, NC.red, 'near');
+      jamb.text('Cendana', 0.7, 15.35, 0.3, 0.03, NC.ink, 'mid');
+      jamb.text('College', 0.7, 14.9, 0.3, 0.03, NC.ink, 'mid');
+      jamb.box(4.2, 11.6, 13.1, 17.5, 0, 0.06, NC.band, 'mid');
+      const front = new Wall(b, A.at(-22.6, 78.6), A.at(-22.6, 67.2));
+      // The gate stands open in the left bay; a railed hedge fills the right one.
+      front.box(0, 0.12, 13.1, 15.4, 0, 0.12, NC.rail, 'mid', true);
+      front.box(4.9, 5.02, 13.1, 15.4, 0, 0.12, NC.rail, 'mid', true);
+      front.box(0, 5, 15.35, 15.5, 0, 0.12, NC.rail, 'mid');
+      for (let i = 0; i < 9; i++) front.box(3.6 + i * 0.16, 3.64 + i * 0.16, 13.15, 15.3, -0.4, -0.36, NC.rail, 'near');
+      for (let i = 0; i < 32; i++) front.box(6 + i * 0.17, 6.04 + i * 0.17, 13.1, 15.1, 0.02, 0.06, NC.rail, 'near');
+      front.box(5.9, 11.4, 13.1, 14.5, -1.2, -0.1, NC.plant, 'mid', true);
+      // Three shafts step down from the road: the tall one with rooms on the road, the stair core, the lower one on the court.
+      shaft(b, A, rect(A, [-24.7, -13, 67.2, 80.1]), t, 9, RES, { crown: 5, bay: 4, kind: (s) => (s === 'S' ? 'none' : s === 'N' ? 'end' : 'grid') });
+      shaft(b, A, rect(A, [-20.6, -13, 58.5, 67.2]), t, 10, RES, { crown: 1.4, kind: (s) => (s === 'S' ? 'end' : s === 'N' ? 'none' : 'blank') });
+      shaft(b, A, rect(A, [-13, 0.7, 58.5, 69.3]), t, 7, RES, { crown: 3.4, kind: (s) => (s === 'W' ? 'none' : 'grid') });
+    }
+    // Elm, 24 storeys.
+    {
+      const A = NUSC,
+        y = 8.2,
+        t = y + 3 * LOW,
+        west: Rect = [27.2, 40.6, -82.5, -72.7],
+        west2: Rect = [23.2, 27.2, -82.5, -72.7],
+        south: Rect = [40.6, 50.7, -91.8, -74.7],
+        nw: Rect = [35.5, 44.6, -74.7, -62.8],
+        ne: Rect = [52.6, 57, -74.7, -62.8],
+        ne2: Rect = [57, 60, -73.6, -63.8],
+        core: Rect = [44.6, 52.6, -74.7, -65.6];
+      foot(b, A, [23.2, 40.6, -82.5, -72.7], y, 2, { N: ['p', 'p', 'p'], S: ['w', 's', 's'], W: ['c', 'c', 'c'] });
+      foot(b, A, south, y, 2, { W: ['w', 's', 's'], S: ['c', 's', 's'], E: ['w', 's', 's'] });
+      foot(b, A, [35.5, 60, -74.7, -62.8], y, 2, { N: ['s', 's', 's'], E: ['c', 's', 's'], S: ['w', 's', 's'] });
+      shaft(b, A, rect(A, west), t, 20, RES, { crown: 2.8, kind: (s) => (s === 'E' ? 'none' : s === 'W' ? 'end' : 'grid') });
+      shaft(b, A, rect(A, west2), t, 11, RES, { crown: 2.2, kind: (s) => (s === 'E' ? 'none' : s === 'W' ? 'end' : 'grid') });
+      shaft(b, A, rect(A, south), t, 21, RES, { crown: 3.2, kind: (s) => (s === 'N' ? 'none' : s === 'S' ? 'end' : 'grid') });
+      shaft(b, A, rect(A, nw), t, 21, RES, { crown: 2.6, kind: (s) => (s === 'N' || s === 'W' ? 'grid' : 'none') });
+      shaft(b, A, rect(A, ne), t, 20, RES, { crown: 2.6, kind: (s) => (s === 'W' ? 'none' : s === 'E' ? 'end' : 'grid') });
+      shaft(b, A, rect(A, ne2), t, 13, RES, { crown: 2.2, kind: (s) => (s === 'W' ? 'none' : s === 'E' ? 'end' : 'blank') });
+      b.prism(rect(A, core), t, t + 22.4 * RES, NC.wall, { top: NC.deck, reach: 'always' });
+      const back = new Wall(b, A.at(52.6, -65.6), A.at(44.6, -65.6));
+      back.quad(0.2, back.L - 0.2, t, t + 21 * RES, 0.03, NC.dark, 'far');
+      skyGardens(b, A, [44.6, 52.6, -65.6, -62.2], 'N', t, 21, 1, true);
+    }
+    // Saga, 21 storeys.
+    {
+      const A = SAGA,
+        y = 10.6,
+        t = y + 3 * LOW,
+        bar: Rect = [20, 30.4, -179.2, -163.1],
+        arm: Rect = [9.6, 23.3, -188.7, -179.2],
+        link: Rect = [20, 28.8, -184.9, -179.2];
+      foot(b, A, bar, y, 2.6, { E: ['w', 's', 's'], N: ['c', 's', 's'], W: ['w', 's', 's'] });
+      foot(b, A, arm, y, 3, { S: ['w', 's', 's'], E: ['v', 'v', 'v'], N: ['c', 's', 's'] });
+      foot(b, A, link, y, 2.6, { E: ['q', 'y', 'y'], S: ['v', 'v', 'v'] }, 3, 2.9);
+      shaft(b, A, rect(A, bar), t, 19, RES, { crown: 4.2, kind: (s) => (s === 'N' || s === 'S' ? 'end' : 'grid') });
+      shaft(b, A, rect(A, arm), t, 16, RES, { crown: 3, kind: (s) => (s === 'E' || s === 'W' ? 'end' : 'grid') });
+      shaft(b, A, rect(A, link), t, 16, RES, { kind: (s) => (s === 'E' ? 'end' : s === 'S' ? 'blank' : 'none') });
+    }
+    // Saga, 18 storeys.
+    {
+      const A = SAGA,
+        y = 6.2,
+        t = y + 3 * LOW,
+        bar: Rect = [-41.7, -28.7, -185, -164.7],
+        arm: Rect = [-36.2, -17.8, -189.6, -179.2];
+      foot(b, A, bar, y, 2, { W: ['w', 's', 's'], E: ['w', 's', 's'], N: ['c', 's', 's'], S: ['c', 'c', 'c'] });
+      foot(b, A, arm, y, 2, { S: ['w', 's', 's'], N: ['c', 's', 's'], W: ['t', 't', 't'] });
+      const top = shaft(b, A, rect(A, bar), t, 13, RES, { crown: 3.8, kind: (s) => (s === 'S' || s === 'N' ? 'end' : 'grid') });
+      shaft(b, A, rect(A, arm), t, 12, RES, { crown: 2.8, kind: (s) => (s === 'W' || s === 'E' ? 'end' : 'grid') });
+      const w = new Wall(b, A.at(-41.7, -171), A.at(-41.7, -178));
+      w.quad(0, w.L, t, top - 1, 0.62, NC.dark, 'far');
+      skyGardens(b, A, [-43.6, -42.3, -178, -171], 'W', t, 13, 1);
+      // Climbers on cables up the blank link wall behind.
+      const c = new Wall(b, A.at(-17.8, -181), A.at(-17.8, -188.5));
+      for (let i = 0; i < 6; i++) c.box(i * 1.3 + 0.4, i * 1.3 + 0.43, y, y + 3 * LOW, 0.5, 0.53, NC.rail, 'near');
     }
   },
 });
+const hoodedAt = (w: Wall, c: number, y: number) => {
+  w.quad(c - 0.62, c + 0.62, y, y + 1.65, 0.03, NC.glass, 'far');
+  w.quad(c - 0.03, c + 0.03, y, y + 1.65, 0.05, NC.frame, 'near');
+  w.shelf(c - 0.75, c + 0.75, y + 1.63, y + 1.72, 0, 0.6, NC.hood, 'mid');
+};

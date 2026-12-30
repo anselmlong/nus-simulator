@@ -1,388 +1,275 @@
-import {
-  clean,
-  defineBuilding,
-  dist2,
-  obb,
-  offset,
-  type Builder,
-  type FacadeRecipe,
-  type P2,
-} from '../../bake/builder.ts';
-import { facing, groundRange, PAL, plinth, wallBox, wallQuad, wallText } from './kit.ts';
+import { clean, defineBuilding, surf, type Builder, type P2, type Ring, type Site } from '../../bake/builder.ts';
+import { faces, type Side } from './college-walls.ts';
+import { strut } from '../halls-east/kit.ts';
+import { Axes, groundRange, PAL, Wall } from './kit.ts';
 
 /**
- * UTown Residence (North Tower r7765113_0 & South Tower r7765114_0), AWP 2011.
- *
- * Replaces campus/utown/residences.ts. Both towers share a 2-storey courtyard podium and an ~8-storey
- * connecting/south-west wing (with the terracotta-ochre end panel visible in utown-towers-02).
- * Heights use Skyscraper Center's ~86 m estimate (verified against CREATE Tower in utown-towers-02
- * and utown-skyline-01) rather than OSM's 96-98.7 m.
+ * UTown Residence: two white slabs of 25 and 24 storeys lying east to west on terracotta bases, each with a low wing.
+ * The aerial shows both roofs as long grey frames; every storey of the long faces is a deep white ledge under teal glass.
  */
-
-const POD_WALL: FacadeRecipe = {
-  kind: 'punched',
-  wall: PAL.utrBuff,
-  glass: PAL.utrGlass,
-  bay: 3.4,
-  open: 0.68,
-  sill: 0.85,
-  head: 2.65,
-  reveal: 0.35,
-  endPier: 1.0,
-  mullion: { width: 0.07, depth: 0, surface: PAL.white },
-  ledge: { depth: 0.3, thick: 0.14, at: 0.0, surface: PAL.utrBuffLight },
+const C = {
+  white: surf('render', '#eceded'),
+  ledge: surf('render', '#f6f6f5'),
+  panel: surf('render', '#d9dbdc'),
+  rib: surf('render', '#d0d3d5'),
+  teal: surf('glass', '#3e8c8a'),
+  frame: surf('metal', '#5c6468'),
+  void: surf('paint', '#565b60'),
+  louvre: surf('louvre', '#6b7075'),
+  terracotta: surf('render', '#c49a82'),
+  topBand: surf('render', '#bb9480'),
+  shutter: surf('louvre', '#6d6468'),
+  pier: surf('render', '#a8705a'),
+  canopy: surf('paint', '#4b4543'),
+  canopyRed: surf('timber', '#7a5546'),
+  roof: surf('concrete', '#9c9a94'),
+  roofEdge: surf('metal', '#86817e'),
+  rail: surf('metal', '#4a4e52'),
+  clear: surf('glass', '#cfe0e0'),
+  notice: surf('sign', '#e8e0cc'),
+  tan: surf('render', '#cdb486'),
 };
+const RES = 3.25,
+  /** The drive on the east; the lawn and the court lie up to 4 m lower. */
+  DRIVE = 18.7,
+  BASE = 6.4;
+const N = new Axes([-325.87, -990.06], [-273.22, -1008.94]);
+const S = new Axes([-302.25, -934.33], [-252.94, -945.9]);
 
-const BANDED_WALL: FacadeRecipe = {
-  kind: 'ribbon',
-  wall: PAL.utrBuff,
-  glass: PAL.utrGlass,
-  bay: 2.6,
-  sill: 0.65,
-  head: 2.55,
-  reveal: 0.36,
-  endPier: 0.9,
-  spandrel: PAL.whiteWarm,
-  mullion: { width: 0.08, depth: 0.08, surface: PAL.utrFrameDark },
-  ledge: { depth: 0.32, thick: 0.14, at: 0.0, surface: PAL.white },
-};
-
-/**
- * Draw the South Tower west facade as photographed in utown-towers-02.jpg:
- * left ~32%: 3 stacks of recessed dark bays with projecting white horizontal balcony slabs;
- * middle ~30%: full-height blank buff/beige wall;
- * right ~38%: recessed 4-5 window-column grid with crisp white horizontal floor bands.
- */
-function southTowerWestFace(b: Builder, a: P2, c: P2, y0: number, floors: number, fh: number) {
-  const L = dist2(a, c);
-  const y1 = y0 + floors * fh;
-  // Base buff wall
-  wallQuad(b, a, c, 0, L, y0, y1, 0, PAL.utrBuff, 'always');
-
-  // Standing outside facing west (n ~ (-0.97, 0.23)), edge runs south-to-north (a is south, c is north)
-  // Check orientation: a -> c has edgeNormal pointing west, so c is on the viewer's LEFT (north), a is on the viewer's RIGHT (south).
-  // Thus u near 0 is SOUTH (right in photo, recessed strip inside dark frame), u near L is NORTH (left in photo, balcony stacks).
-  const uFrameEnd = 2.6; // dark grey frame leg occupies u = 0..2.6
-  const uStripEnd = L * 0.42; // recessed teal-glass window strip: u = 2.6 .. 0.42*L
-  const uBlankEnd = L * 0.68; // full-height blank buff shear wall: u = 0.42*L .. 0.68*L
-  const uBalcEnd = L - 0.6; // 3 stacks of projecting white balcony ledges: u = 0.68*L .. L-0.6
-
-  // Right-side (south) recessed window strip: 4 columns of teal-dark glass + white floor bands
-  const stripCols = 4;
-  const sw = (uStripEnd - uFrameEnd) / stripCols;
-  for (let k = 0; k < floors; k++) {
-    const fy = y0 + k * fh;
-    // Continuous white horizontal floor slab band
-    wallBox(b, a, c, uFrameEnd, uStripEnd, fy, fy + 0.36, 0.02, 0.3, PAL.white, 'far');
-    for (let i = 0; i < stripCols; i++) {
-      const cu0 = uFrameEnd + i * sw + 0.14;
-      const cu1 = uFrameEnd + (i + 1) * sw - 0.14;
-      wallQuad(b, a, c, cu0, cu1, fy + 0.38, fy + fh - 0.12, 0.03, PAL.utrGlass, 'far');
+/** Strips of a tower face from the viewer's left: B blank panel, S ledges and windows, R open recess, L louvres, G sky gardens, F grey frame. */
+type Strip = readonly [kind: 'B' | 'S' | 'R' | 'L' | 'G' | 'F', width: number];
+function towerFace(w: Wall, y0: number, floors: number, strips: readonly Strip[]) {
+  const total = strips.reduce((s, [, x]) => s + x, 0),
+    top = y0 + floors * RES;
+  let x = 0;
+  for (const [kind, share] of strips) {
+    const a = x,
+      z = x + (share * w.L) / total;
+    x = z;
+    if (kind === 'B') {
+      w.box(a, z, y0, top, 0, 0.62, C.white, 'far');
+      for (let k = 1; k < floors; k++) w.quad(a, z, y0 + k * RES - 0.03, y0 + k * RES + 0.03, 0.635, C.rib, 'near');
     }
-    // Vertical dividers
-    for (let i = 1; i < stripCols; i++) {
-      const pu = uFrameEnd + i * sw;
-      wallBox(b, a, c, pu - 0.12, pu + 0.12, fy, fy + fh, 0.02, 0.22, PAL.utrBuffLight, 'mid');
+    if (kind === 'F') w.box(a, z, y0, top + 1.4, 0, 0.7, C.roofEdge, 'always');
+    if (kind === 'R' || kind === 'L') {
+      w.quad(a, z, y0, top, 0.02, kind === 'R' ? C.void : C.louvre, 'far');
+      if (kind === 'R')
+        for (let k = 0; k < floors; k++) {
+          w.shelf(a, z, y0 + k * RES - 0.12, y0 + k * RES + 0.12, 0, 0.12, C.panel, 'mid');
+          w.quad(a + 0.3, a + (z - a) * 0.5, y0 + k * RES + 1.1, y0 + k * RES + 2.6, 0.05, C.teal, 'near');
+        }
     }
-  }
-
-  // Left-side (north) 3 vertical stacks of projecting white balconies/ledges
-  const balcCols = 3;
-  const bw = (uBalcEnd - uBlankEnd) / balcCols;
-  for (let i = 0; i < balcCols; i++) {
-    const bu0 = uBlankEnd + i * bw + 0.2;
-    const bu1 = uBlankEnd + (i + 1) * bw - 0.2;
-    // Vertical buff fin between stacks
-    wallBox(b, a, c, bu1, bu1 + 0.36, y0, y1, 0.02, 0.45, PAL.utrBuffLight, 'far');
-    for (let k = 0; k < floors; k++) {
-      const fy = y0 + k * fh;
-      // Dark recessed opening
-      wallQuad(b, a, c, bu0, bu1, fy + 0.2, fy + fh - 0.15, 0.03, PAL.utrGlass, 'far');
-      // Crisp projecting white balcony slab/ledge
-      wallBox(b, a, c, bu0 - 0.08, bu1 + 0.08, fy, fy + 0.32, 0.02, 0.72, PAL.white, 'far');
-      // Light balustrade rail on balcony
-      wallBox(b, a, c, bu0, bu1, fy + 0.32, fy + 0.95, 0.56, 0.66, PAL.utrFrameDark, 'near');
+    if (kind === 'G') {
+      w.quad(a, z, y0, top, 0.02, C.void, 'far');
+      for (let k = 0; k < floors; k++) {
+        const big = k % 6 === 0;
+        w.shelf(a, z, y0 + k * RES - 0.15, y0 + k * RES + 0.15, 0, big ? 1.1 : 0.3, big ? C.tan : C.panel, big ? 'far' : 'mid');
+        w.quad(a, z, y0 + k * RES + 0.15, y0 + k * RES + 1.15, big ? 1.05 : 0.3, C.louvre, 'mid');
+      }
+    }
+    if (kind === 'S') {
+      w.box(a, a + 0.32, y0, top, 0, 0.55, C.white, 'far');
+      w.box(z - 0.32, z, y0, top, 0, 0.55, C.white, 'far');
+      w.quad(a, z, y0, top, 0.02, C.teal, 'far');
+      const cols = Math.max(2, Math.round((z - a) / 1.45));
+      for (let i = 1; i < cols; i++) w.quad(a + ((z - a) * i) / cols - 0.06, a + ((z - a) * i) / cols + 0.06, y0, top, 0.06, i % 2 ? C.frame : C.panel, 'mid');
+      for (let k = 0; k <= floors; k++) {
+        const y = y0 + k * RES;
+        // Apron wall with a deep white shelf on top of it, and a bracket at either end.
+        w.shelf(a + 0.1, z - 0.1, y - 0.35, y + 0.62, 0, 0.36, C.white, 'far');
+        w.shelf(a - 0.1, z + 0.1, y + 0.62, y + 0.8, 0, 0.95, C.ledge, 'far');
+        for (const e of [a + 0.15, z - 0.4]) w.box(e, e + 0.25, y + 0.05, y + 0.62, 0.3, 0.82, C.ledge, 'near');
+        if (k < floors) w.quad(a + 0.32, z - 0.32, y + 2.35, y + 2.42, 0.07, C.frame, 'near');
+      }
     }
   }
 }
 
-/**
- * Draw the North Tower west/south-west face as photographed in utown-towers-02.jpg (left):
- * broad blank buff wall with a pair of narrow dark window columns near the south/right side.
- */
-function northTowerWestFace(b: Builder, a: P2, c: P2, y0: number, floors: number, fh: number) {
-  const L = dist2(a, c);
-  const y1 = y0 + floors * fh;
-  wallQuad(b, a, c, 0, L, y0, y1, 0, PAL.utrBuff, 'always');
+function tower(b: Builder, A: Axes, r: readonly [number, number, number, number], y0: number, floors: number, look: Record<Side, readonly Strip[]>) {
+  const ring = A.rect(...r),
+    top = y0 + floors * RES,
+    [u0, u1, v0, v1] = r;
+  b.prism(ring, y0 - 0.2, top, C.white, { top: C.roof, reach: 'always' });
+  faces(b, A, ring, (w, side) => towerFace(w, y0, floors, look[side]));
+  // The roof: a wide flat frame held clear of the walls, plant and pipework in the well.
+  const hole = [A.rect(u0 + 3.2, u1 - 3.2, v0 + 3.2, v1 - 3.2)];
+  b.prism(A.rect(u0 + 0.5, u1 - 0.5, v0 + 0.5, v1 - 0.5), top, top + 1.4, C.void, { holes: hole, reach: 'far', collide: false });
+  b.prism(A.rect(u0 - 1.4, u1 + 1.4, v0 - 1.4, v1 + 1.4), top + 1.4, top + 4.6, C.roofEdge, { holes: hole, top: C.roof, bottom: C.frame, reach: 'always' });
+  b.prism(A.rect(u0 + 18, u0 + 31, v0 + 5, v1 - 5), top, top + 5.4, C.panel, { top: C.roof, reach: 'always' });
+  for (const [a, z, c, e, h] of [[6, 10, 5, 12, 2.4], [11, 15, 6, 9, 3], [34, 37, 5, 11, 2.6], [39, 46, 12, 17, 3.2], [33, 38, 13, 17, 2]] as const)
+    b.prism(A.rect(u0 + a, u0 + z, v0 + c, v0 + e), top, top + h, a === 6 || a === 34 ? PAL.plantRed : C.panel, { reach: 'mid', collide: false });
+  return top;
+}
 
-  // Pair of narrow recessed window columns near the south end (u = 0..0.38*L) + subtle stacks on north
-  const cols: [number, number][] = [
-    [2.2, 4.4],
-    [5.2, 7.4],
-    [L * 0.62, L * 0.73],
-    [L * 0.77, L * 0.88],
-  ];
-  for (const [u0, u1] of cols) {
-    if (u1 >= L - 0.6) continue;
-    for (let k = 0; k < floors; k++) {
-      const fy = y0 + k * fh;
-      wallQuad(b, a, c, u0, u1, fy + 0.55, fy + fh - 0.35, 0.03, PAL.utrGlass, 'far');
-      wallBox(b, a, c, u0 - 0.06, u1 + 0.06, fy, fy + 0.3, 0.02, 0.42, PAL.white, 'mid');
-    }
+/** A wing of eight storeys: white fins from base to eaves, teal windows between, a terracotta band and a dark rail on top. */
+function wing(b: Builder, site: Site, ring: Ring, y0: number, floors: number, plain: (mid: P2, L: number) => 'blank' | 'half' | 'skip' | 'windows', A: Axes) {
+  const g = groundRange(site, ring),
+    body = y0 + BASE,
+    band = body + (floors - 1) * RES,
+    top = band + RES;
+  b.prism(ring, Math.min(g.min, y0) - 1, body, C.terracotta, { reach: 'always' });
+  b.prism(ring, body, top, C.white, { top: C.roof, reach: 'always' });
+  faces(b, A, ring, (w, _side, mid) => {
+    const kind = plain(mid, w.L);
+    if (kind === 'skip' || w.L < 1) return;
+    w.box(0, w.L, band, top + 0.1, 0, 0.2, C.topBand, 'far');
+    w.quad(0, w.L, top + 0.1, top + 1.2, 0.15, C.louvre, 'mid');
+    w.box(0, w.L, top + 1.15, top + 1.27, 0.08, 0.2, C.rail, 'far');
+    w.box(0, w.L, body - 0.3, body + 0.2, 0, 0.35, C.white, 'far');
+    const solid = kind === 'blank' ? w.L : kind === 'half' ? w.L * 0.52 : 0;
+    if (solid) for (let k = 1; k < floors * 4; k++) w.quad(0, solid, body + k * (RES / 4), body + k * (RES / 4) + 0.04, 0.02, C.rib, 'near');
+    if (kind === 'blank') return;
+    const n = Math.max(1, Math.round((w.L - solid) / 3.7)),
+      s = (w.L - solid - 0.4) / n;
+    for (let i = 0; i <= n; i++) w.box(solid + i * s, solid + i * s + 0.4, body, band, 0, solid ? 0.5 : 1.1, C.ledge, 'far');
+    for (let i = 0; i < n; i++)
+      for (let k = 0; k < floors - 1; k++) {
+        const y = body + k * RES,
+          x = solid + i * s;
+        w.quad(x + 0.4, x + s, y + 1, y + 2.75, 0.03, C.teal, 'far');
+        w.quad(x + 0.4, x + s, y + 1.4, y + 1.47, 0.05, C.frame, 'near');
+        w.quad(x + s * 0.6 - 0.03, x + s * 0.6 + 0.03, y + 1, y + 2.75, 0.05, C.frame, 'near');
+        w.shelf(x + 0.4, x + s, y + 0.86, y + 1, 0, 0.45, C.ledge, 'mid');
+      }
+  });
+  return top;
+}
+
+/** Ground floor on the drive: terracotta tile, dark roller shutters between square piers. */
+function garages(w: Wall, y0: number, bay: number, open = 0) {
+  const n = Math.max(1, Math.round(w.L / bay)),
+    s = w.L / n;
+  for (let i = 0; i < n; i++) {
+    w.quad(i * s + 0.45, (i + 1) * s - 0.45, y0 - 0.3, y0 + 4.2, 0.04, i < open ? C.void : C.shutter, 'far');
+    w.box(i * s - 0.4, i * s + 0.4, y0 - 1, y0 + 4.6, 0, 0.5, C.terracotta, 'mid');
+  }
+  w.box(0, w.L, y0 + 4.5, y0 + 5.6, 0, 0.6, C.topBand, 'far');
+}
+/** Below the slabs on the lawn and court sides: glazing between terracotta piers. */
+function undercroft(w: Wall, y0: number, y1: number) {
+  const n = Math.max(1, Math.round(w.L / 5)),
+    s = w.L / n;
+  for (let i = 0; i < n; i++) {
+    w.quad(i * s + 0.5, (i + 1) * s - 0.5, y0 + 0.2, y1 - 0.9, 0.04, PAL.darkGlass, 'far');
+    for (const t of [0.33, 0.67]) w.quad(i * s + 0.5 + (s - 1) * t - 0.04, i * s + 0.5 + (s - 1) * t + 0.04, y0 + 0.2, y1 - 0.9, 0.06, C.frame, 'near');
+    w.quad(i * s + 0.5, (i + 1) * s - 0.5, (y0 + y1) / 2 - 0.1, (y0 + y1) / 2 + 0.1, 0.07, C.frame, 'near');
   }
 }
+
+const LONG_S: readonly Strip[] = [['B', 1.2], ['S', 8.6], ['R', 3.6], ['S', 8.8], ['G', 6.6], ['S', 8.2], ['R', 3.6], ['S', 8.8], ['B', 2]];
+const LONG_N = [...LONG_S].reverse();
+const END_E: readonly Strip[] = [['B', 6.8], ['S', 5.8], ['R', 2], ['S', 5.6], ['B', 1.8]];
+const END_W: readonly Strip[] = [['B', 1.4], ['S', 5.6], ['R', 1.8], ['S', 5], ['S', 5], ['B', 2]];
 
 export default defineBuilding({
   id: 'utown-residence',
   replaces: ['r7765113_0', 'r7765114_0'],
   sources: [
-    'dossiers/utown-res/utown-towers-02.jpg: UTR North & South west elevations, dark grey inverted-L frame with sky gap, balcony stacks, blank buff wall, teal window grid, orange NUS sign on South Tower west face, lower terracotta-panel wing',
-    'dossiers/utown-res/utown-skyline-01.jpg: UTR South Tower south facade (dark frame left & top, pale east return, horizontal white bands with dark vertical slots)',
-    'dossiers/utown-core/erc-04.jpg: clear sky west of x=-282 and north of z=-997 confirming podium vs tower massing',
-    'OSM r7765113_0, r7765114_0: footprints, courtyard holes, storey counts (25F North, 24F South)',
-    'Skyscraper Center estimate (~86 m North Tower, corroborated against CREATE Tower in utown-towers-02)',
+    'KartaView 1872624185, 1872623417, 1872620793, 1872621145, 1872623801 (drive on the east and north, 2023): white ledges and teal glass, terracotta base and top band, shutters, dark canopy, glass entrance canopy',
+    'Esri aerial: both towers are slabs about 53 m by 22 m lying east to west, grey roof frames, order of window stacks, recesses and sky gardens on the south faces, curved low wing',
+    'Wikimedia Commons, University Town February 2020 (2): west ends, grey frame leg and the orange NUS on the south tower',
+    'OSM r7765113_0, r7765114_0: footprints, court, storeys 25 and 24',
   ],
   guesses: [
-    'exact east and north rear facades repeat the banded horizontal-slab pattern',
-    'exact internal courtyard podium layout and roof deck finish',
-    'second NUS sign on South Tower south face positioned near top-left of crown band',
+    'north faces of both towers repeat the south faces, which the aerial shows',
+    'storey height 3.25 m, giving about 86 m to the top of the frame',
+    'ground floor on the court and lawn sides: plain glazing between terracotta piers',
+    'plant on the roofs simplified; the grey frame leg put at the east end of the south face',
   ],
   build(b, site) {
-    // ── 1. North Tower (r7765113_0, 25 storeys, ~88 m) ──────────────────────
+    const y1 = DRIVE + BASE;
+    // North tower and its base.
     {
-      const d = site.def('r7765113_0');
-      const ring = clean(d.poly);
-      const holes = (d.holes ?? []).map((h) => clean(h));
-      const g = groundRange(site, ring);
-      const y0 = g.min + 0.2;
-      const fh = 3.32;
-      const podFloors = 2;
-      const podTop = y0 + podFloors * fh;
-
-      plinth(b, ring, g.min - 2.0, y0 + 0.1);
-      b.storeys(ring, { y0, floors: podFloors, floorH: fh, parapet: 0.9, base: g.min - 1.5, holes }, POD_WALL);
-      b.roof(ring, podTop, 0.9, PAL.podiumRoof, PAL.utrBuff, holes);
-
-      // Mid-rise west-side connecting bar (~7 storeys) along north-west wing of courtyard
-      const o = obb(ring);
-      // North Tower shaft sits on the east wing of r7765113_0, keeping clear of ref_05 sky (z > -997, x > -282)
-      const tower = clean([
-        [-280.8, -992.8],
-        [-266.8, -997.4],
-        [-254.2, -951.6],
-        [-269.2, -946.4],
-      ]);
-      const tFloors = 23; // 2 podium + 23 tower = 25 storeys (~83 m + 4.5 m crown = ~87.5 m)
-      const tTop = podTop + tFloors * fh;
-
-      // Solid core for collision & occlusion
-      b.prism(offset(tower, -0.08), podTop, tTop, PAL.utrBuff, {
-        top: PAL.podiumRoof,
-        reach: 'always',
-        collide: true,
-        occlude: true,
+      const slab = [1, 55, -44.2, -23] as const,
+        ring = N.rect(...slab),
+        g = groundRange(site, ring);
+      b.prism(ring, g.min - 1, y1, C.terracotta, { reach: 'always' });
+      faces(b, N, ring, (w, side) => {
+        if (side === 'E') garages(w, DRIVE, 5.5);
+        else if (side !== 'N') undercroft(w, g.min + 1, y1);
       });
-      // Apply detailed faces on all 4 sides of North Tower
-      for (let i = 0; i < tower.length; i++) {
-        const a = tower[i],
-          c = tower[(i + 1) % tower.length];
-        const L = dist2(a, c);
-        if (facing(a, c, -0.85, 0.25, 0.5)) {
-          northTowerWestFace(b, a, c, podTop, tFloors, fh);
-        } else if (L > 25) {
-          // East long facade: horizontal white floor bands + dark glass ribbon
-          for (let k = 0; k < tFloors; k++) {
-            const fy = podTop + k * fh;
-            wallQuad(b, a, c, 1.0, L - 1.0, fy + 0.55, fy + fh - 0.35, 0.04, PAL.utrGlass, 'far');
-            wallBox(b, a, c, 0.6, L - 0.6, fy, fy + 0.34, 0.02, 0.3, PAL.white, 'far');
-          }
-        } else {
-          // Short north & south ends: dark banded window grid with pale end-wall returns
-          for (let k = 0; k < tFloors; k++) {
-            const fy = podTop + k * fh;
-            wallQuad(b, a, c, 2.2, L - 2.2, fy + 0.5, fy + fh - 0.35, 0.04, PAL.utrGlass, 'far');
-            wallBox(b, a, c, 1.8, L - 1.8, fy, fy + 0.32, 0.02, 0.28, PAL.white, 'mid');
-          }
-        }
+      tower(b, N, slab, y1, 23, { S: LONG_S, N: LONG_N, E: END_E, W: END_W });
+      // Low wing round the north of the court, white and blank towards the drive.
+      const low = N.ring([[0, 0], [55.9, 0], [55.9, -23], [45, -23], [45, -12.5], [12, -12.5], [12, -23], [0, -23]]);
+      wing(b, site, low, DRIVE, 7, ([u, v]) => (v < -22.5 ? 'skip' : u > 55 ? 'blank' : 'windows'), N);
+      faces(b, N, low, (w, side, [u]) => {
+        if (side === 'E' && u > 50) garages(w, DRIVE, 5.6);
+        if (side === 'N') undercroft(w, DRIVE - 2, y1);
+      });
+      // One stack of windows turns the corner on to the drive.
+      const e = new Wall(b, N.at(55.9, -4.4), N.at(55.9, 0));
+      for (let k = 0; k < 6; k++) {
+        const y = y1 + k * RES;
+        e.quad(0.4, e.L - 0.3, y + 1, y + 2.75, 0.05, C.teal, 'far');
+        e.shelf(0.2, e.L, y + 0.8, y + 1, 0, 0.7, C.ledge, 'mid');
       }
-
-      // North Tower wide dark grey overhanging roof frame (visible on left of utown-towers-02.jpg)
-      const capRing = offset(tower, 1.35);
-      // Recessed neck just below the oversailing cap
-      b.prism(offset(tower, -0.4), tTop, tTop + 1.1, PAL.utrFrameDark, { reach: 'always', occlude: false });
-      b.prism(capRing, tTop + 1.1, tTop + 4.4, PAL.utrFrame, {
-        bottom: PAL.utrFrameDark,
-        top: PAL.podiumRoof,
-        reach: 'always',
+      e.box(0, 0.35, y1, y1 + 6 * RES, 0, 0.9, C.ledge, 'far');
+      // Long flat canopy over the drive on terracotta piers.
+      b.prism(N.rect(55.9, 60.2, -44, 2.5), DRIVE + 4.6, DRIVE + 5, C.canopy, { bottom: C.canopyRed, reach: 'far', collide: false });
+      for (let v = -43; v <= 1; v += 5.5) b.prism(N.rect(58.2, 59, v - 0.4, v + 0.4), DRIVE - 1.2, DRIVE + 4.6, C.pier, { reach: 'mid' });
+      // Entrance block south of the tower.
+      const hall = N.ring([[42.2, -48], [42.2, -44.2], [54.6, -44.2], [54.6, -60.4], [38, -60.4], [38, -48]]);
+      const h = groundRange(site, hall);
+      b.prism(hall, h.min - 1, y1 - 0.6, C.terracotta, { top: C.roof, reach: 'always' });
+      faces(b, N, hall, (w, side) => {
+        w.box(0, w.L, y1 - 1.4, y1 - 0.4, 0, 0.3, C.white, 'far');
+        if (side === 'E') {
+          w.quad(w.L * 0.42, w.L * 0.74, DRIVE, DRIVE + 3.1, 0.04, PAL.darkGlass, 'far');
+          for (const t of [0.42, 0.58, 0.73]) w.box(w.L * t, w.L * t + 0.12, DRIVE, DRIVE + 3.1, 0, 0.12, C.ledge, 'mid');
+          w.quad(w.L * 0.8, w.L * 0.86, DRIVE + 1.1, DRIVE + 2.1, 0.06, C.notice, 'near');
+          for (let k = 1; k < 9; k++) w.quad(0, w.L, DRIVE + k * 0.62, DRIVE + k * 0.62 + 0.04, 0.02, C.canopyRed, 'near');
+        } else if (side !== 'N') undercroft(w, h.min + 1.4, y1 - 1);
       });
-      b.roofPlant(tower, tTop + 4.4, PAL.utrFrameDark);
-      void o;
+      // Clear glass canopy: a shallow slope hung under white arms, one leaning white column.
+      const u0 = 54.6,
+        u1 = 60.6,
+        v0 = -60,
+        v1 = -51.2,
+        lift = (u: number) => DRIVE + 4.3 + (u - u0) * 0.16;
+      const pane = [N.at(u0, v0), N.at(u1, v0), N.at(u1, v1), N.at(u0, v1)].map((p, i): [number, number, number] => [p[0], lift(i === 1 || i === 2 ? u1 : u0), p[1]]);
+      b.face(pane, [0, 1, 0], C.clear, 'far');
+      b.face([...pane].reverse().map((p): [number, number, number] => [p[0], p[1] - 0.05, p[2]]), [0, -1, 0], C.clear, 'far');
+      for (let v = v0 + 0.3; v < v1; v += 2.1)
+        for (let i = 0; i < 4; i++) {
+          const a = u0 + i * 1.5;
+          b.prism(N.rect(a, a + 1.5, v - 0.09, v + 0.09), lift(a) + 0.12, lift(a + 1.5) + 0.3, C.ledge, { bottom: C.ledge, reach: 'mid', collide: false, occlude: false });
+        }
+      const foot = N.at(55.6, v0 + 1.4),
+        head = N.at(57.6, v0 + 1.4);
+      strut(b, [foot[0], DRIVE - 0.4, foot[1]], [head[0], lift(57.6), head[1]], 0.55, 0.55, C.ledge, 'mid');
     }
-
-    // ── 2. South Tower (r7765114_0, 24 storeys, ~84.5 m) ────────────────────
+    // South tower, its base and the curved wing.
     {
-      const d = site.def('r7765114_0');
-      const ring = clean(d.poly);
-      const holes = (d.holes ?? []).map((h) => clean(h));
-      const g = groundRange(site, ring);
-      const y0 = g.min + 0.2;
-      const fh = 3.3;
-      const podFloors = 2;
-      const podTop = y0 + podFloors * fh;
-
-      plinth(b, ring, g.min - 2.0, y0 + 0.1);
-      b.storeys(ring, { y0, floors: podFloors, floorH: fh, parapet: 0.9, base: g.min - 1.5, holes }, POD_WALL);
-      b.roof(ring, podTop, 0.9, PAL.podiumRoof, PAL.utrBuff, holes);
-
-      // Lower ~8-storey south-west wing with orange-ochre vertical wall panel (utown-towers-02.jpg)
-      const lowWing = clean([
-        [-296.0, -911.5],
-        [-274.0, -913.0],
-        [-272.5, -898.5],
-        [-291.8, -898.0],
-      ]);
-      const wingFloors = 6; // 2 podium + 6 = 8 storeys (~26.6 m)
-      const wingTop = podTop + wingFloors * fh;
-      b.storeys(lowWing, { y0: podTop, floors: wingFloors, floorH: fh, parapet: 0.8 }, (a, c) =>
-        facing(a, c, -0.9, 0.1, 0.5)
-          ? { ...BANDED_WALL, kind: 'blank', wall: PAL.utrOchre }
-          : BANDED_WALL,
-      );
-      b.roof(lowWing, wingTop, 0.8, PAL.podiumRoof, PAL.utrBuff);
-      // Crisp pale border framing the terracotta-ochre panel on the west end
-      for (let i = 0; i < lowWing.length; i++) {
-        const a = lowWing[i],
-          c = lowWing[(i + 1) % lowWing.length];
-        if (facing(a, c, -0.9, 0.1, 0.5)) {
-          const L = dist2(a, c);
-          wallBox(b, a, c, 0, 0.7, podTop, wingTop + 0.8, 0.02, 0.25, PAL.white, 'far');
-          wallBox(b, a, c, L - 0.7, L, podTop, wingTop + 0.8, 0.02, 0.25, PAL.white, 'far');
-          wallBox(b, a, c, 0, L, wingTop + 0.2, wingTop + 0.9, 0.02, 0.25, PAL.white, 'far');
-        }
-      }
-
-      // Main 24-storey South Tower shaft on the east wing of r7765114_0
-      const tower = clean([
-        [-273.5, -941.2],
-        [-253.8, -945.4],
-        [-243.4, -903.4],
-        [-264.2, -898.8],
-      ]);
-      const tFloors = 22; // 2 podium + 22 tower = 24 storeys (~79.2 m + 5.1 m frame = ~84.3 m)
-      const tTop = podTop + tFloors * fh;
-      const frameTop = tTop + 5.1;
-
-      // Solid core for collision & occlusion
-      b.prism(offset(tower, -0.08), podTop, tTop, PAL.utrBuff, {
-        top: PAL.podiumRoof,
-        reach: 'always',
-        collide: true,
-        occlude: true,
+      const slab = [0, 50.6, -22, 0] as const,
+        ring = S.rect(...slab),
+        g = groundRange(site, ring);
+      b.prism(ring, g.min - 1, y1, C.terracotta, { reach: 'always' });
+      faces(b, S, ring, (w, side) => {
+        if (side === 'E') garages(w, DRIVE, 4.4);
+        else undercroft(w, g.min + 1, y1);
       });
-
-      // Edges of South Tower:
-      // Find west edge (n ~ (-0.97, 0.23)), south edge (n ~ (0.23, 0.97)), east edge, north edge
-      let westEdge: [P2, P2] | null = null;
-      let southEdge: [P2, P2] | null = null;
-      for (let i = 0; i < tower.length; i++) {
-        const a = tower[i],
-          c = tower[(i + 1) % tower.length];
-        const L = dist2(a, c);
-        if (facing(a, c, -0.9, 0.2, 0.6)) {
-          westEdge = [a, c];
-          southTowerWestFace(b, a, c, podTop, tFloors, fh);
-        } else if (facing(a, c, 0.2, 0.95, 0.6)) {
-          southEdge = [a, c];
-          // South face (utown-skyline-01): dark frame on left (west), pale white end return on right (east), dense horizontal white slab bands inside
-          wallQuad(b, a, c, 0, L, podTop, tTop, 0, PAL.utrBuffLight, 'always');
-          // East (right) pale return wall: u = 0..2.4 (since a is east, c is west for south-facing edge! Let's verify: edgeNormal(east->west) points SOUTH!)
-          // Wait: check edgeNormal([xEast, zS], [xWest, zS]): dx < 0, dz = 0 -> edgeNormal = (dz, -dx) = (0, +1) = SOUTH!
-          // So a = east corner (u = 0, viewer's right), c = west corner (u = L, viewer's left)!
-          const uEastEnd = 2.4;
-          const uWestEnd = L - 2.6;
-          for (let k = 0; k < tFloors; k++) {
-            const fy = podTop + k * fh;
-            wallQuad(b, a, c, uEastEnd, uWestEnd, fy + 0.42, fy + fh - 0.14, 0.04, PAL.utrGlass, 'far');
-            wallBox(b, a, c, uEastEnd - 0.1, uWestEnd + 0.1, fy, fy + 0.36, 0.02, 0.34, PAL.white, 'far');
-          }
-          // Vertical mullions dividing south facade into dark vertical slots
-          const sCols = 7;
-          for (let j = 1; j < sCols; j++) {
-            const pu = uEastEnd + ((uWestEnd - uEastEnd) * j) / sCols;
-            wallBox(b, a, c, pu - 0.1, pu + 0.1, podTop, tTop, 0.02, 0.24, PAL.utrFrameDark, 'mid');
-          }
-        } else if (L > 25) {
-          // East long facade (rear): banded horizontal slab pattern
-          for (let k = 0; k < tFloors; k++) {
-            const fy = podTop + k * fh;
-            wallQuad(b, a, c, 1.2, L - 1.2, fy + 0.5, fy + fh - 0.3, 0.04, PAL.utrGlass, 'far');
-            wallBox(b, a, c, 0.8, L - 0.8, fy, fy + 0.34, 0.02, 0.28, PAL.white, 'mid');
-          }
-        } else {
-          // North short end: banded window grid with pale returns
-          for (let k = 0; k < tFloors; k++) {
-            const fy = podTop + k * fh;
-            wallQuad(b, a, c, 2.2, L - 2.2, fy + 0.5, fy + fh - 0.3, 0.04, PAL.utrGlass, 'far');
-            wallBox(b, a, c, 1.8, L - 1.8, fy, fy + 0.32, 0.02, 0.28, PAL.white, 'mid');
-          }
-        }
-      }
-
-      // ── Signature Dark Grey Inverted-L Frame on South Tower ──
-      // 1. Vertical dark grey frame leg running full height along the south-west corner (right edge in utown-towers-02, left edge in utown-skyline-01)
-      if (westEdge) {
-        const [a, c] = westEdge; // a = SW corner, c = NW corner
-        const L = dist2(a, c);
-        // Vertical leg at south end (u = -0.8 .. 3.1), standing proud by 0.9 m
-        wallBox(b, a, c, -0.8, 3.1, podTop, frameTop, -0.3, 0.9, PAL.utrFrame, 'always');
-        // Top horizontal frame bar running across entire west face, cantilevered proud with a sky gap underneath
-        wallBox(b, a, c, -0.8, L + 1.0, tTop + 0.9, frameTop, -0.3, 0.96, PAL.utrFrame, 'always');
-        // Recessed dark soffit/connector strip above south-middle so sky peeks under the overhanging left corner (utown-towers-02.jpg)
-        wallBox(b, a, c, 3.1, L * 0.62, tTop, tTop + 0.9, -0.25, 0.2, PAL.utrFrameDark, 'far');
-
-        // Orange raised "NUS" letters near the left (north) end of South Tower's top dark grey band, facing WEST!
-        wallText(b, a, c, 'NUS', {
-          fromLeft: 2.3,
-          y: tTop + 1.85,
-          height: 2.45,
-          out: 1.02,
-          surface: PAL.nusOrange,
-          font: 'helvetiker_bold',
-          depth: 0.16,
-          reach: 'always',
-        });
-      }
-
-      // 2. South face return of the dark grey frame (top bar + left/west vertical leg, visible in utown-skyline-01.jpg)
-      if (southEdge) {
-        const [a, c] = southEdge; // a = SE corner, c = SW corner
-        const L = dist2(a, c);
-        // Left (west) vertical leg at u = L-3.1 .. L+0.8
-        wallBox(b, a, c, L - 3.1, L + 0.85, podTop, frameTop, -0.3, 0.9, PAL.utrFrame, 'always');
-        // Top horizontal dark grey frame bar spanning the south face
-        wallBox(b, a, c, -0.3, L + 0.85, tTop + 0.9, frameTop, -0.3, 0.92, PAL.utrFrame, 'always');
-        // Pale east end return rising to meet the top bar (visible at right of South Tower in utown-skyline-01)
-        wallBox(b, a, c, -0.2, 2.4, podTop, tTop + 0.9, -0.2, 0.32, PAL.utrBuffLight, 'always');
-        // Second orange "NUS" sign on south face top band (distant skyline views)
-        wallText(b, a, c, 'NUS', {
-          fromLeft: 3.6,
-          y: tTop + 1.85,
-          height: 2.25,
-          out: 0.98,
-          surface: PAL.nusOrange,
-          font: 'helvetiker_bold',
-          depth: 0.14,
-          reach: 'always',
-        });
-      }
-
-      // 3. Top roof parapet & plant boxes behind the frame
-      b.prism(offset(tower, -0.3), tTop, tTop + 3.2, PAL.utrFrame, {
-        top: PAL.podiumRoof,
-        reach: 'always',
-        occlude: false,
+      const top = tower(b, S, slab, y1, 22, {
+        S: [['B', 8.4], ['L', 1.4], ['S', 3.4], ['R', 1.6], ['S', 8.8], ['R', 1.8], ['S', 9], ['G', 6.4], ['S', 5], ['F', 1.8]],
+        N: LONG_N,
+        E: END_E,
+        W: END_W,
       });
-      b.roofPlant(tower, tTop + 3.2, PAL.utrFrameDark);
+      const west = new Wall(b, S.at(-1.4, 1.4), S.at(-1.4, -23.4));
+      west.text('NUS', 2.2, top + 1.95, 2.2, 0.06, PAL.nusOrange, 'always');
+      const curve: P2[] = [[-242.6, -903.54], [-253.05, -900.8], [-260.81, -898.76], [-277.23, -897.27], [-291.85, -897.27]];
+      // Bow the outline a little finer than the map does.
+      const inner: P2[] = [S.at(0.6, -28.6), S.at(12, -30.6), S.at(26, -31.2), S.at(39, -30.2), S.at(50.6, -28.4)];
+      const low = clean([...curve, ...inner]);
+      const wt = wing(b, site, low, DRIVE - 0.8, 7, ([u]) => (u > 50 ? 'half' : 'windows'), S);
+      faces(b, S, low, (w, side) => (side === 'E' ? garages(w, DRIVE - 0.2, 5) : undercroft(w, 16.4, DRIVE - 0.8 + BASE)));
+      // Roof garden behind the parapet.
+      b.prism(clean([...curve.slice(1, 4).map((p): P2 => [p[0], p[1] - 3.2]), S.at(12, -32.4), S.at(26, -33), S.at(39, -32)]), wt, wt + 0.5, PAL.hedgeLawn, { reach: 'mid', collide: false });
+      // Planted deck over the court, and the link walls that close it.
+      const deck = clean([S.at(0.4, -21.8), S.at(50.4, -21.8), S.at(50.4, -28.6), ...inner.slice(1, 4).reverse(), S.at(0.8, -28.8)]);
+      b.prism(deck, groundRange(site, deck).min - 1, DRIVE + 4.2, C.terracotta, { top: PAL.hedgeLawn, reach: 'always' });
+      faces(b, S, deck, (w, side) => side === 'E' && garages(w, DRIVE - 0.1, 3.4));
+      // The white box that stands out of the east end half way up.
+      b.prism(S.rect(47, 52.4, -8, -2), y1 + 5 * RES, y1 + 6.1 * RES, C.white, { bottom: C.panel, top: C.roof, reach: 'far', collide: false });
     }
   },
 });
