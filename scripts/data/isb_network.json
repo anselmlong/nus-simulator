@@ -1,5 +1,5 @@
 {
- "_comment": "NUS Internal Shuttle Bus network (Kent Ridge). Route stop sequences: Land Transport Guru stop lists (third-party; NUS publishes route maps only as images). Stop positions from LTA codes or OSM nodes. Withdrawn: E (5 Jan 2026), BTC and L (merged into P, which runs to Bukit Timah campus off-map) per https://uci.nus.edu.sg/resources/faqs/campus-services-transport . Route colours are a game palette, NOT sourced. Applied by scripts/enrich_world.py:apply_isb_network. stops[].publicServices: boarding public bus services at coded stops, from github.com/cheeaun/sgbusdata data/v1/services.json (LTA DataMall), written by scripts/fetch_lta_services.py 2026-12-28.",
+ "_comment": "NUS Internal Shuttle Bus network (Kent Ridge). Route stop sequences: Land Transport Guru stop lists (third-party; NUS publishes route maps only as images). Stop positions from LTA codes or OSM nodes. Withdrawn: E (5 Jan 2026), BTC and L (merged into P, which runs to Bukit Timah campus off-map) per https://uci.nus.edu.sg/resources/faqs/campus-services-transport . Route colours are a game palette, NOT sourced. Applied by scripts/enrich_world.py:apply_isb_network. stops[].publicServices: boarding public bus services at coded stops, from github.com/cheeaun/sgbusdata data/v1/services.json (LTA DataMall), written by scripts/fetch_lta_services.py 2026-12-28. stops[].busBox: the stop's road marking from street photos (style outline / hatchEnd / bay), see scripts/enrich_world.py BUS_BOX_L.",
  "stops": [
   {
    "id": "krbt",
@@ -50,6 +50,11 @@
     "length": 10.2,
     "width": 3.6,
     "source": "OSM w1151101062 (building=roof, shelter_type=public_transport; tags read 2026-12-28): smallest rectangle round the roof outline"
+   },
+   "busBox": {
+    "style": "bay",
+    "source": "KartaView (CC BY-SA) 1872831881 (2023-03-09) / 1875587417 (2023-03-22): the stop sits in a concrete-surfaced lay-by along the kerb, set off from the carriageway by a dashed white edge line, with a yellow band at the kerb by the shelter and no BUS1 yellow box",
+    "confidence": "medium"
    }
   },
   {
@@ -135,6 +140,14 @@
     "length": 12.4,
     "width": 2.5,
     "source": "OSM w1151101061 (building=roof; tags read 2026-12-28): smallest rectangle round the roof outline. No position: the outline lies on the drawn carriageway, so the pad keeps the kerbside set-back from the photo"
+   },
+   "busBox": {
+    "style": "hatchEnd",
+    "hatch": 7.0,
+    "shelterAt": 9.2,
+    "edge": false,
+    "source": "KartaView (CC BY-SA) 2023-03-09 drive (sequence 8326889, camera ~2.2 m; same-drive GPS so relative spacing holds) 1872831465 / 1872831161 / 1872831129 read with scripts/kartaview.py ruler (yaw 90) and plan: upstream (west) end bar ~9 m before the shelter centre, a plain stretch with no outer yellow line visible, then an inner bar near the shelter's downstream end and parallel 45 deg yellow stripes over the kerb lane (~2.75 m wide, not across the carriageway) past the stop pole to the downstream end, ~7 m incl. the inner bar; whole box ~19 m (= BUS1 single bay 18 m + bars). The hatching across the road in front of the shelter in references/isb-stops/ref_01.jpg is this block seen at an angle. KartaView GPS (2023) puts the shelter ~10-15 m east of the OSM stop node and a 2019 drive ~5 m east; the shelter is left at OSM and only the box's offset from it is used",
+    "confidence": "low"
    }
   },
   {
@@ -144,7 +157,12 @@
    "lat": 1.293242,
    "lon": 103.775068,
    "source": "OSM node n1738410356 (network=NUS Internal Shuttle Bus Services), fetched 2026-12-12",
-   "confidence": "high"
+   "confidence": "high",
+   "busBox": {
+    "style": "bay",
+    "source": "KartaView (CC BY-SA) 1872812633 (2023-03-09): the stop sits in a concrete-surfaced lay-by along the kerb, set off from the carriageway by a dashed white edge line, with a yellow band at the kerb by the shelter and no BUS1 yellow box (long covered walkway shelter)",
+    "confidence": "medium"
+   }
   },
   {
    "id": "opp-tcoms",
@@ -153,7 +171,12 @@
    "lat": 1.29372,
    "lon": 103.777015,
    "source": "OSM node n1738410359 (network=NUS Internal Shuttle Bus Services), fetched 2026-12-12",
-   "confidence": "high"
+   "confidence": "high",
+   "busBox": {
+    "style": "outline",
+    "source": "KartaView (CC BY-SA) 1872811497 (2023-03-09): plain BUS1 box, a yellow outer line ~3 m out and yellow end bars, no hatching",
+    "confidence": "medium"
+   }
   },
   {
    "id": "pgpr",
@@ -204,7 +227,12 @@
    "confidence": "high",
    "publicServices": [
     "95"
-   ]
+   ],
+   "busBox": {
+    "style": "bay",
+    "source": "KartaView (CC BY-SA) 1857441321 (2022-07-07): the stop sits in a concrete-surfaced lay-by along the kerb, set off from the carriageway by a dashed white edge line, with a yellow band at the kerb by the shelter and no BUS1 yellow box",
+    "confidence": "medium"
+   }
   },
   {
    "id": "lt27",
@@ -245,7 +273,12 @@
    "confidence": "high",
    "publicServices": [
     "95"
-   ]
+   ],
+   "busBox": {
+    "style": "bay",
+    "source": "KartaView (CC BY-SA) 1872646809 (2023-03-09): the stop sits in a concrete-surfaced lay-by along the kerb, set off from the carriageway by a dashed white edge line, with a yellow band at the kerb by the shelter and no BUS1 yellow box",
+    "confidence": "medium"
+   }
   },
   {
    "id": "opp-uhc",
@@ -334,7 +367,12 @@
     "95B",
     "96A",
     "96B"
-   ]
+   ],
+   "busBox": {
+    "style": "outline",
+    "source": "KartaView (CC BY-SA) 1872658201 (2023-03-09): plain BUS1 box, a yellow outer line ~3 m out and yellow end bars, no hatching",
+    "confidence": "medium"
+   }
   },
   {
    "id": "opp-yih",
@@ -464,7 +502,12 @@
    "publicServices": [
     "95",
     "95B"
-   ]
+   ],
+   "busBox": {
+    "style": "bay",
+    "source": "KartaView (CC BY-SA) 1857690297 (2022-07-26): the stop sits in a concrete-surfaced lay-by along the kerb, set off from the carriageway by a dashed white edge line, with a yellow band at the kerb by the shelter and no BUS1 yellow box (long shelter)",
+    "confidence": "medium"
+   }
   },
   {
    "id": "pgp-foyer",
@@ -493,6 +536,11 @@
     "length": 7.2,
     "width": 2.9,
     "source": "OSM w1151101080 (building=roof, shelter_type=public_transport; tags read 2026-12-28): smallest rectangle round the roof outline"
+   },
+   "busBox": {
+    "style": "bay",
+    "source": "KartaView (CC BY-SA) 1857424169 (2022-07-07): the stop sits in a concrete-surfaced lay-by along the kerb, set off from the carriageway by a dashed white edge line, with a yellow band at the kerb by the shelter and no BUS1 yellow box",
+    "confidence": "medium"
    }
   },
   {
@@ -513,6 +561,11 @@
     "length": 10.7,
     "width": 3.3,
     "source": "OSM w1151101081 (building=roof, shelter_type=public_transport; tags read 2026-12-28): smallest rectangle round the roof outline"
+   },
+   "busBox": {
+    "style": "bay",
+    "source": "KartaView (CC BY-SA) 1857425353 (2022-07-07): the stop sits in a concrete-surfaced lay-by along the kerb, set off from the carriageway by a dashed white edge line, with a yellow band at the kerb by the shelter and no BUS1 yellow box (long covered walkway shelter)",
+    "confidence": "medium"
    }
   },
   {
@@ -553,6 +606,11 @@
     "length": 6.6,
     "width": 2.7,
     "source": "OSM w1151101063 (building=roof, shelter_type=public_transport; tags read 2026-12-28): smallest rectangle round the roof outline"
+   },
+   "busBox": {
+    "style": "outline",
+    "source": "KartaView (CC BY-SA) 1872835113 (2023-03-09; red-paved road): plain BUS1 box, a yellow outer line ~3 m out and yellow end bars, no hatching",
+    "confidence": "medium"
    }
   },
   {
@@ -599,7 +657,12 @@
     "96",
     "151",
     "96B"
-   ]
+   ],
+   "busBox": {
+    "style": "outline",
+    "source": "KartaView (CC BY-SA) 1872662729 (2023-03-09): plain BUS1 box, a yellow outer line ~3 m out and yellow end bars, no hatching",
+    "confidence": "medium"
+   }
   },
   {
    "id": "kent-vale",
@@ -626,7 +689,12 @@
     "183",
     "188",
     "33A"
-   ]
+   ],
+   "busBox": {
+    "style": "bay",
+    "source": "KartaView (CC BY-SA) 1872334121 (2023-03-08): the stop sits in a concrete-surfaced lay-by along the kerb, set off from the carriageway by a dashed white edge line, with a yellow band at the kerb by the shelter and no BUS1 yellow box (a lorry parked in it; Clementi Road)",
+    "confidence": "medium"
+   }
   },
   {
    "id": "jps",

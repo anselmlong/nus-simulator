@@ -1,12 +1,15 @@
 /**
  * Drives the bus on the baked campus with the app's own physics: node tools/check-bus.ts [route]
- * Every route from stop to stop along the guide line, then crashes at full speed from all over campus.
+ * Every route from stop to stop along the guide line with the chase camera behind, then crashes at full speed from all
+ * over campus. Other buses are not on the road here.
  */
+import { ChaseCamera } from '../app/bus-camera.ts';
 import { BUS, BusBody, STEPS_ON_ROAD, type DriveInput } from '../app/bus-physics.ts';
 import { BUS_ROUTES } from '../app/bus-routes.ts';
 import { BusGuide } from '../app/bus-guide.ts';
 import { segDist } from '../bake/geom.ts';
 import { loadWorld } from '../bake/world.ts';
+import { campusRoofs } from './campus-roofs.ts';
 import { campusWalk } from './campus-walk.ts';
 
 const walk = campusWalk(),
@@ -27,16 +30,30 @@ const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** Overlap with walls at the present pose, metres. */
 const overlap = (b: BusBody) => b.probe();
 
+const near: [number, number][] = [];
+for (const route of BUS_ROUTES) {
+  const guide = new BusGuide(route),
+    p = { x: 0, z: 0, dx: 0, dz: 0 };
+  for (let s = 0; s < guide.length; s += 8) near.push([guide.point(s, p).x, p.z]);
+}
+const roofBetween = await campusRoofs(near);
+
 for (const route of BUS_ROUTES) {
   if (only && only !== route.id && only !== '-v') continue;
   const guide = new BusGuide(route),
     body = new BusBody(walk),
+    camera = new ChaseCamera(walk),
     p = { x: 0, z: 0, dx: 0, dz: 0 },
     input: DriveInput = { throttle: 0, steer: 0, floored: false, handbrake: false };
   guide.point(guide.stops[0], p);
   guide.at = guide.stops[0];
   body.place(p.x, walk.surfaceBelow(p.x, p.z, walk.ground(p.x, p.z)! + 1)!, p.z, Math.atan2(p.dx, -p.dz));
-  let time = 0,
+  camera.place(body.y);
+  let camYaw = body.yaw,
+    hidden = 0,
+    longestHidden = 0,
+    lift = 0,
+    time = 0,
     frames = 0,
     off = 0,
     deepest = 0,
@@ -100,7 +117,13 @@ for (const route of BUS_ROUTES) {
           console.log('  hit', body.hit.toFixed(1), body.x.toFixed(0), body.z.toFixed(0), 'at', guide.at.toFixed(0));
       }
       body.hit = 0;
+      camYaw = wrap(camYaw + wrap(body.yaw - camYaw) * (1 - Math.exp(-(2.6 + Math.abs(body.speed) * 0.09) * DT)));
+      camera.update(DT, body, camYaw, -0.14);
       if (frames % 6 === 0) {
+        // A roof between the camera and the bus: the player sees only the roof.
+        hidden = roofBetween([camera.x, camera.y, camera.z], [body.x, body.y + 3.3, body.z]) ? hidden + 0.1 : 0;
+        if (log && hidden > 0 && hidden < 0.15) console.log('  roof in view', body.x.toFixed(0), body.z.toFixed(0));
+        longestHidden = Math.max(longestHidden, hidden);
         if (!onRoad(body.x, body.z)) {
           off++;
           if (log && off % 5 === 1)
@@ -116,6 +139,8 @@ for (const route of BUS_ROUTES) {
         }
         deepest = Math.max(deepest, overlap(body));
         guide.point(guide.at, p);
+        if (Math.hypot(body.x - STEPS_ON_ROAD.x, body.z - STEPS_ON_ROAD.z) > STEPS_ON_ROAD.r + 6)
+          lift = Math.max(lift, Math.abs(guide.height(guide.at) - body.y));
         if (body.grounded && Math.hypot(body.x - STEPS_ON_ROAD.x, body.z - STEPS_ON_ROAD.z) > STEPS_ON_ROAD.r) {
           const under = walk.surfaceBelow(body.x, body.z, body.y + 1.2)! - body.y;
           if (log && under > 0.3 && under > sunk)
@@ -130,15 +155,18 @@ for (const route of BUS_ROUTES) {
     }
     stopped.push(Math.round(time - t0));
   }
-  check(`${route.id} stop to stop`, !stuck && deepest < 0.05 && sunk < 0.7 && off * 6 < frames * 0.03, {
+  const ok = !stuck && !reverses && !hits && deepest < 0.05 && sunk < 0.7 && off * 6 < frames * 0.03;
+  check(`${route.id} stop to stop`, ok && longestHidden < 1 && lift < 1.2, {
     stuck,
     legs: stopped,
     minutes: +(time / 60).toFixed(1),
     offRoadPercent: +((off * 600) / frames).toFixed(1),
     wallOverlap: +deepest.toFixed(3),
     heightError: +sunk.toFixed(2),
+    routeHeightError: +lift.toFixed(2),
     hits,
     reverses,
+    roofHidesBusSeconds: +longestHidden.toFixed(1),
   });
 }
 

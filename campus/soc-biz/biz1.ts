@@ -10,6 +10,7 @@ import {
   type P2,
   type P3,
 } from '../../bake/builder.ts';
+import { atrium, STAIR } from './biz1-atrium.ts';
 import { clipHalfPlane, groundRange, PAL, slopedRailing, strut, wallBox, wallText } from './kit.ts';
 
 /**
@@ -40,11 +41,14 @@ export default defineBuilding({
     'dossiers/biz/biz1-01.jpg: 2011 street-level curved blue-green curtain wall & branching white exoskeleton',
     'dossiers/biz/biz1-kv-01.jpg & biz1-kv-02.jpg: 2023 Kent Ridge Drive approach, wide dark-granite ceremonial entry stairs, recessed dark lobby, plinth sign `NUS BUSINESS SCHOOL / MOCHTAR RIADY BUILDING`',
     'dossiers/central/sfah-02.jpg: NW curve receiving elevated link bridge from Shaw Foundation Alumni House',
+    'NUS Business School walking tour (PDF, 2025, copyright NUS, looked at only): MRB Atrium with bannered galleries, donor wall, The Spread, screen, BIZCareers door; entry stairs',
+    'OSM covered way w1203478209 from the portal across the hall to steps w1201226101 at its north-east corner',
     'OSM w140087160 footprint (8 levels / 32.0 m)',
   ],
   guesses: [
     'north rear elevation facing Hon Sui Sen Memorial Library repeats the curved blue-green curtain wall & branching white columns',
     'exact branching node geometry of the white diagonal exoskeleton approximates the rhythm and density seen in biz1-02.jpg',
+    'the atrium runs straight back from the open portal; its plan (24 x 19 m) and which wall carries what are guessed from three photos, and it stops at the level 4 soffit with light panels where the real one goes on up to the roof',
     'flat roof deck behind the continuous glazed parapet rim',
   ],
   paving: [
@@ -80,9 +84,14 @@ export default defineBuilding({
 
     // --- 1. Lower Ground Carpark Plinth & Undercroft (yBase .. yPodium) ---
     // Slightly inset dark-granite & louvered lower ground plinth (biz1-kv-01.jpg, biz1-kv-02.jpg)
-    const plinthRing = offset(fp, -1.6);
-    b.storeys(
-      plinthRing,
+    // The flight climbs into a notch in the podium, so the podium stands in three parts round it.
+    const { top: P, half, s: S, t: T } = STAIR;
+    const side = (k: number): P2 => [P[0] + S[0] * half * k, P[1] + S[1] * half * k];
+    const front = (ring: P2[]) => clipHalfPlane(ring, P, [-T[0], -T[1]]);
+    const podium = (ring: P2[]) =>
+      [clipHalfPlane(ring, P, T), clipHalfPlane(front(ring), side(-1), [-S[0], -S[1]]), clipHalfPlane(front(ring), side(1), S)].filter((p) => p.length >= 3);
+    for (const part of podium(offset(fp, -1.6))) b.storeys(
+      part,
       { y0: yBase, floors: 2, floorH: (yPodium - yBase) / 2, base: yBase - 1.0 },
       {
         kind: 'ribbon',
@@ -97,7 +106,7 @@ export default defineBuilding({
       },
     );
     // Walkable podium deck slab & soffit at yPodium
-    b.prism(fp, yPodium - 0.55, yPodium, PAL.biz1Granite, {
+    for (const part of podium(fp)) b.prism(part, yPodium - 0.55, yPodium, PAL.biz1Granite, {
       top: PAL.biz1Granite,
       bottom: PAL.concreteDark,
       reach: 'always',
@@ -144,6 +153,9 @@ export default defineBuilding({
       collide: false,
       reach: 'always',
     });
+
+    atrium(b, yPodium, yPortalTop - 0.45, floorH, (x, z) => site.ground(x, z));
+    b.railing([[-261.2, 475.0], [-252.1, 475.1], [-250.4, 474.9], [-247.3, 475.7], [-241.5, 478]], yPodium, 1.05, PAL.metalLight, PAL.glassClear);
 
     // --- 3. Five Continuous Upper Curtain-Wall Storeys bridging over the portal (Levels 4-8, yPortalTop .. yTop) ---
     // Level 4 carries the prominent tall opaque sage-green spandrel band seen across the whole curve in biz1-02.jpg!

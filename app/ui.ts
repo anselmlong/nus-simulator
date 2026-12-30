@@ -1,6 +1,16 @@
 import type { AreaEntry } from '../shared/format.ts';
 import type { CamMode, Mode, StickState } from './controls.ts';
 
+/** "[E] Pet Oreo": the key goes in a small cap. */
+export function keyLabel(b: HTMLElement, label: string) {
+  const [, key, words] = /^(?:\[(.+?)\] )?(.*)$/.exec(label)!;
+  b.textContent = words;
+  if (!key) return;
+  const cap = document.createElement('kbd');
+  cap.textContent = key;
+  b.prepend(cap);
+}
+
 export class UI {
   private placesBtn: HTMLButtonElement;
   private placesLabel: HTMLSpanElement;
@@ -182,7 +192,7 @@ export class UI {
       this.items.set(a.id, btn);
     }
     this.setActiveArea(activeId);
-    document.querySelector<HTMLElement>('#places-wrap')!.hidden = false;
+    document.querySelector<HTMLElement>('#where')!.hidden = false;
     this.controlsBar.hidden = false;
     this.syncWalkControls();
   }

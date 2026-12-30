@@ -21,13 +21,15 @@ export class BusGuide {
   at = 0;
   away = 0;
   private readonly line: readonly number[];
+  private readonly high: readonly number[];
   private readonly run: Float64Array;
 
   constructor(route: BusRouteDef) {
     this.route = route;
-    const { line, stops } = BUS_LANES[route.id],
+    const { line, stops, high } = BUS_LANES[route.id],
       n = line.length / 2;
     this.line = line;
+    this.high = high;
     this.run = new Float64Array(n + 1);
     for (let i = 0; i < n; i++) {
       const j = (i + 1) % n;
@@ -69,6 +71,15 @@ export class BusGuide {
     out.x = this.line[a] + out.dx * L * t;
     out.z = this.line[a + 1] + out.dz * L * t;
     return out;
+  }
+
+  /** Height of the road along the loop, to within half a metre. */
+  height(at: number): number {
+    const s = this.ahead(0, at),
+      i = this.seg(s),
+      a = this.high[i],
+      b = this.high[(i + 1) % this.high.length];
+    return a + ((b - a) * (s - this.run[i])) / (this.run[i + 1] - this.run[i] || 1);
   }
 
   /** Join the loop at the closest place that goes the driver's way, wherever on it that is. */

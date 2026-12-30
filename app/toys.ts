@@ -57,8 +57,8 @@ interface Deps {
   wake: () => void;
 }
 
-const svg = (body: string, size = 20) =>
-  `<svg width="${size}" height="${size}" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true">${body}</svg>`;
+const svg = (body: string, size = 22) =>
+  `<svg width="${size}" height="${size}" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 const ARROW = svg('<path d="M10 17V3.5M4.5 9L10 3.5 15.5 9"/>'),
   TICK = svg('<path d="M4 10.5l4 4 8-9"/>', 18);
 
@@ -108,7 +108,7 @@ export class Toys {
   private goalFar = this.goal.querySelector<HTMLElement>('#goal-far')!;
   private target: { x: number; z: number } | null = null;
   private shown = { name: '', metres: 0, turn: 0 };
-  private bar = el('div', 'toy-bar');
+  private bar = document.querySelector<HTMLDivElement>('#toy-bar')!;
   private mute = el('button', 'mute-btn', svg('<path d="M3 7.5v5h3.2L11 16.5v-13L6.2 7.5z"/><path class="waves" d="M14 7.5a4 4 0 0 1 0 5M16 5a8 8 0 0 1 0 10"/><path class="cross" d="M14.2 8l4 4M18.2 8l-4 4"/>'));
   private trayBtn = el('button', 'toy-btn', svg('<circle cx="10" cy="10" r="7.2"/><path d="M7.3 7.8v.2M12.7 7.8v.2M6.6 11.8a4 4 0 0 0 6.8 0"/>'));
   private tray = el('div', 'toy-tray');
@@ -546,7 +546,7 @@ export class Toys {
   }
 
   private buildHud() {
-    for (const e of [this.goal, this.bar, this.book, this.card]) e.dataset.ui = '';
+    for (const e of [this.goal, this.book, this.card]) e.dataset.ui = '';
     for (const b of [this.goal, this.mute, this.trayBtn]) b.type = 'button';
     this.goal.title = 'Campus passport (P)';
     this.goal.setAttribute('aria-controls', 'passport');
@@ -584,12 +584,12 @@ export class Toys {
       this.tray.append(b);
     }
     this.openTray(false);
-    // Laid out from the right.
     this.bar.append(this.trayBtn, this.mute, this.tray);
     this.book.hidden = this.card.hidden = true;
     this.book.setAttribute('aria-label', 'Campus passport');
     this.card.setAttribute('role', 'status');
-    document.body.append(this.goal, this.bar, this.book, this.card);
+    document.querySelector('#where')!.append(this.goal);
+    document.body.append(this.book, this.card);
 
     window.addEventListener('keydown', (e) => {
       const t = e.target;

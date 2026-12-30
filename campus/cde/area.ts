@@ -5,7 +5,7 @@ const WHITE = surf('render', '#dcddd9'),
   GREY = surf('render', '#8f9396'),
   GLASS = surf('glass', '#3a4c52');
 
-/** The other lecture theatres of the group are blank grey halls (LT6 in lt6-01.jpg); no photo of these four was found. */
+/** The other lecture theatres of the group are blank grey halls (LT6 in lt6-01.jpg); no photo of LT1 was found. */
 const theatre: Partial<GenericSpec> = {
   pilotis: false,
   recipe: { kind: 'blank', wall: GREY, spandrel: WHITE },
@@ -14,8 +14,6 @@ const theatre: Partial<GenericSpec> = {
 
 export const specs: Record<string, GenericSpec> = {
   w139974326: { ...theatre, floors: 2, height: 8, source: 'OSM outline; no photo of LT1, drawn after LT6' },
-  w139974364: { ...theatre, floors: 2, height: 8, source: 'OSM outline; no photo of LT2, drawn after LT6' },
-  w139972031: { ...theatre, floors: 2, height: 8, source: 'OSM outline; no photo of LT7, drawn after LT6' },
   w140084916: {
     floors: 3,
     height: 12,

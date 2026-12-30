@@ -24,8 +24,8 @@
   },
   {
     "id": "soc-biz-terrace",
-    "pos": [-227.5, 27.9, 273.5],
-    "look": [-225.5, 28.0, 250.0]
+    "pos": [-243, 28, 247],
+    "look": [-226, 27.6, 257]
   },
   {
     "id": "soc-biz-com4",
@@ -72,5 +72,9 @@
     "id": "in-terrace-join",
     "pos": [-240, 27.9, 252],
     "look": [-252, 27.4, 242]
-  }
+  },
+  {"id": "in-biz1-atrium", "pos": [-261.5, 13, 463.5], "look": [-245, 14, 449], "photo": "NUS Business School walking tour PDF 2025, MRB Atrium"},
+  {"id": "in-biz1-spread", "pos": [-250, 13, 461], "look": [-255, 13.2, 446], "photo": "NUS Business School walking tour PDF 2025, The Spread"},
+  {"id": "in-lt16", "pos": [-278, 27.8, 291.6], "look": [-288.4, 24.8, 301], "photo": ".audit/dossiers/soc/coolspot-02-lt16-lt17.jpg"},
+  {"id": "in-lt17", "pos": [-262.4, 26.6, 326.8], "look": [-272.4, 22.8, 335.4], "photo": ".audit/dossiers/soc/coolspot-02-lt16-lt17.jpg"}
 ]

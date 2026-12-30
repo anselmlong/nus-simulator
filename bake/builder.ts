@@ -74,6 +74,8 @@ export interface BuildingModule {
   /** World trees inside these rings are dropped: the module plants its own, or a photo shows none. */
   clearTrees?: Ring[];
   build(b: Builder, site: Site): void;
+  /** Runs once every building stands, for passages cut through them with `Builder.bore`. */
+  after?(b: Builder, site: Site): void;
 }
 export const defineBuilding = (m: BuildingModule) => m;
 
@@ -143,6 +145,53 @@ function smoothNormals(r: Ring, closed: boolean): [P2, P2][] {
   ]);
 }
 
+/** Removes the part of every triangle that lies behind all the planes, in place. */
+function cut(m: Mesh, planes: [number, number, number, number][], box: number[]) {
+  const n = m.idx.n,
+    P = () => m.pos.a;
+  let w = 0;
+  const extra: number[] = [];
+  for (let t = 0; t < n; t += 3) {
+    const v = [m.idx.a[t], m.idx.a[t + 1], m.idx.a[t + 2]],
+      a = P(),
+      out = [0, 1, 2].some((k) => v.every((i) => a[i * 3 + k] <= box[k]) || v.every((i) => a[i * 3 + k] >= box[k + 3]));
+    // The polygon still inside every plane tried so far; what each plane shaves off is kept.
+    let poly = v;
+    const kept: number[][] = [];
+    if (!out)
+      for (const [nx, ny, nz, d] of planes) {
+        const side = poly.map((i) => nx * P()[i * 3] + ny * P()[i * 3 + 1] + nz * P()[i * 3 + 2] - d),
+          front: number[] = [],
+          back: number[] = [];
+        poly.forEach((i, k) => {
+          const j = (k + 1) % poly.length,
+            [s, e] = [side[k], side[j]];
+          (s >= 0 ? front : back).push(i);
+          if (s >= 0 !== e >= 0) {
+            const x = between(m, i, poly[j], s / (s - e));
+            front.push(x);
+            back.push(x);
+          }
+        });
+        if (front.length > 2) kept.push(front);
+        poly = back;
+        if (poly.length < 3) break;
+      }
+    if (out || poly.length < 3) {
+      m.idx.a[w++] = v[0];
+      m.idx.a[w++] = v[1];
+      m.idx.a[w++] = v[2];
+    } else for (const f of kept) for (let k = 1; k + 1 < f.length; k++) extra.push(f[0], f[k], f[k + 1]);
+  }
+  m.idx.n = w;
+  for (let i = 0; i < extra.length; i += 3) m.tri(extra[i], extra[i + 1], extra[i + 2]);
+}
+function between(m: Mesh, i: number, j: number, t: number): number {
+  const mix = (a: Float32Array, k: number) => lerp(a[i * 3 + k], a[j * 3 + k], t),
+    [p, n] = [m.pos.a, m.nrm.a];
+  return m.vert([mix(p, 0), mix(p, 1), mix(p, 2)], [mix(n, 0), mix(n, 1), mix(n, 2)], m.col.a[i]);
+}
+
 export interface PrismOpts {
   holes?: Ring[];
   top?: Surface | false;
@@ -192,6 +241,45 @@ export class Builder {
       this.walls.push(a[0], a[1], b[0], b[1], y0, y1);
     }
   }
+  /** Cut the space over a convex ring between two heights out of everything built so far: faces, walls and shade, not floors. */
+  bore(ring0: Ring, y0: number, y1: number) {
+    const ring = clean(ring0, 1e-3),
+      box = bbox(ring),
+      // Kept where n.p >= d for some plane: the inside of the cut lies below every one of them.
+      planes: [number, number, number, number][] = ring.map((p, i) => {
+        const [nx, nz] = edgeNormal(p, ring[(i + 1) % ring.length]);
+        return [nx, 0, nz, nx * p[0] + nz * p[1] + 0.02];
+      });
+    planes.push([0, 1, 0, y1 + 0.02], [0, -1, 0, -y0 - 1e-3]);
+    for (const m of this.lods) cut(m, planes, [box[0], y0, box[1], box[2], y1, box[3]]);
+    const kept: number[] = [];
+    for (let i = 0; i < this.walls.length; i += 6) {
+      const [ax, az, bx, bz, lo, hi] = this.walls.slice(i, i + 6);
+      let t0 = 0,
+        t1 = 1;
+      if (lo < y1 && hi > y0)
+        for (const [nx, , nz, d] of planes.slice(0, -2)) {
+          const [a, c] = [nx * ax + nz * az - d, nx * bx + nz * bz - d];
+          if (a >= 0 && c >= 0) t0 = 1;
+          else if (a >= 0) t0 = Math.max(t0, a / (a - c));
+          else if (c >= 0) t1 = Math.min(t1, a / (a - c));
+        }
+      else t0 = 1;
+      if (t0 >= t1) {
+        kept.push(ax, az, bx, bz, lo, hi);
+        continue;
+      }
+      const at = (t: number): P2 => [ax + (bx - ax) * t, az + (bz - az) * t],
+        [p, q] = [at(t0), at(t1)];
+      if (t0 > 1e-3) kept.push(ax, az, ...p, lo, hi);
+      if (t1 < 1 - 1e-3) kept.push(...q, bx, bz, lo, hi);
+      if (lo < y0 - 0.02) kept.push(...p, ...q, lo, y0);
+      if (hi > y1 + 0.02) kept.push(...p, ...q, y1, hi);
+    }
+    this.walls = kept;
+    this.occ.remove(ring, y0, y1);
+  }
+
   /** Let people stand on it. */
   floor(ring: Ring, y: number, holes: readonly Ring[] = []) {
     if (ring.length < 3 || !Number.isFinite(y)) return;

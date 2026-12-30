@@ -4,14 +4,12 @@ import {
   dist2,
   edgeNormal,
   hash,
-  inside,
   offset,
   type Builder,
   type FacadeRecipe,
   type P2,
 } from '../../bake/builder.ts';
-import { ceiling } from '../rooms/kit.ts';
-import { TO_TERRACE } from './com2-hall.ts';
+import { terrace } from './terrace.ts';
 import { circleRing, clipHalfPlane, groundRange, PAL, slopedRailing, wallBox, wallText } from './kit.ts';
 
 /**
@@ -38,7 +36,8 @@ import { circleRing, clipHalfPlane, groundRange, PAL, slopedRailing, wallBox, wa
 const ID = 'r15780831_0';
 const BRIDGE_ID = 'w1167145239';
 
-const TERRACE_Z = 247.0;
+/** The Terrace and the open corridors round it start here; the cafe and kiosk stand north of it on the plan. */
+const TERRACE_Z = 237.5;
 
 export default defineBuilding({
   id: 'soc-com3-terrace',
@@ -48,20 +47,22 @@ export default defineBuilding({
     'dossiers/soc/com3-01.jpg: 2023 curved mid-grey precast podium, cascading green ivy terrace, silver picket railings, corrugated silver-grey metal cladding, curved bioswale wall',
     'dossiers/soc/com3-02.jpg: 2023 curved SW loading bay canopy on cylindrical column & tall charcoal retaining wall',
     'dossiers/soc/com4-01.jpg: 2023 COM3 sweeping east facade, dark charcoal deep overhanging eaves with warm bronze/wood soffits, blue ribbon glass, `sea Building` sign, enclosed link bridge to COM4',
-    'old-src/src/landmarks/canteens.ts & NUS News Aug 2022: The Terrace walk-in canteen inside COM3 south wing (z > 245, 8 stalls, amber stools, circular air wells)',
+    'old-src/src/landmarks/canteens.ts & NUS News Aug 2022: The Terrace walk-in canteen inside COM3 south wing',
+    'comp.nus.edu.sg/about/venues COM3 Level 1 floor plan (public page, copyright NUS, looked at only): eight stalls on an arc round the skylight, washing area and stairs behind, corridors open on three sides',
+    'bba.nus.edu.sg NUS BIZ School Self Guided Walking Tour 2025 page 5 (PDF, copyright NUS, looked at only): white ceiling and columns, skylight lettered THE TERRACE, grey and timber floor, booths, long and high tables, screen, yoghurt kiosk',
     'OSM r15780831_0 footprint (6 storeys / 24.0 m) & w1167145239 link bridge',
   ],
   guesses: [
     'west facade of COM3 facing COM1/COM2 repeats the stratified curved dark-fascia, wood-soffit & ribbon-glass bands',
-    'interior layout of The Terrace (north stall row along z=248, two circular ceiling light wells, dining tables) synthesized from old canteens.ts and NUS News revamp text',
+    'The Terrace: the plan has no scale and fits the outline to about 5 m, so walls, stalls, columns and tables stand roughly; stall names and their order, which side the big screen and the yoghurt kiosk are on, and table counts',
     'flat green-bordered roof deck with rooftop plant enclosures',
   ],
   grades: [
     // Level ground smoothly inside The Terrace south-wing footprint (west/south graded down so hill never pokes through floor; east kept inset at x=-207.5 from Research Link valley)
     {
       ring: clean([
-        [-252.0, 246.0],
-        [-207.5, 246.0],
+        [-250.0, 236.0],
+        [-207.5, 236.0],
         [-207.5, 294.0],
         [-252.0, 294.0],
       ]),
@@ -71,8 +72,8 @@ export default defineBuilding({
   ],
   clearTrees: [
     clean([
-      [-252.0, 244.0],
-      [-200.0, 244.0],
+      [-252.0, 235.0],
+      [-200.0, 235.0],
       [-200.0, 294.0],
       [-252.0, 294.0],
     ]),
@@ -100,11 +101,6 @@ export default defineBuilding({
 
     // Split footprint at z = TERRACE_Z so north main block is solid on the ground while south wing hosts walk-in The Terrace
     const northPart = clipHalfPlane(fp, [0, TERRACE_Z], [0, -1]);
-    // The way in from COM2's hall takes the corner beside the shared wall (footway w1284613061).
-    const corner = northPart.findIndex((p) => Math.abs(p[1] - TERRACE_Z) < 1e-6 && p[0] < -245),
-      [join, , inner] = TO_TERRACE;
-    northPart.splice(corner, 1, [inner[0], TERRACE_Z], TO_TERRACE[1], join);
-    const inJoin = (p: P2) => TO_TERRACE.slice(0, 3).some((q) => dist2(p, q) < 0.01);
     const southPart = clipHalfPlane(fp, [0, TERRACE_Z], [0, 1]);
 
     // --- 1. Ground Podium Level (yBase .. yPodiumTop) ---
@@ -125,9 +121,9 @@ export default defineBuilding({
       b.storeys(
         northPart,
         { y0: yPodiumTop, floors: 1, floorH: yL3 - yPodiumTop },
-        (a, c) => ({
-          kind: inJoin(a) && inJoin(c) ? 'blank' : 'ribbon',
-          wall: inJoin(a) && inJoin(c) ? PAL.whiteWall : PAL.com3Metal,
+        () => ({
+          kind: 'ribbon',
+          wall: PAL.com3Metal,
           glass: PAL.com3Glass,
           spandrel: PAL.com3Metal,
           bay: 2.0,
@@ -137,9 +133,6 @@ export default defineBuilding({
           mullion: { width: 0.06, depth: 0.08, surface: PAL.metalDark },
         }),
       );
-      b.prism(TO_TERRACE, yTerrace - 0.4, yTerrace, PAL.tileCanteen, { reach: 'mid', collide: false, occlude: false });
-      b.floor(TO_TERRACE, yTerrace);
-      ceiling(b, TO_TERRACE, yL3 - 0.15, PAL.whiteWall);
     }
 
     // --- 2. Cascading Green Ivy Planter Trough & Silver Picket Railings along Curved East/SE Valley Face (com3-01.jpg) ---
@@ -183,6 +176,9 @@ export default defineBuilding({
       collide: false,
       reach: 'mid',
     });
+
+    // The ivy trough and railing stop for the way in from Research Link.
+    b.bore([[-206.5, 257.2], [-201.5, 257.2], [-201.5, 261.8], [-206.5, 261.8]], yPodiumTop + 0.02, yL3 - 0.6);
 
     // --- 3. WALK-IN THE TERRACE CANTEEN inside South Wing (z > 247, y = 26.2..30.8 m) ---
     if (southPart.length >= 3) {
@@ -319,63 +315,7 @@ function buildCom3Com4Bridge(b: Builder) {
  * Open enterable portals on both west (COM2 side) and east (Research Link stair) sides.
  */
 function buildTheTerraceCanteen(b: Builder, site: { ground(x: number, z: number): number }, southPart: P2[], yFloor: number, yCeil: number) {
-  const ceil = yCeil - 0.15;
-  const roomH = ceil - yFloor;
-
-  // Walkable tiled dining hall floor & ceiling soffit pierced by two circular light/air wells (NUS News 2022)
-  b.prism(southPart, yFloor - 0.4, yFloor, PAL.tileCanteen, { top: PAL.tileCanteen, collide: false, occlude: false, reach: 'mid' });
-  b.floor(southPart, yFloor);
-
-  const well1 = circleRing(-231.0, 263.5, 2.8, 16);
-  const well2 = circleRing(-218.5, 273.5, 2.8, 16);
-  b.prism(southPart, ceil, yCeil + 0.1, PAL.com3Fascia, {
-    holes: [well1, well2],
-    bottom: PAL.whiteWall,
-    collide: false,
-    occlude: false,
-    reach: 'mid',
-  });
-  // Circular timber light-well coffer rims + bright warm-lit coffer tops inside each well (NUS News 2022)
-  for (const [wx, wz] of [
-    [-231.0, 263.5],
-    [-218.5, 273.5],
-  ] as const) {
-    b.prism(circleRing(wx, wz, 3.1, 16), ceil - 0.35, ceil + 0.15, PAL.com3SoffitWood, {
-      holes: [circleRing(wx, wz, 2.75, 16)],
-      collide: false,
-      occlude: false,
-      reach: 'near',
-    });
-    // Bright illuminated skylight/air-well coffer cap recessed 0.55 m above ceiling line
-    b.prism(circleRing(wx, wz, 2.85, 16), ceil + 0.55, ceil + 0.7, PAL.signWhite, {
-      bottom: PAL.signWhite,
-      collide: false,
-      occlude: false,
-      reach: 'near',
-    });
-  }
-  // Ceiling linear LED troffer strips brightening The Terrace dining hall
-  for (let gx = -238; gx <= -210; gx += 7.0) {
-    for (let gz = 254; gz <= 282; gz += 6.0) {
-      if (!inside(southPart, gx, gz)) continue;
-      if (dist2([gx, gz], [-231.0, 263.5]) < 3.6 || dist2([gx, gz], [-218.5, 273.5]) < 3.6) continue;
-      b.box([gx, ceil - 0.06, gz], [2.4, 0.06, 0.45], PAL.signWhite, { reach: 'near' });
-    }
-  }
-
-  // Structural columns supporting COM3's upper floors through the open-air Terrace dining hall
-  for (const [cx, cz] of [
-    [-239.0, 257.0],
-    [-225.0, 257.0],
-    [-212.0, 257.0],
-    [-235.0, 272.0],
-    [-223.0, 279.0],
-    [-211.0, 272.0],
-  ] as const) {
-    if (inside(southPart, cx, cz)) {
-      b.column(cx, cz, 0.42, yFloor, yCeil, PAL.com3Podium, 'mid');
-    }
-  }
+  terrace(b, southPart, yFloor, yCeil);
 
   // --- Open Perimeter & Walk-In Entrances ---
   // Broad welcoming staircase on the east Research Link curve (x = -204.5, z = 259) climbing from valley path into The Terrace
@@ -404,71 +344,4 @@ function buildTheTerraceCanteen(b: Builder, site: { ground(x: number, z: number)
     font: 'helvetiker_bold',
     reach: 'mid',
   });
-
-  // --- North Hawker Stall Row (8 stalls + Tray Return along z = 248.2, facing south into dining hall) ---
-  // Ported from old-src/src/landmarks/canteens.ts: Western, Malay, Indian, Korean, Chicken Rice, Mixed Veg Rice, Drinks, Yong Tau Foo
-  const stalls: { name: string; color: typeof PAL.stallRed }[] = [
-    { name: 'WESTERN', color: PAL.stallNavy },
-    { name: 'MALAY', color: PAL.stallTeal },
-    { name: 'INDIAN', color: PAL.stallOrange },
-    { name: 'KOREAN', color: PAL.stallNavy },
-    { name: 'CHICKEN RICE', color: PAL.stallRed },
-    { name: 'MIXED VEG', color: PAL.stallGreen },
-    { name: 'DRINKS', color: PAL.stallGold },
-    { name: 'YONG TAU FOO', color: PAL.stallRed },
-    { name: 'TRAY RETURN', color: PAL.com3Fascia },
-  ];
-  const stallW = 3.4;
-  const xStart = -240.0;
-  const zBack = 247.3;
-  const zFront = 250.3;
-
-  // Continuous back wall behind the stall row separating The Terrace from north COM3 core
-  b.box([xStart + (stalls.length * stallW) / 2, yFloor, zBack], [stalls.length * stallW + 2.0, roomH, 0.35], PAL.offWhite, {
-    collide: true,
-    reach: 'mid',
-  });
-
-  stalls.forEach((st, idx) => {
-    const x0 = xStart + idx * stallW;
-    const xm = x0 + stallW / 2;
-    // Partition wall between stalls
-    b.box([x0, yFloor, (zBack + zFront) / 2], [0.16, 3.2, zFront - zBack], PAL.offWhite, { collide: true, reach: 'near' });
-    // Serving counter (low block with dark counter top)
-    b.box([xm, yFloor, zFront], [stallW - 0.16, 0.96, 0.65], PAL.stallCream, { collide: true, reach: 'near' });
-    b.box([xm, yFloor + 0.96, zFront], [stallW - 0.12, 0.08, 0.72], PAL.metalMid, { reach: 'near' });
-    // Colourful illuminated overhead stall signboard fascia
-    b.box([xm, yFloor + 2.35, zFront + 0.08], [stallW - 0.1, 0.82, 0.22], st.color, { reach: 'near' });
-    // Menu board on the stall back wall
-    b.box([xm, yFloor + 1.55, zBack + 0.25], [stallW - 0.6, 0.75, 0.08], PAL.signDark, { reach: 'near' });
-    // 3D stall name text facing south (+z)
-    b.text(st.name, {
-      at: [x0 + 0.25, yFloor + 2.65, zFront + 0.22],
-      along: [1, 0],
-      height: 0.2,
-      surface: PAL.signWhite,
-      font: 'helvetiker_bold',
-      reach: 'near',
-    });
-  });
-
-  // --- Canteen Dining Tables & Amber-Yellow Stools (from old canteens.ts stoolColor: 0xe0a21f) ---
-  for (let gx = -238; gx <= -210; gx += 4.6) {
-    for (let gz = 256; gz <= 284; gz += 4.2) {
-      // Keep clear of the two circular light-well centers & entry aisles
-      if (!inside(southPart, gx, gz)) continue;
-      if (Math.abs(gz - 259.5) < 2.2 && (gx < -236 || gx > -211)) continue;
-      if (dist2([gx, gz], [-231.0, 263.5]) < 2.0 || dist2([gx, gz], [-218.5, 273.5]) < 2.0) continue;
-      // Table top & central steel leg
-      b.box([gx, yFloor + 0.72, gz], [1.65, 0.07, 0.85], PAL.tableTop, { collide: true, reach: 'near' });
-      b.box([gx, yFloor, gz], [0.16, 0.72, 0.55], PAL.metalDark, { reach: 'near' });
-      // 4 signature amber-yellow canteen stools
-      for (const sx of [-0.48, 0.48]) {
-        for (const sz of [-0.66, 0.66]) {
-          b.box([gx + sx, yFloor + 0.42, gz + sz], [0.34, 0.07, 0.34], PAL.stoolYellow, { reach: 'near' });
-          b.box([gx + sx, yFloor, gz + sz], [0.08, 0.42, 0.08], PAL.metalDark, { reach: 'near' });
-        }
-      }
-    }
-  }
 }
