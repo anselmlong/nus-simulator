@@ -1189,3 +1189,4 @@ Finished backlog items and the work log of the old, runtime-built client (tag `p
   current GEDTM30 + SLA contour DTM the "aye-sbv-cutting" ends read 18.3 / 21.6 m (1.7% over 191 m), matching the near-level
   road in KartaView 1856981353-1856981945 (2022-08-15) and 1856588601. Source note rewritten (no geometry change), spot
   aye-sbv-eastbound added. Left: cutting width, bank and abutment look (new item).
+- 2026-12-30: Medical Drive footbridge arm w1561302420 "blocked": the check walked into the closed lift doors of its liftEnd deck (as w1148565259). tools/check-streets.ts now stops liftEnd walks at the doors and skips lift ends in the open-end list; foot bridge failures 2 -> 0, no geometry change. Left: stairs w459364016 and covered way w1167289508 failures (new items).

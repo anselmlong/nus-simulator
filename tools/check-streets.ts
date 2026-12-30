@@ -120,7 +120,14 @@ for (const f of flights) {
   report('stairs', `${f.road.id} forwards`, follow(path, T[0].y, (p) => tread.get(p) ?? null));
   report('stairs', `${f.road.id} backwards`, follow(path.slice().reverse(), T[T.length - 1].y, (p) => tread.get(p) ?? null));
 }
-for (const d of plan.decks.values()) if (!d.vehicle) report('foot bridge', d.road.id, follow(new Track(d.pts).run(0.2, Infinity), d.y[0], (p) => deckAt(d, p[0], p[1])));
+// A deck that ends at a lift stops at its closed doors (bake/streets/bridges.ts): walk it up to them, not into them.
+const shut = (d: { road: { liftEnd?: P2 }; pts: readonly P2[] }, k: number) => !!d.road.liftEnd && dist2(d.pts[k], d.road.liftEnd) < 1;
+for (const d of plan.decks.values())
+  if (!d.vehicle) {
+    const track = new Track(d.pts),
+      door = Walk.RADIUS + 0.4;
+    report('foot bridge', d.road.id, follow(track.run(shut(d, 0) ? door : 0.2, shut(d, d.pts.length - 1) ? track.length - door : Infinity), d.y[0], (p) => deckAt(d, p[0], p[1])));
+  }
 const world = loadWorld();
 for (const r of world.roads) if (r.kind === 'covered' && !r.bridge && !r.tunnel && !r.landmark) report('covered way', r.id, follow(r.pts, t.at(...r.pts[0]) + 0.3, () => null));
 
@@ -133,7 +140,7 @@ for (const d of decks) {
       met = decks.some((o) => o !== d && o.pts.some((q, k) => k && segDist(p[0], p[1], o.pts[k - 1], q) < o.road.width / 2 + 0.5) && Math.abs(deckAt(o, p[0], p[1]) - d.y[i]) < 0.35);
     const step = flights.some((f) => [f.treads[0], f.treads[f.treads.length - 1]].some((q) => (dist2(q.a, p) < 1.5 || dist2(q.b, p) < 1.5) && Math.abs(q.y - d.y[i]) < 0.35));
     const wall = world.buildings.some((q) => inside(q.poly, p[0], p[1]) || ringDist(q.poly, p[0], p[1]) < 3);
-    if (Math.abs(gap) > 0.35 && !met && !step) console.log(wall ? 'END AT BUILDING' :'OPEN END', d.road.id, d.road.kind, p.map(Math.round).join(), `${gap.toFixed(2)} m above ground`);
+    if (Math.abs(gap) > 0.35 && !met && !step && !shut(d, i)) console.log(wall ? 'END AT BUILDING' :'OPEN END', d.road.id, d.road.kind, p.map(Math.round).join(), `${gap.toFixed(2)} m above ground`);
   }
 }
 console.log(`${flights.length} flights, ${decks.length} decks; failures`, failed);
