@@ -136,6 +136,11 @@ export default defineBuilding({
       for (let j = 0; j < n; j++) bay(b, new Plane(w.xz((j * w.len) / n), w.xz(((j + 1) * w.len) / n)), k++ % 2 === 0, false);
     }
 
+    // The west porch leads into the hall of library-atrium.ts: clear the shell behind it, which stands 1.5 m in.
+    const porch: P2 = [580.35, -41.6],
+      [ux, uz] = [Math.cos((DOOR * Math.PI) / 180), Math.sin((DOOR * Math.PI) / 180)];
+    b.bore([[0.6, -3.6], [8.9, -3.6], [8.9, 3.6], [0.6, 3.6]].map(([u, v]): P2 => [porch[0] + ux * u - uz * v, porch[1] + uz * u + ux * v]), Y - 0.05, Y + 3.2);
+
     // Entrance lobby: glass you can see through, warm light, open doors in the middle bay.
     b.prism(lobby, low, Y, S.floor);
     b.prism(lobby, RINGS[0] - 0.5, RINGS[0] - 0.3, S.warm, { bottom: S.warm, collide: false });
