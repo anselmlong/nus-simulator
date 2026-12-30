@@ -165,6 +165,22 @@ export class Forest {
     });
     return Math.max(0.5, Math.min(1, Math.sqrt(DENSE / Math.max(1, tris))));
   }
+  /** Daylight left on the ground here: about a third under a crown or in its shadow, whole in the open. */
+  daylight(x: number, z: number): number {
+    const d = this.data;
+    let open = 1;
+    this.grid.each(x, z, 14, (i) => {
+      const t = TREE_SPECIES[d[i + 4]],
+        k = d[i + 3],
+        r = t.radius * k * 0.9,
+        // The shadow lies this far from the stem.
+        cast = (t.height * k * 0.65) / M.SUN_DIR.y,
+        dx = x - d[i],
+        dz = z - d[i + 2];
+      if (Math.min(Math.hypot(dx, dz), Math.hypot(dx + M.SUN_DIR.x * cast, dz + M.SUN_DIR.z * cast)) < r) open = 0.35;
+    });
+    return open;
+  }
   update(cam: THREE.PerspectiveCamera, frustum: THREE.Frustum, tiles: Tiles) {
     const all = [...this.lod0, ...this.lod1, ...this.plants, this.plantsFar],
       d = this.data,

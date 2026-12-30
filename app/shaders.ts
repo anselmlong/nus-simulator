@@ -128,7 +128,7 @@ void main() {
   float ao = vC.a, refl = 0.0, gloss = 0.0, glow = 0.0, wall = level ? 0.0 : 1.0, far1 = smoothstep(0.35, 1.2, max(d.x, d.y)); vec3 inside = vec3(0.0);
   // Weather: rain carries dirt off every ledge and sill, so streaks hang from the top edge of a face and fade as they run down; splash and algae climb from the ground.
   // Kerbs and steps are too low to show either, and rooms stay dry.
-  float out1 = smoothstep(0.22, 0.5, ao), worn = smoothstep(0.36, 0.68, nz.r), tall = smoothstep(0.35, 1.1, vH.x + vH.y), drip = wall * upright * tall * out1 * smoothstep(0.46, 0.74, nf.g + 0.20 * exp(-vH.y * 2.2)) * (exp(-vH.y * 1.1) + 0.05) * (0.25 + 0.75 * worn),
+  float out1 = smoothstep(0.22, 0.5, ao), worn = smoothstep(0.36, 0.68, nz.r), tall = smoothstep(0.35, 1.1, vH.x + vH.y), drip = wall * upright * tall * out1 * smoothstep(0.46, 0.74, nf.g + 0.20 * exp(-vH.y * 2.2)) * (exp(-vH.y * 1.1) + 0.05) * (0.10 + 0.72 * worn),
     damp = wall * tall * out1 * smoothstep(1.1, -0.1, vH.x + (0.5 - nz.g) * 1.4) * (0.25 + 0.75 * worn), pond = out1 * step(0.9, n.y) * smoothstep(0.38, 0.68, nz.r + 0.12 * (nf.r - 0.5));
   switch (vM) {
     case ${MAT.glass}: {
@@ -154,7 +154,7 @@ void main() {
     case ${MAT.sign}: glow = 0.12; break;
     default: {
       // Painted render: storeys and bays were repainted at different times, then streaked by rain.
-      float bay = hash1(floor(uv / vec2(6.6, 3.4))) - 0.5; alb *= 0.90 + 0.13 * nz.r + 0.035 * bay * upright * wall;
+      float bay = hash1(floor(uv / vec2(6.6, 3.4))) - 0.5; alb *= mix(1.0, 0.90 + 0.13 * nz.r + 0.035 * bay * upright * wall, 0.25 + 0.75 * out1);
       alb *= 1.0 - vec3(0.30, 0.31, 0.35) * drip - vec3(0.20, 0.17, 0.24) * damp - vec3(0.30, 0.30, 0.33) * pond; }
   }
   float nl = max(dot(n, uSun), 0.0), sh = nl > 0.0 ? sunlight(vW, normalize(vN)) : 0.0;

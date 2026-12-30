@@ -887,7 +887,7 @@ async function boot() {
       const groundH = walk.approxGround(ctl.pos.x, ctl.pos.z) ?? ctl.pos.y - 60;
       // Under trees and roofs the exposure opens by up to a stop, as a phone camera's does; from the air it stays put.
       const low = 1 - THREE.MathUtils.smoothstep(cam.position.y - groundH, 9, 18),
-        want = 1 + 1.05 * low * (1 - THREE.MathUtils.smoothstep(tiles.openness(cam.position.x, cam.position.z, ctl.camDir), 0.4, 0.9)),
+        want = 1 + 1.05 * low * (1 - THREE.MathUtils.smoothstep(tiles.openness(cam.position.x, cam.position.z, ctl.camDir, (x, z) => forest?.daylight(x, z) ?? 1), 0.4, 0.9)),
         exposure = M.shared.uExposure;
       exposure.value = captureMode ? want : THREE.MathUtils.lerp(exposure.value, want, 1 - Math.exp(-Math.min(rawDt, 0.1) / 0.45));
       if (Math.abs(want - exposure.value) > 0.01) dirty = true;

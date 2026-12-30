@@ -316,17 +316,19 @@ export class Tiles {
     return out;
   }
   /** Mean sky seen by the ground in the 20 m ahead, 0 to 1: what a camera held here would set its exposure by. */
-  openness(x: number, z: number, dir: { x: number; z: number }): number {
+  openness(x: number, z: number, dir: { x: number; z: number }, daylight: (x: number, z: number) => number): number {
     const turn = Math.atan2(dir.z, dir.x);
     let sum = 0,
       n = 0;
     for (const r of [1.5, 4, 8, 13, 20])
       for (const a of [-0.45, 0, 0.45]) {
-        const u = (x + r * Math.cos(turn + a) - WORLD.minX) / LEAF,
-          v = (z + r * Math.sin(turn + a) - WORLD.minZ) / LEAF,
+        const px = x + r * Math.cos(turn + a),
+          pz = z + r * Math.sin(turn + a),
+          u = (px - WORLD.minX) / LEAF,
+          v = (pz - WORLD.minZ) / LEAF,
           l = this.leaves.get(`0-${Math.floor(u)}-${Math.floor(v)}`);
         if (!l?.sky) continue;
-        sum += l.sky[Math.floor((v % 1) * LEAF) * LEAF + Math.floor((u % 1) * LEAF)] / 255;
+        sum += (l.sky[Math.floor((v % 1) * LEAF) * LEAF + Math.floor((u % 1) * LEAF)] / 255) * daylight(px, pz);
         n++;
       }
     return n ? sum / n : 1;

@@ -253,7 +253,10 @@ export function plant(
   }
 
   const low: Put = (kind, x, z, size, yaw, tint) => {
-    if (!hides(b, x, z, size * 0.5, terrain.at(x, z) + size * 0.9)) put(kind, x, z, size, yaw, tint);
+    // In front of a name the bed is kept clipped low.
+    const s = [size, 0.55, 0.4].find((s) => s <= size && !hides(b, x, z, s * 0.5, terrain.at(x, z) + s * 0.9));
+    if (s) put(kind, x, z, s, yaw, tint);
+    return !!s;
   };
   const strips = runs(world.shrubs ?? [], b, terrain, near, built, low);
   foot(world, o.owned, terrain, near, built, low, strips);
@@ -264,7 +267,7 @@ export function plant(
   return { trees: instances(b, terrain), plants, strips };
 }
 
-type Put = (kind: Plant, x: number, z: number, size: number, yaw: number, tint: number) => void;
+type Put = (kind: Plant, x: number, z: number, size: number, yaw: number, tint: number) => boolean;
 /** What grows together in one bed: the back row, the front row, and the shade of green (above 1: lime or maroon). */
 const MIXES: { back: Plant; front: Plant; size: [number, number]; tint: number }[] = [
   { back: 'bush', front: 'mound', size: [1.35, 0.95], tint: 0.35 },
@@ -276,12 +279,13 @@ const MIXES: { back: Plant; front: Plant; size: [number, number]; tint: number }
 ];
 /** One mix to a 34 m patch, so a stretch of path or wall is planted as one job, as groundsmen do. */
 const mixAt = (x: number, z: number) => MIXES[Math.floor(hash(Math.floor(x / 34), Math.floor(z / 34), 91) * MIXES.length)];
-/** Two staggered rows from p to q, the taller one on the left. A guess in kind and height. */
-function border(p: P2, q: P2, terrain: Terrain, paved: Paved, put: Put, deep = 0.42) {
+/** Two staggered rows from p to q, the taller one on the left. A guess in kind and height. False when next to nothing could stand. */
+function border(p: P2, q: P2, terrain: Terrain, paved: Paved, put: Put, deep = 0.42): boolean {
   const d = Math.max(0.01, Math.hypot(q[0] - p[0], q[1] - p[1])),
     ux = (q[0] - p[0]) / d,
     uz = (q[1] - p[1]) / d,
     mix = mixAt(p[0], p[1]);
+  let n = 0;
   for (let s = 0.25; s < d + 0.2; s += 0.62)
     for (const row of [1, -1]) {
       const j = (k: number) => hash(p[0] + s, p[1], k + row) - 0.5,
@@ -291,8 +295,9 @@ function border(p: P2, q: P2, terrain: Terrain, paved: Paved, put: Put, deep = 0
         z = p[1] + uz * t - ux * o;
       if (paved.has(x, z) || hash(x, z, 94) < 0.12) continue;
       const kind = row > 0 ? mix.back : mix.front;
-      put(kind, x, z, mix.size[row > 0 ? 0 : 1] * lerp(0.75, 1.2, hash(x, z, 95)), hash(z, x, 96) * 6.283, clamp(mix.tint + j(97) * 0.5, 0, 0.99));
+      if (put(kind, x, z, mix.size[row > 0 ? 0 : 1] * lerp(0.75, 1.2, hash(x, z, 95)), hash(z, x, 96) * 6.283, clamp(mix.tint + j(97) * 0.5, 0, 0.99))) n++;
     }
+  return n > d;
 }
 
 /** Whether something this wide and high would stand in front of lettering, on a wall or on a sign of its own. */
@@ -388,8 +393,7 @@ function foot(
             Math.abs(terrain.at(...at(s, off + 1)) - terrain.at(...at(s, off - 0.5))) < 0.7;
         if (on && from) {
           // Outward is on the left going from a to c, so the way back puts the tall row against the wall.
-          border(p, from, terrain, paved, put);
-          strips.push([from, p, 0.95]);
+          if (border(p, from, terrain, paved, put)) strips.push([from, p, 0.95]);
         }
         from = on ? p : null;
       }
@@ -473,8 +477,7 @@ function runs(
         const a = hash(p.z, p.x, 74) * Math.PI,
           reach = lerp(0.9, 1.7, hash(p.x, p.z, 75)),
           end = (k: number): P2 => [p.x + Math.cos(a) * reach * k, p.z + Math.sin(a) * reach * k];
-        border(end(-1), end(1), terrain, paved, put, 0.35);
-        strips.push([end(-0.8), end(0.8), 0.7]);
+        if (border(end(-1), end(1), terrain, paved, put, 0.35)) strips.push([end(-0.8), end(0.8), 0.7]);
         continue;
       }
       if (!clipped && coloured) put('mound', p.x, p.z, p.size * 1.7, p.x * 7.1, shade(tint, p.x, p.z));
@@ -489,9 +492,10 @@ function runs(
           put('hedge', mx, mz, size, Math.atan2(q.z - p.z, q.x - p.x), tint);
           hedge(b, terrain, p, q, size, tint, [p.links.length < 2, q.links.length < 2]);
         } else {
-          if (coloured) put('mound', mx, mz, p.size * 1.3, mx * 5.3, shade(tint, mx, mz));
-          else border([p.x, p.z], [q.x, q.z], terrain, paved, put);
-          strips.push([[p.x, p.z], [q.x, q.z], coloured ? 0.65 : 0.85]);
+          const grown = coloured
+            ? put('mound', mx, mz, p.size * 1.3, mx * 5.3, shade(tint, mx, mz))
+            : border([p.x, p.z], [q.x, q.z], terrain, paved, put);
+          if (grown) strips.push([[p.x, p.z], [q.x, q.z], coloured ? 0.65 : 0.85]);
         }
       }
     }

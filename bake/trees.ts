@@ -268,7 +268,7 @@ function habit(s: Species): Habit {
     case 'raintree':
       return umbrella(s);
     case 'broadleaf':
-      return { fork: s.height * 0.24, girth: 0.3, clumps: crown(s, 0.2, 27, [0.24, 0.44], 0.72, 0.4, 0.62), cell: CELL.broad, density: 1.9, size: 1.15, level: 0.12, arch: 0.3 };
+      return { fork: s.height * 0.24, girth: 0.3, clumps: crown(s, 0.2, 23, [0.2, 0.38], 0.72, 0.42, 0.6), cell: CELL.broad, density: 1.9, size: 1.15, level: 0.12, arch: 0.3 };
     case 'forest':
       return { fork: s.height * 0.34, girth: 0.24, clumps: crown(s, 0.26, 28, [0.26, 0.46], 0.75, 0.6, 0.68), cell: CELL.broad, density: 1.5, size: 1.3, level: 0.1, arch: 0.15 };
     case 'shrub':
