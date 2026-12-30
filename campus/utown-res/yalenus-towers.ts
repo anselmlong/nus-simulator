@@ -1,5 +1,5 @@
 import { defineBuilding, surf, type Builder, type P2, type P3 } from '../../bake/builder.ts';
-import { faces, NC, NUSC, SAGA, shaft, storeys, type Side } from './college-walls.ts';
+import { crown, faces, NC, NUSC, SAGA, shaft, storeys, type Side } from './college-walls.ts';
 import { Axes, quad3, Wall } from './kit.ts';
 
 /**
@@ -82,7 +82,10 @@ export default defineBuilding({
         wing: Rect = [13.8, 23.2, 104, 115.8],
         stub: Rect = [36, 40.1, 116.4, 121.6];
       for (const r of [bar, wing, stub]) foot(b, A, r, y, 3.6, { E: ['w', 's', 's'], S: ['-', 's', 's'], N: ['p', 'p', 'p'], W: ['c', 'p', 'p'] });
-      const top = shaft(b, A, rect(A, bar), t, 22, RES, { crown: 6.4, bay: 3.6, kind: (s, m) => (s === 'S' ? 'end' : s === 'W' && m[1] < 116 ? 'none' : 'grid') });
+      // The north-west corner stands clear of the stair front and has rooms on both sides; south of it the west face is covered.
+      const top = shaft(b, A, A.rect(23.2, 36, 115.8, 123.8), t, 22, RES, { bay: 3.6, kind: (s) => (s === 'S' ? 'none' : 'grid') });
+      shaft(b, A, A.rect(23.2, 36, 98, 115.8), t, 22, RES, { bay: 3.6, kind: (s) => (s === 'S' ? 'end' : s === 'E' ? 'grid' : 'none') });
+      crown(b, A, rect(A, bar), top, 6.4);
       // The stair front beside it: blank but for one slit, as high as the shaft.
       shaft(b, A, rect(A, [17.5, 23.2, 104, 115.8]), t, 22, RES, { crown: 5.6, kind: (s) => (s === 'N' ? 'end' : s === 'S' ? 'grid' : 'blank') });
       shaft(b, A, rect(A, [13.8, 17.5, 104, 109.2]), t, 18, RES, { crown: 3.6, kind: (s) => (s === 'W' ? 'grid' : 'blank') });

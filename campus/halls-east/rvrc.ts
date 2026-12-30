@@ -7,7 +7,7 @@ import { PAL as HALLS, groundRange, orientedFace, strut } from './kit.ts';
  * Blocks A to E up the slope are in rvrc-blocks.ts.
  */
 const C = {
-  brick: surf('brick', '#a4583f'),
+  brick: surf('brick', '#97645a'),
   band: surf('metal', '#dfe1e2'),
   steel: surf('metal', '#4a4f55'),
   roof: surf('metal', '#303339'),
@@ -25,8 +25,8 @@ const C = {
   louvre: surf('louvre', '#2d2a29'),
   plant: surf('metal', '#d5d6d2'),
   white: surf('render', '#e6e4de'),
-  coral: surf('render', '#cf8478'),
-  coping: surf('render', '#bd7468'),
+  coral: surf('render', '#cf938a'),
+  coping: surf('render', '#c08379'),
   upper: surf('render', '#efeae2'),
   shutter: surf('louvre', '#d8cdb8'),
   frame: surf('metal', '#e2dccd'),

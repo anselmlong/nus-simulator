@@ -9,7 +9,7 @@ import { groundRange, orientedFace, strut } from './kit.ts';
  * towards the court, and gable ends cut by two white slots.
  */
 const C = {
-  brick: surf('brick', '#b0664f'),
+  brick: surf('brick', '#9f6e62'),
   white: surf('render', '#ebe7e0'),
   soffit: surf('render', '#d9d4cb'),
   tile: surf('rooftile', '#8f4f41'),
@@ -478,7 +478,7 @@ export default defineBuilding({
   ],
   paving: [{ ring: A.rect(-110.5, -106.5, 211.4, 217.5), kind: 'concrete' },
     // Fire engine access between Block C and the white wall
-    { ring: [[49, -188], [47, -195], [29, -190.2], [8, -195.4], [-4, -200], [-5.5, -196.5], [9, -190.5], [30, -185.4]], kind: 'stone' }],
+    { ring: [[36, -185.8], [35, -191.8], [29, -190.2], [8, -195.4], [-4, -200], [-5.5, -196.5], [9, -190.5], [30, -185.4]], kind: 'stone' }],
   build(b, site) {
     for (const k of BLOCKS) block(b, site, k);
     blockC(b);
