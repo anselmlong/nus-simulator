@@ -36,7 +36,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
   Done 2026-12-30: not a geometry fault. The walker crossed the whole level-1 arm and stopped at the closed lift doors
   that bridges.ts puts across a liftEnd deck (w1148565259 failed the same way). check-streets now walks liftEnd decks up
   to the doors and no longer lists their lift ends as open ends: foot bridge failures 2 -> 0.
-- [ ] Stairs w459364016 (near (83.9, -54.4)): `tools/check-streets.ts` walking forwards ends at y 20.81 where the tread
+- [ ] (in progress 2026-12-30, scheduled run) Stairs w459364016 (near (83.9, -54.4)): `tools/check-streets.ts` walking forwards ends at y 20.81 where the tread
   expects 19.80 (seen 2026-12-30). Find which floor the walker stands on and why it is 1 m above the flight.
 - [ ] Covered way w1167289508 at (525.7, -534.7): `tools/check-streets.ts` is blocked by a linkway post together with a
   generic building (seen 2026-12-30). Check whether the post stands inside the walking line and move it if so.
