@@ -26,7 +26,7 @@ const PAVE = surf('paver', '#a8a49b'),
   SOFFIT = surf('render', '#dcdad4');
 
 export const PASSAGES: Passage[] = [
-  { way: 'w438846905', building: 'UTown Residence North Tower', line: [[-258.3, -966.6], [-260.6, -965.9], [-255.9, -950.1]], width: 3, y: [18, 17.7, 17.9], head: 3, open: [true, false], wall: surf('render', '#c49a82') },
+  { way: 'w438846905', building: 'UTown Residence North Tower', line: [[-258.3, -966.6], [-260.6, -965.9], [-255.9, -950.1]], width: 3, y: [18, 17.7, 17.9], head: 3, open: [true, false], wall: surf('render', '#d9bfb0') },
   { way: 'w746945693', building: 'BIZ2', line: [[-98.9, 366], [-98.3, 376.1], [-96.6, 390.5]], width: 3.2, y: [19.75, 20.6, 21.85], head: 2.8 },
   { way: 'w1035571337', building: 'MD11', line: [[568.2, 84], [605.7, 97.6], [610.2, 99.2]], width: 3.2, y: 20.42, head: 3.2, open: [false, true] },
   { way: 'w438383146', building: 'Chinese Library', line: [[-341.2, -68.6], [-309.6, -57.6]], width: 3, y: [44.35, 42], head: 2.8, open: [true, false] },

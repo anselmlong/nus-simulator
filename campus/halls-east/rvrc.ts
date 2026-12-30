@@ -7,11 +7,12 @@ import { PAL as HALLS, groundRange, orientedFace, strut } from './kit.ts';
  * Blocks A to E up the slope are in rvrc-blocks.ts.
  */
 const C = {
-  brick: surf('brick', '#97645a'),
+  brick: surf('brick', '#9d6050'),
   band: surf('metal', '#dfe1e2'),
   steel: surf('metal', '#4a4f55'),
-  roof: surf('metal', '#303339'),
-  soffit: surf('metal', '#54575a'),
+  roof: surf('paint', '#2b2d32'),
+  soffit: surf('paint', '#25272a'),
+  strut: surf('paint', '#2a2c30'),
   mesh: surf('metal', '#8d908e'),
   green: surf('glass', '#2f6660'),
   dark: surf('glass', '#28343a'),
@@ -25,11 +26,11 @@ const C = {
   louvre: surf('louvre', '#2d2a29'),
   plant: surf('metal', '#d5d6d2'),
   white: surf('render', '#e6e4de'),
-  coral: surf('render', '#cf938a'),
-  coping: surf('render', '#c08379'),
+  coral: surf('render', '#cc948c'),
+  coping: surf('render', '#bc867d'),
   upper: surf('render', '#efeae2'),
   shutter: surf('louvre', '#d8cdb8'),
-  frame: surf('metal', '#e2dccd'),
+  frame: surf('paint', '#b29c7e'),
   hood: surf('metal', '#eceae4'),
   tile: surf('rooftile', '#b9573f'),
   stone: surf('concrete', '#8f8f85'),
@@ -111,7 +112,7 @@ function annexWing(b: Builder) {
   for (let i = 0; i <= BAYS; i++) {
     const u = i * BAY;
     b.prism(R.rect(u - 0.28, u + 0.28, -0.55, 0), L4, L4 + 0.95, C.brick, { reach: 'far' });
-    strut(b, at3(R, u, -0.3, L4 + 0.9), at3(R, u, 1.5, ROOF - 0.05), 0.14, 0.24, C.steel, 'far');
+    strut(b, at3(R, u, -0.3, L4 + 0.9), at3(R, u, 1.5, ROOF - 0.05), 0.1, 0.16, C.strut, 'far');
     if (i === BAYS) continue;
     const s = wallOf(b, R, [u + BAY - 0.3, -0.25], [u + 0.3, -0.25]);
     if (i > 7) s.quad(0, s.L, L4 + 0.05, L4 + 0.95, 0, C.green, 'mid');
@@ -161,8 +162,8 @@ function annexLane(b: Builder, site: Site) {
   for (let i = 0; i <= BAYS + 1; i++) {
     const u = 1 + i * BAY;
     b.prism(R.rect(u - 0.28, u + 0.28, -25.8, -25.2), L4, L4 + 1, C.brick, { reach: 'far' });
-    strut(b, at3(R, u, -25.4, L4 + 1), at3(R, u, -26.6, ROOF), 0.16, 0.26, C.steel, 'far');
-    strut(b, at3(R, u, -25.4, L4 + 1), at3(R, u, -22.8, ROOF), 0.14, 0.2, C.steel, 'mid');
+    strut(b, at3(R, u, -25.4, L4 + 1), at3(R, u, -26.6, ROOF), 0.11, 0.18, C.strut, 'far');
+    strut(b, at3(R, u, -25.4, L4 + 1), at3(R, u, -22.8, ROOF), 0.1, 0.16, C.strut, 'mid');
   }
   for (const [u, v] of [[46.4, -26.6], [47.8, -26.6], [49.2, -26.6], [45, -26.4], [42, -24.9]]) {
     b.prism(R.rect(u - 0.55, u + 0.55, v - 0.45, v + 0.45), L4 + 0.1, L4 + 1.75, C.plant, { reach: 'mid', collide: false });
@@ -231,20 +232,26 @@ function pavilion(b: Builder) {
   // Roof
   const y = L4 - 0.15,
     hole = R.rect(47.6, 53.6, 11.5, 20.2);
-  b.prism(R.rect(43.6, 57.2, -3.8, 23.2), y, y + 0.35, C.roof, { holes: [hole], bottom: C.soffit, reach: 'always' });
+  b.prism(R.rect(43.6, 57.2, -3.8, 23.2), y, y + 0.24, C.roof, { holes: [hole], bottom: C.soffit, reach: 'always' });
   for (let i = 0; i < 17; i++) b.prism(R.rect(47.6, 53.6, 11.7 + i * 0.51, 11.9 + i * 0.51), y + 0.05, y + 0.22, C.mesh, { reach: 'mid', collide: false, occlude: false });
   for (const v of [14.4, 17.3]) b.prism(R.rect(47.6, 53.6, v - 0.12, v + 0.12), y - 0.1, y + 0.25, C.roof, { reach: 'mid', collide: false });
   for (const [u, v, foot] of [[46.3, 19, L2], [54.6, 18.3, L2], [46.4, 11, L3], [54.6, 11, L3], [46.4, 13.6, L3], [54.6, 13.6, L3]]) {
-    const p = R.at(u, v);
-    b.column(p[0], p[1], 0.09, foot, y, C.steel, 'far');
+    // Slender posts in pairs
+    for (const k of [-0.16, 0.16]) {
+      const p = R.at(u, v + k);
+      b.column(p[0], p[1], 0.06, foot, y, C.strut, 'far');
+    }
   }
   // Steel stair up from the deck to the top floor of the wing
   b.prism(R.rect(43.4, 46, 6.6, 9), L3 - 0.2, L3, C.steel, { top: C.deck });
   b.stairs(R.at(44.6, 6.6), R.at(44.6, 1), 1.5, L3, L4, C.steel);
   mesh(b, R, [[46, 9], [43.4, 9], [43.4, 6.6]], L3);
-  for (const u of [43.7, 45.5]) {
-    orientedFace(b, [at3(R, u, 6.6, L3 - 0.3), at3(R, u, 1, L4 - 0.3), at3(R, u, 1, L4 + 1.1), at3(R, u, 6.6, L3 + 1.1)], [Math.sign(u - 44.6) * 0.96, 0, 0.27], C.mesh, 'far');
-    orientedFace(b, [at3(R, u, 6.6, L3 - 0.3), at3(R, u, 1, L4 - 0.3), at3(R, u, 1, L4 + 1.1), at3(R, u, 6.6, L3 + 1.1)], [-Math.sign(u - 44.6) * 0.96, 0, -0.27], C.mesh, 'far');
+  // Open rails: a dark string under the treads, a handrail and thin bars
+  for (const u of [43.75, 45.45]) {
+    const at = (k: number, up: number) => at3(R, u, 6.6 - 5.6 * k, L3 + (L4 - L3) * k + up);
+    strut(b, at(0, -0.12), at(1, -0.12), 0.06, 0.28, C.strut, 'far');
+    strut(b, at(0, 1.08), at(1, 1.08), 0.05, 0.05, C.mesh, 'mid');
+    for (let k = 0; k <= 24; k++) strut(b, at(k / 24, 0), at(k / 24, 1.08), 0.025, 0.025, C.mesh, 'near');
   }
 }
 
@@ -290,6 +297,8 @@ const T = new Axes([0, 0], [0.9354, 0.3536]);
 const FL = 3;
 /** Where the road end of the east wing steps back. */
 const FRONT = 7.7;
+/** Width of the balcony slot between the two halves of that end. */
+const SLOT = 2.4;
 type Rect = readonly [number, number, number, number];
 const WINGS: Rect[] = [
   [-36.2, -26.2, 138, 162],
@@ -321,43 +330,57 @@ function hip(b: Builder, [u0, u1, v0, v1]: Rect, y: number, along: 'u' | 'v', ov
   b.prism(T.rect(...(along === 'v' ? ([w0, w1, l0, l1] as const) : ([l0, l1, w0, w1] as const))), y - 0.2, y, C.coping, { top: false, bottom: C.upper, collide: false, occlude: false });
 }
 
-/** One room window: a slatted leaf, two dark lights, a sill, and a white awning held off the top. */
+/** How far the wall stands out round each window, so that the glass lies deep in it (1857576745). */
+const REVEAL = 0.42;
+const WIN = { w: 1.5, h: 1.65, sill: 0.95 };
+
+/** One room window at the back of its reveal: a slatted leaf, two dark lights in brown frames, and a white awning propped out from the head. */
 function roomWindow(b: Builder, f: Wall, x: number, y: number, wall: typeof C.coral) {
-  const w = 1.5,
-    h = 1.65;
+  const { w, h } = WIN;
   f.quad(x, x + w, y, y + h, 0.02, C.dark, 'far');
-  f.quad(x + 0.04, x + 0.48, y + 0.05, y + 1.25, 0.04, C.shutter, 'mid');
-  for (const k of [0, 0.5, 0.99, 1.47]) f.quad(x + k - 0.02, x + k + 0.05, y, y + h, 0.05, C.frame, 'near');
-  for (const k of [0, 1.27, h - 0.06]) f.quad(x, x + w, y + k, y + k + 0.07, 0.05, C.frame, 'near');
-  f.box(x - 0.15, x + w + 0.15, y - 0.12, y, 0, 0.14, wall, 'mid');
-  const a: P3[] = [f.at(x - 0.02, y + 1.42, 0.05), f.at(x + w + 0.02, y + 1.42, 0.05), f.at(x + w + 0.02, y + 1.02, 0.68), f.at(x - 0.02, y + 1.02, 0.68)],
+  f.quad(x + 0.04, x + 0.48, y + 0.05, y + 1.25, 0.06, C.shutter, 'mid');
+  for (const k of [0, 0.5, 0.99, 1.43]) f.quad(x + k, x + k + 0.07, y, y + h, 0.1, C.frame, 'mid');
+  for (const k of [0, 1.27, h - 0.07]) f.quad(x, x + w, y + k, y + k + 0.07, 0.1, C.frame, 'near');
+  f.box(x - 0.1, x + w + 0.1, y - 0.1, y, REVEAL, REVEAL + 0.08, wall, 'mid');
+  const a: P3[] = [f.at(x + 0.02, y + h - 0.08, REVEAL - 0.08), f.at(x + w - 0.02, y + h - 0.08, REVEAL - 0.08), f.at(x + w - 0.02, y + h - 0.52, REVEAL + 0.56), f.at(x + 0.02, y + h - 0.52, REVEAL + 0.56)],
     o = f.at(0, 0, 1),
     i = f.at(0, 0, 0),
     n: P2 = [o[0] - i[0], o[2] - i[2]];
-  orientedFace(b, a, [n[0] * 0.53, 0.85, n[1] * 0.53], C.hood, 'mid');
-  orientedFace(b, a.map((p): P3 => [p[0], p[1] - 0.04, p[2]]), [-n[0] * 0.53, -0.85, -n[1] * 0.53], C.hood, 'near');
+  orientedFace(b, a, [n[0] * 0.53, 0.85, n[1] * 0.53], C.hood, 'far');
+  orientedFace(b, a.map((p): P3 => [p[0], p[1] - 0.04, p[2]]), [-n[0] * 0.53, -0.85, -n[1] * 0.53], C.hood, 'mid');
 }
 
 const rows = (y: number, fn: (y: number, k: number) => void) => {
   for (let k = 0; k < 8; k++) fn(y + k * FL, k);
 };
 
-function rooms(b: Builder, f: Wall, y0: number, cols = Math.round((f.L - 0.8) / 2.75)) {
-  const p = (f.L - 0.8) / cols;
+/** Rooms on a face. The wall is built up round the windows; `turn` says which ends (left, right) meet another face of rooms. */
+function rooms(b: Builder, f: Wall, y0: number, cols = Math.round((f.L - 0.8) / 2.75), turn: readonly [boolean, boolean] = [false, false]) {
+  const p = (f.L - 0.8) / cols,
+    [x0, x1] = [turn[0] ? -REVEAL : 0, f.L + (turn[1] ? REVEAL : 0)],
+    mid = y0 + 3 * FL,
+    at = (i: number) => 0.4 + (i + 0.5) * p - WIN.w / 2,
+    skin = (a: number, z: number, y: number, h: number, low = false) => f.box(a, z, y, h, 0, REVEAL, h <= mid + 0.01 ? C.coral : C.upper, 'always', low);
   rows(y0, (y, k) => {
-    for (let i = 0; i < cols; i++) roomWindow(b, f, 0.4 + (i + 0.5) * p - 0.75, y + 0.95, k < 3 ? C.coping : C.upper);
+    const sill = y + WIN.sill;
+    if (k === 3) skin(x0, x1, y - 0.4, mid);
+    skin(x0, x1, k === 3 ? mid : k ? y - 0.4 : y0 - 2, sill, !k);
+    for (let i = 0; i <= cols; i++) skin(i ? at(i - 1) + WIN.w : x0, i < cols ? at(i) : x1, sill, sill + WIN.h);
+    for (let i = 0; i < cols; i++) roomWindow(b, f, at(i), sill, k < 3 ? C.coping : C.upper);
   });
+  skin(x0, x1, y0 + 8 * FL - 0.4, y0 + 8 * FL);
+  f.box(x0, x1, mid - 0.22, mid + 0.06, REVEAL, REVEAL + 0.14, C.coping, 'far');
 }
 
 /** Blank end wall, split up the middle by a stack of small curved balconies when `slot`. */
 function endWall(b: Builder, f: Wall, y0: number, slot: boolean) {
   if (!slot) return;
   const m = f.L / 2;
-  f.box(m - 1, m + 1, y0, y0 + 8 * FL, -0.02, 0.05, C.upper, 'far');
+  f.box(m - 1.2, m + 1.2, y0 + 3 * FL, y0 + 8 * FL, -0.02, 0.05, C.upper, 'far');
   rows(y0, (y, k) => {
     if (!k) return;
-    f.quad(m - 0.85, m + 0.85, y + 1.05, y + 2.5, 0.07, C.dark, 'mid');
-    bow(b, f, m - 1, m + 1, y - 0.1, y + 1.05, 0.55);
+    f.quad(m - 0.95, m + 0.95, y + 1.05, y + 2.85, 0.1, C.void, 'far');
+    bow(b, f, m - 1.15, m + 1.15, y - 0.15, y + 1.05, 0.95);
   });
 }
 
@@ -395,7 +418,7 @@ function tower(b: Builder, site: Site) {
     // The Tower's road-facing east side is cut by one narrow corridor slot
     const ring: P2[] =
       i === 2
-        ? [[u0, v0], [u1, v0], [u1, 150.7], [u1 - 2.2, 150.7], [u1 - 2.2, 152.8], [u1, 152.8], [u1, v1], [FRONT, v1], [FRONT, v1 - 4], [FRONT - 1.5, v1 - 4], [FRONT - 1.5, v1 - 2], [u0, v1 - 2]] : [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
+        ? [[u0, v0], [u1, v0], [u1, 150.7], [u1 - 2.2, 150.7], [u1 - 2.2, 152.8], [u1, 152.8], [u1, v1], [FRONT, v1], [FRONT, v1 - 4.4], [FRONT - SLOT, v1 - 4.4], [FRONT - SLOT, v1 - 2], [u0, v1 - 2]] : [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
     b.prism(T.ring(ring), g.min - 2, mid, C.coral, { top: false });
     b.prism(T.ring(ring), mid, top, C.upper, { top: false });
     const cope = (a: number, z: number, n: number, v = v0) =>
@@ -403,25 +426,31 @@ function tower(b: Builder, site: Site) {
     if (i < 2) cope(u0, u1, v1);
     else {
       cope(u0, u1, 150.7);
-      cope(u0, FRONT - 1.5, v1 - 2, 152.8);
+      cope(u0, FRONT - SLOT, v1 - 2, 152.8);
       cope(FRONT, u1, v1, 152.8);
-      // The bowed balconies show between the two halves of its road end
-      const q = face([FRONT, v1 - 2.6], [FRONT - 1.5, v1 - 2.6]);
-      rows(y0, (y) => bow(b, q, 0.02, q.L - 0.02, y - 0.15, y + 1, 0.9));
+      // The rear half carries its coral a storey lower than the front one (1857576745, 1872651193)
+      const rear = face([FRONT - SLOT, v1 - 2], [u0, v1 - 2]);
+      rear.box(0, rear.L, mid - FL, mid + 0.1, 0, 0.18, C.upper, 'always');
+      rear.box(0, rear.L, mid - FL - 0.25, mid - FL + 0.06, 0, 0.34, C.coping, 'always');
+      face([u1, v1], [FRONT, v1]).box(0, u1 - FRONT, mid - 0.22, mid + 0.08, 0, 0.3, C.coping, 'far');
+      // Bowed balconies stacked the full height of the slot, dark openings over each
+      const q = face([FRONT, v1 - 4.38], [FRONT - SLOT, v1 - 4.38]);
+      q.quad(0, q.L, y0, top, 0.03, C.void, 'far');
+      rows(y0, (y) => bow(b, q, 0.02, q.L - 0.02, y - 0.15, y + 1.05, 2.9));
     }
     hip(b, i < 2 ? r : [3.4, u1, v0, v1], top, 'v');
     const west = i ? LINKS[i - 1] : null,
       east = i < 2 ? LINKS[i] : null;
     if (west) {
       rooms(b, face([u0, v1], [u0, west[3]]), y0);
-      rooms(b, face([u0, west[2]], [u0, v0]), y0);
-    } else rooms(b, face([u0, v1], [u0, v0]), y0);
+      rooms(b, face([u0, west[2]], [u0, v0]), y0, undefined, [false, true]);
+    } else rooms(b, face([u0, v1], [u0, v0]), y0, undefined, [false, true]);
     if (east) {
-      rooms(b, face([u1, v0], [u1, east[2]]), y0);
+      rooms(b, face([u1, v0], [u1, east[2]]), y0, undefined, [true, false]);
       rooms(b, face([u1, east[3]], [u1, v1]), y0);
     }
     endWall(b, face([u1, v1], [u0, v1]), y0, i < 2);
-    rooms(b, face([u0, v0], [u1, v0]), y0);
+    rooms(b, face([u0, v0], [u1, v0]), y0, undefined, [true, true]);
   });
   LINKS.forEach((r) => {
     const [u0, u1, v0, v1] = r;
@@ -433,16 +462,16 @@ function tower(b: Builder, site: Site) {
   hip(b, [-9, 6, 148, 163.3], top - 0.05, 'u', 0.6);
   // East side, rooms on each side of the slot
   const [, U, v0, v1] = WINGS[2];
-  rooms(b, face([U, v0], [U, 150.7]), y0, 4);
+  rooms(b, face([U, v0], [U, 150.7]), y0, 4, [true, false]);
   rooms(b, face([U, 152.8], [U, v1]), y0, 4);
   const s = face([U - 2.2, 150.7], [U - 2.2, 152.8]);
   rows(y0, (y, k) => {
     s.quad(0.05, 2.05, y + (k ? 1 : 0.3), y + 2.6, 0.03, k ? C.dark : C.panel, 'mid');
     if (!k) for (let q = 1; q < 6; q++) s.quad(0.05, 2.05, y + 0.3 + q * 0.38, y + 0.34 + q * 0.38, 0.05, C.stone, 'near');
-    if (k) s.box(0, 2.1, y - 0.12, y + 0.65, 1.9, 2.1, C.upper, 'far');
+    if (k) s.box(0, 2.1, y - 0.12, y + 0.65, 1.9, 2.1 + REVEAL, C.upper, 'far');
     if (k) s.box(0, 2.1, y + 0.95, y + 1.0, 1.95, 2.0, C.mesh, 'near');
   });
-  face([U, 152.8], [U, v1]).text('F', 11.4, mid - 0.95, 0.6, 0.05, C.ink, 'mid');
+  face([U, 152.8], [U, v1]).text('F', 11.9, mid - 0.95, 0.6, REVEAL + 0.05, C.ink, 'mid');
 
   // Way in between the two halves of the middle wing's end wall
   const [a0, a1, , av] = WINGS[1],
@@ -494,6 +523,7 @@ export default defineBuilding({
     'the end of the Annex next to the Tower beyond the grey panel seen from the lawn',
     'rooms on the top deck of the Annex behind the glass',
     'where along the lane wall the porch falls, read from one oblique view',
+    'depth of the window reveals and of the bowed balconies, judged from shadows',
   ],
   clearTrees: [R.rect(-2, 44, 0.5, 22), R.rect(43, 58, -4, 24)],
   grades: [

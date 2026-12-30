@@ -1,5 +1,5 @@
 import { clean, defineBuilding, offset, type Builder, type P2, type Ring, type Site } from '../../bake/builder.ts';
-import { Axes, dishLamp, groundRange, PAL, totem, Wall } from './kit.ts';
+import { Axes, bump, dishLamp, groundRange, laid, PAL, quad3, totem, Wall } from './kit.ts';
 
 /**
  * College of Alice & Peter Tan (CAPT) and its twin Residential College 4 (RC4).
@@ -24,7 +24,7 @@ const WIDE = 3.2,
  * Every three storeys the order of wide and narrow units flips, so the white strips stagger. `W` wide, `n` narrow.
  */
 const BLOCKS = [
-  { from: 0, to: 0.374, rows: ['WnnWnn', 'nnWnnnn'] },
+  { from: 0, to: 0.374, rows: ['nWnnnnnn', 'nnnnnWnn'] },
   { from: 0.417, to: 0.632, rows: ['nnWn', 'Wnnn'] },
   { from: 0.675, to: 1, rows: ['nnWnnnn', 'WnnnnW'] },
 ];
@@ -41,16 +41,19 @@ function units(row: string, x0: number, x1: number): [number, number][] {
   });
 }
 
+/** How far the white blades between the units stand out from the wall (nussu.net court photo). */
+const FIN = 0.2;
+
 /** One room window: red-brown ribbed panel, teal casements over it, and a thin box hood that juts out above. */
 function unit(f: Wall, x: number, w: number, y: number) {
-  f.quad(x, x + w, y + 1.42, y + 3, -0.38, PAL.captTeal, 'far');
+  f.quad(x, x + w, y + 1.42, y + 3, -0.38, PAL.captRoom, 'far');
   const n = w > 2 ? 4 : 2;
   for (let i = 0; i <= n; i++) {
     const m = x + 0.04 + ((w - 0.08) * i) / n;
     f.quad(m - 0.035, m + 0.035, y + 1.42, y + 3, -0.35, PAL.captFrame, 'near');
   }
   f.quad(x, x + w, y + 1.95, y + 2.01, -0.35, PAL.captFrame, 'near');
-  f.shelf(x - 0.1, x + w + 0.1, y + 3, y + 3.12, -0.42, 0.34, PAL.captHood, 'mid');
+  f.shelf(x, x + w, y + 3, y + 3.12, -0.42, FIN + 0.4, PAL.captBox, 'far');
 }
 
 function longFace(f: Wall) {
@@ -64,10 +67,10 @@ function longFace(f: Wall) {
         f.quad(x, x + w, y0, y0 + 3 * STOREY, -0.42, PAL.captPanel, 'far');
         for (let k = 0; k < 3; k++) unit(f, x, w, y0 + k * STOREY);
       });
-      // The white strips stand proud of the glass
+      // White blades, unbroken over the three storeys
       [...us, [x1, 0]].forEach(([x], i) => {
         const l = i ? us[i - 1][0] + us[i - 1][1] : x0;
-        f.box(l, x as number, y0, y0 + 3 * STOREY, -0.45, 0, PAL.captWhite, 'far');
+        f.box(l, x as number, y0, y0 + 3 * STOREY, -0.45, FIN, PAL.captWhite, 'far');
       });
     }
     // The parapet is pierced over each unit of the top storeys, with sky behind
@@ -106,8 +109,8 @@ function finStorey(f: Wall, bays: string) {
     f.box(x, x + 0.8, y0, y1, -0.7, 0, PAL.captWhite, 'far');
     f.box(x + pitch - 0.8, x + pitch, y0, y1, -0.7, 0, PAL.captWhite, 'far');
     if (kind === 'b') {
-      f.box(x + 0.8, x + pitch - 0.8, y0, y1, -0.7, -0.35, PAL.captWhite, 'far');
-      for (let k = 0; k < 8; k++) f.quad(x + 1.3 + k * 0.45, x + 1.6 + k * 0.45, y1 - 0.35, y1 - 0.25, -0.33, PAL.voidDark, 'near');
+      f.box(x + 0.8, x + pitch - 0.8, y0, y1, -0.7, -0.5, PAL.captWhite, 'far');
+      for (let k = 0; k < 8; k++) f.quad(x + 1.3 + k * 0.45, x + 1.6 + k * 0.45, y1 - 0.35, y1 - 0.25, -0.46, PAL.voidDark, 'near');
       return;
     }
     const w = pitch - 1.6;
@@ -202,9 +205,9 @@ function tower(b: Builder, site: Site, t: Tower) {
       for (let k = -1; k < FLOORS; k++) {
         const y = k < 0 ? CEIL + 1.6 : GRID + k * STOREY;
         f.quad(x, x + 1.4, y, y + 1.42, 0.03, PAL.captPanel, 'far');
-        f.quad(x, x + 1.4, y + 1.42, y + 3, 0.03, PAL.captTeal, 'far');
+        f.quad(x, x + 1.4, y + 1.42, y + 3, 0.03, PAL.captRoom, 'far');
         for (const m of [0.04, 0.7, 1.36]) f.quad(x + m - 0.035, x + m + 0.035, y + 1.42, y + 3, 0.05, PAL.captFrame, 'near');
-        f.shelf(x - 0.1, x + 1.5, y + 3, y + 3.12, 0.02, 0.7, PAL.captHood, 'far');
+        f.shelf(x - 0.1, x + 1.5, y + 3, y + 3.12, 0.02, 0.7, PAL.captBox, 'far');
       }
   // East notch: slatted service balconies on the south half, a small window beside them
   const eIn = new Wall(b, a.at(east, v0), a.at(east, v1));
@@ -238,9 +241,11 @@ function tower(b: Builder, site: Site, t: Tower) {
   const pitch = L / 10,
     uo = L - t.open * pitch,
     back = t.drive ? L - 8 : L - 1,
-    rooms = a.ring([[0, 0], [uo, 0], [uo, v0], [back, v0], [back, D], [0, D]]);
+    // The wall behind the drive stands far back in the shade (1872620185)
+    vb = t.drive ? 12.6 : v0,
+    rooms = a.ring([[0, 0], [uo, 0], [uo, vb], [back, vb], [back, D], [0, D]]);
   b.prism(rooms, low, CEIL, PAL.captWhite, {});
-  b.prism(a.ring(t.drive ? [[uo, 0], [back, 0], [back, v0], [uo, v0]] : [[uo, 0], [L, 0], [L, v0], [uo, v0]]), low, FLOOR, PAL.concrete, { top: PAL.paver });
+  b.prism(a.ring(t.drive ? [[uo, 0], [back, 0], [back, vb], [uo, vb]] : [[uo, 0], [L, 0], [L, v0], [uo, v0]]), low, FLOOR, PAL.concrete, { top: PAL.paver });
   const column = (u: number, v: number) => b.prism(a.rect(u - 0.5, u + 0.5, v - 0.5, v + 0.5), FLOOR - 3, CEIL, PAL.captWhite, { reach: 'always' });
   for (let i = 0; i <= t.open; i++) column(i ? uo + i * pitch - (i === t.open ? 0.5 : 0) : uo + 0.5, 0.5);
   column(L - 0.5, v0 - 0.2);
@@ -249,16 +254,31 @@ function tower(b: Builder, site: Site, t: Tower) {
     column(L - 0.5, D - 0.5);
   }
   // Wall behind the walk and the drive
-  const inner = new Wall(b, a.at(uo, v0), a.at(back, v0)),
-    end = new Wall(b, a.at(back, v0), a.at(back, D));
-  inner.box(inner.L - 5, inner.L - 3.2, FLOOR, FLOOR + 2.6, 0.02, 0.06, PAL.captFrame);
-  inner.box(1.2, 2.3, FLOOR, FLOOR + 2.3, 0.02, 0.06, PAL.captDoor);
-  for (let i = 0; i < 4; i++) inner.window(3.4 + i * 2.2, 5 + i * 2.2, FLOOR + 1.2, FLOOR + 2.6, 0.03, PAL.captTeal, PAL.captFrame, 2);
+  const inner = new Wall(b, a.at(uo, vb), a.at(back, vb)),
+    end = new Wall(b, a.at(back, vb), a.at(back, D));
   if (t.drive) {
-    // The college shield hangs on the pale wall facing the road (1872620185)
-    end.quad(0.9, 2.2, FLOOR + 1.9, FLOOR + 2.4, 0.04, PAL.captDoor);
-    end.box(6.4, 7.6, FLOOR, FLOOR + 2.4, 0.02, 0.06, PAL.captDoor);
-    end.window(8.2, end.L - 0.6, FLOOR + 0.2, FLOOR + 3.5, 0.04, PAL.captTeal, PAL.captFrame, 5, 0.7);
+    const side = new Wall(b, a.at(uo, 0), a.at(uo, vb));
+    side.quad(0.6, side.L, FLOOR, CEIL, 0.03, PAL.captGrey, 'always');
+    inner.quad(0, inner.L, FLOOR, CEIL, 0.03, PAL.captGrey, 'always');
+    end.quad(0, end.L, FLOOR, CEIL, 0.03, PAL.captGrey, 'always');
+    b.prism(a.rect(uo + 0.1, back - 0.1, 1.2, vb - 0.1), CEIL - 0.12, CEIL - 0.06, PAL.captGrey, { reach: 'always', collide: false, occlude: false });
+    // Dark lift lobby and doors; the college shield hangs between them, high on the wall
+    inner.quad(1, 7.4, FLOOR, FLOOR + 3.2, 0.08, PAL.captSlot, 'far');
+    inner.box(8.6, 9.6, FLOOR, FLOOR + 2.2, 0.05, 0.1, PAL.captSlat, 'far');
+    inner.quad(11, 14.2, FLOOR, FLOOR + 3.2, 0.08, PAL.captSlot, 'far');
+    shield(b, inner, 17.4, FLOOR + 3, 1.6);
+    end.box(1, 2.2, FLOOR, FLOOR + 2.4, 0.05, 0.09, PAL.captDoor);
+    end.window(3, end.L - 0.6, FLOOR + 0.2, FLOOR + 3.5, 0.07, PAL.captTeal, PAL.captFrame, 4, 0.7);
+    // Directory, orange over cream, and the slatted rail along the walk
+    const board = new Wall(b, a.at(uo + 2.55 * pitch, 2.6), a.at(uo + 2.55 * pitch + 1, 2.6));
+    board.box(0, 1, FLOOR, FLOOR + 1.75, -0.12, 0, PAL.totemCream, 'far');
+    board.box(0, 1, FLOOR + 1.75, FLOOR + 2.05, -0.12, 0, PAL.totemOrange, 'far');
+    S.slats(uo + 1.1, uo + 3 * pitch - 0.5, FLOOR, 1.05, -0.4, PAL.captSlat);
+    b.barrier([a.at(uo + 1.1, 0.4), a.at(uo + 3 * pitch - 0.5, 0.4)], FLOOR, FLOOR + 1.05);
+  } else {
+    inner.box(inner.L - 5, inner.L - 3.2, FLOOR, FLOOR + 2.6, 0.02, 0.06, PAL.captFrame);
+    inner.box(1.2, 2.3, FLOOR, FLOOR + 2.3, 0.02, 0.06, PAL.captDoor);
+    for (let i = 0; i < 4; i++) inner.window(3.4 + i * 2.2, 5 + i * 2.2, FLOOR + 1.2, FLOOR + 2.6, 0.03, PAL.captTeal, PAL.captFrame, 2);
   }
 
   // Rooms under the west part face the falling ground on both sides
@@ -277,23 +297,42 @@ function tower(b: Builder, site: Site, t: Tower) {
       else f.window(x + 0.9, x + pitch - 0.9, FLOOR + 0.7, FLOOR + 3.3, 0.04, PAL.captTeal, PAL.captFrame, 4);
       for (let y = FLOOR - 3.4; y > g - 0.6; y -= 3.4) f.window(x + 0.9, x + pitch - 0.9, Math.max(y + 0.7, g + 0.4), y + 3, 0.04, PAL.captTeal, PAL.captFrame, 4);
     }
-  if (!t.drive) N.box(3.7 * pitch, N.L, FLOOR + 3.35, FLOOR + 3.5, 0, 1.3, PAL.captHood, 'far');
+  if (!t.drive) {
+    // Brown eave sloping down over the door and windows
+    const [x0, x1] = [3.7 * pitch, N.L];
+    quad3(b, [N.at(x0, FLOOR + 4, 0.02), N.at(x1, FLOOR + 4, 0.02), N.at(x1, FLOOR + 3.55, 1.5), N.at(x0, FLOOR + 3.55, 1.5)], null, PAL.captHood, 'far');
+    N.box(x0, x1, FLOOR + 3.4, FLOOR + 3.55, 1.4, 1.5, PAL.captHood, 'far');
+  }
   for (let y = FLOOR - 3.4 * 2; y < CEIL - 2; y += 3.4)
     for (const x of [1.2, D / 2 - 2.2, D - 5.6]) W.window(x, x + 4.4, y + 0.7, y + 3, 0.04, PAL.captTeal, PAL.captFrame, 4);
   return a;
 }
 
-/** White square-lattice screen of the plant decks: a brown sheet with a grid of holes that reads as holes close up. */
-function lattice(f: Wall, x0: number, x1: number, y0: number, y1: number, tone = PAL.captLattice) {
-  f.quad(x0, x1, y0, y1, 0.02, tone, 'far');
+/** Brown lattice screen: bars thinner than the square holes between them. Give `back` where a wall stands behind it. */
+function lattice(f: Wall, x0: number, x1: number, y0: number, y1: number, out: number, back = false) {
+  if (back) f.quad(x0, x1, y0, y1, out - 0.06, PAL.captSlot, 'far');
   const n = Math.round((x1 - x0) / 0.42),
-    m = Math.round((y1 - y0) / 0.42);
-  for (let i = 0; i < n; i++)
-    for (let j = 0; j < m; j++) {
-      const x = x0 + ((i + 0.5) * (x1 - x0)) / n,
-        y = y0 + ((j + 0.5) * (y1 - y0)) / m;
-      f.quad(x - 0.11, x + 0.11, y - 0.11, y + 0.11, 0.04, PAL.voidDark, 'near');
-    }
+    m = Math.round((y1 - y0) / 0.42),
+    bar = 0.07;
+  for (let i = 0; i <= n; i++) {
+    const x = x0 + bar + ((x1 - x0 - 2 * bar) * i) / n;
+    f.box(x - bar, x + bar, y0, y1, out, out + 0.06, PAL.captLattice, 'far');
+  }
+  for (let j = 0; j <= m; j++) {
+    const y = y0 + bar + ((y1 - y0 - 2 * bar) * j) / m;
+    f.box(x0, x1, y - bar, y + bar, out + 0.01, out + 0.07, PAL.captLattice, 'far');
+  }
+}
+
+/** The red and gold college shield; its small charges are too faint in the photo to draw. */
+function shield(b: Builder, f: Wall, x: number, y: number, h: number) {
+  const [o, e] = [f.at(0, 0, 0), f.at(0, 0, 1)],
+    n: [number, number, number] = [e[0] - o[0], 0, e[2] - o[2]];
+  for (const [k, out, s] of [[1, 0.1, PAL.shieldGold], [0.82, 0.16, PAL.shieldRed]] as const) {
+    const p = ([[-0.42, 0.5], [-0.42, -0.08], [-0.26, -0.36], [0, -0.52], [0.26, -0.36], [0.42, -0.08], [0.42, 0.5]] as const).map(([u, v]) => f.at(x + u * h * k, y + v * h * k, out));
+    for (let i = 2; i < p.length; i++) b.face([p[0], p[i - 1], p[i]], n, s, 'far');
+  }
+  f.box(x - 0.3, x + 0.3, y + 0.06, y + 0.16, 0.17, 0.22, PAL.shieldGold, 'near');
 }
 
 /** Two columns of small square vents (every lower wall of both colleges has them). */
@@ -323,7 +362,7 @@ function captHall(b: Builder, site: Site) {
     H = new Wall(b, a.at(L - 2.6, 0), a.at(L - 2.6, D)),
     S = new Wall(b, a.at(0, 0), a.at(L, 0)),
     N = new Wall(b, a.at(L, D), a.at(0, D));
-  for (const x of [1, 11.6]) lattice(H, x, x + 9.6, top - 2.55, top - 1.3, PAL.captDoor);
+  for (const x of [1, 11.6]) lattice(H, x, x + 9.6, top - 2.55, top - 1.1, 0.12, true);
   // Upper floor on the road: door onto the landing, three small windows, the shutter and the service doors
   const y1 = 22.9,
     g = 19.5;
@@ -381,8 +420,14 @@ function gallery(b: Builder, a: Axes, u0: number, u1: number, v0: number, v1: nu
   b.prism(inner, low, roof, PAL.captWhite, { top: PAL.deckRoof });
   b.prism(a.rect(u0, u1, v0, v1), low, y0, PAL.concrete, { top: PAL.paver });
   b.prism(a.rect(u0, u1, v0, v1), y1 - 0.75, y1, PAL.captWhite, { top: PAL.paver, bottom: PAL.captWhite });
-  const over = 1.6;
-  b.prism(face === 'u0' ? a.rect(u0 - over, u1, v0 - 0.5, v1 + 0.5) : a.rect(u0 - 0.5, u1 + 0.5, v0 - over, v1), roof, roof + 0.4, PAL.captWhite, { top: PAL.deckRoof, bottom: PAL.captSoffit });
+  const over = 2.2;
+  b.prism(face === 'u0' ? a.rect(u0 - over, u1, v0 - 0.5, v1 + 0.5) : a.rect(u0 - 0.5, u1 + 0.5, v0 - over, v1), roof, roof + 0.2, PAL.captWhite, { top: PAL.deckRoof, bottom: PAL.captSoffit });
+  // Dark joints between the soffit panels, a small light in every other one
+  for (let x = 1.2, i = 0; x < f.L; x += 2.4, i++) {
+    f.box(x - 0.03, x + 0.03, roof - 0.05, roof, 0.02, over - 0.15, PAL.captSlat, 'mid');
+    if (i % 2) f.box(x + 1.1, x + 1.25, roof - 0.05, roof, over / 2, over / 2 + 0.15, PAL.white, 'near');
+  }
+  f.box(0, f.L, roof - 0.05, roof, over / 2 - 0.03, over / 2 + 0.03, PAL.captSlat, 'mid');
   const n = Math.max(2, Math.round(f.L / 6.4));
   for (let i = 0; i <= n; i++) {
     const x = Math.min(f.L - 0.45, Math.max(0, (f.L * i) / n - 0.22));
@@ -415,24 +460,37 @@ function dining(b: Builder, site: Site) {
     N = new Wall(b, a.at(L, D), a.at(5.4, D)),
     W = new Wall(b, a.at(0, D), a.at(0, 0)),
     WU = new Wall(b, a.at(5.4, D), a.at(5.4, 0));
-  for (const f of [E, S, N, WU]) {
-    f.box(0, f.L, top - 4, top, -0.3, 0, PAL.captWhite, 'always');
+  // Four lattice screens on the road side, open to the sky over the plant deck, with piers between
+  const screens = [[1.2, 8.6], [9.3, 15.9], [16.6, 21.3], [21.9, 25.8]] as const,
+    [s0, s1] = [top - 2.6, top - 0.6];
+  for (const [x0, x1] of screens) lattice(E, x0, x1, s0, s1, -0.2);
+  E.box(0, E.L, top - 4, s0, -0.3, 0, PAL.captWhite, 'always');
+  E.box(0, E.L, s1, top, -0.3, 0, PAL.captWhite, 'always');
+  [...screens, [E.L, 0] as const].forEach(([x], i) => E.box(i ? screens[i - 1][1] : 0, x, s0, s1, -0.3, 0, PAL.captWhite, 'always'));
+  // Towards the court the deck has only a low kerb: the photo shows sky over the gallery eave
+  WU.box(0, WU.L, top - 4, top - 3.3, -0.3, 0, PAL.captWhite, 'always');
+  for (const f of [S, N]) f.box(0, f.L, top - 4, top, -0.3, 0, PAL.captWhite, 'always');
+  for (const f of [E, S, N]) {
     f.box(0, f.L, top - 4.1, top - 3.85, 0, 0.14, PAL.captWhite, 'mid');
   }
-  // Four lattice screens on the road side, piers between
-  for (const [x0, x1] of [[1.2, 8.6], [9.3, 15.9], [16.6, 21.3], [21.9, 25.8]]) lattice(E, x0, x1, top - 2.6, top - 0.6);
   // Tall narrow windows, louvred over glass, at the places read off KartaView 1872619929
   const g = 19.6;
-  for (const [x0, x1] of [[9.6, 10.5], [11.7, 12.6], [13.8, 14.7], [16.5, 17.4], [18.3, 19.1], [22.2, 22.8], [23.6, 25.4], [26.8, 27.3]]) {
-    E.box(x0, x1, g + 4, g + 5.3, 0.01, 0.04, PAL.captShutter, 'far');
-    E.window(x0, x1, g + 2.6, g + 4, 0.03, PAL.captTeal, PAL.captFrame, x1 - x0 > 1.5 ? 2 : 1, 0.02);
-    E.box(x0 - 0.08, x1 + 0.08, g + 2.45, g + 2.6, 0, 0.12, PAL.captWhite);
+  for (const [x0, x1, y0, y1] of [[9.5, 10.5, 2.5, 5.4], [11.7, 12.5, 2.4, 5.3], [13.8, 14.6, 2.6, 5.3], [16.5, 17.3, 2.4, 5.2], [18.3, 19, 2.5, 5.2], [22.2, 22.8, 2.7, 5.1], [23.6, 25.4, 2.3, 5.2], [26.8, 27.3, 2.7, 5.1]]) {
+    const wide = x1 - x0 > 1.5;
+    E.box(x0, x1, g + y1 - 1.1, g + y1, 0.01, 0.04, PAL.captLattice, 'far');
+    E.window(x0, x1, g + y0, g + y1 - 1.1, 0.03, wide ? PAL.captRoom : PAL.captSlot, PAL.captLattice, wide ? 2 : 1, 0.5);
+    E.box(x0 - 0.08, x1 + 0.08, g + y0 - 0.14, g + y0, 0, 0.12, PAL.captWhite);
   }
-  E.box(19.8, 20.6, g + 0.1, g + 5.3, 0.01, 0.05, PAL.captShutter, 'far');
+  E.box(19.8, 20.6, g + 0.1, g + 5.3, 0.01, 0.05, PAL.captLattice, 'far');
   // Service bay and its roller shutter at the RC4 end
-  E.quad(28, 30.7, g, g + 5.3, 0.02, PAL.voidDark, 'far');
-  E.box(28.4, 30.3, g, g + 2.4, 0.03, 0.06, PAL.greyShutter);
-  E.quad(31.1, 32.7, g, g + 5.2, 0.02, PAL.greyShutter, 'far');
+  E.quad(28, 30.4, g, g + 5.3, 0.02, PAL.whiteShade, 'far');
+  E.quad(28, 30.4, g, g + 2.2, 0.07, PAL.captGrey, 'far');
+  E.quad(30.7, 32.9, g, g + 5.3, 0.02, PAL.greyShutter, 'far');
+  // Asphalt in front of it, with parking bays (1872619577)
+  const apron: P2[] = [a.at(L + 0.1, 29.4), a.at(L + 9, 29.4), a.at(L + 17.4, 29.4)],
+    level = (x: number, z: number) => 0.09 + (a.uv([x, z])[0] > L + 15.6 ? 0.09 : 0);
+  laid(b, site, apron, 3.7, PAL.driveTar, 'far', level);
+  for (const v of [26, 28.5, 31]) laid(b, site, [a.at(L + 1, v), a.at(L + 5.6, v)], 0.05, PAL.white, 'mid', 0.15);
   // Side door on a landing, up a short ramp with slatted rails
   E.box(6.4, 7.9, g + 0.9, g + 3.5, 0.01, 0.05, PAL.whiteShade, 'far');
   E.box(6.4, 6.8, g + 0.9, g + 3.5, 0.05, 0.08, PAL.captSlat);
@@ -489,7 +547,7 @@ function rc4Hall(b: Builder, site: Site) {
     f.box(0, f.L, 27.6, 27.8, 0, 0.12, PAL.captWhite, 'mid');
     for (let x = 2.2; x + 2.6 < f.L; x += 4.6) for (const k of [0, 1.6]) f.window(x + k, x + k + 1, 28.6, 29.8, 0.03, PAL.captTeal, PAL.captFrame, 1, 0.02, 'far');
   }
-  lattice(N, 2, L - 2, top - 2.6, top - 1.4);
+  lattice(N, 2, L - 2, top - 2.6, top - 1.4, 0.12, true);
   const S = new Wall(b, a.at(0, 0), a.at(L, 0));
   gallery(b, a, 0, L, 0, 15, S, 16.6, 3.7, 'v0', low);
   b.prism(a.rect(0, L, 15, 19.5), low, 23.6, PAL.captWhite, { top: PAL.deckRoof });
@@ -521,6 +579,92 @@ function court(b: Builder, site: Site) {
   for (const [x, z] of [[-381.6, -1258], [-386.6, -1259.6], [-392.4, -1258.6], [-394.4, -1263], [-381, -1265.6]] as const) b.column(x, z, 0.09, g - 0.2, g + 0.75, PAL.lampGrey, 'near');
 }
 
+/** College road past CAPT (w634772448): the drop-off leaves it and comes back to it. */
+const ROAD: readonly P2[] = [[-323.07, -1182.55], [-326.57, -1194.02], [-324.98, -1212.53], [-304.27, -1259.73]];
+const kerbside = (x: number, z: number) =>
+  Math.min(
+    ...ROAD.slice(1).map((q, i) => {
+      const p = ROAD[i],
+        d = [q[0] - p[0], q[1] - p[1]],
+        t = Math.max(0, Math.min(1, ((x - p[0]) * d[0] + (z - p[1]) * d[1]) / (d[0] ** 2 + d[1] ** 2)));
+      return Math.hypot(x - p[0] - d[0] * t, z - p[1] - d[1] * t);
+    }),
+  ) - 3.7;
+
+/** The drop-off: one lane from the road past the totem, under the south-east bays, and out between tower and dining hall (1872620185, 1872624953). */
+function dropOff(b: Builder, site: Site, a: Axes) {
+  const HALF = 2.15,
+    knots: P2[] = [[-327.4, -1199.2], [-329.6, -1202.6], [-333.4, -1206.4], a.at(54.5, 0.5), a.at(53.6, 6), a.at(53.4, 14), a.at(54.2, 20), [-331.2, -1233.6], [-326, -1235.6], [-319.4, -1236.6]],
+    line: P2[] = [];
+  for (let i = 1; i < knots.length; i++) {
+    const [p0, p1, p2, p3] = [knots[Math.max(0, i - 2)], knots[i - 1], knots[i], knots[Math.min(knots.length - 1, i + 1)]],
+      at = (t: number, k: 0 | 1) => 0.5 * (2 * p1[k] + (p2[k] - p0[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t * t + (3 * p1[k] - p0[k] - 3 * p2[k] + p3[k]) * t ** 3);
+    for (let j = i > 1 ? 1 : 0; j <= 4; j++) line.push([at(j / 4, 0), at(j / 4, 1)]);
+  }
+  const shifted = (o: number) =>
+      line.map((_, i): P2 => {
+        const q = line[Math.max(0, i - 1)],
+          r = line[Math.min(line.length - 1, i + 1)],
+          l = Math.hypot(r[0] - q[0], r[1] - q[1]);
+        return [line[i][0] - ((r[1] - q[1]) / l) * o, line[i][1] + ((r[0] - q[0]) / l) * o];
+      }),
+    // Over the kerb stone at both mouths, then close to the ground
+    lift = (x: number, z: number) => {
+      const e = kerbside(x, z);
+      return bump(site, x, z) + 0.1 + 0.08 * Math.max(0, Math.min(1, e < 0.6 ? (e + 0.9) / 0.8 : (2.4 - e) / 1.8));
+    };
+  laid(b, site, line, HALF, PAL.driveTar, 'far', lift);
+  const inside = (p: P2) => {
+    const [u, v] = a.uv(p);
+    return u > 0 && u < a.L && v > -0.8 && v < 20.6;
+  };
+  for (const o of [-HALF + 0.3, -HALF + 0.55, HALF - 0.55, HALF - 0.3]) {
+    const off = shifted(o).filter((p) => kerbside(p[0], p[1]) > 0.4);
+    laid(b, site, off, 0.05, PAL.roadYellow, 'mid', (x, z) => lift(x, z) + 0.05);
+  }
+  // White arrow on the way in
+  const [p, q] = [line[9], line[12]],
+    l = Math.hypot(q[0] - p[0], q[1] - p[1]),
+    t = [(q[0] - p[0]) / l, (q[1] - p[1]) / l],
+    at = (along: number, side: number): [number, number, number] => {
+      const x = p[0] + t[0] * along - t[1] * side,
+        z = p[1] + t[1] * along + t[0] * side;
+      return [x, site.ground(x, z) + lift(x, z) + 0.05, z];
+    };
+  b.face([at(-1.6, -0.09), at(-1.6, 0.09), at(0.7, 0.09), at(0.7, -0.09)], [0, 1, 0], PAL.white, 'mid');
+  b.face([at(0.7, -0.4), at(0.7, 0.4), at(2.1, 0)], [0, 1, 0], PAL.white, 'mid');
+  // Black and white kerb blocks, a metre each, left out at the mouths, under the tower and where the footpath crosses
+  for (const side of [-1, 1]) {
+    const edge = shifted(side * (HALF + 0.08));
+    let odd = 0;
+    for (let i = 1; i < edge.length; i++) {
+      const [e, f] = [edge[i - 1], edge[i]],
+        d = Math.hypot(f[0] - e[0], f[1] - e[1]),
+        n = Math.max(1, Math.round(d));
+      for (let k = 0; k < n; k++) {
+        const c = (m: number): P2 => [e[0] + ((f[0] - e[0]) * m) / n, e[1] + ((f[1] - e[1]) * m) / n],
+          [g, h] = [c(k), c(k + 1)];
+        odd ^= 1;
+        if (kerbside(...g) < 0.5 || kerbside(...h) < 0.5 || inside(g) || inside(h) || onPath(g) || onPath(h)) continue;
+        const nx = (-(h[1] - g[1]) / Math.hypot(h[0] - g[0], h[1] - g[1])) * 0.08,
+          nz = ((h[0] - g[0]) / Math.hypot(h[0] - g[0], h[1] - g[1])) * 0.08,
+          y = site.ground(...g);
+        b.prism(clean([[g[0] - nx, g[1] - nz], [h[0] - nx, h[1] - nz], [h[0] + nx, h[1] + nz], [g[0] + nx, g[1] + nz]]), y - 0.3, y + 0.17, odd ? PAL.kerbBlack : PAL.white, { reach: 'mid', collide: false, occlude: false });
+      }
+    }
+  }
+}
+/** Footpath w851423507 where it crosses the drop-off. */
+const onPath = (p: P2) => {
+  const path: P2[] = [[-320.8, -1234.54], [-327.07, -1214.99], [-329.9, -1204.09], [-330.5, -1192.59]];
+  return path.slice(1).some((q, i) => {
+    const o = path[i],
+      d = [q[0] - o[0], q[1] - o[1]],
+      t = Math.max(0, Math.min(1, ((p[0] - o[0]) * d[0] + (p[1] - o[1]) * d[1]) / (d[0] ** 2 + d[1] ** 2)));
+    return Math.hypot(p[0] - o[0] - d[0] * t, p[1] - o[1] - d[1] * t) < 1.4;
+  });
+};
+
 const DRIVE: Ring = clean([[-324.6, -1200.4], [-329.5, -1204], [-337.4, -1206.8], [-365, -1212.4], [-362, -1232], [-331, -1236], [-321.4, -1238.4], [-322.4, -1230], [-325.4, -1218], [-325.2, -1208.4]]);
 const COURT: Ring = clean([[-398, -1246], [-376, -1247.5], [-369.4, -1277], [-383, -1280.6], [-398, -1274]]);
 
@@ -543,6 +687,7 @@ export default defineBuilding({
     'side walls of the dining hall and of both multi-purpose halls beyond the parts seen from the road',
     'floor level of the undercroft (21.0) against a DTM that may be a metre out',
     'exact curves of the palm court steps',
+    'line of the drop-off under the tower between its two photographed mouths, and how many cars park at the dining hall',
   ],
   // The drive climbs from the road to the undercroft floor
   grades: [
@@ -556,7 +701,7 @@ export default defineBuilding({
     { ring: clean([[-370, -1236.4], [-332, -1229.6], [-330.4, -1237], [-370, -1244.6]]), kind: 'concrete' },
     clean([[-326, -1277.5], [-317, -1280], [-315.5, -1270], [-323, -1270.5]]),
   ],
-  clearTrees: [COURT],
+  clearTrees: [COURT, clean([[-324, -1262], [-308.6, -1262], [-307.9, -1294], [-318, -1294]])],
   build(b, site) {
     const a = tower(b, site, CAPT);
     tower(b, site, RC4);
@@ -565,18 +710,21 @@ export default defineBuilding({
     rc4Hall(b, site);
     court(b, site);
 
-    // Drive surface under and beside the tower, with a pale kerb on the island
-    b.prism(a.rect(a.L - 8, a.L - 1, -0.5, 20), FLOOR - 0.6, FLOOR - 0.02, PAL.asphalt, { reach: 'mid', occlude: false });
+    b.prism(a.rect(a.L - 8, a.L, -0.8, 20.4), FLOOR - 0.6, FLOOR + 0.03, PAL.driveTar, { reach: 'mid', occlude: false });
+    dropOff(b, site, a);
     // Hedge island between road and undercroft, and the bed round the totem
     const island = clean([[-333.4, -1212.6], [-329.4, -1211.6], [-326.6, -1213.4], [-325.6, -1222], [-324.6, -1230], [-326.6, -1230.6], [-331, -1226.8]]);
     b.planting(offset(island, -0.4), { size: 0.95, density: 1.6 });
     b.planting(clean([[-334.6, -1199.6], [-334.4, -1186], [-329.4, -1187], [-329.6, -1194.6], [-331.6, -1199]]), { size: 0.7, density: 1.5 });
-    b.planting(clean([[-326.6, -1243], [-321.2, -1244], [-316.6, -1266], [-321.6, -1268]]), { size: 0.45, density: 1.6 });
+    b.planting(clean([[-326.6, -1243], [-321.2, -1244], [-317.4, -1261.4], [-324, -1261.6]]), { size: 0.45, density: 1.6 });
     // Low white wall that holds the bed in front of the hall
     b.prism(clean([[-335.2, -1200.4], [-333.6, -1200.2], [-333.4, -1191.6], [-333.7, -1191.6], [-333.9, -1199.9], [-335.2, -1200.1]]), 18.8, 20.3, PAL.captWhite, { reach: 'mid' });
     totem(b, site, [-331.1, -1196.2], [0.83, -0.55], ['College of', 'Alice & Peter Tan'], '8 COLLEGE AVENUE EAST');
+    // Bed along the road in front of RC4, with its row of slim trees
+    b.planting(clean([[-317.4, -1273.6], [-311, -1273], [-309.2, -1283], [-309.8, -1292], [-312, -1292], [-314, -1284], [-316.8, -1278.4]]), { size: 0.45, density: 1.7 });
+    for (const [x, z] of [[-311.6, -1275], [-311, -1282.4], [-311, -1290.4]] as const) b.tree({ x, z, radius: 2.8, species: 'forest' });
     totem(b, site, [-316, -1276.2], [-0.82, -0.57], ['Residential', 'College 4'], '6 COLLEGE AVENUE EAST');
-    for (const p of [[-333, -1195.6], [-329.4, -1200.6], [-323.6, -1241.4], [-318.4, -1262]] as const) dishLamp(b, site, p);
+    for (const p of [[-333, -1195.6], [-331.4, -1208.2], [-323.6, -1241.4], [-318.4, -1262]] as const) dishLamp(b, site, p);
     // RC4 road end: brown eave from the tower column to the dining hall
     b.prism(clean([[-324.8, -1276.4], [-317.4, -1293.8], [-314.6, -1292.6], [-320.6, -1275], [-323, -1270.4], [-327.4, -1271.2]]), FLOOR + 3.1, FLOOR + 3.28, PAL.captHood, { top: PAL.captSlat, bottom: PAL.captSoffit, collide: false });
   },

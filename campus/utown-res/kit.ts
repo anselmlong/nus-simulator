@@ -25,18 +25,27 @@ export const PAL = {
   // CAPT and RC4 in daylight (KartaView 1872620185, 1872620073, 1872625433)
   captWhite: surf('render', '#f4f4f2'),
   captTeal: surf('glass', '#5d8d90'),
-  captPanel: surf('timber', '#8a5a4c'),
-  captHood: surf('paint', '#9a6450'),
+  captPanel: surf('louvre', '#866051'),
+  captHood: surf('paint', '#a67c69'),
+  captBox: surf('paint', '#6e4d45'),
+  captRoom: surf('glass', '#41605f'),
+  captSlot: surf('paint', '#20282a'),
   captSlat: surf('paint', '#5a443d'),
   captFrame: surf('metal', '#423a3d'),
-  captLattice: surf('paint', '#7a5245'),
-  captSoffit: surf('timber', '#a06a4c'),
+  captLattice: surf('paint', '#64453d'),
+  captSoffit: surf('paint', '#c98250'),
   captDoor: surf('paint', '#a06c60'),
   captShutter: surf('louvre', '#6d5450'),
+  captGrey: surf('render', '#8b8e90'),
+  shieldRed: surf('paint', '#a8322c'),
+  shieldGold: surf('paint', '#d0a24a'),
+  roadYellow: surf('paint', '#d3a93a'),
   greyShutter: surf('louvre', '#8f9396'),
   deckRoof: surf('membrane', '#a3a39c'),
   voidDark: surf('paint', '#2a2a2c'),
   asphalt: surf('concrete', '#55565a'),
+  driveTar: surf('concrete', '#6d6b67'),
+  kerbBlack: surf('paint', '#2c2d2f'),
   kerbWhite: surf('concrete', '#d9d8d2'),
   totemCream: surf('render', '#e4e0d2'),
   totemOrange: surf('render', '#d9743a'),
@@ -46,8 +55,12 @@ export const PAL = {
   boxHead: surf('metal', '#5f666c'),
   ledge: surf('metal', '#53585d'),
   crown: surf('louvre', '#777c82'),
-  mesh: surf('louvre', '#a8a9a8'),
-  stoneWall: surf('render', '#d2c6b8'),
+  mesh: surf('paint', '#a5a19c'),
+  courtGlass: surf('glass', '#5c9c92'),
+  balustrade: surf('paint', '#a9bab7'),
+  postGrey: surf('paint', '#6c7072'),
+  stoneJoint: surf('render', '#b8a89d'),
+  stoneWall: surf('render', '#ddd2ca'),
   louvreWhite: surf('louvre', '#dcdedd'),
   louvreGrey: surf('louvre', '#a4a7a8'),
   louvreDark: surf('louvre', '#4d4f52'),
@@ -56,7 +69,7 @@ export const PAL = {
   canopySoffit: surf('metal', '#9a9d9e'),
   plantRed: surf('metal', '#b5533f'),
   riserRed: surf('metal', '#c8322b'),
-  redDeck: surf('timber', '#7b5247'),
+  redDeck: surf('paint', '#6a4d45'),
   hedgeLawn: surf('hedge', '#6d8f45'),
   lampGrey: surf('metal', '#8d9499'),
   pv: surf('solar', '#1f2a3c'),
@@ -362,11 +375,15 @@ export class Wall {
     }
     for (const y of [y0 + 0.04, lerp(y0, y1, bar), y1 - 0.04]) this.quad(x0, x1, y - 0.04, y + 0.04, out + 0.02, frame, 'near');
   }
-  /** A rail of brown horizontal slats between posts. */
-  slats(x0: number, x1: number, y: number, h: number, out: number, s: Surface, reach: Reach = 'mid') {
-    const n = Math.round(h / 0.17);
-    for (let i = 0; i < n; i++) this.box(x0, x1, y + 0.1 + (i * h) / n, y + 0.19 + (i * h) / n, out - 0.03, out + 0.03, s, 'near');
-    this.quad(x0, x1, y + 0.08, y + h, out - 0.035, s, reach);
+  /** A rail of brown horizontal slats with gaps between them, in panels held by posts. */
+  slats(x0: number, x1: number, y: number, h: number, out: number, s: Surface, reach: Reach = 'far') {
+    const n = Math.round(h / 0.19),
+      panels = Math.max(1, Math.round((x1 - x0) / 1.8));
+    for (let i = 0; i < n; i++) this.box(x0, x1, y + 0.08 + (i * h) / n, y + 0.19 + (i * h) / n, out - 0.02, out + 0.03, s, reach);
+    for (let i = 0; i <= panels; i++) {
+      const x = lerp(x0 + 0.03, x1 - 0.03, i / panels);
+      this.box(x - 0.03, x + 0.03, y, y + h, out - 0.07, out - 0.02, s, 'near');
+    }
   }
   /** The same rail on a stair or ramp, its foot running from `ya` at x0 to `yb` at x1. */
   rake(x0: number, x1: number, ya: number, yb: number, h: number, out: number, s: Surface) {
@@ -415,8 +432,12 @@ export function dishLamp(b: Builder, site: Site, [x, z]: P2) {
 
 export { offset };
 
+/** How far the ground stands above a point within half a metre of it: a laid strip needs that much more lift to stay clear. */
+export const bump = (site: Site, x: number, z: number) =>
+  Math.max(0, ...([[0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]] as const).map(([i, j]) => site.ground(x + i, z + j) - site.ground(x, z)));
+
 /** Asphalt or slabs laid over the slope along a line, with clean edges: a sheet a few centimetres above the ground. */
-export function laid(b: Builder, site: Site, line: readonly P2[], half: number, s: Surface, reach: Reach = 'far', lift = 0.06) {
+export function laid(b: Builder, site: Site, line: readonly P2[], half: number, s: Surface, reach: Reach = 'far', lift: number | ((x: number, z: number) => number) = 0.06) {
   const across = Math.max(2, Math.ceil(half * 2)),
     rows: P3[][] = [];
   line.forEach((p, i) => {
@@ -437,7 +458,7 @@ export function laid(b: Builder, site: Site, line: readonly P2[], half: number, 
         const o = ((2 * j) / across - 1) * half,
           x = a[0] + (p[0] - a[0]) * t + (m0[0] + (m1[0] - m0[0]) * t) * o,
           z = a[1] + (p[1] - a[1]) * t + (m0[1] + (m1[1] - m0[1]) * t) * o;
-        row.push([x, site.ground(x, z) + lift, z]);
+        row.push([x, site.ground(x, z) + (typeof lift === 'number' ? lift : lift(x, z)), z]);
       }
       rows.push(row);
     }

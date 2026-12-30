@@ -1,5 +1,5 @@
 import { defineBuilding, surf, type Builder, type P2, type P3, type Site } from '../../bake/builder.ts';
-import { Axes, laid, Wall } from '../utown-res/kit.ts';
+import { Axes, bump, laid, Wall } from '../utown-res/kit.ts';
 import { groundRange, orientedFace, strut } from './kit.ts';
 
 /**
@@ -9,16 +9,16 @@ import { groundRange, orientedFace, strut } from './kit.ts';
  * towards the court, and gable ends cut by two white slots.
  */
 const C = {
-  brick: surf('brick', '#9f6e62'),
+  brick: surf('brick', '#b27a62'),
   white: surf('render', '#ebe7e0'),
   soffit: surf('render', '#d9d4cb'),
   tile: surf('rooftile', '#8f4f41'),
   annexTile: surf('metal', '#a34f4c'),
-  fascia: surf('metal', '#3c3f42'),
-  teal: surf('metal', '#2f6066'),
+  fascia: surf('paint', '#2e3331'),
+  teal: surf('paint', '#26332f'),
   glass: surf('glass', '#39464c'),
   frame: surf('metal', '#23272b'),
-  dark: surf('render', '#3a3532'),
+  dark: surf('render', '#665d56'),
   louvre: surf('louvre', '#3b3431'),
   door: surf('metal', '#5b4a43'),
   sign: surf('sign', '#dcdad4'),
@@ -40,6 +40,8 @@ interface Wing {
   ridge: 'u' | 'v';
   /** The side with the open corridor. */
   corridor?: Side;
+  /** Open porch cut out of a corner from the ground up to `to`. */
+  notch?: { r: Rect; to: number };
   /** Faces drawn by hand elsewhere. */
   skip?: string;
 }
@@ -111,7 +113,7 @@ const BLOCKS: Block[] = [
     letter: 'E',
     ff: 20.9,
     wings: [
-      { r: [-120, -108.5, 199, 212.7], ridge: 'u', skip: 'NWE' },
+      { r: [-120, -108.5, 199, 212.7], ridge: 'u', skip: 'NWE', notch: { r: [-120, -117.3, 209.6, 212.7], to: 23.4 } },
       { r: [-109, -80, 199, 207.3], ridge: 'u', corridor: 'S' },
       { r: [-120, -112.4, 175, 200], ridge: 'v', corridor: 'W' },
       { r: [-90, -80, 178.9, 203], ridge: 'v', corridor: 'W' },
@@ -259,7 +261,12 @@ function block(b: Builder, site: Site, k: Block) {
     const [u0, u1, v0, v1] = w.r,
       c = w.corridor,
       body = A.rect(u0 + (c === 'W' ? DEPTH : 0), u1 - (c === 'E' ? DEPTH : 0), v0 + (c === 'S' ? DEPTH : 0), v1 - (c === 'N' ? DEPTH : 0));
-    b.prism(body, low, top, C.brick, { top: false });
+    if (w.notch) {
+      const [n0, n1, m0] = w.notch.r,
+        { to } = w.notch;
+      b.prism(A.ring([[u0, v0], [u1, v0], [u1, v1], [n1, v1], [n1, m0], [n0, m0]]), low, to, C.brick, { top: false });
+      b.prism(body, to, top, C.brick, { top: false, bottom: C.soffit });
+    } else b.prism(body, low, top, C.brick, { top: false });
     gable(b, w.r, w.ridge, top);
     for (const s of ['N', 'S', 'E', 'W'] as Side[]) {
       if (w.skip?.includes(s)) continue;
@@ -364,13 +371,21 @@ function blockE(b: Builder, site: Site) {
   }
   w.box(7.4, 7.9, y, ff + FLOOR, 0, 0.14, C.brick, 'far');
   // The corner: a brick pier, open below, a white balcony above
+  const [n0, n1, m0, m1] = [-120, -117.3, 209.6, 212.7];
+  b.prism(A.rect(n0, n0 + 0.5, m1 - 0.5, m1), y - 2, ff + 2.5, C.brick, { top: false, reach: 'always' });
+  b.prism(A.rect(n0 + 0.02, n1, m0, m1 - 0.02), ff - 0.55, ff - 0.35, C.white, { reach: 'always', bottom: C.soffit });
+  b.prism(A.rect(n0 + 0.02, n1, m0, m1 - 0.02), y - 1.5, y + 0.6, C.slab, {});
+  for (const back of [new Wall(b, A.at(n1, m0), A.at(n0, m0)), new Wall(b, A.at(n1, m1), A.at(n1, m0))]) {
+    for (const [lo, hi] of [[y + 0.6, ff - 0.55], [ff - 0.35, ff + 2.5]]) {
+      back.quad(0, back.L, lo, hi, 0.03, C.soffit, 'far');
+      back.quad(back.L / 2 - 0.55, back.L / 2 + 0.55, lo, lo + 2.1, 0.08, C.door, 'mid');
+    }
+  }
   for (const s of [f, w]) {
-    const at = s === f ? [8.9, 11] : [0.6, 3];
-    s.quad(at[0], at[1], ff - 0.1, ff + 2.5, 0.03, C.dark, 'far');
-    s.quad(at[0], at[1], y + 0.6, ff - 0.55, 0.03, C.dark, 'far');
-    s.box(at[0], at[1], ff - 0.55, ff - 0.35, 0, 0.12, C.white, 'mid');
-    s.box(at[0], at[1], ff - 0.35, ff + 0.95, 0, 0.1, C.white, 'far');
-    s.box(at[0], at[1], ff + 1.02, ff + 1.07, 0.02, 0.08, C.rail, 'near');
+    const at = s === f ? [f.L - 2.7, f.L - 0.5] : [0.5, 3.1];
+    s.box(at[0], at[1], ff - 0.55, ff - 0.35, -0.1, 0.12, C.white, 'mid');
+    s.box(at[0], at[1], ff - 0.35, ff + 0.95, -0.12, 0.08, C.white, 'far', true);
+    s.box(at[0], at[1], ff + 1.02, ff + 1.07, -0.04, 0.02, C.rail, 'near');
     s.box(at[0] - 0.05, at[1] + 0.05, ff + 2.45, ff + 2.6, 0, 0.12, C.white, 'near');
   }
   // Lean-tos against the lower half of the wing east of it
@@ -418,12 +433,16 @@ function blockE(b: Builder, site: Site) {
 function lawnBuildings(b: Builder, site: Site) {
   const box: Rect = [-65.4, -60.2, 197, 201.4], // coursed brick box held off the ground
     y = site.ground(...A.at(-62.8, 199.2));
-  b.prism(A.rect(box[0] + 0.7, box[1] - 0.9, box[2] + 0.7, box[3] - 0.7), y - 1, y + 1.7, C.dark, { top: false });
-  b.prism(A.rect(...box), y + 1.6, y + 6.2, C.brick, { bottom: C.dark });
+  for (let i = 0; i < 4; i++) {
+    const u = box[0] + 0.5 + i * 1.3;
+    b.prism(A.rect(u, u + 0.3, box[2] + 0.5, box[3] - 0.5), y - 1, y + 1.3, C.brick, { top: false });
+  }
+  b.prism(A.rect(...box), y + 1.3, y + 4.1, C.brick, { bottom: C.dark });
+  b.planting(A.rect(box[0] - 0.6, box[1] + 0.6, box[3] + 0.2, box[3] + 2.4), { size: 1.1, density: 1.8 });
   for (const s of ['N', 'E', 'W', 'S'] as Side[]) {
     const f = new Wall(b, ...(edge(box, s).map((p) => A.at(...p)) as [P2, P2]));
-    for (let r = 0; r < 6; r++)
-      for (let c = 0; c < 6; c++) if ((r * 5 + c * 3) % 4 < 2) f.box((c * f.L) / 6, ((c + 1) * f.L) / 6 - 0.05, y + 1.7 + r * 0.75, y + 2.35 + r * 0.75, 0, 0.12, C.brick, 'near');
+    for (let r = 0; r < 4; r++)
+      for (let c = 0; c < 6; c++) if ((r * 5 + c * 3) % 4 < 2) f.box((c * f.L) / 6, ((c + 1) * f.L) / 6 - 0.05, y + 1.35 + r * 0.7, y + 1.97 + r * 0.7, 0, 0.12, C.brick, 'near');
   }
   const p: Rect = [-77, -67.5, 197.5, 204],
     g = site.ground(...A.at(-72, 201));
@@ -472,6 +491,7 @@ export default defineBuilding({
     'floor levels of Blocks A and B, set from the slope around them',
     'the low hall at the end of Block A: only its roof is seen',
     'the exact place, depth and use of the two small brick buildings between Blocks C and E, each seen through trees from the road',
+    'floors and doors inside the open corner porch of Block E, in deep shade in the photo',
   ],
   grades: [
     ...BLOCKS.flatMap((k) => k.yard.map((r) => ({ ring: A.rect(...r), y: k.ff - 0.12, falloff: 6 }))),
@@ -486,7 +506,7 @@ export default defineBuilding({
     annexA(b, site);
     lawnBuildings(b, site);
     // Fire engine access between Block C and the white wall
-    laid(b, site, [[41.6, -187.8], [30, -188.4], [9, -193], [-4.5, -198.3]], 2.3, C.tar, 'far', 0.12);
+    laid(b, site, [[41.6, -187.8], [30, -188.4], [9, -193], [-4.5, -198.3]], 2.3, C.tar, 'far', (x, z) => 0.12 + bump(site, x, z));
     // Slabs in the grass up to the double doors
     for (let i = 0; i < 8; i++)
       for (let j = 0; j < 8; j++) {
