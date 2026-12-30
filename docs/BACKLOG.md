@@ -136,7 +136,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
   1856981945) and 1856588601 agree: road ahead and behind vanish 0-3 deg above the horizon (a gentle sag), side
   verticals upright. Source note in ground_patches.json rewritten, no geometry change; cutting width and exact levels
   stay unsourced. New spot aye-sbv-eastbound (vs 1856588601). Bank / abutment look is a new item at the end.
-- [ ] Single-lane one-way widths still at the 4.5 m fallback: Rochester Park (20 ways), Dover Close East, Sandwich
+- [ ] (in progress 2026-12-30, scheduled run) Single-lane one-way widths still at the 4.5 m fallback: Rochester Park (20 ways), Dover Close East, Sandwich
       Road, Ghim Moh Link, Heng Mui Keng Terrace, Kent Ridge Drive, Folkestone Road, Vista Exchange Green (canopy /
       unreadable on z19; the Rochester Park imagery also sits ~3-5 m off OSM), and 343 unnamed lanes=1 one-way
       residential / service ways. Needs clearer imagery, OSM width tags or photos per road.
