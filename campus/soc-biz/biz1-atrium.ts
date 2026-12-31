@@ -32,10 +32,10 @@ export function atrium(b: Builder, y: number, soffit: number, floorH: number, gr
     mouth = [at(-STAIR.half, -9), at(STAIR.half, -9), at(STAIR.half, 10), at(-STAIR.half, 10)];
   for (const cut of [hall, mouth, [[-262.5, 464], [-257.5, 464], [-257.5, 477], [-262.5, 477]] as Ring]) b.bore(cut, y + 0.01, soffit);
 
-  // Dark granite underfoot over the whole way in.
+  // Dark granite underfoot over the whole way in (offset cleanly above podium slab).
   const all: Ring = [at(-STAIR.half, 0), at(-STAIR.half, 10), [W, 459.85], [W, N], [E, N], [E, 464.5], [-241.5, 464.5], [-241.5, 476], [-258.5, 473.9], at(STAIR.half, 0)];
-  b.prism(all, y, y + 0.02, FLOOR, { reach: 'mid', collide: false, occlude: false, sides: false, bottom: false });
-  const top = soffit - 0.06;
+  b.prism(all, y, y + 0.04, FLOOR, { reach: 'mid', collide: false, occlude: false, sides: false, bottom: false });
+  const top = soffit - 0.08;
   ceiling(b, all, top, WHITE);
 
   // The mapped back way out: a door in the corner and steps down to the footpath behind.
@@ -96,9 +96,9 @@ export function atrium(b: Builder, y: number, soffit: number, floorH: number, gr
   }
   for (const [i, x, z] of [[0, -257, 451], [1, -252.4, 453.4], [2, -247.6, 450.8], [3, -243, 453.6], [4, -256, 457], [5, -250.4, 458.6], [6, -245, 458]] as const) table(b, x, z, y, i);
 
-  // Daylight from the roof well, as large panels in the soffit.
+  // Daylight from the roof well, as large panels cleanly offset below the soffit.
   for (let k = 0; k < 4; k++)
-    b.face([[W + 2 + k * 5.2, top - 0.03, N + 2.5], [W + 6.4 + k * 5.2, top - 0.03, N + 2.5], [W + 6.4 + k * 5.2, top - 0.03, FRONT - 3], [W + 2 + k * 5.2, top - 0.03, FRONT - 3]], [0, -1, 0], SKY, 'mid');
+    b.face([[W + 2 + k * 5.2, top - 0.09, N + 2.5], [W + 6.4 + k * 5.2, top - 0.09, N + 2.5], [W + 6.4 + k * 5.2, top - 0.09, FRONT - 3], [W + 2 + k * 5.2, top - 0.09, FRONT - 3]], [0, -1, 0], SKY, 'mid');
   lamps(b, [-6, -2, 2, 6].flatMap((s) => [at(s, 1.5), at(s, 5), at(s, 8)]), top, 0.4, 0.4);
 }
 
