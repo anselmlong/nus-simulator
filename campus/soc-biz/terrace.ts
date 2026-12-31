@@ -158,8 +158,8 @@ export function terrace(b: Builder, floor: Ring, y: number, yCeil: number) {
 
   // 5 m Fiddle-Leaf Fig Tree standing in a recessed square dark soil pit under the air well (01.jpg, 03.jpg)
   const [fx, fz] = WELL_CENTER;
-  b.box([fx, y + 0.01, fz], [1.35, 0.04, 1.35], BLACK, { reach: 'near' });
-  b.column(fx, fz, 0.11, y, y + 2.6, FIG_TRUNK, 'mid');
+  b.box([fx, y + 0.01, fz], [1.35, 0.04, 1.35], BLACK, { reach: 'near', collide: false });
+  b.prism(circleRing(fx, fz, 0.11, 8), y, y + 2.6, FIG_TRUNK, { collide: false, occlude: false, reach: 'mid' });
   // Layered broad fiddle-leaf foliage clusters (~5 m total height, ~2.4 m wide)
   const figClusters: [number, number, number, number, number][] = [
     [0, 2.2, 0, 1.05, 0.85],

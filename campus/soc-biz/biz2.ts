@@ -145,21 +145,21 @@ export default defineBuilding({
 
     const [busX, busZ] = wingPt(uTunnelWest - 0.35, 11.5);
     const yawTunnel = Math.atan2(vz, vx);
-    b.box([busX, yRoad + 2.35, busZ], [0.08, 0.22, 0.85], PAL.nusOrange, { yaw: yawTunnel, reach: 'near' });
-    b.box([busX, yRoad + 1.9, busZ], [0.08, 0.45, 0.85], PAL.signWhite, { yaw: yawTunnel, reach: 'near' });
+    b.box([busX, yRoad + 2.35, busZ], [0.08, 0.22, 0.85], PAL.nusOrange, { yaw: yawTunnel, reach: 'near', collide: false });
+    b.box([busX, yRoad + 1.9, busZ], [0.08, 0.45, 0.85], PAL.signWhite, { yaw: yawTunnel, reach: 'near', collide: false });
 
-    // Yellow-black striped island block protecting the centre tunnel pier (01.jpg), anchored to actual road terrain
+    // Yellow-black striped island block protecting the centre tunnel pier (01.jpg), anchored to actual road terrain (pier already collides)
     const [ix, iz] = wingPt(uMid, -1.5);
     const gIsl = site.ground(ix, iz);
     const yawRoad = Math.atan2(uz, ux);
-    b.box([ix, gIsl - 0.1, iz], [1.7, 0.72, 2.25], HAZARD_YELLOW, { yaw: yawRoad, reach: 'mid', collide: true });
-    b.box([ix, gIsl + 0.62, iz], [1.74, 0.16, 2.29], PAL.signDark, { yaw: yawRoad, reach: 'mid', collide: false });
-    b.box([ix, gIsl + 0.22, iz], [1.74, 0.14, 2.29], PAL.signDark, { yaw: yawRoad, reach: 'mid', collide: false });
+    b.box([ix, gIsl - 0.1, iz], [1.4, 0.72, 2.0], HAZARD_YELLOW, { yaw: yawRoad, reach: 'mid', collide: false });
+    b.box([ix, gIsl + 0.62, iz], [1.44, 0.16, 2.04], PAL.signDark, { yaw: yawRoad, reach: 'mid', collide: false });
+    b.box([ix, gIsl + 0.22, iz], [1.44, 0.14, 2.04], PAL.signDark, { yaw: yawRoad, reach: 'mid', collide: false });
 
     // Small hipped-roof security/drop-off kiosk tucked west of the left portal pier (01.jpg)
     const [kx, kz] = wingPt(uTunnelWest + 4.0, -2.0);
     const gKiosk = site.ground(kx, kz);
-    b.box([kx, gKiosk, kz], [2.5, 2.55, 2.1], WALL_SHADE, { yaw: yawRoad, collide: true, reach: 'near' });
+    b.box([kx, gKiosk, kz], [2.5, 2.55, 2.1], WALL_SHADE, { yaw: yawRoad, collide: false, reach: 'near' });
     b.box([kx, gKiosk + 2.55, kz], [3.4, 0.22, 2.9], PAL.biz2KioskRoof, { yaw: yawRoad, reach: 'mid', collide: false });
     b.box([kx, gKiosk + 2.77, kz], [2.1, 0.32, 1.8], PAL.biz2KioskRoof, { yaw: yawRoad, reach: 'mid', collide: false });
 

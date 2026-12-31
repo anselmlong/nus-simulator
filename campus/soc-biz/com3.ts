@@ -644,8 +644,8 @@ function buildCom3Com4Bridge(b: Builder, site: { ground(x: number, z: number): n
     collide: true,
   });
 
-  // Round concrete piers supporting the bridge near both ends (com4/03.jpg, com3/13.jpg)
-  for (const frac of [0.18, 0.82]) {
+  // Round concrete piers supporting the bridge tucked clear of the Research Link carriageway (com4/03.jpg, com3/13.jpg)
+  for (const frac of [0.05, 0.92]) {
     for (const off of [-1.25, 1.25]) {
       const [px, pz] = pt(L * frac, off);
       const gy = site.ground(px, pz);

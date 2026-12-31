@@ -147,28 +147,28 @@ export default defineBuilding({
     const hallFloor = clean([wPt(9.5, -9.0), wPt(Lw - 0.5, -9.0), wPt(Lw - 0.5, 0.2), wPt(9.5, 0.2)]);
     b.prism(hallFloor, yPlinthBase, yL1, C.plinth, { top: C.stepsGrey, reach: 'always' });
 
-    // Broad ~22 m wide light-grey concrete grand amphitheatre steps & tiered bench-seats (u = 10.5..32.5, as8/01.jpg!)
-    const gStepFoot = site.ground(wPt(21.5, 5.8)[0], wPt(21.5, 5.8)[1]); // ~29.8 m
-    // Central walkable grand staircase + flanking broad stepped seating terraces (8 tiered blocks)
-    b.stairs(wPt(21.5, 6.2), wPt(21.5, 0.2), 14.0, gStepFoot, yL1, C.stepsGrey);
+    // Broad ~22 m wide light-grey concrete grand amphitheatre steps & tiered bench-seats (u = 10.5..30.0, clear of Kent Ridge Crescent w738258065!)
+    const gStepFoot = site.ground(wPt(20.0, 4.0)[0], wPt(20.0, 4.0)[1]); // ~29.8 m
+    // Central walkable grand staircase + flanking broad stepped seating terraces (7 tiered blocks)
+    b.stairs(wPt(20.0, 4.2), wPt(20.0, 0.2), 12.0, gStepFoot, yL1, C.stepsGrey);
     // Flanking terraced concrete seating blocks on both sides of the central flight (as8/01.jpg)
     const nTiers = 7;
     for (let k = 0; k < nTiers; k++) {
       const frac = k / nTiers;
       const yTop = lerp(gStepFoot + 0.55, yL1, (k + 1) / nTiers);
-      const outFront = lerp(6.6, 0.3, frac);
+      const outFront = lerp(4.4, 0.3, frac);
       // South-side & north-side stepped bench blocks
-      wallBox(b, wA, wB, 10.0, 14.6, gStepFoot - 0.8, yTop, -0.2, outFront, C.stepsGrey, 'far', true);
-      wallBox(b, wA, wB, 28.4, 33.4, gStepFoot - 0.8, yTop, -0.2, outFront, C.stepsGrey, 'far', true);
+      wallBox(b, wA, wB, 10.0, 14.0, gStepFoot - 0.8, yTop, -0.2, outFront, C.stepsGrey, 'far', true);
+      wallBox(b, wA, wB, 26.0, 30.0, gStepFoot - 0.8, yTop, -0.2, outFront, C.stepsGrey, 'far', true);
     }
     // Sleek steel handrails bisecting the grand steps & guarding the top flanking edges (as8/01.jpg)
-    for (const uRail of [14.7, 21.5, 28.3]) {
-      b.railing([wPt(uRail, 6.0), wPt(uRail, 0.2)], gStepFoot + 1.5, 0.95, PAL.steelGalv, null, false);
+    for (const uRail of [14.0, 20.0, 26.0]) {
+      b.railing([wPt(uRail, 4.0), wPt(uRail, 0.2)], gStepFoot + 1.5, 0.95, PAL.steelGalv, null, false);
     }
-    b.railing([wPt(9.8, 0.15), wPt(14.5, 0.15)], yL1, 1.05, PAL.steelGalv, null, false);
-    // Brushed steel bollards with yellow bands lining the foot of the grand steps (as8/01.jpg bottom)
-    for (let u = 11.5; u <= 32.0; u += 3.4) {
-      const [bx, bz] = wPt(u, 7.2);
+    b.railing([wPt(9.8, 0.15), wPt(14.0, 0.15)], yL1, 1.05, PAL.steelGalv, null, false);
+    // Brushed steel bollards with yellow bands lining the foot of the grand steps (clear of road)
+    for (let u = 11.0; u <= 29.0; u += 3.6) {
+      const [bx, bz] = wPt(u, 4.7);
       const by = site.ground(bx, bz);
       b.column(bx, bz, 0.1, by - 0.2, by + 0.98, PAL.steelGalv, 'near');
       b.column(bx, bz, 0.105, by + 0.74, by + 0.85, PAL.bollardYellow, 'near');
@@ -272,9 +272,9 @@ export default defineBuilding({
     }
     // White vertical-picket railing guarding the ramp along the kerb side
     b.railing([at(3.0, 2.1), at(18.5, 2.1)], yL1 - 1.1, 1.05, PAL.whiteWall, null, false);
-    // Brushed steel bollards with yellow bands along the north drop-off kerb (as8/02.jpg)
-    for (let u = 2.0; u <= 29.0; u += 2.7) {
-      const [bx, bz] = at(u, -0.55);
+    // Brushed steel bollards with yellow bands tucked inside the north drop-off canopy edge (clear of Kent Ridge Crescent)
+    for (let u = 2.0; u <= 27.0; u += 2.7) {
+      const [bx, bz] = at(u, 0.45);
       const by = site.ground(bx, bz);
       b.column(bx, bz, 0.1, by - 0.2, by + 0.98, PAL.steelGalv, 'near');
       b.column(bx, bz, 0.105, by + 0.74, by + 0.85, PAL.bollardYellow, 'near');

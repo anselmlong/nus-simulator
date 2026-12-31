@@ -477,26 +477,26 @@ export default defineBuilding({
       [521.0, 634.2],
     ]);
     b.prism(wallRing, foyerFloorY - 0.5, foyerFloorY + 6.0, PAL.pgprStoneWall, { reach: 'always', collide: true });
-    // Freestanding split-stone wing wall on east side of curved foyer drive + 6 flagpoles & fan palms (photo 06!)
+    // Freestanding split-stone wing wall, 6 flagpoles & fan palms south of the foyer turnaround loop (w540790023) so buses pass clear (photo 06!)
     const wingWall = clean([
-      [540.5, 617.0],
-      [542.0, 617.0],
-      [542.0, 623.8],
-      [540.5, 623.8],
+      [544.5, 625.0],
+      [546.0, 625.0],
+      [546.0, 631.8],
+      [544.5, 631.8],
     ]);
     b.prism(wingWall, foyerFloorY - 0.5, foyerFloorY + 4.8, PAL.pgprStoneWall, { reach: 'far', collide: true });
     // 6 silver flagpoles beside the wing wall (photo 06)
     for (let i = 0; i < 6; i++) {
-      const fx = 543.2 + i * 1.1;
-      const fz = 617.5 + i * 0.35;
+      const fx = 547.2 + i * 1.1;
+      const fz = 625.5 + i * 0.35;
       const fg = site.ground(fx, fz);
       b.column(fx, fz, 0.055, fg - 0.2, fg + 9.2, PAL.steel, 'mid');
     }
-    // Fan palms lining the foyer approach (photo 06 right)
+    // Fan palms lining the foyer approach south of the carriageway (photo 06 right)
     for (const [px, pz, r] of [
-      [546.5, 615.5, 2.3],
-      [551.0, 614.0, 2.5],
-      [555.5, 612.5, 2.2],
+      [550.5, 624.0, 2.3],
+      [555.0, 622.5, 2.5],
+      [559.5, 621.0, 2.2],
     ] as const) {
       b.tree({ x: px, z: pz, radius: r, species: 'royalpalm', y: site.ground(px, pz) });
     }

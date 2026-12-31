@@ -305,11 +305,11 @@ export default defineBuilding({
       // Slightly slanted steel leg for realistic bus-stop silhouette
       strut(b, [p[0], pg - 0.3, p[1]], [p[0] + 0.22, busRoofY + 0.05, p[1] + 0.12], 0.16, 0.16, STEEL_LEG, 'near');
     }
-    // Bus stop roadside fascia sign (`CC24 Kent Ridge`) & kerb bollards with orange chevron bands facing NW road (05.jpg)
-    const bsA: P2 = [904.5, 206.0];
-    const bsB: P2 = [894.5, 198.0];
+    // Bus stop roadside fascia sign (`CC24 Kent Ridge`) & kerb bollards along the w231917878 shelter edge, clear of Lower Kent Ridge Rd (05.jpg)
+    const bsA: P2 = [934.0, 211.5];
+    const bsB: P2 = [923.5, 197.5];
     const bsPl = new Plane(bsB, bsA);
-    const bsY = site.ground(899.5, 202.0);
+    const bsY = site.ground(928.8, 204.5);
     bsPl.bar(b, 1.0, 9.0, busRoofY - 0.65, busRoofY - 0.1, 0.05, 0.22, PAL.darkGrey, 'mid');
     for (let k = 0; k < 4; k++) {
       const bx = lerp(bsA[0], bsB[0], (k + 0.5) / 4);
@@ -319,7 +319,7 @@ export default defineBuilding({
       b.column(bx, bz, 0.1, bg + 0.62, bg + 0.82, PAL.mrtOrange, 'near');
     }
     // Steel bus-stop bench under canopy
-    b.box([899.0, bsY + 0.42, 203.8], [3.6, 0.08, 0.52], STEEL_LEG, { yaw: 0.68, reach: 'near', collide: false });
+    b.box([930.5, bsY + 0.42, 202.5], [3.6, 0.08, 0.52], STEEL_LEG, { yaw: 0.92, reach: 'near', collide: false });
 
     // =========================================================================
     // 4. EXIT B ESCALATOR ENCLOSURE ON SOUTH BUONA VISTA RD (w167631174 + w439837569)

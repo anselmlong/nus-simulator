@@ -436,7 +436,7 @@ export default defineBuilding({
     b.stairs([-396, -1000.4], [-389, -997.6], 2.2, DECK, T + 9.6, surf('render', '#b4532e'));
 
     // --- Upper floor: thin grey shadow lip, deep white band, bright sky-blue ribbon glass, curling white eaves.
-    b.prism(offset(WING, 0.55), T + 9.75, T + 10.1, WHITE, { bottom: SOFFIT, holes: COURTS, collide: false });
+    b.prism(offset(WING, 0.55), T + 9.75, T + 10.1, WHITE, { bottom: SOFFIT, holes: COURTS });
     b.sweep(
       WING,
       [
@@ -484,7 +484,7 @@ export default defineBuilding({
     );
     // Multi-zone roof (ref 13): pale concrete/gravel walk deck + two angular green turf polygons with crisp white parapets
     // + raised solar-panel pavilion between them.
-    b.prism(offset(WING, -1.7), T + 19.5, T + 19.8, GRAVEL, { holes: COURTS, collide: false });
+    b.prism(offset(WING, -1.7), T + 19.5, T + 19.8, GRAVEL, { holes: COURTS });
     const northTurf = clean([
       [-413, -1066],
       [-412, -1079],
@@ -544,7 +544,7 @@ export default defineBuilding({
     courtyards(b);
 
     // --- Auditorium: faceted SE glass drum lifted on fat white cylinders over the café terrace (ref 08, 14).
-    b.prism(HALL, T + 7.2, T + 7.9, GREY, { bottom: SOFFIT, collide: false });
+    b.prism(HALL, T + 7.2, T + 7.9, GREY, { bottom: SOFFIT });
     // Distinct pale blue-grey lower glass band (1.7 m high, fine 1.45 m bays)
     b.glazing(offset(HALL, 0.12), {
       y0: T + 7.8,
@@ -585,7 +585,7 @@ export default defineBuilding({
       [-353, -997],
     ])
       b.column(x, z, 0.64, T, T + 7.3, WHITE, 'far');
-    b.prism(HALL_ROOF, T + 19.15, T + 19.38, SOFFIT, { bottom: SOFFIT, collide: false });
+    b.prism(HALL_ROOF, T + 19.15, T + 19.38, SOFFIT, { bottom: SOFFIT });
     b.sweep(
       HALL_ROOF,
       [
@@ -607,7 +607,7 @@ export default defineBuilding({
       surf('metal', '#8d8883'),
     );
     // Auditorium roof: pale gravel margin + central green turf pad (ref 13)
-    b.prism(offset(HALL_ROOF, -1), T + 21.0, T + 21.22, GRAVEL, { collide: false });
+    b.prism(offset(HALL_ROOF, -1), T + 21.0, T + 21.22, GRAVEL);
     b.prism(offset(HALL_ROOF, -2.6), T + 21.22, T + 21.4, WHITE, {
       top: TURF,
       collide: false,
