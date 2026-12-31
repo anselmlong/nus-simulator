@@ -101,9 +101,18 @@
      },
      "drains": {
       "uDrain": {
-       "from": 0.0,
-       "to": 5.5,
-       "width": 0.45
+       "extent": "footpath",
+       "width": 0.45,
+       "skip": [
+        {
+         "at": [
+          -570.34,
+          331.53
+         ],
+         "len": 3.5
+        }
+       ],
+       "source": "KartaView 1875587017, 1875587065, 1875587145, 1875587161, 1875587225 (2023-03-22) and 1872831129 (2023-03-09): the open concrete U-drain runs unbroken behind the brick strip, between its back edging and the grass bank, from the Computing Drive kerb return past the shelter pad (it stops at each end of the pad's planter walls) west round the bend toward LT 13 as far as the photos reach (~(-630, 262)); at the foot of steps w849670879 the brick paving bridges it (gap ~3.5 m, about the flight's width plus its edgings, read off 1875587145: low confidence). The whole strip is assumed (its far west ~10 m is under canopy)."
       },
       "gratings": {
        "at": [

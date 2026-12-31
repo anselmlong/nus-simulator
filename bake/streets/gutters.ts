@@ -216,7 +216,7 @@ function channel(b: Builder, t: Terrain, path: P2[], width: number) {
  * The old build had one on both sides of every road.
  */
 export function drains(b: Builder, world: WorldData, t: Terrain, o: Outline, roads: readonly RoadDef[], free: (x: number, z: number) => boolean, near: (x: number, z: number) => boolean) {
-  for (const s of world.busStops) if (s.uDrain && near(s.x, s.z)) channel(b, t, s.uDrain.pts, s.uDrain.w);
+  for (const s of world.busStops) if (s.uDrain && near(s.x, s.z)) for (const run of s.uDrain.runs) channel(b, t, run, s.uDrain.w);
   const W = 0.9,
     BACK = 2;
   for (const r of roads) {

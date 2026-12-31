@@ -142,8 +142,8 @@ export interface BusStopDef {
   shelter?: { dir: [number, number]; l?: number; w?: number };
   /** Raised planter / low retaining wall behind the shelter pad (photo-sourced, low confidence): height, bed depth (m) */
   planter?: { h: number; d: number };
-  /** Open concrete U-drain behind the kerbside footpath (photo-sourced, low confidence): centreline, overall width (m) */
-  uDrain?: { pts: [number, number][]; w: number };
+  /** Open concrete U-drain behind the kerbside footpath (photo-sourced, low confidence): centrelines of its runs, overall width (m) */
+  uDrain?: { runs: [number, number][][]; w: number };
   /** Steel gully gratings in the gutter at the kerb (photo-sourced, low confidence): [x, z, yaw]*, length, width (m),
    *  bar direction ('along' = flats running with the kerb; default across) */
   gratings?: { at: [number, number, number][]; l: number; w: number; bars?: 'along' | 'across' };

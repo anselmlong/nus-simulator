@@ -204,10 +204,16 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
   get no box. Unsurveyed stops now default to the plain BUS1 box (the drawing has no hatching). New
   `scripts/kartaview.py plan` draws a top-down ground view with a 1 m grid. Spots isb-as5-box, isb-raffles-box. Bays,
   the rest of the stops and the AS 5 shelter position are split off at the end.
-- [ ] (in progress 2026-12-31, scheduled run) AS 5 U-drain run beyond the photo: it is drawn only from the pad's east corner to the frame edge (~5.5 m); the
+- [x] AS 5 U-drain run beyond the photo: it is drawn only from the pad's east corner to the frame edge (~5.5 m); the
       photo shows it running on east toward Computing Drive and Esri z19 imagery is canopy-covered there. Extend it
       (and check whether it also runs west of the pad, behind the planter) once a street-level photo shows its run.
       (blocked: needs a street-level photo)
+  Done 2026-12-31 (KartaView 1875587017 / -065 / -145 / -161 / -225, 2023-03-22, and 1872831129): the drain runs
+  unbroken behind the whole brick strip, from the Computing Drive kerb return past both ends of the shelter pad and
+  west round the bend toward LT 13; the brick bridges it at the foot of steps w849670879. isb_network.json uDrain
+  `extent: "footpath"` now draws it along the strip in runs broken by the pad and a 3.5 m skip at the steps
+  (enrich_world.py; world busStops uDrain is now `runs`); 23.5 + 53 + 103 m. Spots isb-as5-drain-steps, -east.
+  The skip width and the strip's far west ~10 m are guesses (low confidence).
 - [ ] North Buona Vista Road slip w168241645 still has a ~R 9 m fillet at its 2.6 m OSM segment ((997.05, -351.56) ->
       (999.58, -352.19)). (2026-12-23, blocked: tree canopy covers the whole slip on current Esri z19 and on Wayback
       2015-08 / 2016-11 / 2018-01 / 2019-06 / 2020-12 / 2022-06 / 2024-03; needs a street-level photo or clearer
@@ -928,3 +934,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
 - [ ] TCT Wing SSW (hillside) face: uhall.ts draws the whole face on the OSM line, which KartaView 1872648777 puts
       ~4.4 m outside the wall at the west corner (the stair runs between). Check the rest of the face (frames
       1872648745, 1872648809 along Kent Ridge Crescent) and move it back if the offset holds along its length.
+- [ ] Kent Ridge Drive north kerb, AS 5 strip details from the 2023 KartaView drive (1875587145, 1875587065): a sloped
+      dropped-kerb ramp in the black-and-white kerb a few metres west of the foot of steps w849670879, and an
+      inspection-chamber cover in the brick strip every ~10-15 m along its whole length (only AS 5's photographed
+      cover is drawn). Read stations off `scripts/kartaview.py plan` and add them (isb_network.json footpath.drains).

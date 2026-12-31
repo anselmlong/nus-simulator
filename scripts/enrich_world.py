@@ -1843,10 +1843,26 @@ def apply_kerbside_footpaths(world: dict) -> None:
             s_end = best_s[1] + down * st.get("shelter", {}).get("l", SHELTER_PAD_LEN) / 2
             ud = dr.get("uDrain")
             if ud:  # open concrete U-drain behind the footpath strip, between it and the bank
-                a, b = sorted((s_end + down * float(ud["from"]), s_end + down * float(ud["to"])))
                 dw = float(ud["width"])
-                st["uDrain"] = {"pts": offset_line(pts, cum, max(a, 0.0), min(b, cum[-1]),
-                                                   (half_w + w + dw / 2) * sgn), "w": dw}
+                if ud.get("extent") == "footpath":
+                    # the whole strip, broken by the shelter pad and by "skip" crossings ({at: [x, z], len})
+                    pad = st.get("shelter", {}).get("l", SHELTER_PAD_LEN)
+                    cuts = [tuple(sorted((s_end, s_end - down * pad)))]
+                    for sk in ud.get("skip", []):
+                        c = station(*sk["at"])[0]
+                        cuts.append((c - float(sk["len"]) / 2, c + float(sk["len"]) / 2))
+                    spans, cur = [], lo
+                    for c0, c1 in sorted(cuts):
+                        if c0 > cur:
+                            spans.append((cur, min(c0, hi)))
+                        cur = max(cur, c1)
+                    if cur < hi:
+                        spans.append((cur, hi))
+                    spans = [(a, b) for a, b in spans if b - a > 0.5]
+                else:
+                    spans = [tuple(sorted((s_end + down * float(ud["from"]), s_end + down * float(ud["to"]))))]
+                st["uDrain"] = {"runs": [offset_line(pts, cum, max(a, 0.0), min(b, cum[-1]), (half_w + w + dw / 2) * sgn)
+                                         for a, b in spans], "w": dw}
             gr = dr.get("gratings")
             if gr:  # steel gully gratings in the carriageway gutter against the kerb
                 gw, gl = float(gr["width"]), float(gr["length"])
