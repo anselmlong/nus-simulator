@@ -225,7 +225,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
   crossing node unchanged); the slip's tightest fillet is now ~R 39 m outer edge (was ~R 9 m). apply_link_fillets
   no longer emits a second point 0.01 m from the previous arc's end (38 near-duplicate vertices on 23 ways -> 0).
   Spots nbv-slip-curve-top, -drive. The curve comes from OSM + headings, not a kerb survey (medium-low confidence).
-- [ ] Bridge w883108098 (covered footbridge over Medical Drive, level 1) lands at its north end (716.4, 391.7) at
+- [ ] (in progress 2026-12-31, scheduled run) Bridge w883108098 (covered footbridge over Medical Drive, level 1) lands at its north end (716.4, 391.7) at
       grade (DTM ~27.4 m), but OSM puts that landing on level 1 with the dogleg stair w1561302418 down to the
       level-0 linkways (and level-1 arm w1561302420 west). Find the deck height there (photo / Street View of the
       Medical Drive footbridge, NUH side) and lift the deck end + give the dogleg real treads if it is elevated.
