@@ -5,11 +5,28 @@ import {
   edgeNormal,
   lerp,
   offset,
+  surf,
   type Builder,
   type P2,
   type Ring,
 } from '../../bake/builder.ts';
 import { PAL, groundRange, polyFace, roundStrut, slopedSlab, strut, wallBox, wallText } from './kit.ts';
+
+const YST_GLASS_CLEAR = surf('glass', '#6a8b8c');
+const YST_RIBBON_DARK = surf('glass', '#283f54');
+const YST_ROOF_EDGE = surf('concrete', '#e4e1db');
+const YST_BEAM = surf('render', '#b5ad9f');
+const YST_SOFFIT_RIB = surf('louvre', '#3e4046');
+const YST_COURSE_LINE = surf('render', '#cbc6be');
+const YST_BLUE_BAND = surf('render', '#6f717d');
+const YST_PINK_BAND = surf('render', '#b9a395');
+const YST_BANNER_RED = surf('sign', '#5b2a3a');
+const YST_BANNER_NAVY = surf('sign', '#2d3560');
+const YST_SIGN_SLATE = surf('concrete', '#5c6668');
+const YST_GRANITE = surf('concrete', '#8c8f90');
+const YST_PAVE_WHITE = surf('paver', '#e4e3df');
+const YST_PAVE_MID = surf('paver', '#9b9e9f');
+const YST_PAVE_CHARCOAL = surf('paver', '#585c60');
 
 /**
  * Yong Siew Toh Conservatory of Music (w111973157).
@@ -47,16 +64,15 @@ export default defineBuilding({
   id: 'ucc-sports-yst',
   replaces: ['w111973157'],
   sources: [
-    'dossiers/ucc-sports/yst-01.jpg, yst-02.jpg, yst-03.jpg, yst-04.jpg: south glazed foyer, 12 inclined cream cylindrical struts piercing glass at 1/3 height, tapered beige roof beams, dark ribbed soffit, overhanging sweeping roof, east top-floor loggia, exterior raking stair, purple-grey stepped deck plaza, 2022 YSTCM dark grey sign, west wing small square windows & stone base',
-    'dossiers/ucc-sports/yst-05.jpg: east covered walkway on slim white T-posts along Conservatory Drive',
-    'dossiers/utown-res/utown-skyline-02.jpg: north side as four white blocks climbing eastwards, dark flat roofs, tan slatted band along the curve at about a quarter of the height, one square and one slot window, two-line lettering on the lowest block',
+    'dossiers/ucc-sports/yst-01..05.jpg and .audit/realism/refs/yst-conservatory/04..13.jpg: south clear green-blue glazed foyer, 12 parallel inclined cream cylindrical struts piercing glass at 1/3 height, 6 maroon & navy hanging banners, thin 0.56 m overhanging roof folding down east wing, tapered beige soffit beams & dark ribbed ceiling panels, east top-floor loggia with round columns & small high windows, smooth sloped white raking stair, 1.25 m horizontal wall courses, multi-tone quadrilateral terrace paving, white parapet wall with green top strip & bench, sloped-top YSTCM slate sign on granite plinth',
+    '.audit/realism/refs/yst-conservatory/01,02.jpg and utown-skyline-02.jpg: north-west curved white facade with horizontal blue-grey band, wide pink-beige ribbed band, deep 3-storey white portal with slim columns, east-north dark-blue glass ribbon under pink-beige louvred band, AYE-facing raised lettering',
     'OSM w111973157 footprint',
   ],
   guesses: [
     'height of the top north block (27.05 m); the lower three follow from their proportions in utown-skyline-02',
-    'where the blocks split along the curve, and how far south they run',
-    'exact overhang depth (4.8 m) and upward sweep angle of the foyer roof',
-    'east ground-floor undercroft depth behind the T-post walkway',
+    'where the north blocks split along the curve, and exact depth of the 3-storey north-west portal opening',
+    'exact overhang depth (4.8 m), upward sweep angle of the foyer roof, and roof plan behind the parapet',
+    'exact west foyer end and service side layout',
   ],
   grades: [
     // Raised foyer plaza south of the conservatory, stepping gently down toward Kent Ridge Crescent
@@ -164,19 +180,62 @@ export default defineBuilding({
   },
 });
 
-/** One edge of the north curve, `a` at its west end (utown-skyline-02). */
+/** One edge of the north curve, `a` at its west end (refs 01, 02, utown-skyline-02). */
 function buildNorthWall(b: Builder, a: P2, c: P2, low: number, top: number) {
   const len = dist2(a, c),
+    mx = (a[0] + c[0]) / 2,
     lowest = top === BLOCKS[0].top;
+  const isEastRibbon = mx > -394; // e16, e17: dark blue glass ribbon under pink-beige ribbed band (ref 01)
+  const isPortalEdge = mx > -452 && mx < -433; // e20: deep 3-storey white portal opening with slim columns inside (ref 02)
+
   wallBox(b, a, c, 0, len, low, top + 0.5, -0.35, 0.2, PAL.ystWhite, 'always', true);
-  // The slatted band stops part way along the lowest block
-  const from = lowest ? len * 0.4 : 0;
-  wallBox(b, a, c, from, len, PLAZA, PLAZA + 2.3, 0.1, 0.24, PAL.ystBand, 'far');
-  for (let u = from + 0.8; u < len; u += 1.6) wallBox(b, a, c, u, u + 0.12, PLAZA, PLAZA + 2.3, 0.22, 0.36, PAL.ystCream, 'near');
+
+  if (isEastRibbon) {
+    // Long dark-blue glazed ribbon under a pink-beige louvred/panelled band with light-grey ledge below (ref 01)
+    wallBox(b, a, c, 0, len, PLAZA + 1.8, PLAZA + 2.25, 0.18, 0.6, YST_ROOF_EDGE, 'mid');
+    wallBox(b, a, c, 0, len, PLAZA + 2.25, PLAZA + 6.4, 0.14, 0.28, YST_RIBBON_DARK, 'always');
+    for (let u = 1.6; u < len; u += 1.6) {
+      wallBox(b, a, c, u - 0.04, u + 0.04, PLAZA + 2.25, PLAZA + 6.4, 0.26, 0.34, PAL.steel, 'near');
+    }
+    wallBox(b, a, c, 0, len, PLAZA + 7.2, PLAZA + 9.6, 0.14, 0.26, YST_PINK_BAND, 'far');
+    for (let u = 1.4; u < len; u += 1.4) {
+      wallBox(b, a, c, u, u + 0.08, PLAZA + 7.2, PLAZA + 9.6, 0.24, 0.32, YST_COURSE_LINE, 'near');
+    }
+    return;
+  }
+
+  // Banded white curved north-west wall (ref 02): white base -> narrow blue-grey band -> white -> wide pink-beige ribbed band -> white upper
+  const from = lowest ? len * 0.38 : 0;
+  const bandEnd = isPortalEdge ? len * 0.52 : len;
+  wallBox(b, a, c, 0, bandEnd, PLAZA + 0.4, PLAZA + 1.7, 0.12, 0.24, YST_BLUE_BAND, 'far');
+  wallBox(b, a, c, from, bandEnd, PLAZA + 4.0, PLAZA + 6.4, 0.12, 0.25, YST_PINK_BAND, 'far');
+  for (let u = from + 1.3; u < bandEnd; u += 1.3) {
+    wallBox(b, a, c, u, u + 0.08, PLAZA + 4.0, PLAZA + 6.4, 0.23, 0.32, YST_COURSE_LINE, 'near');
+  }
+
+  // Deep 3-storey square white portal with slim vertical columns inside (ref 02 right)
+  if (isPortalEdge) {
+    const p0 = len * 0.54,
+      p1 = len * 0.96;
+    wallBox(b, a, c, p0, p1, PLAZA, PLAZA + 9.8, 0.12, 0.24, PAL.ystSoffit, 'far');
+    for (let k = 1; k <= 4; k++) {
+      const pu = lerp(p0, p1, k / 5);
+      wallBox(b, a, c, pu - 0.18, pu + 0.18, PLAZA, PLAZA + 9.8, 0.22, 0.48, PAL.ystWhite, 'mid');
+    }
+  }
+
   if (!lowest) return;
-  wallBox(b, a, c, len * 0.62, len * 0.62 + 0.7, PLAZA + 3.0, PLAZA + 4.8, 0.1, 0.24, PAL.ystGlass, 'mid');
-  wallBox(b, a, c, len * 0.4, len * 0.4 + 1.6, PLAZA + 4.6, PLAZA + 6.3, 0.1, 0.24, PAL.ystGlass, 'mid');
-  const sign = { fromLeft: len * 0.18, out: 0.24, depth: 0.1, height: 0.87, surface: PAL.signDark, font: 'helvetiker_bold', reach: 'far' } as const;
+  wallBox(b, a, c, len * 0.62, len * 0.62 + 0.7, PLAZA + 6.8, PLAZA + 8.4, 0.12, 0.24, YST_GLASS_CLEAR, 'mid');
+  wallBox(b, a, c, len * 0.4, len * 0.4 + 1.6, PLAZA + 7.2, PLAZA + 8.8, 0.12, 0.24, YST_GLASS_CLEAR, 'mid');
+  const sign = {
+    fromLeft: len * 0.18,
+    out: 0.26,
+    depth: 0.1,
+    height: 0.87,
+    surface: PAL.signDark,
+    font: 'helvetiker_bold',
+    reach: 'far',
+  } as const;
   wallText(b, a, c, 'YONG SIEW TOH', { ...sign, y: top - 1.8 });
   wallText(b, a, c, 'CONSERVATORY OF MUSIC', { ...sign, y: top - 3.2 });
 }
@@ -207,7 +266,7 @@ function buildSouthFoyer(b: Builder, a: P2, c: P2, low: number) {
     const t0 = pt(u0, lean0);
     const t1 = pt(u1, lean1);
 
-    // Leaning glazed pane quad
+    // Leaning glazed pane quad (clear green-blue tint matching refs 05, 13)
     polyFace(
       b,
       [
@@ -216,100 +275,127 @@ function buildSouthFoyer(b: Builder, a: P2, c: P2, low: number) {
         [t1[0], FOYER_GLASS_TOP, t1[1]],
         [t0[0], FOYER_GLASS_TOP, t0[1]],
       ],
-      PAL.ystGlass,
+      YST_GLASS_CLEAR,
       [n[0], -0.05, n[1]],
       'always',
     );
 
-    // Slim vertical aluminium mullion along each leaning bay
+    // Slim vertical aluminium mullion projecting slightly proud along each leaning bay
     strut(
       b,
-      [b0[0] + n[0] * 0.04, PLAZA, b0[1] + n[1] * 0.04],
-      [t0[0] + n[0] * 0.04, FOYER_GLASS_TOP, t0[1] + n[1] * 0.04],
+      [b0[0] + n[0] * 0.08, PLAZA, b0[1] + n[1] * 0.08],
+      [t0[0] + n[0] * 0.08, FOYER_GLASS_TOP, t0[1] + n[1] * 0.08],
       0.08,
-      0.14,
+      0.16,
       PAL.steel,
       'near',
+    );
+  }
+  // Six vertical maroon & navy hanging banners visible behind the mullions (ref 05)
+  for (let k = 0; k < 6; k++) {
+    const uC = lerp(3.4, len - 3.4, k / 5);
+    const hw = 0.72;
+    const fY0 = 0.14,
+      fY1 = 0.78;
+    const y0 = lerp(PLAZA, FOYER_GLASS_TOP, fY0);
+    const y1 = lerp(PLAZA, FOYER_GLASS_TOP, fY1);
+    const leanC = lerp(1.1, 0.45, uC / len);
+    const o0 = leanC * fY0 + 0.04;
+    const o1 = leanC * fY1 + 0.04;
+    const p0 = pt(uC - hw, o0),
+      p1 = pt(uC + hw, o0),
+      p2 = pt(uC + hw, o1),
+      p3 = pt(uC - hw, o1);
+    polyFace(
+      b,
+      [
+        [p0[0], y0, p0[1]],
+        [p1[0], y0, p1[1]],
+        [p2[0], y1, p2[1]],
+        [p3[0], y1, p3[1]],
+      ],
+      k % 2 === 0 ? YST_BANNER_RED : YST_BANNER_NAVY,
+      [n[0], -0.05, n[1]],
+      'mid',
     );
   }
   // Horizontal glass transoms across the leaning wall
   for (let r = 1; r <= rows; r++) {
     const f = r / rows;
     const y = PLAZA + r * rowH;
-    const pE = pt(0, lerp(0, 1.1, f) + 0.05);
-    const pW = pt(len, lerp(0, 0.45, f) + 0.05);
+    const pE = pt(0, lerp(0, 1.1, f) + 0.08);
+    const pW = pt(len, lerp(0, 0.45, f) + 0.08);
     strut(b, [pE[0], y, pE[1]], [pW[0], y, pW[1]], 0.09, 0.12, PAL.steel, 'near');
   }
 
-  // Sweeping overhanging flat roof projecting ~4.8 m south and ~1.5 m east, rising gently toward the front edge (yst-01..03)
+  // Thin sweeping overhanging roof (~0.56 m thick, pale concrete edge) projecting ~4.9 m south (refs 05, 11, 13)
   const overS = 4.9;
   const overBack = -15.5;
-  const overE = -1.6;
+  const overE = -1.8;
   const overW = len + 1.0;
   const rSE = pt(overE, overS);
   const rSW = pt(overW, overS);
   const rNW = pt(overW, overBack);
   const rNE = pt(overE, overBack);
-  const yFrontE = FOYER_GLASS_TOP + 2.15; // sweeping highest at south-east corner!
+  const yFrontE = FOYER_GLASS_TOP + 2.15;
   const yFrontW = FOYER_GLASS_TOP + 1.55;
   const yBackE = WING_TOP + 0.7;
   const yBackW = WING_TOP + 0.45;
 
-  // Main thick white roof fascia & slab
+  // Main thin overhanging roof fascia & ribbed dark soffit slab
   slopedSlab(
     b,
     [rSE, rSW, rNW, rNE],
     [yFrontE, yFrontW, yBackW, yBackE],
-    0.72,
+    0.56,
     PAL.roofDeck,
-    PAL.ystSoffit,
-    PAL.ystWhite,
+    YST_SOFFIT_RIB,
+    YST_ROOF_EDGE,
     'always',
   );
-  // Crisp thin overhanging trim lip at the front fascia (yst-02)
+  // Crisp thin pale-concrete overhanging trim lip at the front fascia (ref 05, 13)
   slopedSlab(
     b,
     [pt(overE - 0.12, overS + 0.18), pt(overW + 0.12, overS + 0.18), pt(overW + 0.12, overS - 0.2), pt(overE - 0.12, overS - 0.2)],
-    [yFrontE + 0.08, yFrontW + 0.08, yFrontW + 0.06, yFrontE + 0.06],
-    0.22,
-    PAL.ystWhite,
-    PAL.ystCream,
-    PAL.ystWhite,
+    [yFrontE + 0.06, yFrontW + 0.06, yFrontW + 0.04, yFrontE + 0.04],
+    0.18,
+    YST_ROOF_EDGE,
+    YST_BEAM,
+    YST_ROOF_EDGE,
     'mid',
   );
 
-  // TWELVE iconic inclined round cream struts + tapered beige roof beams (yst-01, yst-02, yst-03)!
-  // Struts start under the outer roof fascia and lean back & down to pierce the glass at ~1/3 height.
+  // TWELVE parallel inclined round cream struts + deep tapered beige roof beams (refs 05, 11, 13)
   const nStruts = 12;
   for (let k = 0; k < nStruts; k++) {
     const f = k / (nStruts - 1);
     const u = lerp(0.5, len - 0.5, f);
-    const roofY = lerp(yFrontE, yFrontW, f) - 0.72;
+    const roofY = lerp(yFrontE, yFrontW, f) - 0.56;
     const pTop2 = pt(u, overS - 0.45);
-    const yBot = PLAZA + 4.9;
-    const pBot2 = pt(u, (lerp(1.1, 0.45, f) * 4.9) / (FOYER_GLASS_TOP - PLAZA) - 0.1); // on the leaning glass (yst-02, yst-03)
+    const yBot = PLAZA + 5.1;
+    const pBot2 = pt(u, (lerp(1.1, 0.45, f) * 5.1) / (FOYER_GLASS_TOP - PLAZA) - 0.12);
 
-    // Inclined cream cylindrical strut (r = 0.26 m)
-    roundStrut(b, [pBot2[0], yBot, pBot2[1]], [pTop2[0], roofY, pTop2[1]], 0.26, PAL.ystStrut, 10, 'always');
+    // Parallel inclined cream cylindrical strut (r = 0.25 m)
+    roundStrut(b, [pBot2[0], yBot, pBot2[1]], [pTop2[0], roofY - 0.15, pTop2[1]], 0.25, PAL.ystStrut, 10, 'always');
+    // Capital collar at strut-to-beam junction (ref 11, 13)
+    b.column(pTop2[0], pTop2[1], 0.31, roofY - 0.34, roofY - 0.04, YST_BEAM, 'near');
 
-    // Deep tapered beige roof beam running from the strut top back to the glass wall (yst-02)
-    const beamBack2 = pt(u, 0.4);
+    // Deep tapered beige roof beam running from the strut top back past the glass wall (ref 11)
     const beamBackY = lerp(FOYER_GLASS_TOP + 0.1, FOYER_GLASS_TOP - 0.2, f);
-    const bw = 0.24;
+    const bw = 0.25;
     const bxL = pt(u - bw, overS - 0.45),
       bxR = pt(u + bw, overS - 0.45);
     const bbL = pt(u - bw, 0.4),
       bbR = pt(u + bw, 0.4);
-    // Left & right sides + underside of tapered soffit beam
     polyFace(
       b,
       [
-        [bxL[0], roofY - 0.25, bxL[1]],
+        [bxL[0], roofY - 0.28, bxL[1]],
         [bbL[0], beamBackY - 1.15, bbL[1]],
         [bbL[0], beamBackY + 0.4, bbL[1]],
-        [bxL[0], roofY + 0.1, bxL[1]],
+        [bxL[0], roofY + 0.08, bxL[1]],
       ],
-      PAL.ystCream,
+      YST_BEAM,
       [-t[0], 0, -t[1]],
       'mid',
     );
@@ -317,27 +403,26 @@ function buildSouthFoyer(b: Builder, a: P2, c: P2, low: number) {
       b,
       [
         [bbR[0], beamBackY - 1.15, bbR[1]],
-        [bxR[0], roofY - 0.25, bxR[1]],
-        [bxR[0], roofY + 0.1, bxR[1]],
+        [bxR[0], roofY - 0.28, bxR[1]],
+        [bxR[0], roofY + 0.08, bxR[1]],
         [bbR[0], beamBackY + 0.4, bbR[1]],
       ],
-      PAL.ystCream,
+      YST_BEAM,
       [t[0], 0, t[1]],
       'mid',
     );
     polyFace(
       b,
       [
-        [bxL[0], roofY - 0.25, bxL[1]],
-        [bxR[0], roofY - 0.25, bxR[1]],
+        [bxL[0], roofY - 0.28, bxL[1]],
+        [bxR[0], roofY - 0.28, bxR[1]],
         [bbR[0], beamBackY - 1.15, bbR[1]],
         [bbL[0], beamBackY - 1.15, bbL[1]],
       ],
-      PAL.ystCream,
+      YST_BEAM,
       [0, -1, 0],
       'mid',
     );
-    void beamBack2;
   }
 }
 
@@ -359,44 +444,104 @@ function buildEastElevation(b: Builder, a: P2, c: P2, low: number) {
     y0: PLAZA,
     y1: FOYER_GLASS_TOP,
     bay: 1.65,
-    glass: PAL.ystGlass,
+    glass: YST_GLASS_CLEAR,
     mullion: { width: 0.07, depth: 0.1, surface: PAL.steel },
     transoms: [PLAZA + 2.6, PLAZA + 5.2, PLAZA + 7.8, PLAZA + 10.4, PLAZA + 13.0],
     collide: true,
   });
 
-  // 2. White wall + Top-floor open loggia with big square openings under overhanging roof (u = uLoggia0..uGlass0)
+  // 2. White wall with 1.25 m horizontal courses + Top-floor open loggia with slim round columns & high dark windows (refs 05, 11, 13)
   const loggiaFloorY = PLAZA + 8.6;
   const loggiaTopY = WING_TOP;
-  // Solid lower white wall (below loggia)
+  // Solid lower white wall (below loggia) + crisp 1.25 m panel course shadow lines (ref 12)
   wallBox(b, a, c, uLoggia0, uGlass0, low, loggiaFloorY, -0.4, 0.25, PAL.ystWhite, 'always', true);
-  // Recessed dark/shaded inner loggia back wall (set back 3.2 m)
-  wallBox(b, a, c, uLoggia0, uGlass0, loggiaFloorY, loggiaTopY, -3.4, -2.8, PAL.ystCream, 'mid');
-  // Four tall slim white square columns defining the big square loggia openings (yst-01, yst-03)
-  const nPiers = 4;
-  for (let k = 0; k <= nPiers; k++) {
-    const u = lerp(uLoggia0 + 0.5, uGlass0 - 0.5, k / nPiers);
-    wallBox(b, a, c, u - 0.42, u + 0.42, loggiaFloorY, loggiaTopY, -0.25, 0.28, PAL.ystWhite, 'always');
+  for (let cy = PLAZA + 1.25; cy < loggiaFloorY - 0.4; cy += 1.25) {
+    wallBox(b, a, c, uLoggia0, uGlass0, cy, cy + 0.05, 0.24, 0.29, YST_COURSE_LINE, 'near');
   }
-  // Overhanging white roof fascia continuing smoothly over the loggia (yst-03, yst-05)
-  wallBox(b, a, c, uLoggia0 - 1.0, uGlass0 + 1.0, loggiaTopY - 0.65, loggiaTopY + 0.35, -0.5, 1.8, PAL.ystWhite, 'always');
+  // Recessed shaded inner loggia back wall with small high dark windows (ref 13 right)
+  wallBox(b, a, c, uLoggia0, uGlass0, loggiaFloorY, loggiaTopY, -3.4, -2.8, PAL.ystCream, 'mid');
+  for (let k = 0; k < 4; k++) {
+    const wu = lerp(uLoggia0 + 1.8, uGlass0 - 2.4, k / 3);
+    wallBox(b, a, c, wu, wu + 2.1, loggiaTopY - 2.4, loggiaTopY - 0.9, -2.82, -2.68, PAL.ystSoffit, 'mid');
+  }
+  // Slim round columns defining the big loggia bays (ref 05, 13)
+  const nCols = 5;
+  for (let k = 0; k < nCols; k++) {
+    const u = lerp(uLoggia0 + 1.0, uGlass0 - 1.0, k / (nCols - 1));
+    const pBot = pt(u, 0.05);
+    const pTop = pt(u, 0.35);
+    roundStrut(b, [pBot[0], loggiaFloorY, pBot[1]], [pTop[0], loggiaTopY - 0.4, pTop[1]], 0.24, PAL.ystWhite, 10, 'always');
+  }
+  // Continuous sloped overhanging pale-concrete roof folding down smoothly from the foyer corner over the east wing (ref 05, 13)
+  slopedSlab(
+    b,
+    [pt(uGlass0 + 1.2, 1.8), pt(uLoggia0 - 2.0, 1.8), pt(uLoggia0 - 2.0, -3.4), pt(uGlass0 + 1.2, -3.4)],
+    [FOYER_GLASS_TOP + 1.2, loggiaTopY - 0.6, loggiaTopY - 0.35, FOYER_GLASS_TOP + 1.35],
+    0.55,
+    PAL.roofDeck,
+    YST_SOFFIT_RIB,
+    YST_ROOF_EDGE,
+    'always',
+  );
 
-  // 3. Solid white wing wall with diagonal exterior raking stair (u = uStair0..uLoggia0, yst-01, yst-03)
+  // 3. Solid white wing wall with solid-sided triangular raking exterior stair & tiny low square windows (refs 05, 13)
   wallBox(b, a, c, 0, uLoggia0, low, WING_TOP - 1.2, -0.4, 0.25, PAL.ystWhite, 'always', true);
-  // Stepped diagonal exterior stair parapet rising from south (uLoggia0 - 2) up toward north (uStair0 + 3)
+  for (let cy = PLAZA + 2.5; cy < WING_TOP - 2.0; cy += 2.5) {
+    wallBox(b, a, c, 0, uLoggia0, cy, cy + 0.05, 0.24, 0.29, YST_COURSE_LINE, 'near');
+  }
+  for (let u = uStair0 + 2; u < uLoggia0 - 3; u += 4.5) {
+    wallBox(b, a, c, u, u + 0.85, PLAZA + 1.2, PLAZA + 2.05, 0.22, 0.3, YST_GLASS_CLEAR, 'near');
+  }
+  // Solid-sided triangular white raking stair wall extending cleanly down to plaza level (ref 05 far right)
   const stU0 = uLoggia0 - 2.0;
   const stU1 = uStair0 + 3.5;
   const stY0 = PLAZA + 0.4;
   const stY1 = PLAZA + 9.2;
-  const stairSteps = 8;
-  for (let s = 0; s < stairSteps; s++) {
-    const f0 = s / stairSteps;
-    const f1 = (s + 1) / stairSteps;
-    const su0 = lerp(stU0, stU1, f1);
-    const su1 = lerp(stU0, stU1, f0);
-    const sy = lerp(stY0, stY1, f1);
-    wallBox(b, a, c, su0, su1, sy - 0.9, sy + 0.95, 0.25, 1.55, PAL.ystWhite, 'mid');
-  }
+  const stOut0 = 0.25,
+    stOut1 = 1.65;
+  const pS0 = pt(stU0, stOut1),
+    pS1 = pt(stU1, stOut1);
+  const pI0 = pt(stU0, stOut0),
+    pI1 = pt(stU1, stOut0);
+  // Outer solid white wall from low/plaza base up to the diagonal raking parapet top (CCW looking from +n: north -> south -> south_top -> north_top)
+  polyFace(
+    b,
+    [
+      [pS1[0], low, pS1[1]],
+      [pS0[0], low, pS0[1]],
+      [pS0[0], stY0 + 1.05, pS0[1]],
+      [pS1[0], stY1 + 1.05, pS1[1]],
+    ],
+    PAL.ystWhite,
+    [n[0], 0, n[1]],
+    'always',
+  );
+  // North end closure wall of the stair box
+  polyFace(
+    b,
+    [
+      [pS1[0], low, pS1[1]],
+      [pI1[0], low, pI1[1]],
+      [pI1[0], stY1 + 1.05, pI1[1]],
+      [pS1[0], stY1 + 1.05, pS1[1]],
+    ],
+    PAL.ystWhite,
+    [-t[0], 0, -t[1]],
+    'mid',
+  );
+  // Top raking parapet coping
+  polyFace(
+    b,
+    [
+      [pS0[0], stY0 + 1.05, pS0[1]],
+      [pS1[0], stY1 + 1.05, pS1[1]],
+      [pI1[0], stY1 + 1.05, pI1[1]],
+      [pI0[0], stY0 + 1.05, pI0[1]],
+    ],
+    YST_ROOF_EDGE,
+    [0, 1, 0],
+    'mid',
+  );
   // Actual walkable stair flight along the east wall
   b.stairs(pt(stU0, 0.85), pt(stU1, 0.85), 1.3, stY0, stY1, PAL.ystStone);
 
@@ -441,7 +586,7 @@ function buildWestElevation(b: Builder, a: P2, c: P2, low: number) {
 }
 
 function buildPlazaAndSign(b: Builder, site: { ground(x: number, z: number): number }) {
-  // 1. Raised plaza main granite deck immediately south of the foyer
+  // 1. Raised plaza main granite deck immediately south of the foyer + bold geometric white/grey/charcoal paving patches (ref 13)
   const deckBase = PLAZA - 0.65;
   const mainDeck = clean([
     [-407, -574],
@@ -449,9 +594,18 @@ function buildPlazaAndSign(b: Builder, site: { ground(x: number, z: number): num
     [-369, -567.5],
     [-407, -566.5],
   ]);
-  b.prism(mainDeck, deckBase - 1.5, PLAZA, PAL.ystStone, { reach: 'mid', collide: true, occlude: false });
+  b.prism(mainDeck, deckBase - 1.5, PLAZA, YST_GRANITE, { reach: 'mid', collide: true, occlude: false });
+  const pavePatches: [P2[], ReturnType<typeof surf>][] = [
+    [[[-402, -573.2], [-392, -573.4], [-391, -568.2], [-401, -568.0]], YST_PAVE_WHITE],
+    [[[-391, -573.2], [-383, -573.0], [-384, -568.0], [-390.5, -568.2]], YST_PAVE_CHARCOAL],
+    [[[-383, -573.0], [-374, -573.2], [-375, -568.2], [-383.5, -568.0]], YST_PAVE_MID],
+    [[[-374, -573.2], [-369.5, -573.0], [-369.5, -568.2], [-374.5, -568.2]], YST_PAVE_WHITE],
+  ];
+  for (const [ring, mat] of pavePatches) {
+    b.prism(clean(ring), PLAZA, PLAZA + 0.025, mat, { top: mat, sides: false, collide: false, occlude: false, reach: 'mid' });
+  }
 
-  // 2. Three wide shallow stepped tiers of purple-grey timber-look decking with pale stone edges (yst-03)
+  // 2. Three wide shallow stepped tiers of purple-grey timber-look decking with pale stone edges (yst-03, ref 05)
   for (let step = 0; step < 3; step++) {
     const zBack = -567.2 + step * 2.1;
     const zFront = zBack + 2.3;
@@ -473,7 +627,7 @@ function buildPlazaAndSign(b: Builder, site: { ground(x: number, z: number): num
     b.prism(nose, yTop - 0.18, yTop + 0.02, PAL.ystStone, { reach: 'near', collide: false, occlude: false });
   }
 
-  // 3. Low rectangular stone planter box on the west side of the deck (yst-03 left)
+  // 3. Low rectangular stone planter box on the west side of the deck (yst-03, ref 05 left)
   const planter = clean([
     [-404.5, -567.5],
     [-389.0, -567.5],
@@ -482,27 +636,57 @@ function buildPlazaAndSign(b: Builder, site: { ground(x: number, z: number): num
   ]);
   b.prism(planter, deckBase - 0.5, PLAZA + 0.55, PAL.ystStone, { top: PAL.foliageDark, reach: 'mid', occlude: false });
   b.planting(offset(planter, -0.35), { y: PLAZA + 0.52, size: 1.0, density: 1.4 });
-  // Signature leafy tree on the west edge of the planter (yst-03 far left)
+  // Signature leafy tree on the west edge of the planter (ref 05 far left)
   b.tree({ x: -403.5, z: -565.5, y: PLAZA + 0.4, radius: 5.5, species: 'broadleaf' });
 
-  // 4. White retaining wall separating the raised plaza from Conservatory Drive on the east (yst-01 bottom right)
+  // 4. Low white retaining kerb edge along Conservatory Drive (flush enough to keep the YSTCM sign & stepped deck 100% visible, ref 05)
   const retWall = clean([
     [-369.5, -574.5],
     [-368.5, -574.5],
-    [-368.5, -555.0],
-    [-369.5, -555.0],
+    [-368.5, -567.5],
+    [-369.5, -567.5],
   ]);
-  b.prism(retWall, site.ground(-368, -562) - 1.0, PLAZA + 0.35, PAL.ystWhite, { reach: 'mid', collide: true, occlude: false });
+  const retBase = Math.min(site.ground(-368, -570) - 1.2, PLAZA - 1.2);
+  b.prism(retWall, retBase, PLAZA + 0.15, PAL.ystWhite, { top: PAL.ystStone, reach: 'mid', collide: true, occlude: false });
+  // Long white concrete bench at the east edge of the main terrace (ref 13)
+  b.prism(
+    clean([
+      [-370.2, -573.2],
+      [-369.5, -573.2],
+      [-369.5, -568.0],
+      [-370.2, -568.0],
+    ]),
+    PLAZA,
+    PLAZA + 0.45,
+    PAL.ystWhite,
+    { reach: 'near', collide: true, occlude: false },
+  );
 
-  // 5. 2022 dark-grey sign slab at the right (SE) foot of the foyer glass: "YSTCM | YONG SIEW TOH CONSERVATORY of MUSIC" (yst-03)
-  const signA: P2 = [-370.8, -570.6]; // East end
-  const signB: P2 = [-379.0, -570.4]; // West end (standing south facing north, B is left, A is right -> edgeNormal(signA, signB) faces south!)
-  wallBox(b, signA, signB, 0, dist2(signA, signB), PLAZA - 0.2, PLAZA + 1.55, -0.25, 0.25, PAL.ystSignBg, 'mid', true);
+  // 5. 2022 sloped-top dark slate-grey stone sign slab on a grey granite plinth (ref 05, 10)
+  const signA: P2 = [-370.8, -570.6]; // East (higher) end
+  const signB: P2 = [-379.0, -570.4]; // West (lower) end
+  const sLen = dist2(signA, signB);
+  const sT: P2 = [(signB[0] - signA[0]) / sLen, (signB[1] - signA[1]) / sLen];
+  const sN = edgeNormal(signA, signB);
+  const sPt = (u: number, o: number): P2 => [signA[0] + sT[0] * u + sN[0] * o, signA[1] + sT[1] * u + sN[1] * o];
+  // Grey granite plinth below the sign slab (ref 10)
+  wallBox(b, signA, signB, -0.04, sLen + 0.04, PLAZA - 0.1, PLAZA + 0.46, -0.28, 0.28, YST_GRANITE, 'mid', true);
+  // Sloped-top dark slate stone slab (higher at east end PLAZA + 1.65, tapering gently to west end PLAZA + 1.28)
+  slopedSlab(
+    b,
+    [sPt(0, 0.24), sPt(sLen, 0.24), sPt(sLen, -0.24), sPt(0, -0.24)],
+    [PLAZA + 1.65, PLAZA + 1.28, PLAZA + 1.28, PLAZA + 1.65],
+    1.2,
+    YST_SIGN_SLATE,
+    YST_SIGN_SLATE,
+    YST_SIGN_SLATE,
+    'mid',
+  );
   wallText(b, signA, signB, 'YSTCM', {
     fromLeft: 0.45,
-    y: PLAZA + 0.46,
+    y: PLAZA + 0.56,
     height: 0.54,
-    out: 0.28,
+    out: 0.27,
     depth: 0.04,
     surface: PAL.ystSignFg,
     font: 'helvetiker_bold',
@@ -510,9 +694,9 @@ function buildPlazaAndSign(b: Builder, site: { ground(x: number, z: number): num
   });
   wallText(b, signA, signB, 'YONG SIEW TOH', {
     fromLeft: 4.45,
-    y: PLAZA + 0.94,
+    y: PLAZA + 1.04,
     height: 0.16,
-    out: 0.28,
+    out: 0.27,
     depth: 0.03,
     surface: PAL.ystSignFg,
     font: 'helvetiker_regular',
@@ -520,9 +704,9 @@ function buildPlazaAndSign(b: Builder, site: { ground(x: number, z: number): num
   });
   wallText(b, signA, signB, 'CONSERVATORY', {
     fromLeft: 4.45,
-    y: PLAZA + 0.7,
+    y: PLAZA + 0.8,
     height: 0.16,
-    out: 0.28,
+    out: 0.27,
     depth: 0.03,
     surface: PAL.ystSignFg,
     font: 'helvetiker_regular',
@@ -530,9 +714,9 @@ function buildPlazaAndSign(b: Builder, site: { ground(x: number, z: number): num
   });
   wallText(b, signA, signB, 'of MUSIC', {
     fromLeft: 4.45,
-    y: PLAZA + 0.46,
+    y: PLAZA + 0.56,
     height: 0.16,
-    out: 0.28,
+    out: 0.27,
     depth: 0.03,
     surface: PAL.ystSignFg,
     font: 'helvetiker_regular',

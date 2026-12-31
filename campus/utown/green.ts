@@ -122,14 +122,14 @@ export default defineBuilding({
   replaces: [],
   replacesRoads: ['w228622150', 'w438739762', 'w228622393'],
   sources: [
-    'dossiers/utown-core/src-01.jpg, src-02.jpg: lawn kerb, mown strip, promenade, two seat kerbs, wayfinding pillar, young trees',
-    'dossiers/utown-core/create-02.jpg: brick steps to the plaza, tree row, SRC-side promenade step',
+    'dossiers/utown-core/src-01.jpg, src-02.jpg and .audit/realism/refs/town-green/01,03.jpg: inner dished lawn, flush pale kerb, outer fine yellow-green mowed strip, pinkish-tan promenade, two parallel seat kerbs with grass strip & dark-red bench blocks, shrub bank, wayfinding pillar, young feathery trees',
+    'dossiers/utown-core/create-02.jpg and .audit/realism/refs/town-green/04,05.jpg: big spreading raintrees on planted mound at plaza end, NUS flag poles at brick steps, SRC-side promenade step',
     'OSM lawn w125775139, steps w228622150',
   ],
   guesses: [
     'ground levels: the survey grid is 23 m wide here, so the flat of the green, the plaza at 14.4 m and College Avenue West at 6 m come from storey heights and stair counts',
-    'length of the bench arms and pillar text',
-    'width of the brick steps',
+    'length of the bench arms, pillar text, and exact spacing of the NUS flag poles by the plaza steps',
+    'width of the brick steps and exact east lawn edge along UTown Residence',
   ],
   grades: [
     {
@@ -249,17 +249,32 @@ export default defineBuilding({
     ],
   ],
   build(b) {
-    // src-01 shows plain tan paving, where the ground's own paving is grey slabs
-    b.prism(PROMENADE, Y - 0.5, Y + 0.06, PAL.kerb, { top: surf('concrete', '#b39880'), occlude: false });
+    // Warm pinkish-tan exposed-aggregate promenade (town-green 01, 03)
+    b.prism(PROMENADE, Y - 0.5, Y + 0.06, PAL.kerb, { top: surf('concrete', '#c9b197'), occlude: false });
+    // --- Two-tone lawn layers (town-green 01, 03): brighter yellow-green fine mowed grass strip along the lawn edge, tucked cleanly beneath the promenade
+    const kerbPale = surf('concrete', '#d9c8ac');
+    const fineGrass = surf('hedge', '#9fae55');
+    b.prism(band(KERB.slice(0, 32), 0.2, 2.8), Y - 0.35, Y + 0.03, fineGrass, {
+      top: fineGrass,
+      collide: false,
+      occlude: false,
+      reach: 'far',
+    });
     // --- Lawn kerb, flush with the grass on the inside; the SRC side has a second, higher lip with drain slots.
-    b.prism(band(KERB, -0.2, 0.25), Y - 0.5, Y + 0.1, PAL.kerb, { occlude: false });
+    b.prism(band(KERB, -0.2, 0.25), Y - 0.5, Y + 0.1, kerbPale, { occlude: false });
     const south = KERB.slice(KERB.findIndex((p) => p[1] > -930));
-    b.prism(band(south, -1.6, -1.1), Y - 0.4, Y + 0.28, PAL.kerb, { reach: 'far', occlude: false });
+    b.prism(band(south, -1.6, -1.1), Y - 0.4, Y + 0.28, kerbPale, { reach: 'far', occlude: false });
     for (const p of resample(shift(south, -1.08), 2.4).slice(1, -1))
       b.box([p[0], Y + 0.05, p[1]], [1.1, 0.14, 0.14], PAL.darkMetal, { yaw: 0.72, reach: 'near' });
-    // --- Two seat kerbs stepping up the west bank.
-    b.prism(band(SEAT1, -0.35, 0.3), Y - 0.5, Y + 0.6, PAL.kerb, { reach: 'always' });
-    b.prism(band(SEAT2, -0.3, 0.3), Y - 0.3, Y + 1.12, PAL.kerb, { reach: 'always' });
+    // --- Two parallel pale seat kerbs stepping up the west bank, with a narrow grass terrace between them (town-green 03).
+    b.prism(band(SEAT1, -0.35, 0.3), Y - 0.5, Y + 0.6, kerbPale, { reach: 'always' });
+    b.prism(band(SEAT2, -0.3, 0.3), Y - 0.3, Y + 1.12, kerbPale, { reach: 'always' });
+    b.prism([...SEAT1, ...SEAT2.slice().reverse()], Y + 0.2, Y + 0.58, surf('hedge', '#8f9b4e'), {
+      top: surf('hedge', '#8f9b4e'),
+      collide: false,
+      occlude: false,
+      reach: 'mid',
+    });
     const red = surf('metal', '#6e2b25');
     for (const [i, path, h] of [
       [9, SEAT1, 0.6],
@@ -283,7 +298,7 @@ export default defineBuilding({
     b.box([-422, Y + 2.05, -946.4], [0.62, 0.16, 0.21], PAL.nusOrange, { yaw: 0.9, reach: 'mid' });
     b.box([-422, Y + 0.7, -946.4], [0.5, 1.1, 0.23], surf('sign', '#dfe3e4'), { yaw: 0.9, reach: 'near' });
 
-    // --- Young trees on the south-west corner of the lawn, a row at the foot of the plaza steps, shrubs on the bank.
+    // --- Clump of young feathery trees at the Riady forum corner, big spreading raintrees on the plaza-end mound (town-green 04), thick shrub bank.
     for (const [x, z, r] of [
       [-411.5, -934.2, 2.5],
       [-411, -938.2, 2.3],
@@ -295,7 +310,14 @@ export default defineBuilding({
       [-418.8, -946.1, 2.4],
     ] as const)
       b.tree({ x, z, radius: r, species: 'ornamental' });
-    for (let i = 0; i < 6; i++)
+    // Old spreading raintrees on the planted mound between the lawn and Town Plaza (town-green 04, 05)
+    for (const [x, z, r] of [
+      [-347.5, -878.5, 8.2],
+      [-342.0, -885.5, 7.6],
+      [-336.5, -874.5, 7.4],
+    ] as const)
+      b.tree({ x, z, radius: r, species: 'raintree' });
+    for (let i = 0; i < 4; i++)
       b.tree({ x: -349 + i * 3.6, z: -870.2 - (i % 2) * 1.2 - i * 0.7, radius: 2.4, species: 'ornamental' });
     for (const [x, z, r] of [
       [-436.5, -955.5, 3.6],
@@ -305,18 +327,19 @@ export default defineBuilding({
       [-436, -968.5, 3.6],
     ] as const)
       b.tree({ x, z, radius: r, species: 'broadleaf' });
+    // Thick lush shrub bank behind SEAT2 (town-green 03)
     b.planting(
       [
-        [-441.5, -958],
-        [-438, -949.5],
+        [-442.0, -958],
+        [-438.5, -948.5],
         [-437.2, -950.6],
-        [-436.4, -957],
-        [-431, -967.5],
-        [-425, -974],
-        [-430, -979],
-        [-442, -971],
+        [-436.0, -957],
+        [-430.5, -967.5],
+        [-424.5, -974],
+        [-429.5, -980],
+        [-442.5, -972],
       ],
-      { size: 1.6, density: 0.9 },
+      { size: 1.85, density: 1.45 },
     );
     b.planting(
       [
@@ -325,10 +348,10 @@ export default defineBuilding({
         [-436.2, -947.6],
         [-433.6, -946.2],
       ],
-      { size: 1.1, density: 1.6 },
+      { size: 1.25, density: 1.8 },
     );
 
-    // --- Brick flight up to Town Plaza, in three runs with landings, between planted cheeks.
+    // --- Brick flight up to Town Plaza, in three runs with landings, between planted cheeks + NUS flag poles (town-green 04).
     const t: P2 = [(STEP_TOP[0] - STEP_FOOT[0]) / 21.5, (STEP_TOP[1] - STEP_FOOT[1]) / 21.5],
       n: P2 = [-t[1], t[0]],
       at = (u: number, w: number): P2 => [STEP_FOOT[0] + t[0] * u + n[0] * w, STEP_FOOT[1] + t[1] * u + n[1] * w],
@@ -338,7 +361,7 @@ export default defineBuilding({
     for (let k = 0; k < 3; k++) {
       const u0 = k * (run + 2.2),
         y0 = Y + k * rise;
-      solidFlight(b, at(u0, 0), at(u0 + run, 0), W, y0, y0 + rise, Y - 1.2, PAL.brick, PAL.kerb);
+      solidFlight(b, at(u0, 0), at(u0 + run, 0), W, y0, y0 + rise, Y - 1.2, PAL.brick, kerbPale);
       if (k < 2) {
         const land = [
           at(u0 + run - 0.05, -W / 2 - 0.38),
@@ -348,6 +371,20 @@ export default defineBuilding({
         ];
         b.prism(land, Y - 1.2, y0 + rise, PAL.brick, { occlude: false, reach: 'mid' });
       }
+      // NUS vertical flag banners on slim poles along the step cheek (town-green 04 right)
+      const fp = at(u0 + run * 0.5, -W / 2 - 1.15);
+      const fy = y0 + rise * 0.4;
+      b.column(fp[0], fp[1], 0.06, fy - 0.4, fy + 5.2, PAL.steel, 'mid');
+      b.box([fp[0] + n[0] * -0.45, fy + 2.8, fp[1] + n[1] * -0.45], [0.75, 1.85, 0.05], PAL.nusBlue, {
+        yaw: Math.atan2(n[1], n[0]),
+        reach: 'near',
+        collide: false,
+      });
+      b.box([fp[0] + n[0] * -0.45, fy + 4.3, fp[1] + n[1] * -0.45], [0.75, 0.35, 0.06], PAL.nusOrange, {
+        yaw: Math.atan2(n[1], n[0]),
+        reach: 'near',
+        collide: false,
+      });
     }
     // --- Steps along the pool front, from the café up to the ERC drop-off (OSM w228622393).
     solidFlight(b, [-435.4, -946.4], [-443.6, -977.4], 2.4, Y, Y + 3.6, Y - 1.2, PAL.graniteDark, PAL.kerb);

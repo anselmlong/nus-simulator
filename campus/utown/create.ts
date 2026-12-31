@@ -28,24 +28,29 @@ const G = LV.plaza,
   POD = 30.3,
   /** Floor of the first storey clear of the podium. */
   BASE = 30.2;
-const FRAME = surf('metal', '#99a19e'),
-  WHITE = surf('render', '#dfdfda'),
-  ENDWALL = surf('render', '#a19c89'),
-  STONE = surf('concrete', '#b6a792'),
+const FRAME = surf('metal', '#4e5a5c'),
+  SHADE_LINE = surf('metal', '#b9a77f'),
+  WHITE = surf('render', '#e4e8ec'),
+  ENDWALL = surf('louvre', '#a5a8aa'),
+  STONE = surf('concrete', '#cfc5bc'),
   RED = surf('sign', '#c23a34'),
-  VINE = surf('hedge', '#4d6a38'),
+  GOLD = surf('metal', '#c7a454'),
+  VINE = surf('hedge', '#5e7a35'),
+  SOFFIT_WOOD = surf('timber', '#a9643f'),
+  MAUVE = surf('metal', '#6e606b'),
+  SOLAR = surf('solar', '#2b3b4e'),
   DECK = surf('membrane', '#a3a5a1');
 const STRIPES: FacadeRecipe = {
   kind: 'curtain',
   wall: WHITE,
-  glass: surf('glass', '#35514f'),
-  spandrel: surf('glass', '#a3aaa2'),
-  bay: 1.5,
-  sill: 2.45,
-  head: 4.55,
+  glass: surf('glass', '#2a6a7c'),
+  spandrel: surf('glass', '#c5cbd3'),
+  bay: 1.4,
+  sill: 2.95,
+  head: 4.5,
   reveal: 0.06,
   mullion: { width: 0.06, depth: 0.1, surface: FRAME },
-  ledge: { depth: 0.28, thick: 0.08, at: 2.4, surface: FRAME },
+  ledge: { depth: 0.38, thick: 0.1, at: 4.52, surface: SHADE_LINE },
 };
 const BLANK: FacadeRecipe = { ...STRIPES, kind: 'blank', wall: ENDWALL, ledge: undefined, mullion: undefined };
 
@@ -53,16 +58,16 @@ export default defineBuilding({
   id: 'utown-create-tower',
   replaces: ['w125842215'],
   sources: [
-    'dossiers/utown-core/create-02.jpg: north face, white blades, louvred stair corner, trellis, podium, storey count',
-    'dossiers/utown-core/create-01.jpg: south side, lower slab with the red sign, garden void, sky terraces, podium',
-    'dossiers/utown-res/utown-skyline-02.jpg: grey end walls with white edges, second CREATE sign, planted void, green podium roofs',
-    'dossiers/utown-core/create-04.jpg: terraces with timber soffits and round columns',
+    'dossiers/utown-core/create-02.jpg and .audit/realism/refs/create/01,02,12.jpg: north/south faces, bright teal clear strips & near-white fritted panels, gold-beige sunshade lines, white blades, louvred stair corner, rooftop trellis & solar array, storey count',
+    'dossiers/utown-core/create-01.jpg and .audit/realism/refs/create/03,06.jpg: south-east slab with red CREATE sign and scattered dark mauve blind panels on plaza face, sky terraces with orange-brown timber soffits & tall narrow vine columns',
+    '.audit/realism/refs/create/08,10,11.jpg: horizontally ribbed warm-grey metal end walls with 2-storey white horizontal joints, pale beige coursed stone podium wall with gold round crest and red CREATE sign',
     'OSM w125842215 outline, food court w1166270741',
   ],
   guesses: [
     'storey height 4.95 m (the architect section scales to 4.4 to 4.7, create-02 with the camera solved on the Stephen Riady Centre to about 5.2)',
     'plaza-side podium openings, everything inside the podium except the outline of the food court',
     'Fine Food stalls, tables and colours: no photo of the inside was found; stall kinds are carried over from the old model',
+    'exact placement pattern of scattered mauve blind panels on the south-east slab plaza face and exact tilt angle of the rooftop trellis solar array',
   ],
   build(b, site) {
     const ring = clean(site.def('w125842215').poly);
@@ -123,10 +128,23 @@ function tower(b: Builder) {
   for (const v of [54, 57, 60])
     b.prism(box4(-859.5, -855, v, v + 2.6), top + 0.7, top + 3.6, WHITE, { reach: 'far', collide: false });
 
-  // --- South-east slab with the red name on its top band, facing the expressway.
+  // --- South-east slab with the red name on its top band (facing AYE) and scattered mauve blind panels on plaza face (ref 03, 06).
   const low = BASE + 10.4 * F,
     s: [number, number, number, number] = [-838, -824, 35, 64];
   slab(b, s, low);
+  // Scattered dark mauve blind panels on the narrow plaza-facing (v = 64) facade beside the sky terraces (ref 03, 06)
+  const sePlaza = frame(at(-838, 64), at(-824, 64));
+  for (let fl = 0; fl < 10; fl++) {
+    const y0 = BASE + fl * F + 0.35;
+    const cols = fl % 2 === 0 ? [0.6, 5.2, 10.2] : [2.8, 7.8];
+    for (const u of cols) {
+      b.prism(cell(sePlaza, u, u + 2.8, 0.04, 0.14), y0, y0 + 1.35, MAUVE, {
+        collide: false,
+        reach: 'far',
+        occlude: false,
+      });
+    }
+  }
   const south = box4(...s);
   b.prism(south, low, low + 4.6, surf('concrete', '#7f8283'), { top: DECK });
   b.sweep(
@@ -152,7 +170,7 @@ function tower(b: Builder) {
   });
 }
 
-/** One slab: striped long faces, blank end wall with white edges to the west, glass to the plaza. */
+/** One slab: bright teal/white-frit striped long faces with gold-beige sunshade lines, ribbed metal end wall with 2-storey white joints to the west. */
 function slab(b: Builder, [u0, u1, v0, v1]: [number, number, number, number], top: number, from = BASE) {
   const ring = box4(u0, u1, v0, v1),
     n = Math.round((top - from) / F),
@@ -162,13 +180,20 @@ function slab(b: Builder, [u0, u1, v0, v1]: [number, number, number, number], to
       west = e[0] * 0.916 - e[1] * 0.402 < -0.7;
     return west && v0 < 40 && u1 - u0 < 14.2
       ? BLANK
-      : { ...STRIPES, sill: h * 0.52, head: h * 0.97, ledge: { ...STRIPES.ledge!, at: h * 0.51 } };
+      : { ...STRIPES, sill: h * 0.62, head: h * 0.94, ledge: { ...STRIPES.ledge!, at: h * 0.94 } };
   });
-  b.prism(ring, top - 0.05, top, DECK, { sides: false, occlude: false });
+  b.prism(ring, top - 0.05, top, DECK, { sides: false, occlude: false, collide: false });
   if (from === BASE && u1 - u0 < 14.2) {
-    // end wall runs down to the ground past the podium's notch
+    // End wall runs down to the ground past the podium's notch: horizontally ribbed metal split by white joints every 2 storeys (ref 08, 10)
     const f = frame(at(u1, v0), at(u0, v0));
     b.prism(cell(f, 0, f.L, -1.5, 0), 6, BASE, ENDWALL);
+    for (let y = BASE; y < top; y += 2 * F) {
+      b.prism(cell(f, 0.3, f.L - 0.3, 0.02, 0.12), y - 0.12, y + 0.12, WHITE, {
+        collide: false,
+        reach: 'far',
+        occlude: false,
+      });
+    }
     for (const u of [0, f.L - 0.45])
       b.prism(cell(f, u, u + 0.45, -0.3, 0.35), 7, top + 4.6, WHITE, { collide: false, reach: 'always' });
   }
@@ -182,79 +207,86 @@ function blade(b: Builder, p: P2, q: P2, y0: number, y1: number) {
 function gardenVoid(b: Builder) {
   const floor = box4(-853, -838, 20.8, 32);
   b.prism(floor, 31.7, 32.5, WHITE, { bottom: PAL.whiteShade, top: PAL.granite });
-  b.prism(floor, 44.9, 45.6, WHITE, { bottom: PAL.timber });
+  b.prism(floor, 44.9, 45.6, WHITE, { bottom: SOFFIT_WOOD });
   b.prism(box4(-852.8, -838.2, 23, 32), 6, 31.7, WHITE);
   const back = frame(at(-838, 31.9), at(-853, 31.9));
   b.prism(cell(back, 0, back.L, 0, 0.2), 32.5, 44.9, WHITE, { collide: false });
   b.prism(cell(back, 5, 10, 0.2, 0.25), 34, 41.5, PAL.blackGlass, { collide: false, reach: 'far' });
   for (const u of [-852, -839]) b.column(...at(u, 21.8), 0.45, 7, 44.9, WHITE, 'always');
   b.planting(box4(-848.5, -842.5, 22, 25), { y: 32.5, size: 3.4, density: 1.2 });
-  for (const u of [-850, -847.4, -844, -841.4]) vine(b, at(u, 20.9), 32.5, 44.9);
+  for (const u of [-850, -847.4, -844, -841.4]) vine(b, at(u, 20.9), 32.5, 44.9, true);
 }
-function vine(b: Builder, p: P2, y0: number, y1: number) {
-  b.box([p[0], y0, p[1]], [0.05, y1 - y0, 0.05], PAL.steel, { reach: 'mid' });
-  for (let y = y0, k = 0; y < y1 - 1; y += 2.6, k++)
-    b.box([p[0], y, p[1]], [0.35 + (k % 3) * 0.16, 2.3, 0.35 + ((k * 2) % 3) * 0.13], VINE, { yaw: k, reach: 'far' });
+function vine(b: Builder, p: P2, y0: number, y1: number, dense = true) {
+  b.box([p[0], y0, p[1]], [0.05, y1 - y0, 0.05], PAL.steel, { reach: 'mid', collide: false });
+  // Tall narrow tapered vine column hanging on cables (ref 03, 01)
+  const step = dense ? 2.0 : 2.8;
+  for (let y = y0, k = 0; y < y1 - 0.8; y += step, k++) {
+    const frac = (y - y0) / Math.max(1, y1 - y0);
+    const w = (dense ? 0.62 : 0.42) * (1 - 0.35 * frac) + (k % 2) * 0.1;
+    b.box([p[0], y, p[1]], [w, step * 0.92, w], VINE, { yaw: k * 0.7, reach: 'far', collide: false });
+  }
 }
 
-/** Four gardens stacked at the plaza end: white slabs, round columns, timber soffits, glass rails, vines on cables. */
+/** Four sky gardens stacked at the plaza end: white slabs, round columns, warm orange-brown timber soffits, glass rails, tall vine columns (ref 03, 06). */
 function terraces(b: Builder, top: number) {
   const levels = [0, 1, 2, 3].map((n) => 32.4 + n * 2.87 * F),
     f = frame(at(-849, 69.4), at(-838, 69.4));
   levels.forEach((y, i) => {
     const up = i < 3 ? levels[i + 1] - 0.7 : top,
       deck = box4(-849, -838, 58, 69.6);
-    b.prism(deck, y - 0.7, y, WHITE, { bottom: PAL.timber, top: PAL.granite });
+    b.prism(deck, y - 0.7, y, WHITE, { bottom: SOFFIT_WOOD, top: PAL.granite });
     b.column(...at(-839.4, 67.6), 0.5, y, up, WHITE, 'always');
     b.column(...at(-847.6, 67.6), 0.5, y, up, WHITE, 'always');
     b.railing([at(-849, 69.3), at(-838.2, 69.3), at(-838.2, 58)], y, 1.15, PAL.steel, PAL.railGlass);
     b.planting(box4(-848.4, -839, 68.3, 69.1), { y, size: 1.2, density: 2 });
+    // Tall vine columns dense on the lower three sky terraces, lighter at the top (ref 03, 01)
+    for (let j = 0; j < 6; j++) vine(b, f.at(0.7 + j * 1.9, 0.4), y + 0.2, up - 0.2, i < 3);
     // small stub balconies that show from the south
     const p = at(-836.9, 68);
-    b.box([p[0], y - 0.7, p[1]], [3.4, 0.7, 2.4], WHITE, { yaw: -0.4135, reach: 'far' });
+    b.box([p[0], y - 0.7, p[1]], [3.4, 0.7, 2.4], WHITE, { yaw: -0.4135, reach: 'far', collide: false });
   });
-  for (let i = 0; i < 6; i++) vine(b, f.at(0.8 + i * 1.9, 0.5), 25, top);
-  for (const v of [60, 64]) vine(b, at(-837.4, v), 45, top);
+  for (const v of [60, 64]) vine(b, at(-837.4, v), 45, top, false);
 }
 
-/** White steel frame over the central slab's roof, two bays high, blue screens and exhausts inside. */
+/** Open white steel trellis over the central slab's roof (~8.5 m high) with tilted south solar array and north-side vines (ref 01, 03, 12). */
 function trellis(b: Builder, y: number) {
   const ring = box4(-855, -836, 20.5, 70.5),
-    h = 10,
-    steel = surf('metal', '#d9dbd6');
-  for (const p of resample(ring, 4.6, true))
-    b.box([p[0], y, p[1]], [0.28, h, 0.28], steel, { yaw: 0.41, reach: 'always' });
+    h = 8.5,
+    steel = WHITE;
+  for (const p of resample(ring, 4.4, true))
+    b.box([p[0], y, p[1]], [0.28, h, 0.28], steel, { yaw: 0.41, reach: 'always', collide: false });
   const closed = [...ring, ring[0]];
   for (let i = 0; i < 4; i++)
-    for (const k of [0.46, 0.97])
+    for (const k of [0.48, 0.97])
       strut(
         b,
         [closed[i][0], y + h * k, closed[i][1]],
         [closed[i + 1][0], y + h * k, closed[i + 1][1]],
-        0.35,
+        0.34,
         steel,
         'always',
       );
-  // roof beams oversail by 1.4 m
+  // Roof beams oversail by 1.4 m
   for (let v = 20.5; v <= 70.6; v += 4.17) {
     const p = at(-856.4, v),
       q = at(-834.6, v);
-    strut(b, [p[0], y + h, p[1]], [q[0], y + h, q[1]], 0.3, steel, 'far');
+    strut(b, [p[0], y + h, p[1]], [q[0], y + h, q[1]], 0.28, steel, 'far');
   }
   for (const u of [-856.4, -850.5, -845.5, -840.5, -834.6]) {
     const p = at(u, 19),
       q = at(u, 72);
-    strut(b, [p[0], y + h + 0.1, p[1]], [q[0], y + h + 0.1, q[1]], 0.35, steel, 'always');
+    strut(b, [p[0], y + h + 0.1, p[1]], [q[0], y + h + 0.1, q[1]], 0.34, steel, 'always');
   }
-  const blue = surf('louvre', '#3a5680');
-  b.prism(cell(frame(at(-837.4, 24), at(-837.4, 60)), 0, 36, -0.15, 0), y, y + 4.4, blue, {
-    collide: false,
-    reach: 'always',
-  });
-  b.prism(box4(-850, -842, 26, 50), y, y + 4.2, surf('louvre', '#b7b9b6'), { collide: false });
-  for (const v of [29, 33, 37, 41]) b.column(...at(-846, v), 0.7, y + 4.2, y + 7, PAL.steel, 'far');
-  for (let i = 0; i < 9; i++) vine(b, at(-836.2, 26 + i * 5), y, y + 8.5);
-  for (let i = 0; i < 6; i++) vine(b, at(-855.2, 54 + i * 2.8), y + 1, y + 9);
+  // Rooftop tilted solar array mounted high inside the south-west trellis face (ref 12)
+  for (let v = 24; v <= 56; v += 4.5) {
+    const p = at(-846.5, v);
+    b.box([p[0], y + h - 2.6, p[1]], [8.5, 0.16, 3.8], SOLAR, { yaw: -0.4135, reach: 'far', collide: false });
+  }
+  b.prism(box4(-850, -842, 26, 50), y, y + 4.0, surf('louvre', '#b7b9b6'), { collide: false });
+  for (const v of [29, 33, 37, 41]) b.column(...at(-846, v), 0.7, y + 4.0, y + 6.6, PAL.steel, 'far');
+  // Vines on the north/plaza trellis edge (ref 01, 03)
+  for (let i = 0; i < 6; i++) vine(b, at(-854.5, 53 + i * 3.0), y + 0.4, y + h - 0.3, true);
+  for (let j = 0; j < 5; j++) vine(b, at(-848.5 + j * 2.4, 70.2), y + 0.4, y + h - 0.3, false);
 }
 
 /** Half planes that cut the food court out of the podium: the OSM food court's three inner walls, inward normals. */
@@ -353,6 +385,25 @@ function podium(b: Builder, ring: P2[]) {
     [-340, -820, 2.2, 4],
   ])
     b.column(x, z, r, POD, POD + h, PAL.steel, 'far');
+  // Gold round crest over red CREATE sign on the pale stone podium wall at the plaza door (ref 11, town-plaza 01)
+  const crestEdge: [P2, P2] = [[-327.8, -842.5], [-337.3, -847.3]];
+  const cf = frame(crestEdge[0], crestEdge[1]);
+  const cp = cf.at(cf.L * 0.5, 0.14);
+  b.box([cp[0], G + 3.2, cp[1]], [0.85, 0.85, 0.12], GOLD, {
+    yaw: Math.atan2(cf.t[1], cf.t[0]),
+    reach: 'mid',
+    collide: false,
+  });
+  sign(b, crestEdge, 'CREATE', {
+    y: G + 2.15,
+    height: 0.48,
+    surface: RED,
+    at: 0.5,
+    out: 0.12,
+    reach: 'mid',
+    depth: 0.08,
+    spacing: 1.15,
+  });
 }
 function shopfront(b: Builder, p: P2, q: P2) {
   const f = frame(p, q);

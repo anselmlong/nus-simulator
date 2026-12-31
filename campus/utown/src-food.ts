@@ -15,7 +15,15 @@ import { BAR, COURT_LINE, COURT_ROOF, GLASS_BAR, rect, U_END, U_GLASS, W } from 
 const L1 = LV.srcL1,
   L2 = LV.plaza,
   CEIL = L2 + 4.2;
-const TEAL = surf('interior', '#1f8a8a');
+const TEAL = surf('interior', '#1f8a8a'),
+  WOOD_FLOOR = surf('timber', '#9a7856'),
+  BATTEN = surf('timber', '#9a6a48'),
+  BOOTH_WOOD = surf('timber', '#b48b62'),
+  CHAIR_ORANGE = surf('interior', '#e06d24'),
+  CHAIR_WHITE = surf('interior', '#eceae4'),
+  TABLE_WHITE = surf('interior', '#f0ede6'),
+  PIPE_RED = surf('metal', '#a82c24'),
+  PENDANT = surf('sign', '#f8f6ee');
 /** A wall of the bar's grid with openings: gaps are [from, to] along it. */
 function wall(
   b: Builder,
@@ -55,12 +63,12 @@ export default defineBuilding({
   replaces: [],
   sources: [
     'OSM food court w1187504674: walls, stall nodes on level 2, entrances',
-    'dossiers/utown-core/create-02.jpg: open half with round columns and awning sashes on the green side',
+    'dossiers/utown-core/create-02.jpg and .audit/realism/refs/stephen-riady-centre/08,09.jpg: open-air & air-conditioned Flavours interiors, brown timber floor, white tables with white and orange shell chairs, high-backed timber booths, vertical timber-batten counter bars with cream swivel stools, white round flying-saucer pendant lamps, red sprinkler pipes',
     'archello.com/project/stephen-riady-centre (view only): air-conditioned half north-west, open-air half south-east, street behind',
     'docs/sources/utown-core.md (architect L2 plan, fit to w125774787, about 5 m): east passage at the tip beside the stair and lift, into the open-air court; footbridge (-350,-854) to (-337,-846)',
   ],
   guesses: [
-    'stall order beyond the OSM nodes, stall fronts, tables, ceiling height',
+    'stall order beyond the OSM nodes, current stall tenant names, ceiling height',
     'position of the stair from the street to the gallery and of the one in the south passage',
     'stall names are dishes, not tenants',
     'east passage width (4 m) and its exact line: the plan gives the opening, not its size',
@@ -82,46 +90,67 @@ export default defineBuilding({
       glass: PAL.blackGlass,
       mullion: { width: 0.06, depth: 0.08, surface: PAL.iron },
     });
-    // glass screen with sliding doors between the open and the air-conditioned half
-    for (const [a, c] of [
-      [W(U_GLASS, 0), W(U_GLASS, 11)],
-      [W(U_GLASS, 15), W(U_GLASS, 29.6)],
-    ] as const)
-      for (const p of [
-        [a, c],
-        [c, a],
-      ] as const)
-        b.glazing(p, {
-          y0: L2,
-          y1: COURT_ROOF - 0.5,
-          bay: 1.8,
-          glass: PAL.clearGlass,
-          mullion: { width: 0.06, depth: 0.05, surface: PAL.steel },
-          transoms: [L2 + 2.7],
-          reach: 'mid',
-        });
+    // Glass screen with sliding doors between the open and air-conditioned halves (offset opposite skins by 0.09 m to avoid z-fighting)
+    for (const [n0, n1] of [
+      [0, 11],
+      [15, 29.6],
+    ] as const) {
+      b.glazing([W(U_GLASS, n0), W(U_GLASS, n1)], {
+        y0: L2,
+        y1: COURT_ROOF - 0.5,
+        bay: 1.8,
+        glass: PAL.clearGlass,
+        mullion: { width: 0.06, depth: 0.05, surface: PAL.steel },
+        transoms: [L2 + 2.7],
+        reach: 'mid',
+      });
+      b.glazing([W(U_GLASS + 0.09, n1), W(U_GLASS + 0.09, n0)], {
+        y0: L2,
+        y1: COURT_ROOF - 0.5,
+        bay: 1.8,
+        glass: PAL.clearGlass,
+        mullion: { width: 0.06, depth: 0.05, surface: PAL.steel },
+        transoms: [L2 + 2.7],
+        reach: 'mid',
+        collide: false,
+      });
+    }
     b.prism(cell(frame(W(U_GLASS, 11), W(U_GLASS, 15)), 0, 4, -0.1, 0.1), L2 + 2.7, COURT_ROOF - 0.5, PAL.wallIn, {
       bottom: PAL.wallIn,
       reach: 'mid',
     });
 
-    // --- Ceilings: a flat one with light panels west, the bare slab with fans over the open half.
+    // --- Floor & Ceilings: warm brown timber dining floor (ref 08, 09), white round flying-saucer pendant lamps, red sprinkler pipes in open half.
     const hall = clean(GLASS_BAR);
+    b.prism(rect(41, 84, 2, 23), L2, L2 + 0.02, WOOD_FLOOR, {
+      top: WOOD_FLOOR,
+      sides: false,
+      collide: false,
+      occlude: false,
+      reach: 'mid',
+    });
     b.prism(hall, CEIL, CEIL + 0.1, PAL.ceiling, { bottom: PAL.ceiling, sides: false, reach: 'mid', collide: false });
-    const lamp = surf('sign', '#fbf6e6');
-    for (let u = 42; u < 86; u += 4.6)
-      for (let n = 3; n < 28; n += 4.8) {
+    // White round flying-saucer / drum pendant lamps (~1.0 m diameter, ref 08, 09)
+    for (let u = 43; u < 85; u += 5.4)
+      for (let n = 4; n < 26; n += 5.4) {
         const p = W(u, n);
-        if (inside(hall, ...p) && inside(hall, ...W(u + 1.5, n + 1.5)))
-          b.box([p[0], CEIL - 0.05, p[1]], [2.4, 0.06, 0.4], lamp, { yaw: 0.64, reach: 'near' });
+        if (inside(hall, ...p) && inside(hall, ...W(u + 1.5, n + 1.5))) {
+          b.column(p[0], p[1], 0.48, CEIL - 0.16, CEIL - 0.02, PENDANT, 'near');
+        }
       }
-    for (let u = 5; u < 37; u += 7)
-      for (const n of [8.5, 15.5, 22.5]) {
+    for (let u = 5; u < 36; u += 6.2)
+      for (const n of [9.0, 16.5, 23.0]) {
         const p = W(u, n);
-        b.box([p[0], COURT_ROOF - 3.2, p[1]], [0.08, 2.7, 0.08], PAL.iron, { reach: 'near' });
-        for (const k of [0, Math.PI / 3, (2 * Math.PI) / 3])
-          b.box([p[0], COURT_ROOF - 3.25, p[1]], [4.6, 0.04, 0.22], PAL.steel, { yaw: k, reach: 'near' });
+        b.box([p[0], COURT_ROOF - 2.3, p[1]], [0.05, 1.8, 0.05], PAL.steel, { reach: 'near', collide: false });
+        b.column(p[0], p[1], 0.48, COURT_ROOF - 2.45, COURT_ROOF - 2.28, PENDANT, 'near');
       }
+    // Red overhead sprinkler pipes under the raw concrete ceiling in the open-air dining area (ref 08)
+    for (const n of [10.5, 18.5]) {
+      const p0 = W(4, n),
+        p1 = W(36, n);
+      const mid: P2 = [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2];
+      b.box([mid[0], COURT_ROOF - 0.75, mid[1]], [32, 0.07, 0.07], PIPE_RED, { yaw: 0.64, reach: 'near', collide: false });
+    }
     for (const u of [9, 18, 27])
       for (const n of [10, 19]) b.column(...W(u, n), 0.35, L2, COURT_ROOF - 0.5, PAL.white, 'mid');
 
@@ -130,36 +159,53 @@ export default defineBuilding({
     const isle = rect(44.2, 58.2, 5.4, 5.6);
     b.prism(isle, L2, L2 + 3.35, PAL.wallIn, { reach: 'mid' });
     for (const [u, look] of ISLAND) stall(b, f, u, 5.7, L2, look);
-    // tray return and condiment counters
-    for (const [u, n] of [
-      [41.5, 10],
-      [26, 11.4],
+    // Vertical timber-batten counter bars with white tops and cream swivel stools (ref 08, 09)
+    for (const [u0, u1, nBar] of [
+      [19.5, 29.5, 13.5],
+      [41.0, 49.0, 13.5],
     ] as const) {
-      const p = W(u, n);
-      b.box([p[0], L2, p[1]], [2.4, 1.05, 0.7], surf('interior', '#b9a07a'), {
+      b.prism(rect(u0, u1, nBar - 0.45, nBar + 0.45), L2, L2 + 1.0, BATTEN, { top: TABLE_WHITE, reach: 'near' });
+      for (let u = u0 + 0.8; u < u1 - 0.5; u += 1.45) {
+        const sp = W(u, nBar + 0.95);
+        b.box([sp[0], L2, sp[1]], [0.06, 0.72, 0.06], PAL.steel, { yaw: 0.64, reach: 'near' });
+        b.box([sp[0], L2 + 0.72, sp[1]], [0.38, 0.06, 0.38], CHAIR_WHITE, { yaw: 0.64, reach: 'near' });
+      }
+    }
+    // High-backed warm timber dining booths along the open-air green edge (ref 08)
+    for (let u = 6; u <= 28; u += 4.4) {
+      const bp = W(u, 24.5);
+      b.box([bp[0], L2, bp[1]], [0.14, 1.35, 1.7], BOOTH_WOOD, { yaw: 0.64, reach: 'near', collide: true });
+      b.box([W(u + 0.35, 24.5)[0], L2 + 0.45, W(u + 0.35, 24.5)[1]], [0.46, 0.08, 1.68], BOOTH_WOOD, {
         yaw: 0.64,
         reach: 'near',
-        collide: true,
+      });
+      b.box([W(u + 1.1, 24.5)[0], L2 + 0.72, W(u + 1.1, 24.5)[1]], [0.85, 0.05, 1.4], TABLE_WHITE, {
+        yaw: 0.64,
+        reach: 'near',
       });
     }
 
-    // --- Tables. Aisles stay clear from the doors to the stalls and along the counters.
-    const top = surf('interior', '#e9e2d2'),
-      keep = (u: number, n: number) =>
-        !(u > 31 && u < 35.6 && n < 12) &&
-        !(u > 12.6 && u < 16.8 && n < 12) &&
-        !(n > 14.6 && n < 20.6 && u < 4) &&
-        !(n > 10.6 && n < 15.6 && Math.abs(u - U_GLASS) < 3);
+    // --- Tables: white rectangular tables with alternating white and bright orange shell chairs (ref 09; NO teal stools).
+    const keep = (u: number, n: number) =>
+      !(u > 31 && u < 35.6 && n < 12) &&
+      !(u > 12.6 && u < 16.8 && n < 12) &&
+      !(n > 14.6 && n < 20.6 && u < 4) &&
+      !(n > 10.6 && n < 15.6 && Math.abs(u - U_GLASS) < 3) &&
+      !(n > 11.8 && n < 15.8 && ((u > 18 && u < 31) || (u > 39.5 && u < 50.5))) &&
+      !(u < 31 && n > 21.8);
     const court = clean([...COURT_LINE, W(-0.6, 26), W(0, 0), W(U_GLASS, 0)]);
+    let tblIdx = 0;
     for (let u = 3; u < 86; u += 3.3)
       for (let n = 9; n < 28; n += 3.1) {
         const p = W(u, n);
         if (!keep(u, n) || (u > 42 && u < 60 && n < 11.4) || Math.abs(u - U_GLASS) < 2) continue;
         const room = u < U_GLASS ? court : hall;
-        if ([W(u + 1.4, n + 1.5), W(u - 1.4, n + 1.5), W(u + 1.4, n - 1.5)].every((q) => inside(room, ...q)))
-          tableSet(b, p, 0.64, L2, 4, TEAL, top);
+        if ([W(u + 1.4, n + 1.5), W(u - 1.4, n + 1.5), W(u + 1.4, n - 1.5)].every((q) => inside(room, ...q))) {
+          tableSet(b, p, 0.64, L2, 4, tblIdx++ % 3 === 0 ? CHAIR_ORANGE : CHAIR_WHITE, TABLE_WHITE);
+        }
       }
-    for (const u of [62, 65.3, 68.6, 71.9, 83]) tableSet(b, W(u, 4.5), 0.64, L2, 4, TEAL, top);
+    for (const u of [62, 65.3, 68.6, 71.9, 83])
+      tableSet(b, W(u, 4.5), 0.64, L2, 4, tblIdx++ % 2 === 0 ? CHAIR_ORANGE : CHAIR_WHITE, TABLE_WHITE);
 
     street(b);
     southPassage(b);

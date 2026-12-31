@@ -23,16 +23,23 @@ import { colonnade, oval, shift, solidFlight } from './kit.ts';
 const LAWN = 9,
   T = 10.7,
   DECK = T + 4.6;
-const WHITE = surf('render', '#eceae5'),
+const WHITE = surf('render', '#edede8'),
   SOFFIT = surf('render', '#b9b6b0'),
-  GREY = surf('concrete', '#7b7a7a'),
-  ZINC = surf('metal', '#6d7072');
+  GREY = surf('concrete', '#8a8b86'),
+  ZINC = surf('metal', '#6d7072'),
+  TURF = surf('hedge', '#7c8650'),
+  TURF_DRY = surf('hedge', '#899387'),
+  GRAVEL = surf('membrane', '#b4b3ac'),
+  SOLAR = surf('solar', '#2b3b4e'),
+  BLACK_WALL = surf('render', '#1e232d'),
+  SETT = surf('paver', '#35393d');
 const STONE = surf('concrete', '#857c6e'),
   PAVE = surf('paver', '#a7a196'),
-  POST = surf('render', '#dddbd6'),
+  POST = surf('render', '#e6e5e0'),
   DARK = surf('glass', '#1d2122');
-const RIBBON = surf('glass', '#5d7684'),
-  BRONZE = surf('glass', '#443d38'),
+const RIBBON = surf('glass', '#718b9d'),
+  DRUM_DARK = surf('glass', '#232e33'),
+  DRUM_PALE = surf('glass', '#718b9d'),
   CLEAR = surf('glass', '#71807c');
 const FRAME = surf('metal', '#b5b7b5'),
   IRON = surf('metal', '#3a3d3f');
@@ -176,11 +183,11 @@ const STAIR_HOLE: P2[] = [
   [-408.3, -1021.5],
   [-411.7, -1021.5],
 ];
-const TILE = surf('paver', '#8d6552'),
-  COPING = surf('paver', '#ab8270'),
-  RED = surf('render', '#9c3f2a'),
-  STOOL = surf('concrete', '#6c6c68'),
-  FERN = surf('hedge', '#4a4030');
+const TILE = surf('timber', '#957f6f'),
+  COPING = surf('timber', '#aa9483'),
+  RED = surf('render', '#b4532a'),
+  STOOL = surf('concrete', '#6b6e68'),
+  FERN = surf('hedge', '#4a5534');
 /** Lawn edge of the terrace, west to east. */
 const EDGE = spline(
   [
@@ -201,17 +208,18 @@ export default defineBuilding({
   replaces: ['w124549217', 'w124550688'],
   replacesRoads: ['w438739759', 'w439519693'],
   sources: [
-    'references/utown-erc-green/ref_05.jpg: south front, heights, glazing, canopy, steps, sign, planting',
-    'dossiers/utown-core/erc-01..03.jpg: courtyard floor, bench ring and its tail, fern beds, stools, ledges, white bands, dark undercroft wall, red stair',
-    'references/utown-colleges/ref_01.jpg: north-west side, open deck on round columns, ribbon glazing, eaves',
+    'references/utown-erc-green/ref_05.jpg and .audit/realism/refs/education-resource-centre/08,14,15.jpg: south front, heights, faceted SE glass drum with pale lower band, canopy, steps, Starbucks sign, white bud sculpture',
+    '.audit/realism/refs/education-resource-centre/13.jpg: multi-zone roof with two angular green turf polygons, raised solar-panel pavilion, pale gravel/turf auditorium roof',
+    '.audit/realism/refs/education-resource-centre/07,11,12.jpg: west road entrance with black-blue slotted wall, mixed-case sign, sweeping white slab canopy, pebble island, west drive covered walkway',
+    'dossiers/utown-core/erc-01..03.jpg and .audit/realism/refs/education-resource-centre/03,05,06.jpg: pinkish-brown plank court floor, snaking bench ring and tail, clustered tapered drum stools, fern beds, orange-red undercroft panels and stair',
     'OSM w124549217, w124550688 footprints; courtyard grass polygons; w1230514316 linkway',
   ],
   guesses: [
-    'north and east elevations repeat the south-west front',
-    'roof build-up behind the eaves',
-    'upper floors are dark cores',
+    'north service facade beyond the turf roof edge repeats the south-west front',
+    'ground-floor north room layout and exact upper-floor interior partitions (dark cores)',
+    'exact placement and dimensions of the solar pavilion grid and pebble island radius (since March 2023)',
     'the courtyard floor is level with the café terrace and is reached by a passage beside the café',
-    'which courtyard the photos show, and where the ring, beds and red stair sit in it',
+    'exact coordinates of the west drive covered walkway posts (kept clear of the road carriageway)',
   ],
   grades: [
     {
@@ -361,6 +369,20 @@ export default defineBuilding({
       reach: 'near',
       spacing: 1.15,
     });
+    // Starbucks round green logo medallion beside the entrance door (ref 08)
+    b.box([-397.7, T + 1.55, -991.1], [0.68, 0.68, 0.08], surf('sign', '#00704a'), {
+      yaw: 0.187,
+      reach: 'near',
+      collide: false,
+    });
+    b.box([-397.7, T + 1.65, -991.05], [0.42, 0.42, 0.05], surf('sign', '#f4f4f0'), {
+      yaw: 0.187,
+      reach: 'near',
+      collide: false,
+    });
+
+    // --- West road drop-off entrance (ref 07, 11, 12): black-blue slotted wall, sign, sweeping white slab, pebble island.
+    westRoadEntrance(b);
 
     // --- Deck parapet band carrying the name.
     b.sweep(
@@ -413,17 +435,20 @@ export default defineBuilding({
     });
     b.stairs([-396, -1000.4], [-389, -997.6], 2.2, DECK, T + 9.6, surf('render', '#b4532e'));
 
-    // --- Upper floor: thin shadow lip, deep white band, ribbon of glass, white eaves curling up over it.
-    b.prism(offset(WING, 0.55), T + 9.75, T + 10.1, WHITE, { bottom: SOFFIT, holes: COURTS });
+    // --- Upper floor: thin grey shadow lip, deep white band, bright sky-blue ribbon glass, curling white eaves.
+    b.prism(offset(WING, 0.55), T + 9.75, T + 10.1, WHITE, { bottom: SOFFIT, holes: COURTS, collide: false });
     b.sweep(
       WING,
       [
+        [0.1, T + 9.55],
+        [0.35, T + 9.55],
+        [0.35, T + 9.76],
         [0.1, T + 10.1],
-        [0.1, T + 12.3],
-        [-0.05, T + 12.45],
-        [-0.6, T + 12.45],
+        [0.1, T + 12.35],
+        [-0.05, T + 12.48],
+        [-0.6, T + 12.48],
       ],
-      WHITE,
+      [GREY, GREY, GREY, WHITE, WHITE, WHITE],
     );
     b.glazing(offset(WING, -0.45), {
       y0: T + 12.4,
@@ -457,72 +482,100 @@ export default defineBuilding({
       ],
       ZINC,
     );
-    b.prism(offset(WING, -1.7), T + 19.5, T + 19.8, surf('membrane', '#8d8f8c'), { holes: COURTS });
-    b.sweep(
-      fillet(
-        clean([
-          [-420, -1026],
-          [-404, -1015],
-          [-404, -1040],
-          [-420, -1044],
-        ]),
-        6,
-      ),
-      [
-        [0, T + 19.8],
-        [0.6, T + 20.4],
-        [0.6, T + 21],
-        [0, T + 21.2],
-      ],
-      WHITE,
+    // Multi-zone roof (ref 13): pale concrete/gravel walk deck + two angular green turf polygons with crisp white parapets
+    // + raised solar-panel pavilion between them.
+    b.prism(offset(WING, -1.7), T + 19.5, T + 19.8, GRAVEL, { holes: COURTS, collide: false });
+    const northTurf = clean([
+      [-413, -1066],
+      [-412, -1079],
+      [-394.5, -1100.5],
+      [-386.5, -1097.5],
+      [-373.5, -1083],
+      [-378.5, -1062],
+      [-395, -1069],
+    ]);
+    const westTurf = clean([
+      [-423, -1052],
+      [-424, -1023],
+      [-419, -1006],
+      [-408, -996],
+      [-387, -993],
+      [-385, -1001],
+      [-405, -1004],
+      [-414, -1016],
+      [-415, -1042],
+    ]);
+    b.prism(northTurf, T + 19.8, T + 20.18, WHITE, { top: TURF, collide: false, reach: 'far', occlude: false });
+    b.prism(westTurf, T + 19.8, T + 20.18, WHITE, { top: TURF_DRY, collide: false, reach: 'far', occlude: false });
+    b.planting(northTurf, { y: T + 20.15, size: 1.0, density: 0.35 });
+    b.planting(westTurf, { y: T + 20.15, size: 1.0, density: 0.35 });
+
+    // Raised solar-panel pavilion on the north roof (ref 13): louvred grey body, rounded white lip, 4x5 solar grid on top.
+    const pavRing = fillet(
+      clean([
+        [-410, -1070],
+        [-381, -1066],
+        [-378, -1080],
+        [-407, -1084],
+      ]),
+      4.0,
+      15,
     );
-    b.prism(
-      fillet(
-        clean([
-          [-420, -1026],
-          [-404, -1015],
-          [-404, -1040],
-          [-420, -1044],
-        ]),
-        6,
-      ),
-      T + 21,
-      T + 21.2,
-      surf('membrane', '#a9aaa6'),
-      { sides: false },
-    );
+    b.prism(offset(pavRing, -0.45), T + 19.8, T + 21.8, surf('louvre', '#666b69'), { collide: false, reach: 'far' });
+    b.prism(pavRing, T + 21.65, T + 22.1, WHITE, {
+      bottom: SOFFIT,
+      top: surf('membrane', '#a9aaa6'),
+      collide: false,
+      reach: 'far',
+    });
+    // 20 solar panels in a 5x4 array on the pavilion roof (ref 13)
+    const pavYaw = Math.atan2(4, 29);
+    const pavCos = Math.cos(pavYaw),
+      pavSin = Math.sin(pavYaw);
+    for (let row = 0; row < 4; row++) {
+      for (let col = 0; col < 5; col++) {
+        const u = -9.6 + col * 4.8;
+        const v = -3.9 + row * 2.6;
+        const px = -394 + u * pavCos - v * pavSin;
+        const pz = -1075 + u * pavSin + v * pavCos;
+        b.box([px, T + 22.12, pz], [4.3, 0.14, 2.2], SOLAR, { yaw: -pavYaw, reach: 'far', collide: false });
+      }
+    }
     courtyards(b);
 
-    // --- Auditorium: a curved glass box lifted on drums over the café terrace.
-    b.prism(HALL, T + 7.2, T + 7.9, GREY, { bottom: SOFFIT });
+    // --- Auditorium: faceted SE glass drum lifted on fat white cylinders over the café terrace (ref 08, 14).
+    b.prism(HALL, T + 7.2, T + 7.9, GREY, { bottom: SOFFIT, collide: false });
+    // Distinct pale blue-grey lower glass band (1.7 m high, fine 1.45 m bays)
     b.glazing(offset(HALL, 0.12), {
-      y0: T + 7.7,
+      y0: T + 7.8,
       y1: T + 9.5,
-      bay: 1.9,
-      glass: CLEAR,
-      mullion: { width: 0.06, depth: 0.08, surface: FRAME },
+      bay: 1.45,
+      glass: DRUM_PALE,
+      mullion: { width: 0.06, depth: 0.1, surface: FRAME },
       transoms: [T + 9.45],
       closed: true,
     });
+    // Upper faceted dark cool-grey glass drum with tall narrow panes (1.45 m bays) and prominent projecting vertical fins
     b.glazing(offset(HALL, 0.1), {
       y0: T + 9.5,
       y1: T + 19.4,
-      bay: 1.9,
-      glass: BRONZE,
-      mullion: { width: 0.09, depth: 0.22, surface: FRAME },
-      transoms: [T + 13.9],
+      bay: 1.45,
+      glass: DRUM_DARK,
+      mullion: { width: 0.08, depth: 0.26, surface: FRAME },
+      transoms: [T + 13.4, T + 16.4],
       closed: true,
     });
-    b.prism(HALL, T + 9.5, T + 19.2, BRONZE, { sides: false, collide: false });
+    b.prism(HALL, T + 9.5, T + 19.2, DRUM_DARK, { sides: false, collide: false });
     b.glazing(offset(HALL, -3.2), {
       y0: T,
       y1: T + 7.2,
-      bay: 2.6,
+      bay: 2.2,
       glass: DARK,
-      mullion: { width: 0.1, depth: 0.1, surface: IRON },
+      mullion: { width: 0.09, depth: 0.1, surface: IRON },
       transoms: [T + 3, T + 4.6],
       closed: true,
     });
+    // Fat white supporting cylinders (~1.25 m diameter) + white corner pier (ref 08, 14)
     for (const [x, z] of [
       [-370.4, -983.2],
       [-362.5, -983.4],
@@ -531,32 +584,39 @@ export default defineBuilding({
       [-371.4, -992],
       [-353, -997],
     ])
-      b.column(x, z, 0.62, T, T + 7.3, POST, 'far');
-    b.prism(HALL_ROOF, T + 19.15, T + 19.35, SOFFIT, { bottom: SOFFIT });
+      b.column(x, z, 0.64, T, T + 7.3, WHITE, 'far');
+    b.prism(HALL_ROOF, T + 19.15, T + 19.38, SOFFIT, { bottom: SOFFIT, collide: false });
     b.sweep(
       HALL_ROOF,
       [
         [-0.4, T + 19.2],
-        [0.35, T + 19.4],
-        [0.55, T + 19.75],
-        [0.3, T + 20.15],
-        [0, T + 20.2],
+        [0.4, T + 19.4],
+        [0.65, T + 19.78],
+        [0.35, T + 20.18],
+        [0, T + 20.25],
       ],
       WHITE,
     );
     b.sweep(
       HALL_ROOF,
       [
-        [0, T + 20.2],
-        [-0.15, T + 20.9],
-        [-1.2, T + 21.2],
+        [0, T + 20.25],
+        [-0.15, T + 20.95],
+        [-1.2, T + 21.25],
       ],
       surf('metal', '#8d8883'),
     );
-    b.prism(offset(HALL_ROOF, -1), T + 21, T + 21.2, surf('membrane', '#9b9a96'));
+    // Auditorium roof: pale gravel margin + central green turf pad (ref 13)
+    b.prism(offset(HALL_ROOF, -1), T + 21.0, T + 21.22, GRAVEL, { collide: false });
+    b.prism(offset(HALL_ROOF, -2.6), T + 21.22, T + 21.4, WHITE, {
+      top: TURF,
+      collide: false,
+      reach: 'far',
+      occlude: false,
+    });
 
-    // --- Café canopy on slim posts.
-    b.prism(CANOPY, T + 4.25, T + 4.5, WHITE, { bottom: SOFFIT, top: surf('membrane', '#c9c8c3') });
+    // --- Café canopy on slim posts + white bud-shaped sculpture at the SE foot (ref 08, 14).
+    b.prism(CANOPY, T + 4.25, T + 4.5, WHITE, { bottom: SOFFIT, top: surf('membrane', '#c9c8c3'), collide: false });
     b.sweep(
       CANOPY,
       [
@@ -569,10 +629,15 @@ export default defineBuilding({
       WHITE,
     );
     for (const p of resample(offset(CANOPY, -0.9), 6.2, true)) b.column(p[0], p[1], 0.11, T, T + 4.3, POST);
-    for (let i = 0; i < 16; i++) {
-      // café tables: white tops visible all along the terrace
-      const x = -379 + i * 2.1,
-        z = -979.4 - (i % 2) * 2.2 - (i > 12 ? (i - 12) * 0.8 : 0);
+    // White bud sculpture on low rectangular plinth at SE corner (ref 08 bottom-right)
+    b.box([-345.4, T, -979.2], [1.7, 0.35, 1.3], WHITE, { yaw: 0.25, reach: 'mid', collide: true });
+    b.column(-345.4, -979.2, 0.55, T + 0.35, T + 1.35, WHITE, 'mid');
+    b.column(-345.4, -979.2, 0.38, T + 1.35, T + 2.05, WHITE, 'mid');
+    b.column(-345.4, -979.2, 0.18, T + 2.05, T + 2.45, WHITE, 'near');
+    for (let i = 0; i < 14; i++) {
+      // café tables with dark chairs visible all along the terrace
+      const x = -378 + i * 2.2,
+        z = -979.4 - (i % 2) * 2.2 - (i > 11 ? (i - 11) * 0.8 : 0);
       b.box([x, T + 0.68, z], [0.8, 0.05, 0.8], WHITE, { reach: 'near' });
       b.box([x, T, z], [0.08, 0.7, 0.08], IRON, { reach: 'near' });
       for (const s of [-1, 1]) {
@@ -582,6 +647,120 @@ export default defineBuilding({
     }
   },
 });
+
+/** West road drop-off entrance (ref 07, 11, 12): black-blue slotted wall, sign, sweeping white slab, pebble island & covered walkway. */
+function westRoadEntrance(b: Builder) {
+  // Dark small-sett paving inside the drop-off loop (ref 07)
+  b.prism(offset(ARRIVAL, -0.5), T - 0.85, T - 0.55, SETT, { top: SETT, occlude: false, reach: 'mid' });
+
+  // Round pebble island with single spreading tree in the arrival circle (ref 07 right)
+  const islC: P2 = [-432.5, -1009.5];
+  const islRing = oval(islC, 4.4, 4.4, 0, 16);
+  b.prism(islRing, T - 0.7, T - 0.25, GREY, { top: surf('paver', '#8b877d'), reach: 'mid', occlude: false });
+  b.tree({ x: islC[0] + 1.2, z: islC[1] - 0.6, y: T - 0.3, radius: 5.5, species: 'broadleaf' });
+
+  // Curved black-blue painted entrance wall along the building's west edge facing the drop-off (ref 07)
+  // Four deep vertical recessed entrance slots on the north half, solid sign panel on the south half.
+  const wallPts: P2[] = [
+    [-424.6, -1022.0],
+    [-423.8, -1016.2],
+    [-422.4, -1011.2],
+    [-420.0, -1006.4],
+    [-417.0, -1002.6],
+  ];
+  // Solid panel piers with 4 recessed vertical slots between them
+  const piers: [P2, P2][] = [
+    [wallPts[0], [-424.2, -1019.2]],
+    [[-424.0, -1018.1], [-423.3, -1015.0]],
+    [[-423.0, -1013.9], [-422.1, -1011.4]],
+    [[-421.7, -1010.3], wallPts[4]],
+  ];
+  for (const [p, q] of piers) {
+    const dx = q[0] - p[0],
+      dz = q[1] - p[1],
+      L = Math.hypot(dx, dz) || 1;
+    const nx = -dz / L,
+      nz = dx / L;
+    // Outward normal points west (-x) into the drop-off
+    const s = nx < 0 ? 1 : -1;
+    const ox = nx * s * 0.65,
+      oz = nz * s * 0.65;
+    b.prism([p, q, [q[0] - ox, q[1] - oz], [p[0] - ox, p[1] - oz]], T - 0.6, T + 3.4, BLACK_WALL, {
+      reach: 'far',
+      collide: true,
+    });
+  }
+  // Recessed dark backing behind the 4 slots so they read as deep shadowed entries (ref 07 left)
+  b.prism(
+    [
+      [-424.0, -1022.2],
+      [-419.4, -1006.0],
+      [-418.2, -1006.4],
+      [-422.8, -1022.6],
+    ],
+    T - 0.6,
+    T + 3.4,
+    DARK,
+    { reach: 'mid', collide: false },
+  );
+  // White mixed-case sign on the south black-blue panel facing the drop-off (ref 07)
+  const sp = wallPts[3],
+    sq = wallPts[4],
+    sdx = sq[0] - sp[0],
+    sdz = sq[1] - sp[1],
+    sL = Math.hypot(sdx, sdz) || 1;
+  const along: P2 = [sdx / sL, sdz / sL];
+  const outN: P2 = [-along[1], along[0]]; // points roughly west-northwest toward drop-off
+  const signDir = outN[0] < 0 ? 1 : -1;
+  const ox = outN[0] * signDir * 0.12,
+    oz = outN[1] * signDir * 0.12;
+  b.text('ERC', {
+    at: [sp[0] + along[0] * 1.4 + ox, T + 1.55, sp[1] + along[1] * 1.4 + oz],
+    along,
+    height: 0.34,
+    surface: surf('sign', '#f2f2ee'),
+    font: 'helvetiker_regular',
+    reach: 'near',
+  });
+  // Subtle white address line bar representing "Education Resource Centre / 8 College Avenue West" on the dark road wall (ref 07)
+  b.box([sp[0] + along[0] * 2.2 + ox, T + 1.24, sp[1] + along[1] * 2.2 + oz], [1.8, 0.08, 0.04], surf('sign', '#dfe1de'), {
+    yaw: Math.atan2(along[1], along[0]),
+    reach: 'near',
+    collide: false,
+  });
+
+  // Sweeping white curved slab canopy (~1.4 m deep) projecting over the drop-off edge (ref 07)
+  const sweepEdge = spline(
+    [
+      [-428.2, -1023.5],
+      [-427.0, -1015.0],
+      [-424.2, -1007.0],
+      [-419.5, -1000.5],
+      [-413.5, -996.5],
+    ],
+    4,
+  );
+  const sweepPoly = clean([...sweepEdge, [-416.0, -1002.5], [-421.8, -1011.0], [-424.2, -1022.5]]);
+  b.prism(sweepPoly, T + 3.4, T + 4.75, WHITE, { bottom: SOFFIT, top: PAVE, collide: false, reach: 'far' });
+  b.railing(sweepEdge, T + 4.75, 1.05, IRON, CLEAR);
+
+  // Curving covered walkway on thin blade posts along the west drive south of the drop-off (ref 11, 12)
+  // Positioned along the inner verge clear of the road carriageway.
+  const walkPath = spline(
+    [
+      [-446.0, -996.5],
+      [-442.0, -990.0],
+      [-436.0, -984.5],
+      [-427.0, -982.5],
+    ],
+    3,
+  );
+  const walkRoof = clean([...offsetPath(walkPath, 1.4), ...offsetPath(walkPath, -1.4).reverse()]);
+  b.prism(walkRoof, T + 2.6, T + 2.9, WHITE, { bottom: SOFFIT, top: GRAVEL, collide: false, reach: 'mid' });
+  for (const p of resample(walkPath, 5.2)) {
+    b.box([p[0], T - 0.8, p[1]], [0.16, 3.45, 0.36], POST, { yaw: 0.7, reach: 'mid', collide: false });
+  }
+}
 /** Two courts at café level: terracotta paving, white galleries with ledges under them, fern beds and the bench ring. */
 function courtyards(b: Builder) {
   b.prism(UNDER, T - 0.9, T, TILE, { occlude: false });
@@ -628,7 +807,7 @@ function courtyards(b: Builder) {
     b.glazing([...back, back[0]], {
       y0: T + 10.1,
       y1: T + 15.2,
-      bay: 0.9,
+      bay: 1.35,
       glass: RIBBON,
       mullion: { width: 0.09, depth: 0.16, surface: FRAME },
     });
@@ -648,13 +827,16 @@ function courtyards(b: Builder) {
 
   solidFlight(b, [-410, -1012.2], [-410, -1021.5], 2.4, T, DECK, T - 0.2, RED, RED);
   b.railing([STAIR_HOLE[3], STAIR_HOLE[0], STAIR_HOLE[1], STAIR_HOLE[2]], DECK, 1.1, IRON, CLEAR);
+  // Orange-red accent panels in the dark undercroft wall beside the red stair (ref 06)
+  b.box([-414.2, T, -1014.8], [0.16, 3.2, 3.6], RED, { reach: 'mid', collide: false });
+  b.box([-414.2, T, -1019.2], [0.16, 3.2, 2.4], RED, { reach: 'mid', collide: false });
 
   // --- Bench ring round the big tree: a low outer wall, a sunken walk, a raised seat and the fern bed.
   const C: P2 = [-391.5, -1019];
   const ring = (r: number, w: number, y0: number, y1: number, s: Surface, top: Surface) =>
-    b.prism(oval(C, r, r, 0, 40), T + y0, T + y1, s, {
+    b.prism(oval(C, r, r, 0, 24), T + y0, T + y1, s, {
       top,
-      holes: [oval(C, r - w, r - w, 0, 40)],
+      holes: [oval(C, r - w, r - w, 0, 24)],
       reach: 'mid',
       occlude: false,
     });
@@ -692,24 +874,37 @@ function courtyards(b: Builder) {
   b.tree({ x: -394.5, z: -1036.8, y: T, radius: 5, species: 'broadleaf' });
   bed(b, oval([-400.5, -1057], 6.2, 4.4, 0.35), 0.14);
   b.tree({ x: -400, z: -1056, y: T, radius: 10, species: 'broadleaf' });
+  // Loose clusters of 3-7 tapered grey stone drums hugging the snaking bench (ref 05)
   for (const [x, z] of [
-    [-394.6, -1029],
-    [-393.6, -1028.4],
-    [-395.4, -1030.6],
-    [-396.6, -1032.4],
-    [-396, -1033.6],
-    [-394.8, -1031.8],
-    [-397.4, -1034.8],
-    [-396.8, -1036.2],
-    [-391.4, -1028.2],
-    [-389.4, -1028],
-    [-387.2, -1027],
-    [-383.6, -1022.8],
-    [-383, -1021],
-    [-382.8, -1019.2],
-    [-382.9, -1017],
+    // Cluster 1: tight group of 6 by the bench curve
+    [-392.2, -1027.2],
+    [-393.1, -1027.6],
+    [-392.7, -1028.4],
+    [-393.8, -1028.3],
+    [-393.4, -1029.1],
+    [-394.4, -1029.2],
+    // Cluster 2: group of 4 along the S-tail
+    [-395.4, -1030.2],
+    [-396.1, -1030.9],
+    [-395.8, -1031.8],
+    [-396.7, -1031.9],
+    // Cluster 3: group of 5 near the far bend
+    [-397.4, -1033.6],
+    [-396.8, -1034.4],
+    [-397.7, -1035.0],
+    [-397.1, -1035.9],
+    [-398.1, -1036.1],
+    // Cluster 4: tight cluster of 4 along east side of bench ring
+    [-383.8, -1021.8],
+    [-383.2, -1020.9],
+    [-383.6, -1019.9],
+    [-383.1, -1019.0],
+    // Cluster 5: pair of 3 on south-east rim
+    [-389.6, -1027.3],
+    [-388.7, -1027.1],
+    [-387.8, -1026.7],
   ] as P2[])
-    b.column(x, z, 0.27, T, T + 0.55, STOOL, 'near');
+    b.column(x, z, 0.25, T, T + 0.54, STOOL, 'near');
 }
 function bed(b: Builder, ring: P2[], h: number) {
   b.prism(ring, T - 0.1, T + h, COPING, { top: FERN, reach: 'mid', occlude: false });

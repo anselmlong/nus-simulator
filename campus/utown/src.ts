@@ -40,7 +40,17 @@ const L1 = LV.srcL1,
   L3 = LV.srcL3,
   POOL = 19.9;
 const WHITE = PAL.white,
-  SOFFIT = PAL.whiteShade;
+  SOFFIT = PAL.whiteShade,
+  ROOF_METAL = surf('metal', '#c1b9b4'),
+  ROOF_SEAM = surf('metal', '#8f8780'),
+  DISC_LATTICE = surf('metal', '#57524e'),
+  DISC_COPPER = surf('metal', '#7c4f3f'),
+  DISC_GLASS = surf('glass', '#7ea4b8'),
+  WARM_GLOW = surf('interior', '#f0dec0'),
+  ROCK_WALL = surf('concrete', '#b9886e'),
+  POOL_CYAN = surf('water', '#2bb8da'),
+  POOL_MOSAIC = surf('render', '#263b5e'),
+  LIGHT_TUBE = surf('sign', '#f7f5ee');
 const reversed = (p: readonly P2[]) => p.slice().reverse();
 /** Face of the pool block from its north corner to the nose under the disc. */
 const POOL_FRONT = spline(
@@ -96,14 +106,15 @@ export default defineBuilding({
   replacesRoads: ['w439272336', 'w438349836'],
   sources: [
     'KartaView 1872629177 (2023-03-09, CC BY-SA 4.0): College Avenue West drop-off porch, soffit, struts, map board, tan terrace wall, columns, door',
-    'dossiers/utown-core/src-01.jpg, src-02.jpg: Town Green side, disc, pool, name, openings and small windows',
-    'dossiers/utown-core/create-02.jpg: open food court end, winding stair, black curtain wall, brown metal roofs, planters',
+    'dossiers/utown-core/src-01.jpg, src-02.jpg and .audit/realism/refs/stephen-riady-centre/01,03,04,12,13,14.jpg: Town Green side, translucent glass-and-lattice disc with copper-brown inner rim, forum planters & light tubes, warm-lit hollow galleries, infinity pool deck & pergola, name, openings',
+    '.audit/realism/refs/stephen-riady-centre/02,05..07,10,11.jpg: College Avenue West stepped teardrop entry canopy, oval flower island, stair light posts, blue figure sculpture, champagne-silver standing-seam hall roofs with white gables, inner street skylight strips and brown rock-climbing wall',
+    'dossiers/utown-core/create-02.jpg: open food court end, winding stair, black curtain wall, metal roofs, planters',
     'DP Architects plans and section (view only, docs/sources/utown-core.md section 1): volumes, streets, south-west entry; east-tip stair open to the sky, curved, black treads in a white curved parapet, level 1 to level 2 to the level-3 roof garden (L1 to L3 plans)',
     'OSM w125774787 outline',
   ],
   guesses: [
     'elevations of the lecture and rehearsal blocks and both sports halls towards the streets and College Avenue West',
-    'height and exact outline of the south-west entry canopy',
+    'height and exact outline of the south-west entry canopy and exact placement of inner street rock-climbing wall',
     'inside of the pool office and the gallery floors behind the hollow wall',
     'east-tip stair: drum centre, radii and arc (plan fit about 5 m), one even flight per storey with no intermediate landing, so treads are ~0.5 m on the lower flight and ~0.3 m on the upper; real step count unknown',
     'porch w1136122283: canopy height (~L1 + 3.3 m), tan wall length, column spacing and door width, all read off one panorama (KartaView 1872629177)',
@@ -434,11 +445,34 @@ function hollowWall(b: Builder) {
     [-0.5, 26.6],
   ]);
   for (const y of [L2, L3])
-    b.prism([...HOLLOW, ...reversed(back)], y - 0.6, y, SOFFIT, { bottom: SOFFIT, top: PAL.floor });
-  b.prism([...HOLLOW, ...reversed(back)], 25.2, 25.6, SOFFIT, { bottom: SOFFIT, top: PAL.deck });
+    b.prism([...HOLLOW, ...reversed(back)], y - 0.6, y, SOFFIT, { bottom: WARM_GLOW, top: PAL.floor });
+  b.prism([...HOLLOW, ...reversed(back)], 25.2, 25.6, SOFFIT, { bottom: WARM_GLOW, top: PAL.deck });
   for (const y of [L2, L3]) b.railing(back.slice(0, 16), y, 1.1, PAL.iron);
   for (const p of resample(shift(HOLLOW.slice(a, z + 1), -0.9), 4.6)) b.column(p[0], p[1], 0.3, L1, 25.2, WHITE, 'far');
   for (const p of resample(back.slice(0, 16), 5)) b.column(p[0], p[1], 0.28, L1, 25.2, WHITE, 'mid');
+  // Forum under the disc (ref 03): four long low white planters with paired slim trees & tall glowing white light tubes, plus dark directory pillar
+  const forumPlanters: [P2, number][] = [
+    [[-422.5, -917.2], 0.64],
+    [[-416.8, -922.5], 0.64],
+    [[-433.8, -927.0], 0.64],
+    [[-428.0, -932.2], 0.64],
+  ];
+  for (const [[px, pz], yaw] of forumPlanters) {
+    planter(b, oval([px, pz], 3.4, 1.1, yaw, 14), L1, 0.45, WHITE, 0.9);
+    for (const k of [-1.8, 1.8]) {
+      const tx = px + Math.cos(yaw) * k;
+      const tz = pz + Math.sin(yaw) * k;
+      b.tree({ x: tx, z: tz, y: L1 + 0.4, radius: 1.5, species: 'ornamental' });
+    }
+    // Tall white cylindrical light tube standing at planter edge (ref 03)
+    const lx = px - Math.sin(yaw) * 1.15;
+    const lz = pz + Math.cos(yaw) * 1.15;
+    b.column(lx, lz, 0.08, L1, L1 + 1.0, PAL.steel, 'near');
+    b.column(lx, lz, 0.09, L1 + 1.0, L1 + 3.2, LIGHT_TUBE, 'mid');
+  }
+  // Dark charcoal directory pillar on left of forum (ref 03 bottom-left)
+  b.box([-417.6, L1, -926.0], [0.65, 2.35, 0.24], PAL.darkMetal, { yaw: 0.64, reach: 'mid', collide: true });
+  b.box([-417.6, L1 + 1.9, -926.0], [0.5, 0.3, 0.27], PAL.nusOrange, { yaw: 0.64, reach: 'near', collide: false });
   // windows, metres along the wall from its east end; reveals are timber coloured
   const lens = HOLLOW.reduce<number[]>((s, p, i) => [...s, i ? s[i - 1] + dist2(p, HOLLOW[i - 1]) : 0], []);
   for (const [s, y, w, h] of [
@@ -501,21 +535,23 @@ function poolBlock(b: Builder) {
   const awn = TERRACE.slice(9);
   b.prism(band(awn, -0.4, 2.2), 13.1, 13.35, PAL.zinc, { bottom: SOFFIT, collide: false });
   for (const p of resample(shift(awn, 0.4), 5).slice(1, -1)) b.column(p[0], p[1], 0.09, L1 - 0.3, 13.1, PAL.iron);
-  // café furniture
+  // café furniture: warm orange chairs under the café awning (ref 03 bottom-right)
   for (const [x, z] of [
     [-434.6, -929.4],
     [-433.6, -932.8],
     [-436.6, -938],
+    [-431.6, -926.5],
+    [-432.6, -930.4],
   ]) {
     b.box([x, L1 + 0.7, z], [1.5, 0.06, 0.8], PAL.offWhite, { yaw: 1.1, reach: 'near' });
     b.box([x, L1, z], [0.08, 0.7, 0.6], PAL.iron, { yaw: 1.1, reach: 'near' });
     for (const k of [-0.95, 0.95])
-      b.box([x + k * 0.9, L1, z + k * 0.3], [0.42, 0.8, 0.42], surf('interior', '#c4512c'), {
+      b.box([x + k * 0.9, L1, z + k * 0.3], [0.42, 0.8, 0.42], surf('interior', '#e06a26'), {
         yaw: 1.1,
         reach: 'near',
       });
   }
-  // gym windows, the white band with the name, the tiled pool parapet
+  // gym windows, the white band with the name, the dark-blue mosaic infinity pool parapet & clear glass rail (ref 12, 13)
   b.prism(
     clean([...shift(front, -0.6), [-452.6, -925.4], [-462.6, -935.2], [-468, -973], [-455.5, -974.2]]),
     L2,
@@ -530,10 +566,17 @@ function poolBlock(b: Builder) {
     mullion: { width: 0.06, depth: 0.08, surface: PAL.iron },
   });
   b.prism(POOL_BLOCK, 18.15, POOL, WHITE, { bottom: SOFFIT, top: surf('timber', '#b49a78'), holes: [POOL_WATER] });
-  b.prism(POOL_WATER, 18.2, POOL - 0.12, surf('water', '#4fb0c4'), { collide: false });
+  b.prism(POOL_WATER, 18.2, POOL - 0.05, POOL_CYAN, { collide: false });
   b.barrier(POOL_WATER, POOL, POOL + 1, true);
-  b.prism(band(front, -0.3, 0.02), 20.05 - 0.2, 20.95, PAL.poolTile, { reach: 'always' });
-  b.railing(shift(front, -0.12), 20.95, 0.3, PAL.steel);
+  b.prism(band(front, -0.3, 0.02), 20.05 - 0.2, 20.95, POOL_MOSAIC, { reach: 'always' });
+  b.railing(shift(front, -0.12), 20.95, 0.95, PAL.steel, PAL.railGlass);
+  // Dark timber pergola trellis at the north end of the pool deck (ref 13 left)
+  for (let k = 0; k < 4; k++) {
+    const px = -454.5 + k * 2.2;
+    b.column(px, -970.5, 0.12, POOL, POOL + 3.0, PAL.darkMetal, 'mid');
+    b.box([px, POOL + 2.95, -971.6], [0.14, 0.18, 2.8], PAL.darkMetal, { reach: 'mid', collide: false });
+  }
+  b.box([-451.2, POOL + 3.05, -971.6], [7.2, 0.16, 0.22], PAL.darkMetal, { reach: 'mid', collide: false });
   const i = front.findIndex((p) => p[1] > -953.5),
     j = front.findIndex((p) => p[1] > -943.5);
   sign(b, [front[i], front[j]], 'STEPHEN RIADY CENTRE', {
@@ -618,32 +661,38 @@ function poolBlock(b: Builder) {
   quadWindow(b, frame(box[3], box[0]), 5.4, 27.4, 0.8, 1.2, 0.04);
 }
 
-/** Thin metal disc over the forum: pale rim, dark louvre grid seen from below. */
+/** Skylight glass disc over the forum (ref 03, 04, 12): pale blue glass canopy above a square dark brown-grey steel lattice, inside a 1.2 m deep rim with copper-brown inner face and dark metallic outer fascia. */
 function disc(b: Builder) {
-  const ring = oval(DISC, DISC_R, DISC_R, 0, 56),
-    dark = surf('louvre', '#2b2f31');
-  b.prism(offset(ring, -1.1), DISC_Y + 0.35, DISC_Y + 0.6, dark, { bottom: dark, top: surf('metal', '#a9aca9') });
+  const ring = oval(DISC, DISC_R, DISC_R, 0, 56);
+  // Thin bright sky-blue glass skylight skin ABOVE the lattice so daylight & sky read clearly through the steel grid (ref 03, 04)
+  b.prism(offset(ring, -1.2), DISC_Y + 0.62, DISC_Y + 0.72, DISC_GLASS, {
+    bottom: surf('glass', '#cde8f6'),
+    top: DISC_GLASS,
+    collide: false,
+    occlude: false,
+  });
+  // Deep circular rim (~1.2 m high): copper-brown inner face, dark grey outer rim, pale silver top cap (ref 03, 04)
   b.sweep(
     ring,
     [
-      [-1.2, DISC_Y + 0.35],
-      [-0.9, DISC_Y],
-      [-0.1, DISC_Y + 0.12],
-      [0, DISC_Y + 0.5],
-      [-0.4, DISC_Y + 0.85],
-      [-1.6, DISC_Y + 0.95],
-      [-6, DISC_Y + 1.05],
-      [-DISC_R + 0.5, DISC_Y + 1.15],
+      [-1.35, DISC_Y + 0.65],
+      [-1.15, DISC_Y - 0.05],
+      [-0.25, DISC_Y - 0.05],
+      [0.05, DISC_Y + 0.35],
+      [0.05, DISC_Y + 1.05],
+      [-0.35, DISC_Y + 1.2],
+      [-1.35, DISC_Y + 1.1],
     ],
     [
-      PAL.darkMetal,
-      surf('metal', '#6f7371'),
-      surf('metal', '#bbbbb2'),
-      surf('metal', '#d6d5cd'),
-      surf('metal', '#c4c4bd'),
+      DISC_COPPER,
+      DISC_COPPER,
+      surf('metal', '#4e4b49'),
+      surf('metal', '#595755'),
+      surf('metal', '#d0d0c9'),
+      DISC_COPPER,
     ],
   );
-  // beams of the grid, in two directions
+  // Crisp square steel lattice grid in dark brown-grey (#57524E) seen against the sky-blue glass (ref 03)
   const c = Math.cos(0.64),
     s = Math.sin(0.64);
   for (let i = -8; i <= 8; i++)
@@ -651,16 +700,17 @@ function disc(b: Builder) {
       [c, s, true],
       [-s, c, false],
     ] as const) {
-      const d = i * 2.15,
+      const d = i * 2.1,
         h = Math.sqrt(Math.max(0, (DISC_R - 1.2) ** 2 - d * d));
       if (h < 2) continue;
       b.box(
-        [DISC[0] - az * d, DISC_Y + (main ? 0.02 : 0.12), DISC[1] + ax * d],
-        [h * 2, 0.34, main ? 0.16 : 0.09],
-        surf('metal', '#3b4042'),
+        [DISC[0] - az * d, DISC_Y + (main ? 0.05 : 0.16), DISC[1] + ax * d],
+        [h * 2, main ? 0.38 : 0.26, main ? 0.16 : 0.11],
+        DISC_LATTICE,
         {
           yaw: Math.atan2(az, ax),
           reach: main ? 'far' : 'mid',
+          collide: false,
         },
       );
     }
@@ -677,7 +727,7 @@ function disc(b: Builder) {
     b.column(x, z, r, y0, DISC_Y + 0.3, WHITE, 'always');
 }
 
-/** The two sports halls: brown standing-seam vaults that come down on the road side to become the wall. */
+/** The two sports halls: champagne-silver standing-seam vaults curving down on the road side, with plain white gables (ref 02, 10, 11). */
 function halls(b: Builder) {
   const seams = (at: P2, across: P2, along: P2, len: number, prof: P2[]) => {
     for (let k = 0; k * 2.4 < len; k++)
@@ -687,7 +737,7 @@ function halls(b: Builder) {
           prof[j][1] + 0.05,
           at[1] + across[1] * prof[j][0] + along[1] * k * 2.4,
         ];
-        strut(b, p(i), p(i + 1), 0.09, surf('metal', '#5b4e3e'), 'near');
+        strut(b, p(i), p(i + 1), 0.09, ROOF_SEAM, 'near');
       }
   };
   for (const [corner, west, along] of [
@@ -723,8 +773,8 @@ function halls(b: Builder) {
       along: al,
       len,
       profile: prof,
-      surface: PAL.vault,
-      ends: PAL.stone,
+      surface: ROOF_METAL,
+      ends: WHITE,
       base: L1,
     });
     seams(corner, ax, al, len, prof);
@@ -744,9 +794,23 @@ function halls(b: Builder) {
       [s2.n[0], 0, s2.n[1]],
       PAL.offWhite,
     );
-    b.prism(cell(s2, 0, s2.L, 0, 0.5), top - 1, top + 0.15, PAL.vault, { bottom: PAL.vault, collide: false });
+    b.prism(cell(s2, 0, s2.L, 0, 0.5), top - 1, top + 0.15, ROOF_METAL, { bottom: ROOF_METAL, collide: false });
     for (let u = 1.2; u < s2.L - 3; u += 3.4) quadWindow(b, s2, u, 26.6, 2.9, 3.6, 0.04);
     for (let u = 1.2; u < s2.L - 3; u += 6.8) quadWindow(b, s2, u, L1 + 0.3, 3, 2.9, 0.07);
+  }
+  // Inner street 15 m brown rock-climbing wall (ref 05) + glass skylight strips between halls (ref 10)
+  b.box([-479.0, L1, -932.5], [7.5, 14.8, 1.4], ROCK_WALL, { yaw: 0.64, reach: 'mid', collide: true });
+  b.box([-478.6, L1 + 4.0, -932.2], [5.8, 5.2, 1.8], surf('concrete', '#a8785e'), {
+    yaw: 0.64,
+    reach: 'near',
+    collide: false,
+  });
+  for (const [sx, sz, sLen, sYaw] of [
+    [-477.5, -948.0, 18, 0.05],
+    [-415.0, -860.0, 18, 0.64],
+    [-388.0, -842.0, 16, 0.64],
+  ] as const) {
+    b.box([sx, 25.5, sz], [sLen, 0.18, 3.2], DISC_GLASS, { yaw: sYaw, reach: 'far', collide: false });
   }
 }
 const pt = (p: P2, y: number): P3 => [p[0], y, p[1]];
@@ -779,8 +843,8 @@ function lectureBlocks(b: Builder) {
       along,
       len: u1 - u0,
       profile: prof,
-      surface: PAL.vault,
-      ends: gable ? PAL.blackGlass : PAL.offWhite,
+      surface: ROOF_METAL,
+      ends: gable ? PAL.blackGlass : WHITE,
       base: 18.6,
     });
     b.barrier(ring, 18.6, top, true);
@@ -788,7 +852,7 @@ function lectureBlocks(b: Builder) {
     const s = frame(W(u0, n0), W(u1, n0)),
       face = s.n[0] * 0.598 - s.n[1] * 0.8015 > 0 ? s : frame(W(u1, n0), W(u0, n0));
     b.prism(cell(face, 0, face.L, 0, 0.15), 18.6, top - 1.7, WHITE, { collide: false });
-    b.prism(cell(face, 0, face.L, 0, 1.4), top - 1.75, top - 1.45, PAL.vault, { bottom: SOFFIT, collide: false });
+    b.prism(cell(face, 0, face.L, 0, 1.4), top - 1.75, top - 1.45, ROOF_METAL, { bottom: SOFFIT, collide: false });
     b.prism(cell(face, 0, face.L, 0, 0.12), 13.3, 18.7, WHITE, { collide: false });
     for (let u = 1, k = 0; u < face.L - 2; u += 2.6, k++) {
       quadWindow(b, face, u, L1 + 0.1, 2.3, 2.8, 0.05);
@@ -818,17 +882,22 @@ function lectureBlocks(b: Builder) {
     b.column(...W(u, n), 0.36, L2, 18.9, WHITE, 'far');
 }
 
-/** Grand stair from College Avenue West under a white teardrop canopy on four round columns. */
+/** Grand stair from College Avenue West under a stepped white teardrop canopy on four round columns, with oval flower island & blue sculpture (ref 02). */
 function southWestEntry(b: Builder) {
   // its west cheek stops at the drop-off loop
   const a = W(88.7, -47),
     c = W(88.7, -39.6);
   b.stairs(a, c, 15.6, 5.95, L1, PAL.graniteDark);
   b.prism(rect(80.8, 97, -40, -30), 4.6, L1, PAL.stone, { top: surf('paver', '#a3a19a'), occlude: false });
+  // White tubular light posts lining both flanks of the grand stair (ref 02)
   for (const k of [80.4, 97]) {
     b.prism(rect(k - 0.3, k + 0.3, -47.6, -38), 4.8, 9.6, PAL.stone, { top: PAL.kerb });
-    for (let i = 0; i < 4; i++)
-      b.box([W(k, -46 + i * 2.2)[0], 9.6, W(k, -46 + i * 2.2)[1]], [0.16, 0.7, 0.16], PAL.steel, { reach: 'near' });
+    for (let i = 0; i < 4; i++) {
+      const lp = W(k, -46.2 + i * 2.3);
+      const ly = 6.2 + i * 0.85;
+      b.column(lp[0], lp[1], 0.08, ly, ly + 0.8, PAL.steel, 'near');
+      b.column(lp[0], lp[1], 0.09, ly + 0.8, ly + 2.5, LIGHT_TUBE, 'mid');
+    }
   }
   const drop = fillet(
       [
@@ -843,18 +912,29 @@ function southWestEntry(b: Builder) {
     ),
     cy = 19.6,
     eye = oval([-475.5, -873], 4.6, 3.6, 0.7, 22);
-  b.prism(offset(drop, -0.5), cy, cy + 0.7, WHITE, { bottom: SOFFIT, top: PAL.deck, holes: [eye] });
+  // Stepped double-ring white teardrop canopy (ref 02: wide lower soffit ring + taller recessed upper white fascia rim)
+  b.prism(offset(drop, -0.5), cy, cy + 0.7, WHITE, { bottom: SOFFIT, top: PAL.deck, holes: [eye], collide: false });
   b.sweep(
     drop,
     [
-      [-0.8, cy],
-      [0, cy + 0.15],
-      [0.25, cy + 0.5],
-      [0.1, cy + 0.95],
-      [-0.6, cy + 1.1],
-      [-0.6, cy + 0.7],
+      [-1.0, cy],
+      [0.0, cy + 0.12],
+      [0.25, cy + 0.45],
+      [0.25, cy + 1.45],
+      [-0.35, cy + 1.55],
+      [-0.7, cy + 0.8],
     ],
     WHITE,
+  );
+  // Recessed inner stepped soffit ring (ref 02)
+  b.sweep(
+    offset(drop, -1.6),
+    [
+      [0, cy - 0.18],
+      [0.18, cy - 0.18],
+      [0.18, cy + 0.05],
+    ],
+    SOFFIT,
   );
   for (const [x, z] of [
     [-484.5, -869.6],
@@ -863,9 +943,20 @@ function southWestEntry(b: Builder) {
     [-466.6, -885.4],
   ])
     b.column(x, z, 0.5, 5, cy + 0.1, WHITE, 'always');
-  // low curved wall with the name beside the stair
+  // Oval planted island with clipped green hedge ring and orange flowers in front of the grand stairs (ref 02 foreground)
+  const islC = W(88.5, -51.5);
+  const islOuter = oval(islC, 6.2, 2.7, 0.64, 24);
+  b.prism(islOuter, 5.2, 6.1, WHITE, { top: surf('hedge', '#5d8432'), reach: 'mid', occlude: false });
+  b.prism(offset(islOuter, -0.9), 6.1, 6.45, surf('hedge', '#5d8432'), {
+    top: surf('paint', '#e07424'),
+    reach: 'mid',
+    collide: false,
+    occlude: false,
+  });
+  b.planting(offset(islOuter, -0.5), { y: 6.15, size: 0.75, density: 1.6 });
+  // Low curved tan split-face stone wall with silver STEPHEN RIADY / CENTRE sign + small blue figure sculpture right of it (ref 02)
   const wall: P2[] = [W(79, -45.5), W(75.5, -45.2), W(72, -44.2)];
-  b.prism(band(wall, -0.25, 0.25), 5, 8.1, PAL.stone, { top: PAL.kerb });
+  b.prism(band(wall, -0.25, 0.25), 5, 8.1, surf('concrete', '#c9a78c'), { top: PAL.kerb });
   const wf = [wall[0], wall[2]] as [P2, P2],
     out = edgeNormal(...wf)[1] > 0 ? wf : ([wf[1], wf[0]] as [P2, P2]);
   sign(b, out, 'STEPHEN RIADY', {
@@ -884,4 +975,12 @@ function southWestEntry(b: Builder) {
     reach: 'mid',
     font: 'helvetiker_regular',
   });
+  // Small blue figure sculpture on the kerb right of the sign wall (ref 02 bottom-right)
+  const figPt = W(69.5, -44.5);
+  b.box([figPt[0], 6.0, figPt[1]], [0.32, 1.45, 0.24], PAL.nusBlue, { yaw: 0.64, reach: 'near', collide: false });
+  // Slim young trees at the east hall gable foot (ref 11)
+  for (let i = 0; i < 6; i++) {
+    const tp = W(-16.5, -8 - i * 4.2);
+    b.tree({ x: tp[0], z: tp[1], radius: 1.8, species: 'slim' });
+  }
 }
