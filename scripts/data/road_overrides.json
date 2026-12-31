@@ -319,8 +319,9 @@
       "confidence": "medium"
     },
     "w1561302419": {
-      "drop": true,
-      "source": "Near-duplicate after nodeMerges (716.4, 391.0): w1561302419 (-> steps end (718.45, 391.69)) ran 1.3 m beside w1561302417's tail (-> steps end (718.49, 390.34)); both reach the same steps w1561302418, whose other end node stays drawn. Esri World Imagery z19 (~0.3 m/px, z20 not available there), 2026-12-24 crop shows no E-W roof there.",
+      "bridge": true,
+      "kind": "footway",
+      "source": "OSM w1561302419 (highway=footway, covered=yes, level=1, v1 2026-09-22; 2026-12-24 API pull, re-checked 2026-12-31) is the 2.1 m level-1 link from the north end of covered footbridge w883108098 (Medical Drive, level 1) to the top node n14206033730 of dogleg stair w1561302418 (level 0;1). Until 2026-12-31 it was dropped as a near-duplicate of w1561302417's tail, which left the stair's top unconnected and at grade. w1561302417's tail is now cut at the junction (endAt), so nothing duplicates it: carried as a deck at the footbridge's height so the dogleg climbs to it (bake/streets/decks.ts). Drawn without a roof of its own (kind footway): Esri World Imagery z19 (2026-12-24 crop) shows no E-W roof there, only the N-S linkway roof (eave ~0.3 m short of the stair) and the stair's own dark grey roof.",
       "confidence": "medium"
     },
     "w1561302417": {
@@ -334,17 +335,40 @@
     "w1561302418": {
       "centre": [
         [
-          718.47,
-          391.02
+          718.45,
+          391.69
         ],
         [
           723.42,
-          391.02
+          391.69
+        ],
+        [
+          723.42,
+          390.34
+        ],
+        [
+          718.49,
+          390.34
         ]
       ],
-      "width": 2.8,
-      "source": "OSM w1561302418 (covered=yes, highway=steps, incline=down, level=0;1; v1 2026-09-22, API pull 2026-12-24) is a U of 4 nodes: n14206033730 (718.45, 391.69, on level-1 footway w1561302419 from the bridge w883108098 landing) -> 4.96 m east -> 1.37 m north -> 4.96 m back west -> n14206033727 (718.49, 390.34, on level-0 footway w1561302417), i.e. a dogleg stair whose two side-by-side flights (centrelines 1.37 m apart) turn at an east landing; the base build dropped the NE corner node, so it drew as a twisted triangle with a doubled stepped roof. Both connectors are gone after the (716.4, 391.0) nodeMerges, so the stair is redrawn as one 2.8 m way along the U's centreline (one roof over both flights). Esri World Imagery z19 (2026-12-24) shows a dark grey roof east of the white N-S linkway roof there (consistent with covered, but shadowed and offset). The flights' rise (level 0 -> 1) is not modelled: the DTM is flat there (~27.1-27.4 m), and since 2026-12-29 the bridge deck end is lifted (w1561302420 liftEnd) but this stair's top no longer touches it (connector w1561302419 dropped), so it stays at grade.",
-      "confidence": "medium"
+      "source": "OSM w1561302418 (covered=yes, highway=steps, incline=down, level=0;1; v1 2026-09-22, API pulls 2026-12-24 / 2026-12-31) is a U of 4 nodes: n14206033730 (718.45, 391.69, on level-1 footway w1561302419 from the bridge w883108098 landing) -> 4.96 m east -> 1.37 m north -> 4.96 m back west -> n14206033727 (718.49, 390.34, on level-0 footway w1561302417), i.e. a dogleg stair whose two side-by-side flights (centrelines 1.37 m apart) turn at an east landing; the base build drops the NE corner node, so the U is restored here (NE corner at the SE corner's x). Drawn as a switchback (legs 1.35 m, abutting) under one roof along the U's centreline (Esri World Imagery z19, 2026-12-24: a dark grey roof east of the white N-S linkway roof). Since 2026-12-31 its top meets the lifted deck of w1561302419, so it climbs from the level-0 ground (~27.3 m DTM) to the footbridge deck: the rise is the deck's (decks.ts 4.5 m campus clearance over the 23 m DTM road, ~6.8 m here), which two 4.96 m flights fit only at ~0.17 m risers on ~0.25 m goings, so the deck likely sits lower over a road the DTM sees too high (low confidence on the rise; the flights and turn are OSM's). OSM elevator n14206033731 (level 0;1) beside it confirms the level change.",
+      "confidence": "low",
+      "switchback": {
+        "legWidth": 1.35,
+        "roof": {
+          "pts": [
+            [
+              718.47,
+              391.02
+            ],
+            [
+              723.42,
+              391.02
+            ]
+          ],
+          "width": 2.8
+        }
+      }
     },
     "w1308256617": {
       "switchback": {
@@ -824,7 +848,7 @@
         712.59,
         390.98
       ],
-      "source": "OSM w1561302420 (highway=footway, covered=yes, level=1, v1 2026-09-22; 2026-12-29 API pull) runs 3.8 m west from the north end n8212296565 of covered footbridge w883108098 (Medical Drive, level 1) to elevator n14206033731 (highway=elevator, level=0;1); level-0 footway w1561302416 (dropped as its duplicate) reaches the same lift from below. So it is the footbridge's level-1 arm to the lift, carried as a level deck at the footbridge's height (bake/streets/decks.ts liftEnd), as w1148565259. KartaView 393704498 / 393704526 (2019-03-12, flat photos down Medical Drive from ~(749, 398)) show the bridge: an enclosed span with a white barrel-vault roof and dark glazed sides, well above the road, which dips steeply under it. The deck height is still decks.ts's 4.5 m campus clearance over the DTM road (no signed limit is readable in the photos; the 23 m DTM misses the dip, so the real deck may sit lower over a lower road). The lift shaft is not drawn.",
+      "source": "OSM w1561302420 (highway=footway, covered=yes, level=1, v1 2026-09-22; 2026-12-29 API pull) runs 3.8 m west from the north end n8212296565 of covered footbridge w883108098 (Medical Drive, level 1) to elevator n14206033731 (highway=elevator, level=0;1); level-0 footway w1561302416 (dropped as its duplicate) reaches the same lift from below. So it is the footbridge's level-1 arm to the lift, carried as a level deck at the footbridge's height (bake/streets/decks.ts liftEnd), as w1148565259. KartaView 393704498 / 393704526 (2019-03-12) were read on 2026-12-29 as views down Medical Drive under this bridge; re-read 2026-12-31 they are probably not: their sequence 1384590 (indices 302-314) turns north from ~(741, 397) and runs up x 741-743 to z 360, i.e. down parking-aisle service road w728069003 / w1561302435 along Kent Ridge Wing's west face (on the right of the frames), and the barrel-vault covered bridge they show over that steeply falling road is likely w1561302422 (bridge, layer 1, from KRW's level-1 entrance n14206033735 at (742.5, 385.3)), not w883108098 (medium-low confidence: 2019 GPS is metres off). So no photo shows this bridge's north landing yet. The deck height is still decks.ts's 4.5 m campus clearance over the DTM road (no signed limit is readable). The lift shaft is not drawn.",
       "confidence": "low"
     },
     "w464985763": {

@@ -225,7 +225,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
   crossing node unchanged); the slip's tightest fillet is now ~R 39 m outer edge (was ~R 9 m). apply_link_fillets
   no longer emits a second point 0.01 m from the previous arc's end (38 near-duplicate vertices on 23 ways -> 0).
   Spots nbv-slip-curve-top, -drive. The curve comes from OSM + headings, not a kerb survey (medium-low confidence).
-- [ ] (in progress 2026-12-31, scheduled run) Bridge w883108098 (covered footbridge over Medical Drive, level 1) lands at its north end (716.4, 391.7) at
+- [x] Bridge w883108098 (covered footbridge over Medical Drive, level 1) lands at its north end (716.4, 391.7) at
       grade (DTM ~27.4 m), but OSM puts that landing on level 1 with the dogleg stair w1561302418 down to the
       level-0 linkways (and level-1 arm w1561302420 west). Find the deck height there (photo / Street View of the
       Medical Drive footbridge, NUH side) and lift the deck end + give the dogleg real treads if it is elevated.
@@ -239,6 +239,16 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       touches the deck (connector w1561302419 dropped) and it stays at grade; KartaView 393704498 shows the span but
       not the north landing. A ~6.9 m rise is more than two 4.96 m flights fit, so the deck may sit lower over a road
       that dips more than the DTM shows (the photos show a steep fall toward the bridge).)
+  Done 2026-12-31: the dogleg now climbs to the deck. OSM (API pull 2026-12-31) puts w1561302418 (level 0;1) between
+  level-1 link w1561302419 and the level-0 linkway, with lift n14206033731 (level 0;1) beside it, so it is elevated:
+  w1561302419 is restored as a 2.1 m deck (bridge, no roof of its own; it had been dropped as a duplicate of a tail
+  that endAt now cuts) and the stair is redrawn from its OSM U as a switchback (1.35 m legs, one roof). It rises
+  ~6.8 m in two 4.96 m flights (~0.17 m risers), because the deck keeps the 4.5 m campus guess; two short guessed
+  railings close the link deck edges (check-falls). check-streets stairs / foot bridge failures unchanged (0 / 0),
+  spots medicine-medical-drive-bridge-north, -stair. Re-reading KartaView sequence 1384590, the "steep fall" photos
+  (393704498-550) most likely look down service road w728069003 past Kent Ridge Wing, not Medical Drive, and the
+  barrel-vault bridge in them is probably w1561302422; road_overrides w1561302420 now says so. Split off below: a
+  photo of the north landing (deck height) and the w1561302422 drop.
 - [ ] (blocked: photo or survey level of the terrace above the PGP courts) Switchback rise: w1308256617 (3-leg PGPR switchback, ~46 m of flights) rises only 0.6 m on the DTM end
       grades (13.2 -> 12.6 m), so it draws as 4 long risers; the real stair must rise several metres. Find the levels
       at its ends (photo of the round PGPR building's stair, OSM ele / level) and the real flight length (z19 shows
@@ -953,3 +963,18 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       w314353946 ~R 10 m, w140083251 ~R 10 m, w34879186 / w315702588 ~R 12 m, against RT-COP's R 15-30 m. Check each
       against KartaView (`scripts/kartaview.py near`) as for w168241645 and redraw with road_overrides.json pts where
       the photos show a wider curve; some may be real tight corners.
+- [ ] (blocked: photo of the Medical Drive footbridge w883108098 north landing, NUH side; no 2022-23 KartaView panorama
+      within 40 m of (716, 400), only 2019 flat photos of the service road) Deck height of w883108098 and so the rise of
+      dogleg w1561302418: both rest on decks.ts's 4.5 m campus clearance over the DTM Medical Drive (~29.2 m), which
+      leaves ~6.8 m over the landing ground (~27.3 m) and very steep flights (0.17 m risers on ~0.25 m goings). Read
+      the deck or the flights' riser count off a photo and set it (road_overrides deckLevel, or osm_steps step_count).
+- [ ] Bridge w1561302422 (covered, layer 1, Kent Ridge Wing level-1 entrance n14206033735 at (742.5, 385.3) -> (727.6,
+      385.3)) ends 4.9 m above the ground where it meets level-0 linkway w1561302421 (check-streets "END AT BUILDING
+      w1561302422 ... 728,385 4.93 m"). OSM makes w1561302421 its level continuation, and KartaView 393704518-550
+      (2019-03-12) show the parking aisle w728069003 under it falling steeply between a retaining wall and the wing, so
+      the road likely runs in a cutting the 23 m DTM misses (DTM 29.9 -> 25.9 m over 20 m). Sink the aisle (ground patch
+      or deckLevel on the bridge at the linkway's grade) once a photo or level fixes how deep; check w1561302435 too.
+- [ ] `node tools/check-walk.ts` fails two UTown cases on main (seen 2026-12-31, before this run's change too):
+      "fly-to-walk above ERC lands on roof" lands at y 15.3 at (-370.2, -1010.1) and "fly-to-walk inside solid building"
+      no longer finds the core at (-360, -996). Likely from the UTown Core rebuild (2015930): check whether the ERC
+      footprint / roof moved and update the test points or the module.

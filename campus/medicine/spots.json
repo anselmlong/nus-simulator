@@ -61,5 +61,7 @@
   {"id": "medicine-cels-tower", "pos": [529, 33.1, 203.6], "look": [492.8, 49.4, 198.5], "photo": ".audit/realism/refs/cels/01.jpg"},
   {"id": "medicine-cels-dropoff", "pos": [534.5, 36, 243.5], "look": [521.9, 45.7, 280.2], "photo": ".audit/realism/refs/cels/03.jpg"},
   {"id": "medicine-md2-cube", "pos": [611, 22.2, 186.5], "look": [571.4, 33.5, 192.1], "photo": ".audit/realism/refs/md2/01.jpg"},
-  {"id": "medicine-md2-stone", "pos": [527, 33.1, 204.5], "look": [535.6, 45.5, 167.4], "photo": ".audit/realism/refs/md2/04.jpg"}
+  {"id": "medicine-md2-stone", "pos": [527, 33.1, 204.5], "look": [535.6, 45.5, 167.4], "photo": ".audit/realism/refs/md2/04.jpg"},
+  {"id": "medicine-medical-drive-bridge-north", "pos": [733.0, 33.5, 401.0], "look": [717.5, 31.0, 390.5]},
+  {"id": "medicine-medical-drive-bridge-stair", "pos": [726.0, 29.5, 386.0], "look": [719.0, 30.5, 391.0]}
 ]
