@@ -840,6 +840,64 @@
       },
       "source": "KartaView 1872648777 (2023-03-09, 360 panorama from (76.0, -42.4) on Kent Ridge Crescent w140087597; also 1872648825) shows OSM covered steps w546382550 as an open-air straight flight with stainless railings both sides: a landing at road level (~26.1 m) by a glazed door at the TCT Wing's north-west corner, then a flight down south-west along the wing's wall to the U stair w459364016 (~20 m). No roof is seen over it (trees above). OSM runs it ~3.3 m inside the TCT footprint w140087584, which the photo puts the wall behind (uhall.ts notches the corner). Drawn as a 'switchback' so it climbs by arc length between its end heights with a level landing at the 90-degree turn instead of following the module's graded ground; the 2.0 m width is read off the panorama (low confidence).",
       "confidence": "low"
+    },
+    "w168241645": {
+      "pts": [
+        [
+          971.14,
+          -356.17
+        ],
+        [
+          990.19,
+          -351.98
+        ],
+        [
+          992.54,
+          -351.81
+        ],
+        [
+          994.89,
+          -351.78
+        ],
+        [
+          997.24,
+          -351.91
+        ],
+        [
+          999.58,
+          -352.19
+        ],
+        [
+          1002.03,
+          -352.65
+        ],
+        [
+          1004.45,
+          -353.28
+        ],
+        [
+          1006.82,
+          -354.07
+        ],
+        [
+          1009.13,
+          -355.02
+        ],
+        [
+          1011.36,
+          -356.12
+        ],
+        [
+          1013.52,
+          -357.38
+        ],
+        [
+          1020.18,
+          -361.56
+        ]
+      ],
+      "source": "2026-12-31: North Buona Vista Road slip (OSM w168241645, primary_link, 1 lane) onto NBV Road w173896250. KartaView sequence 8315273 (2022-07-01, 360-degree, CC BY-SA) photos 1856641369 / 1856641273 / 1856641321 / 1856641449 along the slip give GPS headings 116 / 99 / 79 / 63 deg at x ~983 / 991 / 998.5 / 1005.6, a steady left turn with no kink, and the ground plans (scripts/kartaview.py plan) show straight-sided kerbs through the zebra at the footway crossing (w1573408874, node (999.58, -352.19)) with no bend beside it. The OSM nodes from (990.19, -351.98) to (1013.52, -357.38) all lie within 0.33 m of one circle through those two nodes and the crossing node (R 36.5 m, tangent to the last OSM segment at 1013.52); node (997.05, -351.56) put a 17.5 deg kink 2.6 m before the crossing, next to a 0 deg one at the crossing, which forced the ~R 9 m fillet. Replaced by points on that circle every ~2.4 m; end nodes, the crossing node and the merge node unchanged. Curve read from OSM + photo headings, not from a kerb survey (canopy covers the slip on every Esri release).",
+      "confidence": "medium-low"
     }
   },
   "shrubClear": [

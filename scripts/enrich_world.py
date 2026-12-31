@@ -1075,7 +1075,10 @@ def apply_link_fillets(world: dict) -> None:
             n = max(2, int(math.ceil(abs(turn) / step)))
             for k in range(n + 1):
                 a = a0 + turn * k / n
-                out.append([round(ox + math.cos(a) * rad, 2), round(oz + math.sin(a) * rad, 2)])
+                q = [round(ox + math.cos(a) * rad, 2), round(oz + math.sin(a) * rad, 2)]
+                if k == 0 and math.hypot(q[0] - out[-1][0], q[1] - out[-1][1]) < 0.05:
+                    continue  # the previous arc already ends at this segment midpoint (it differs by rounding only)
+                out.append(q)
             radii.append((rad + max(r["width"], 3.6) * 0.5, r["id"]))
             hit = True
             n_vtx += 1

@@ -214,10 +214,17 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
   `extent: "footpath"` now draws it along the strip in runs broken by the pad and a 3.5 m skip at the steps
   (enrich_world.py; world busStops uDrain is now `runs`); 23.5 + 53 + 103 m. Spots isb-as5-drain-steps, -east.
   The skip width and the strip's far west ~10 m are guesses (low confidence).
-- [ ] (in progress 2026-12-31, scheduled run) North Buona Vista Road slip w168241645 still has a ~R 9 m fillet at its 2.6 m OSM segment ((997.05, -351.56) ->
+- [x] North Buona Vista Road slip w168241645 still has a ~R 9 m fillet at its 2.6 m OSM segment ((997.05, -351.56) ->
       (999.58, -352.19)). (2026-12-23, blocked: tree canopy covers the whole slip on current Esri z19 and on Wayback
       2015-08 / 2016-11 / 2018-01 / 2019-06 / 2020-12 / 2022-06 / 2024-03; needs a street-level photo or clearer
       imagery before moving / dropping the node via road_overrides.json pts.)
+  Done 2026-12-31 (KartaView seq 8315273, 2022-07-01: 1856641369 / -273 / -321 / -449): GPS headings 116 / 99 / 79 /
+  63 deg along the slip and the ground plans show one steady left curve, straight kerbs through the zebra at the
+  footway crossing (999.58, -352.19), no kink. The OSM nodes from 990.19 to 1013.52 lie within 0.33 m of one R 36.5 m
+  circle through 990.19, the crossing node and 1013.52, so road_overrides.json pts redraws that stretch on it (ends,
+  crossing node unchanged); the slip's tightest fillet is now ~R 39 m outer edge (was ~R 9 m). apply_link_fillets
+  no longer emits a second point 0.01 m from the previous arc's end (38 near-duplicate vertices on 23 ways -> 0).
+  Spots nbv-slip-curve-top, -drive. The curve comes from OSM + headings, not a kerb survey (medium-low confidence).
 - [ ] Bridge w883108098 (covered footbridge over Medical Drive, level 1) lands at its north end (716.4, 391.7) at
       grade (DTM ~27.4 m), but OSM puts that landing on level 1 with the dogleg stair w1561302418 down to the
       level-0 linkways (and level-1 arm w1561302420 west). Find the deck height there (photo / Street View of the
@@ -938,3 +945,11 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
       dropped-kerb ramp in the black-and-white kerb a few metres west of the foot of steps w849670879, and an
       inspection-chamber cover in the brick strip every ~10-15 m along its whole length (only AS 5's photographed
       cover is drawn). Read stations off `scripts/kartaview.py plan` and add them (isb_network.json footpath.drains).
+- [ ] Zebra crossing on the North Buona Vista Road slip w168241645 at footway w1573408874 (node (999.58, -352.19)):
+      KartaView 1856641321 / 1856641369 (2022-07-01) show white zebra stripes across the slip there and the model
+      draws none (the footway just meets the kerb). Check why bake/streets/markings.ts skips it (OSM tags of
+      w1573408874 / its crossing node are not in scripts/data/osm_roads.json) and draw it from the photo.
+- [ ] Remaining tight slip-lane fillets (apply_link_fillets outer-edge radius, 2026-12-31): w315702587 ~R 9 m,
+      w314353946 ~R 10 m, w140083251 ~R 10 m, w34879186 / w315702588 ~R 12 m, against RT-COP's R 15-30 m. Check each
+      against KartaView (`scripts/kartaview.py near`) as for w168241645 and redraw with road_overrides.json pts where
+      the photos show a wider curve; some may be real tight corners.
