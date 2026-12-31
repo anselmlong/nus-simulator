@@ -105,7 +105,7 @@ export function terrace(b: Builder, floor: Ring, y: number, yCeil: number) {
       const nz = (gz * tileSz) / (WELL_RZ + 1.0);
       if (nr * nr + nz * nz > 1.0) continue;
       if (Math.abs(gx) <= 0.6 && Math.abs(gz) <= 0.6) continue; // Square fig tree pit
-      const tone = ((gx + 10) * 3 + (gz + 10) * 5) % 3;
+      const tone = ((gx + 10) + (gz + 10) * 2) % 3;
       const h = tileSz * 0.495;
       b.face(
         [
@@ -344,10 +344,12 @@ export function terrace(b: Builder, floor: Ring, y: number, yCeil: number) {
     const len = 2.6;
     const h = 1.05;
     b.box([cx, y + h - 0.06, cz], [len, 0.06, 0.72], OAK, { yaw, reach: 'near', collide: true });
-    // Slim black leg frames
+    // Slim twin black corner legs at each end of the high counter (01.jpg, 03.jpg)
     const [c, s] = [Math.cos(yaw), Math.sin(yaw)];
-    for (const u of [-len * 0.42, len * 0.42]) {
-      b.box([cx + u * c, y, cz + u * s], [0.06, h - 0.06, 0.56], BLACK, { yaw, reach: 'near' });
+    for (const u of [-len * 0.44, len * 0.44]) {
+      for (const v of [-0.26, 0.26]) {
+        b.box([cx + u * c - v * s, y, cz + u * s + v * c], [0.06, h - 0.06, 0.06], BLACK, { yaw, reach: 'near' });
+      }
     }
     // High bar stools in mixed coral/sage/mustard/grey along both sides (01.jpg, 03.jpg)
     for (let i = 0; i < 3; i++) {
@@ -370,7 +372,10 @@ export function terrace(b: Builder, floor: Ring, y: number, yCeil: number) {
     b.box([x, y + h - 0.05, z], [long, 0.05, 0.8], TOP_WHITE, { yaw, reach: 'near' });
     b.barrier([p(-long / 2, -0.4), p(long / 2, -0.4), p(long / 2, 0.4), p(-long / 2, 0.4)], y, y + h, true);
     for (const u of [-long / 2 + 0.12, long / 2 - 0.12]) {
-      b.box([p(u, 0)[0], y, p(u, 0)[1]], [0.06, h - 0.05, 0.65], BLACK, { yaw, reach: 'near' });
+      for (const v of [-0.3, 0.3]) {
+        const [lx2, lz2] = p(u, v);
+        b.box([lx2, y, lz2], [0.055, h - 0.05, 0.055], BLACK, { yaw, reach: 'near' });
+      }
     }
     const k = Math.max(2, Math.round(long / 0.75));
     for (let i = 0; i < k; i++) {

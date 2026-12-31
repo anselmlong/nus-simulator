@@ -7,6 +7,7 @@ import {
   offset,
   resample,
   spline,
+  surf,
   type P2,
   type Ring,
 } from '../../bake/builder.ts';
@@ -15,68 +16,92 @@ import { groundRange, PAL, wallBox } from './kit.ts';
 /**
  * AS8 — FASS Administration Building (w54583485, Architects 61, c. 2017).
  *
- * Key visual features from as8-02.jpg, as8-01.jpg, as8-kv-02.jpg:
- * - Broadly curved NW Kent Ridge Crescent facade clad in dark blue-grey reflective curtain glass
- *   wrapped tightly by slim horizontal dark-grey metal sunshade fins (~0.9 m vertical pitch).
- * - Dramatic double-height open-air white sky terrace carved out of L4–L5 on the west-central bays,
- *   with slender white cylindrical columns and glass balustrades.
- * - Drop-off canopy 14.5 m long beside the road, open at its east end, with a pale-green glass box as its fascia.
- * - Stepped dark charcoal-grey concrete retaining plinth with galvanized steel railings and tall
- *   white cylindrical pilotis along the west Arts Link slope (as8-kv-02.jpg).
+ * Updated from 2023 photos (.audit/realism/refs/as8/01.jpg–05.jpg):
+ * - Grand SW amphitheatre steps (as8/01.jpg): ~24 m wide, ~5.5 m high broad light-grey concrete
+ *   flight and terraced bench-seats (#B5B1AA) climbing from Arts Link into a shaded open hall
+ *   under the building, supported by massive 1.2 m round white columns (~7.5 m spacing) under a
+ *   smooth white soffit (#DAD6D0), framed by spreading raintrees & yellow-banded steel bollards.
+ * - Basement car park entrance mouth at the far SW corner (as8/05.jpg): dark charcoal plinth
+ *   (#4B4F58) with blue `Restricted Carpark - Staff Only` fascia sign, red fire hydrant boxes &
+ *   orange-white barrier arms.
+ * - Long north entrance drop-off canopy on Kent Ridge Crescent (as8/02.jpg, 03.jpg): ~28.5 m long
+ *   cantilevered canopy with 1.8 m pale-green translucent glass walls (#7FA39B) above a white
+ *   sloping/ribbed soffit on white posts, accessible concrete ramp, white vertical-picket rail,
+ *   and warm beige inner wall with glass notice boards.
+ * - Upper 6 floors (4.0 m floor-to-floor): deep blue-black reflective glass (#26344A) wrapped in
+ *   tight slim horizontal dark grey-brown fins (#4A4648, 4 per floor), curved corners, and the
+ *   carved double-height white sky terrace at L4–L5 with inner blue-teal glass bay (as8/04.jpg).
+ * - North-east lawn with raised silver `AS8` lawn letters and young 7 m layered trees (as8/04.jpg).
  */
 
 const ID = 'w54583485';
-const L1 = 33.6;
-/** Kerb end of the canopy nearest the Arts Link corner, the way it runs along the road, and the way back to the building. */
-const KERB: P2 = [-474, 33.4],
-  ALONG: P2 = [0.933, -0.36],
-  BACK: P2 = [0.36, 0.933];
-/** The forecourt rises from the kerb, which itself climbs eastwards, to the foyer floor. */
+const L1 = 33.8;
+const KERB: P2 = [-474, 33.4];
+const ALONG: P2 = [0.933, -0.36];
+const BACK: P2 = [0.36, 0.933];
+
 const forecourt = (x: number, z: number) => {
-  const kerb = 30.8 + (x + 478) * 0.07,
-    d = (x - KERB[0]) * BACK[0] + (z - KERB[1]) * BACK[1];
+  const kerb = 30.8 + (x + 478) * 0.07;
+  const d = (x - KERB[0]) * BACK[0] + (z - KERB[1]) * BACK[1];
   return lerp(kerb, L1 - 0.05, Math.max(0, Math.min(1, d / 8)));
 };
+
 const APRON: Ring = [
   [-474.3, 33.1],
   [-460.2, 27.6],
-  [-452, 22.8],
-  [-444, 27],
-  [-444, 43.5],
-  [-460.5, 39],
-  [-474, 35.7],
+  [-446.5, 22.0],
+  [-440.0, 26.5],
+  [-441.5, 43.5],
+  [-460.5, 39.0],
+  [-474.0, 35.7],
 ];
+
+const C = {
+  glassDeep: surf('glass', '#26344a'),
+  finBrown: surf('metal', '#4a4648'),
+  soffit: surf('render', '#dad6d0'),
+  plinth: surf('concrete', '#4b4f58'),
+  canopyGreen: surf('glass', '#7fa39b'),
+  stepsGrey: surf('concrete', '#b5b1aa'),
+  rampBeige: surf('render', '#c4b096'),
+  carparkBlue: surf('sign', '#24529a'),
+  hydrantRed: surf('paint', '#c02d28'),
+  terraceTeal: surf('glass', '#5f8fcb'),
+} as const;
 
 export default defineBuilding({
   id: 'fass-as8',
   replaces: [ID],
-  // w876473740 is a closed-loop OSM covered way tracing AS8's drop-off perimeter that cuts across the open road & porte-cochere in as8-02.jpg
   replacesRoads: ['w876473740'],
   sources: [
-    'dossiers/fass/as8-02.jpg: NW curved curtain-glass facade, horizontal pinstripe fins, carved L4-L5 white sky terrace, pale-green glass porte-cochere canopy, drop-off apron & bollards',
-    'dossiers/fass/as8-01.jpg: Kent Ridge Crescent approach, broad curve & roofline',
-    'dossiers/fass/as8-kv-02.jpg: west Arts Link stepped dark charcoal retaining plinth, galvanized railing, white cylindrical pilotis & overhanging soffit',
-    'Architects 61 project brief (a61.com.sg/projects/nus-as8): 7 storeys (double-vol L1+mezz + 6 upper floors), 10,359 m2 GFA',
-    'OSM w54583485 footprint (79.3 x 56.9 m, 7 levels, 28.5 m)',
+    '.audit/realism/refs/as8/01.jpg (2023): SW grand grey concrete amphitheatre steps & seats (~24 m wide), shaded open hall beneath with 1.2 m round white columns & smooth white soffit, raintrees, steel bollards with yellow bands',
+    '.audit/realism/refs/as8/02.jpg, 03.jpg (2023): ~28.5 m long north entrance canopy with 1.8 m pale-green glass walls (#7FA39B), white ribbed soffit & posts, concrete ramp, picket rail, warm beige wall with notice boards',
+    '.audit/realism/refs/as8/04.jpg (2023): NE view showing deep blue-black glass with dense slim horizontal dark grey-brown fins, carved L4-L5 white sky terrace with teal glazed inner bay, young 7 m layered trees & lawn `AS8` letters',
+    '.audit/realism/refs/as8/05.jpg (2023): SW basement car park mouth in charcoal plinth with blue `Restricted Carpark - Staff Only / Maximum Height 2.2 m` fascia, red fire hydrant boxes, barrier posts',
+    'Architects 61 project brief & OSM w54583485 footprint (79.3 x 56.9 m, 7 levels)',
   ],
   guesses: [
-    'south courtyard elevation facing AS1 and east elevation facing Central Library repeat the dark glass + horizontal fin cladding',
-    'exact depth of the L4-L5 sky terrace cutout (~5.5 m) and interior planting',
+    'south courtyard elevation facing AS1 and far east elevation repeat the deep blue-black glass + dense horizontal fin cladding',
+    'exact interior layout of the shaded open undercroft hall above the grand SW steps',
     'rooftop plant enclosure layout behind the louvred parapet',
   ],
   grades: [{ ring: APRON, y: forecourt, falloff: 2.5 }],
   paving: [APRON],
+  clearTrees: [
+    // Clear generic trees right on the grand SW steps & NE lawn so our placed raintrees and layered trees match as8/01 & 04
+    [
+      [-506, 22],
+      [-430, 12],
+      [-430, 48],
+      [-504, 72],
+    ],
+  ],
   build(b, site) {
     const def = site.def(ID);
     const raw = clean(def.poly);
     const g = groundRange(site, raw);
 
-    // Build a smooth curved NW Kent Ridge Crescent facade while anchoring E, S, W edges to the OSM footprint.
-    // Raw vertices of w54583485 (verified from world.json):
-    // NW corners: (-485.7, 33.9) -> (-465.1, 39.8) -> (-426.5, 52.1) -> (-418.4, 54.9)
-    // E edge: (-418.4, 54.9) -> (-423.4, 69.7) -> (-430.7, 90.7)
-    // S edge: (-430.7, 90.7) -> (-489.8, 70.1) -> (-497.7, 67.1)
-    // W edge: (-497.7, 67.1) -> (-485.7, 33.9)
+    // Smooth curved NW Kent Ridge Crescent facade anchored to OSM E, S, W edges
     const nwArc = spline(
       [
         [-485.7, 33.9],
@@ -96,139 +121,176 @@ export default defineBuilding({
       [-497.7, 67.1],
     ]);
 
-    // Ground rises from 27.5 m (SW corner) & 30.2 m (NW corner) to 34.5 m (dropoff) & 40.0 m (E/S).
-    // Level 1 drop-off lobby sits at y = 33.6 m; west stepped plinth bridges down to y = 27.0 m.
     const yPlinthBase = g.min - 1.5;
-    const yL1 = L1; // Main NW Kent Ridge Crescent foyer & drop-off apron level
-    const yL2 = 40; // Double-volume L1 foyer + mezzanine (40.0 m — matches uphill E/S ground!)
-    const floorH = 3.9; // 6 upper floors (L2..L7): 40.0 -> 63.4 m (+1.5 m parapet = 64.9 m)
-    const yL4 = yL2 + 2 * floorH; // 47.8 m: floor of the carved double-height sky terrace (L4-L5)
-    const yL6 = yL2 + 4 * floorH; // 55.6 m: soffit above the sky terrace
-    const yRoof = yL2 + 6 * floorH; // 63.4 m
-    const yParapet = yRoof + 1.4; // 64.8 m
+    const yL1 = L1; // 33.8 m main foyer & undercroft terrace floor
+    const yL2 = 40.0; // Underside of upper 6-floor slab (~6.2 m clear open hall above yL1!)
+    const floorH = 4.0; // 6 upper floors at 4.0 m (as8/BRIEF.md): 40.0 -> 64.0 m (+1.3 m parapet = 65.3 m)
+    const yL4 = yL2 + 2 * floorH; // 48.0 m: floor of carved L4–L5 white sky terrace
+    const yL6 = yL2 + 4 * floorH; // 56.0 m: soffit above sky terrace
+    const yRoof = yL2 + 6 * floorH; // 64.0 m
+    const yParapet = yRoof + 1.3; // 65.3 m
 
-    // --- 1. West stepped dark charcoal retaining plinth & cylindrical pilotis (as8-kv-02.jpg) ---
-    // Full solid foundation core seated well below lowest ground everywhere
-    const corePodium = offset(upperRing, -4.5);
-    b.prism(corePodium, yPlinthBase, yL2, PAL.whiteWall, { top: false });
+    // --- 1. Grand SW amphitheatre steps, shaded open hall & SW basement car park mouth (as8/01.jpg, as8/05.jpg) ---
+    // Inset interior lobby core so the entire west/SW frontage is a deep shaded open-air columned hall (as8/01.jpg!)
+    const corePodium = offset(upperRing, -8.5);
+    b.prism(corePodium, yPlinthBase, yL2, PAL.glassDark, { top: false });
 
-    // Dark charcoal stepped retaining tiers along the west Arts Link face (-497.7,67.1) -> (-485.7,33.9)
+    // West Arts Link face: wA (-497.7, 67.1) -> wB (-485.7, 33.9), L = 35.3 m
     const wA: P2 = [-497.7, 67.1];
     const wB: P2 = [-485.7, 33.9];
-    for (let step = 0; step < 5; step++) {
-      const yTop = lerp(29.0, yL1 - 0.1, step / 4);
-      const out = 0.3 - step * 0.55; // the drive below runs along the outline (OSM w597137341)
-      wallBox(b, wA, wB, 0.0, 35.3, yPlinthBase, yTop, -4.5, out, PAL.plinthDark, 'mid', true);
+    const Lw = dist2(wA, wB);
+    const wT: P2 = [(wB[0] - wA[0]) / Lw, (wB[1] - wA[1]) / Lw];
+    const wN = edgeNormal(wA, wB); // points WSW toward Arts Link
+    const wPt = (u: number, out: number): P2 => [wA[0] + wT[0] * u + wN[0] * out, wA[1] + wT[1] * u + wN[1] * out];
+
+    // Open shaded hall floor deck at yL1 (33.8 m) extending under the west overhang
+    const hallFloor = clean([wPt(9.5, -9.0), wPt(Lw - 0.5, -9.0), wPt(Lw - 0.5, 0.2), wPt(9.5, 0.2)]);
+    b.prism(hallFloor, yPlinthBase, yL1, C.plinth, { top: C.stepsGrey, reach: 'always' });
+
+    // Broad ~22 m wide light-grey concrete grand amphitheatre steps & tiered bench-seats (u = 10.5..32.5, as8/01.jpg!)
+    const gStepFoot = site.ground(wPt(21.5, 5.8)[0], wPt(21.5, 5.8)[1]); // ~29.8 m
+    // Central walkable grand staircase + flanking broad stepped seating terraces (8 tiered blocks)
+    b.stairs(wPt(21.5, 6.2), wPt(21.5, 0.2), 14.0, gStepFoot, yL1, C.stepsGrey);
+    // Flanking terraced concrete seating blocks on both sides of the central flight (as8/01.jpg)
+    const nTiers = 7;
+    for (let k = 0; k < nTiers; k++) {
+      const frac = k / nTiers;
+      const yTop = lerp(gStepFoot + 0.55, yL1, (k + 1) / nTiers);
+      const outFront = lerp(6.6, 0.3, frac);
+      // South-side & north-side stepped bench blocks
+      wallBox(b, wA, wB, 10.0, 14.6, gStepFoot - 0.8, yTop, -0.2, outFront, C.stepsGrey, 'far', true);
+      wallBox(b, wA, wB, 28.4, 33.4, gStepFoot - 0.8, yTop, -0.2, outFront, C.stepsGrey, 'far', true);
     }
-    // Galvanized vertical-bar railing along top of west charcoal plinth
-    const wN = edgeNormal(wA, wB);
-    const wRail: P2[] = [
-      [wA[0] + wN[0] * 0.4, wA[1] + wN[1] * 0.4],
-      [wB[0] + wN[0] * 0.4, wB[1] + wN[1] * 0.4],
-    ];
-    b.railing(wRail, yL1 - 0.1, 1.15, PAL.steelGalv, null, false);
-
-    // Tall white cylindrical pilotis along the west & NW lower undercroft supporting the L2 overhang
-    for (let i = 0; i <= 4; i++) {
-      const t = 0.08 + 0.84 * (i / 4);
-      const px = lerp(wA[0], wB[0], t) - wN[0] * 1.4;
-      const pz = lerp(wA[1], wB[1], t) - wN[1] * 1.4;
-      b.column(px, pz, 0.42, yL1 - 0.5, yL2 + 0.1, PAL.piloWhite, 'far');
+    // Sleek steel handrails bisecting the grand steps & guarding the top flanking edges (as8/01.jpg)
+    for (const uRail of [14.7, 21.5, 28.3]) {
+      b.railing([wPt(uRail, 6.0), wPt(uRail, 0.2)], gStepFoot + 1.5, 0.95, PAL.steelGalv, null, false);
     }
-    // Recessed dark curved glazing tucked under the west overhang
-    b.glazing(
-      [
-        [wA[0] - wN[0] * 3.8, wA[1] - wN[1] * 3.8],
-        [wB[0] - wN[0] * 3.8, wB[1] - wN[1] * 3.8],
-      ],
-      {
-        y0: yL1 - 0.2,
-        y1: yL2,
-        bay: 2.2,
-        glass: PAL.glassDark,
-        mullion: { width: 0.08, depth: 0.1, surface: PAL.metalDark },
-        transoms: [yL1 + 2.8],
-        reach: 'mid',
-      },
-    );
+    b.railing([wPt(9.8, 0.15), wPt(14.5, 0.15)], yL1, 1.05, PAL.steelGalv, null, false);
+    // Brushed steel bollards with yellow bands lining the foot of the grand steps (as8/01.jpg bottom)
+    for (let u = 11.5; u <= 32.0; u += 3.4) {
+      const [bx, bz] = wPt(u, 7.2);
+      const by = site.ground(bx, bz);
+      b.column(bx, bz, 0.1, by - 0.2, by + 0.98, PAL.steelGalv, 'near');
+      b.column(bx, bz, 0.105, by + 0.74, by + 0.85, PAL.bollardYellow, 'near');
+    }
 
-    // --- 2. Level 1 NW foyer, white podium walls, drop-off apron & cantilevered pale-green glass canopy (as8-02.jpg) ---
-    // Podium white walls along NW & E/S
-    b.prism(offset(upperRing, -1.6), yPlinthBase, yL2, PAL.whiteWall, {
-      top: false,
-      bottom: false,
-      reach: 'always',
-    });
-    // Crisp dark foyer doors & glazing band on NW L1 face (behind the porte-cochere; east flank stays crisp white render per as8-02.jpg)
-    const nwL1 = offset(nwArc, -1.55);
-    b.glazing(nwL1.slice(2, 8), {
-      y0: yL1 + 0.1,
-      y1: yL1 + 3.8,
-      bay: 2.0,
-      glass: PAL.glassDark,
-      mullion: { width: 0.08, depth: 0.1, surface: PAL.metalDark },
-      transoms: [yL1 + 2.5],
-      reach: 'near',
-    });
+    // Massive smooth round white 1.2 m diameter columns (~7.5 m apart) supporting the smooth white soffit (as8/01.jpg!)
+    for (const [u, d] of [
+      [11.5, -1.6],
+      [19.2, -1.6],
+      [27.0, -1.6],
+      [33.8, -1.6],
+      [19.2, -7.2],
+      [27.0, -7.2],
+    ] as const) {
+      const [px, pz] = wPt(u, d);
+      b.column(px, pz, 0.58, yL1 - 0.4, yL2 + 0.05, PAL.piloWhite, 'always');
+    }
 
-    // Drop-off canopy (as8-02.jpg): size from a 1.7 m pedestrian at its near leg, 14.5 m long and 5 m to the top.
-    // It runs beside the road, its far end tucked under the building, its long glass face to the kerb.
+    // Basement car park mouth at the far SW corner (u = 0..9.8, as8/05.jpg!): dark charcoal plinth + blue height fascia + red hydrants
+    const gCp = site.ground(wPt(4.8, 1.0)[0], wPt(4.8, 1.0)[1]);
+    // Charcoal concrete surround piers & overhead lintel framing the dark car park portal
+    wallBox(b, wA, wB, -0.2, 2.0, yPlinthBase, yL1 + 0.35, -3.5, 0.6, C.plinth, 'always', true);
+    wallBox(b, wA, wB, 8.2, 10.0, yPlinthBase, yL1 + 0.35, -3.5, 0.6, C.plinth, 'always', true);
+    wallBox(b, wA, wB, -0.2, 10.0, gCp + 2.85, yL1 + 0.35, -3.5, 0.6, C.plinth, 'always', true);
+    // Dark recessed car park opening
+    wallBox(b, wA, wB, 2.0, 8.2, yPlinthBase, gCp + 2.85, -3.4, -2.5, PAL.glassDark, 'far', false);
+    // Iconic blue fascia sign `Restricted Carpark - Staff Only / Maximum Height 2.2 m` across the portal lintel (as8/05.jpg)
+    wallBox(b, wA, wB, 1.4, 8.8, gCp + 2.95, gCp + 3.8, 0.56, 0.68, C.carparkBlue, 'far', false);
+    wallBox(b, wA, wB, 1.4, 8.8, gCp + 2.9, gCp + 2.98, 0.58, 0.7, PAL.bollardYellow, 'mid', false);
+    // Two red fire hydrant boxes on the left charcoal pier (as8/05.jpg bottom-left)
+    wallBox(b, wA, wB, 0.4, 1.45, gCp + 0.4, gCp + 1.35, 0.58, 0.72, C.hydrantRed, 'near', false);
+    // Orange barrier post & red-white boom arm inside the mouth
+    const [bpX, bpZ] = wPt(7.6, -0.2);
+    b.box([bpX, gCp, bpZ], [0.28, 1.15, 0.28], PAL.bollardYellow, { reach: 'near' });
+    b.railing([wPt(0.2, 0.35), wPt(9.8, 0.35)], yL1 + 0.35, 1.1, PAL.steelGalv, null, false);
+
+    // --- 2. Level 1 NW foyer & 28.5 m LONG north entrance glass-walled canopy on Kent Ridge Crescent (as8/02.jpg, 03.jpg, 04.jpg) ---
+    // White podium enclosure on east/south rear (keeping west/SW hall completely open)
+    const eastPodium = clean([
+      [-460.5, 42.0],
+      [-418.4, 54.9],
+      [-423.4, 69.7],
+      [-430.7, 90.7],
+      [-476.0, 74.0],
+    ]);
+    b.prism(eastPodium, yPlinthBase, yL2, PAL.whiteWall, { top: false, bottom: false, reach: 'always' });
+
+    // Long ~28.5 m north entrance canopy running beside Kent Ridge Crescent (as8/02.jpg!)
     const at = (u: number, v: number): P2 => [
       KERB[0] + ALONG[0] * u + BACK[0] * v,
       KERB[1] + ALONG[1] * u + BACK[1] * v,
     ];
-    const outer = clean([at(0, 0), at(14.5, 0), at(14.5, 5), at(0, 5)]);
-    const y0 = yL1 + 3.4,
-      y1 = y0 + 2.2;
-    b.prism(outer, y0, y0 + 0.25, PAL.whiteWall, { bottom: PAL.soffitLight, reach: 'always', collide: false });
-    b.prism(outer, y1 - 0.25, y1, PAL.whiteWall, { top: PAL.roofDeck, bottom: PAL.soffitLight, collide: false });
-    // Green glass on the long sides; the east end is an open white frame
-    for (const v of [0.05, 4.95])
-      b.glazing(v < 1 ? [at(14.3, v), at(0.2, v)] : [at(0.2, v), at(14.3, v)], {
-        y0: y0 + 0.25,
-        y1: y1 - 0.25,
-        bay: 1.5,
-        glass: PAL.glassCanopyGreen,
-        mullion: { width: 0.07, depth: 0.08, surface: PAL.metalLight },
+    const canLen = 28.5;
+    const canDepth = 5.4;
+    const canOuter = clean([at(0, 0), at(canLen, 0), at(canLen, canDepth), at(0, canDepth)]);
+    const yCanBot = yL1 + 3.2;
+    const yCanTop = yCanBot + 2.15; // 1.8 m high pale-green glass fascia band (#7FA39B) between slim white frames!
+
+    // White soffit deck & top cap (collide: false!)
+    b.prism(canOuter, yCanBot, yCanBot + 0.22, PAL.whiteWall, { bottom: C.soffit, reach: 'always', collide: false });
+    b.prism(canOuter, yCanTop - 0.18, yCanTop, PAL.whiteWall, { top: PAL.roofDeck, bottom: C.soffit, reach: 'far', collide: false });
+    // Ribbed underside transverse beams visible under the sloping white soffit (as8/02.jpg!)
+    for (let u = 2.0; u < canLen - 1.0; u += 2.6) {
+      const rib = clean([at(u - 0.1, 0.2), at(u + 0.1, 0.2), at(u + 0.1, canDepth - 0.2), at(u - 0.1, canDepth - 0.2)]);
+      b.prism(rib, yCanBot - 0.18, yCanBot + 0.02, C.soffit, { reach: 'mid', collide: false, bottom: C.soffit, occlude: false });
+    }
+    // Translucent pale-green glass fascia walls (1.8 m high) wrapping both long sides of the 28.5 m canopy (as8/02.jpg!)
+    for (const v of [0.06, canDepth - 0.06]) {
+      b.glazing(v < 1 ? [at(canLen - 0.2, v), at(0.2, v)] : [at(0.2, v), at(canLen - 0.2, v)], {
+        y0: yCanBot + 0.22,
+        y1: yCanTop - 0.18,
+        bay: 1.8,
+        glass: C.canopyGreen,
+        mullion: { width: 0.06, depth: 0.08, surface: PAL.metalLight },
         reach: 'always',
         collide: false,
       });
-    b.prism([at(0, 0), at(0.2, 0), at(0.2, 5), at(0, 5)], y0, y1, PAL.whiteWall, { collide: false });
+    }
+    // Slender white square support posts spaced along the 28.5 m canopy (as8/02.jpg)
+    const canYaw = Math.atan2(ALONG[1], ALONG[0]);
     for (const [u, v] of [
-      [14.2, 0.3],
-      [14.2, 4.7],
-      [9.6, 0.3],
-      [5, 0.3],
-      [0.4, 0.3],
+      [0.4, 0.35],
+      [6.8, 0.35],
+      [13.4, 0.35],
+      [20.2, 0.35],
+      [27.8, 0.35],
+      [27.8, canDepth - 0.4],
+      [13.4, canDepth - 0.4],
     ] as const) {
       const p = at(u, v);
-      b.box([p[0], site.ground(p[0], p[1]) - 0.5, p[1]], [0.4, y1 - site.ground(p[0], p[1]) + 0.4, 0.4], PAL.whiteWall, {
-        yaw: Math.atan2(ALONG[1], ALONG[0]),
-        reach: 'always',
-      });
+      const gp = site.ground(p[0], p[1]);
+      b.box([p[0], gp - 0.5, p[1]], [0.34, yCanBot - gp + 0.6, 0.34], PAL.whiteWall, { yaw: canYaw, reach: 'always' });
     }
-    // Steel bollards with a yellow band on the kerb line, clear of the canopy legs
-    for (const u of [11.5, 14.8, 17.4, 20, 22.6]) {
-      const [bx, bz] = at(u, -0.5);
+    // Accessible concrete ramp, dark charcoal ramp plinth, white picket rail & warm beige notice-board wall under canopy (as8/02.jpg!)
+    const rampWall = clean([at(2.5, 2.9), at(22.0, 2.9), at(22.0, 3.4), at(2.5, 3.4)]);
+    b.prism(rampWall, yPlinthBase, yL1 + 1.35, C.rampBeige, { reach: 'mid', collide: false, occlude: false });
+    // Glass notice-board panels mounted on the warm beige wall (as8/02.jpg left)
+    for (const u of [5.5, 11.5]) {
+      const p = at(u, 2.84);
+      b.box([p[0], yL1 - 0.6, p[1]], [2.2, 1.25, 0.08], PAL.glassClear, { yaw: canYaw, reach: 'near' });
+    }
+    // White vertical-picket railing guarding the ramp along the kerb side
+    b.railing([at(3.0, 2.1), at(18.5, 2.1)], yL1 - 1.1, 1.05, PAL.whiteWall, null, false);
+    // Brushed steel bollards with yellow bands along the north drop-off kerb (as8/02.jpg)
+    for (let u = 2.0; u <= 29.0; u += 2.7) {
+      const [bx, bz] = at(u, -0.55);
       const by = site.ground(bx, bz);
-      b.column(bx, bz, 0.1, by - 0.2, by + 0.95, PAL.steelGalv, 'near');
-      b.column(bx, bz, 0.105, by + 0.72, by + 0.84, PAL.bollardYellow, 'near');
+      b.column(bx, bz, 0.1, by - 0.2, by + 0.98, PAL.steelGalv, 'near');
+      b.column(bx, bz, 0.105, by + 0.74, by + 0.85, PAL.bollardYellow, 'near');
     }
 
-    // --- 3. Upper 6 floors (L2..L7): sweeping dark blue-grey curtain glass + tight horizontal pinstripe fins ---
-    // Overhanging white soffit slab at L2 (yL2)
-    b.prism(offset(upperRing, 0.2), yL2 - 0.45, yL2 + 0.05, PAL.whiteWall, {
-      bottom: PAL.soffitLight,
+    // --- 3. Upper 6 floors (L2..L7): deep blue-black glass (#26344A) + dense horizontal dark grey-brown fins (#4A4648) ---
+    // Smooth overhanging white soffit slab at L2 (yL2 = 40.0 m, clearly visible above the grand steps in as8/01.jpg!)
+    b.prism(offset(upperRing, 0.25), yL2 - 0.45, yL2 + 0.05, PAL.whiteWall, {
+      bottom: C.soffit,
       reach: 'always',
+      collide: false,
     });
 
-    // Identify the carved L4–L5 white open-air sky terrace span on the west-central NW curve (as8-02.jpg)
-    // nwArc has 16 points (indices 0..15) going from west (-485.7,33.9) to east (-418.4,54.9).
-    // In as8-02 it opens beside the west corner: only a sliver of glass is left between it and the west corner.
+    // Carved double-height L4–L5 white open-air sky terrace on the west-NW curve (as8/04.jpg right)
     const cutStart = 1;
     const cutEnd = 5;
-
-    // Build upperRing WITH the sky terrace recess for L4–L5, and full upperRing for L2–L3 and L6–L7
     const recessDepth = 5.4;
     const recessedNw: P2[] = nwArc.map((p, i) => {
       if (i < cutStart || i > cutEnd) return p;
@@ -247,12 +309,8 @@ export default defineBuilding({
       [-497.7, 67.1],
     ]);
 
-    // Helper: wrap a closed ring in AS8's dark curtain glass + crisp tight horizontal dark metal sunshade fins
     const cladCurtain = (ring: Ring, y0: number, y1: number, skipSegment?: (a: P2, b: P2) => boolean) => {
-      // Backing solid shell slightly inset so interiors are dark and watertight
-      b.prism(offset(ring, -0.35), y0, y1, PAL.glassAs8, { top: false, bottom: false, reach: 'always' });
-
-      // Glazing per edge (skipping recessed sky-terrace white walls if requested)
+      b.prism(offset(ring, -0.35), y0, y1, C.glassDeep, { top: false, bottom: false, reach: 'always' });
       for (let i = 0; i < ring.length; i++) {
         const a = ring[i];
         const c = ring[(i + 1) % ring.length];
@@ -261,40 +319,35 @@ export default defineBuilding({
           y0,
           y1,
           bay: 1.8,
-          glass: PAL.glassAs8,
-          mullion: { width: 0.06, depth: 0.08, surface: PAL.metalDark },
+          glass: C.glassDeep,
+          mullion: { width: 0.06, depth: 0.08, surface: C.finBrown },
           reach: 'always',
         });
       }
-
-      // Tight horizontal metal sunshade fins (~1.3 m spacing, reading as signature horizontal pinstripes in as8-02.jpg)
-      const nFins = Math.max(1, Math.round((y1 - y0) / 1.3));
+      // Dense horizontal dark grey-brown sunshade fins (#4A4648, 4 per floor = ~1.0 m vertical pitch, collide: false!)
+      const nFins = Math.max(2, Math.round((y1 - y0) / 1.0));
       for (let k = 0; k <= nFins; k++) {
-        const fy = lerp(y0 + 0.15, y1 - 0.15, k / nFins);
-        const thick = k % 3 === 0 ? 0.24 : 0.12; // Stronger slab-edge band every floor
-        const depth = k % 3 === 0 ? 0.42 : 0.28;
+        const fy = lerp(y0 + 0.12, y1 - 0.12, k / nFins);
+        const isSlab = k % 4 === 0;
+        const thick = isSlab ? 0.22 : 0.09;
+        const depth = isSlab ? 0.42 : 0.34;
         for (let i = 0; i < ring.length; i++) {
           const a = ring[i];
           const c = ring[(i + 1) % ring.length];
           if (skipSegment && skipSegment(a, c)) continue;
-          const L = dist2(a, c);
-          wallBox(b, a, c, 0, L, fy, fy + thick, 0.04, 0.04 + depth, PAL.metalDark, k % 3 === 0 ? 'far' : 'near');
+          wallBox(b, a, c, 0, dist2(a, c), fy, fy + thick, 0.04, 0.04 + depth, C.finBrown, isSlab ? 'far' : 'near', false);
         }
       }
     };
 
-    // L2–L3 full sweeping curved volume
     cladCurtain(upperRing, yL2, yL4);
 
-    // L4–L5 volume with carved double-height white sky terrace
     const terracePts = recessedNw.slice(cutStart, cutEnd + 1);
     const isTerraceEdge = (a: P2, c: P2) => {
-      // Only skip edges belonging to the recessed pocket back wall or its two cheek walls
       const onCut = (p: P2) =>
         terracePts.some((q) => dist2(p, q) < 0.25) ||
         dist2(p, nwArc[cutStart]) < 0.25 ||
         dist2(p, nwArc[cutEnd]) < 0.25;
-      // Exclude the outer edges leaving cutStart/cutEnd along the main curved facade
       const bothInCut = onCut(a) && onCut(c);
       if (!bothInCut) return false;
       const isOuterJoin =
@@ -306,57 +359,85 @@ export default defineBuilding({
     };
     cladCurtain(l45Ring, yL4, yL6, isTerraceEdge);
 
-    // Crisp white back wall, cheek walls, floor deck, and soffit of the carved double-height L4–L5 sky terrace!
+    // Carved double-height white sky terrace floor, soffit, walls, inner teal-glazed bay & round white columns (as8/04.jpg!)
     const terraceRing = clean([...nwArc.slice(cutStart, cutEnd + 1), ...terracePts.slice().reverse()]);
-    b.prism(terraceRing, yL4, yL4 + 0.05, PAL.whiteWall, {
+    b.prism(terraceRing, yL4, yL4 + 0.08, PAL.whiteWall, {
       top: PAL.paverGrey,
-      bottom: PAL.soffitLight,
+      bottom: C.soffit,
       reach: 'always',
+      collide: false,
     });
     b.prism(terraceRing, yL6 - 0.35, yL6, PAL.whiteWall, {
       top: false,
       bottom: PAL.whiteWall,
       reach: 'always',
+      collide: false,
     });
-    // White back & side walls of the sky terrace + recessed inner glazing
     for (let i = 0; i < terracePts.length - 1; i++) {
       const a = terracePts[i];
       const c = terracePts[i + 1];
-      wallBox(b, a, c, 0, dist2(a, c), yL4, yL6, -0.4, 0.2, PAL.whiteWall, 'always');
+      wallBox(b, a, c, 0, dist2(a, c), yL4, yL6, -0.4, 0.2, PAL.whiteWall, 'always', false);
     }
-    // Lower glazed office strip inside the sky terrace (visible behind white columns in as8-02.jpg)
-    b.glazing(offset(terracePts, 0.35), {
+    // Translucent blue-teal glazed inner bay occupying the east half of L4 inside the terrace (as8/04.jpg!)
+    const tealBayPts = offset(terracePts.slice(2), 1.8);
+    b.glazing(tealBayPts, {
       y0: yL4 + 0.1,
-      y1: yL4 + floorH - 0.2,
-      bay: 1.8,
-      glass: PAL.glassClear,
+      y1: yL4 + floorH - 0.15,
+      bay: 1.6,
+      glass: C.terraceTeal,
       mullion: { width: 0.06, depth: 0.08, surface: PAL.metalLight },
-      reach: 'mid',
+      reach: 'far',
+      collide: false,
     });
-    // Cheek walls closing left and right sides of the cutout in crisp white
     for (const [pOut, pIn] of [
       [nwArc[cutStart], recessedNw[cutStart]],
       [recessedNw[cutEnd], nwArc[cutEnd]],
     ] as const) {
-      wallBox(b, pOut, pIn, 0, dist2(pOut, pIn), yL4, yL6, -0.35, 0.35, PAL.whiteWall, 'always');
+      wallBox(b, pOut, pIn, 0, dist2(pOut, pIn), yL4, yL6, -0.35, 0.35, PAL.whiteWall, 'always', false);
     }
-    // Slender round white columns along the outer lip of the carved sky terrace + glass balustrade
     const terraceEdge = nwArc.slice(cutStart, cutEnd + 1);
-    for (const p of resample(terraceEdge, 8, false)) {
-      b.column(p[0], p[1], 0.24, yL4, yL6, PAL.piloWhite, 'far');
+    for (const p of resample(terraceEdge, 7.5, false)) {
+      b.column(p[0], p[1], 0.28, yL4, yL6, PAL.piloWhite, 'far');
     }
-    b.railing(terraceEdge, yL4 + 0.05, 1.15, PAL.metalLight, PAL.glassBalustrade, false);
+    b.railing(terraceEdge, yL4 + 0.08, 1.15, PAL.metalLight, PAL.glassBalustrade, false);
 
-    // L6–L7 upper sweeping curved volume bridging over the sky terrace
     cladCurtain(upperRing, yL6, yRoof);
 
-    // --- 4. Roof & dark continuous louvred parapet (as8-02.jpg) ---
-    b.roof(upperRing, yRoof, yParapet - yRoof, PAL.roofDeck, PAL.metalDark);
+    // --- 4. Roof & dark continuous louvred parapet ---
+    b.roof(upperRing, yRoof, yParapet - yRoof, PAL.roofDeck, C.finBrown);
     for (let i = 0; i < upperRing.length; i++) {
       const a = upperRing[i];
       const c = upperRing[(i + 1) % upperRing.length];
-      wallBox(b, a, c, 0, dist2(a, c), yRoof, yParapet, 0.02, 0.24, PAL.louvreDark, 'far');
+      wallBox(b, a, c, 0, dist2(a, c), yRoof, yParapet, 0.02, 0.24, PAL.louvreDark, 'far', false);
     }
     b.roofPlant(offset(upperRing, -3), yRoof, PAL.louvreGrey);
+
+    // --- 5. Lawn `AS8` raised silver letters & iconic trees (as8/01.jpg, as8/04.jpg) ---
+    // Raised silver-grey `AS8` freestanding letters nestled on the north-east lawn (as8/04.jpg bottom-center)
+    const signX = -436.0;
+    const signZ = 36.2;
+    const gSign = site.ground(signX, signZ);
+    b.text('AS8', {
+      at: [signX, gSign + 0.15, signZ],
+      along: [-ALONG[0], -ALONG[1]],
+      height: 1.25,
+      surface: PAL.metalLight,
+      font: 'helvetiker_bold',
+      depth: 0.18,
+      spacing: 1.25,
+      reach: 'far',
+    });
+    // Old wide raintrees flanking the grand SW steps (as8/01.jpg left & right!)
+    b.tree({ x: -498.5, z: 39.5, radius: 6.8, species: 'raintree' });
+    b.tree({ x: -502.0, z: 59.0, radius: 6.5, species: 'raintree' });
+    // Group of young layered trees (7 m) standing along the NE lawn behind the `AS8` letters (as8/04.jpg!)
+    for (const [tx, tz, r] of [
+      [-433.5, 41.5, 3.2],
+      [-427.5, 44.0, 3.4],
+      [-421.0, 46.5, 3.2],
+      [-439.5, 39.5, 2.8],
+    ] as const) {
+      b.tree({ x: tx, z: tz, radius: r, species: 'ornamental' });
+    }
   },
 });

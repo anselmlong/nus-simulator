@@ -57,6 +57,7 @@ const TURQUOISE_PIPE = surf('paint', '#389c9e');
 export default defineBuilding({
   id: 'soc-com2',
   replaces: [ID],
+  replacesRoads: ['w1503510958', 'w1150078062'],
   sources: [
     'refs/com2/01.jpg (2023): refitted charcoal ACP portal with dark `COM2` letters, `15 COMPUTING DRIVE` on right leg, arched-rib grey canopy, dark 4-blade louvres, light-grey balcony picket rails, glossy shrub hedge',
     'refs/com2/02.jpg (2023): full west Computing Drive elevation, warm white-beige render, dark louvres, blue-green roof edge, COM2 bus shelter, orange NUS pylon',
@@ -326,11 +327,11 @@ export default defineBuilding({
       reach: 'far',
     });
 
-    // Small light-grey raised address `15 / COMPUTING / DRIVE` on the right (south) portal leg below the canopy (01.jpg)
+    // Small light-grey raised address `15 / COMPUTING / DRIVE` centered cleanly on the right (south) portal leg (01.jpg)
     const uRightLegLeft = eL - (uMid - pHalf + pierW); // left edge of the right leg from viewer's perspective
     wallText(b, eA, eB, '15', {
-      fromLeft: uRightLegLeft + 0.85,
-      y: yEntry + 3.85,
+      fromLeft: uRightLegLeft + 0.9,
+      y: yEntry + 4.05,
       height: 0.24,
       out: portalProj + 0.05,
       depth: 0.04,
@@ -339,9 +340,9 @@ export default defineBuilding({
       reach: 'mid',
     });
     wallText(b, eA, eB, 'COMPUTING', {
-      fromLeft: uRightLegLeft + 0.16,
-      y: yEntry + 3.5,
-      height: 0.22,
+      fromLeft: uRightLegLeft + 0.22,
+      y: yEntry + 3.68,
+      height: 0.21,
       out: portalProj + 0.05,
       depth: 0.04,
       surface: ADDR_LETTER,
@@ -349,9 +350,9 @@ export default defineBuilding({
       reach: 'mid',
     });
     wallText(b, eA, eB, 'DRIVE', {
-      fromLeft: uRightLegLeft + 0.58,
-      y: yEntry + 3.16,
-      height: 0.22,
+      fromLeft: uRightLegLeft + 0.62,
+      y: yEntry + 3.3,
+      height: 0.21,
       out: portalProj + 0.05,
       depth: 0.04,
       surface: ADDR_LETTER,
@@ -360,8 +361,9 @@ export default defineBuilding({
     });
 
     // Sleek grey steel cantilevered canopy with gently arched ribs & clear-tinted glass sailing ~5.8 m out (01.jpg, com1/03.jpg)
-    const yCanopy = yEntry + 4.4;
-    const cHalf = pHalf - pierW + 0.35; // ~4.35 m half-width
+    // Kept strictly inside the inner portal opening so it never overlaps the right leg address lettering!
+    const yCanopy = yEntry + 4.55;
+    const cHalf = pHalf - pierW - 0.1; // ~3.9 m half-width, framed cleanly between the two 2.2 m legs
     const cOut0 = portalProj - 0.6;
     const cOut1 = portalProj + 5.75; // sails ~5.8 m past the portal legs!
     const archRise = 0.42;

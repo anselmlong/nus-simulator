@@ -226,27 +226,29 @@ export default defineBuilding({
         const c = curve[i + 1]!;
         const L = dist2(a, c);
         if (L < 1.0) continue;
-        // Dark planter edge ledge (1.2 m high)
-        wallBox(b, a, c, 0, L, yPodiumTop + 0.02, yPodiumTop + 1.15, 0.2, 0.95, FASCIA_DARK, 'mid');
-        // Long layered hanging creeper curtains draping 2.2-3.8 m down over the ledge (01.jpg, 02.jpg, 12.jpg)
-        const nDrape = Math.max(3, Math.round(L / 1.55));
+        // Dark planter edge ledge (1.1 m high)
+        wallBox(b, a, c, 0, L, yPodiumTop + 0.02, yPodiumTop + 1.12, 0.2, 0.92, FASCIA_DARK, 'mid');
+        // Delicate thin hanging creeper curtain strips draping 1.4-3.4 m down over the ledge (01.jpg, 02.jpg, 12.jpg)
+        // Top stops at yPodiumTop + 1.05 so the silver picket rail (yPodiumTop + 1.15..2.25) shines cleanly above!
+        const nDrape = Math.max(4, Math.round(L / 0.85));
         for (let k = 0; k < nDrape; k++) {
           const u0 = (L * k) / nDrape;
           const u1 = (L * (k + 1)) / nDrape;
           const h1 = hash(a[0] + k * 2.1, a[1] + i * 3.7);
           const h2 = hash(c[0] + k * 1.3, c[1] + i * 2.9);
-          const drop = (isNorth ? 2.4 : 1.8) + h1 * 1.6;
-          const surfIvy = h2 > 0.42 ? CREEPER_LIGHT : CREEPER_DARK;
+          const drop = (isNorth ? 2.0 : 1.3) + h1 * 1.7;
+          const surfIvy = h2 > 0.44 ? CREEPER_LIGHT : CREEPER_DARK;
+          // Thin layered vine fringe (0.09 m thick, slightly inset gaps) instead of chunky blocks
           wallBox(
             b,
             a,
             c,
-            u0 + 0.04,
-            u1 - 0.04,
+            u0 + 0.06,
+            u1 - 0.06,
             yPodiumTop - drop,
-            yPodiumTop + 1.25 + h2 * 0.25,
-            0.78,
-            1.12 + h1 * 0.22,
+            yPodiumTop + 1.02 + h2 * 0.14,
+            0.88 + h2 * 0.05,
+            0.98 + h2 * 0.05,
             surfIvy,
             'mid',
           );
@@ -397,7 +399,12 @@ export default defineBuilding({
 
     // Sleek Thin Dark Overhanging Roof Eave (0.4 m thick, projecting 2.1 m out, #2C2E31) (01.jpg, 02.jpg, 12.jpg)
     const roofEave = offset(fp, 2.1);
-    const innerCourtRing = offset(fp, -10.5);
+    // Drop short micro-edges (< 4 m) before insetting so the roof garden hole cleanly reveals a bold 9-10 m standing-seam metal roof rim (03.jpg, 04.jpg)!
+    const coarseFp = clean(
+      fp.filter((p, idx) => idx === 0 || dist2(p, fp[idx - 1]!) > 4.2),
+      0.5,
+    );
+    const innerCourtRing = offset(coarseFp.length >= 4 ? coarseFp : fp, -8.5);
     b.prism(roofEave, yEave - 0.05, yEave + 0.38, EAVE_DARK, {
       bottom: EAVE_DARK,
       top: ROOF_METAL,
@@ -406,16 +413,17 @@ export default defineBuilding({
     });
 
     // --- 5. Signature Standing-Seam Metal Perimeter Roof + Checker Roof Garden + White Skylight Dome (03.jpg, 04.jpg, 10.jpg) ---
-    // Pale blue-grey standing-seam metal perimeter strip rising slightly behind the dark eave
+    // Pale blue-grey standing-seam metal perimeter strip (~10 m wide) rising gently behind the dark eave
     const metalOuter = offset(fp, 1.85);
-    b.prism(metalOuter, yEave + 0.38, yEave + 0.92, ROOF_METAL, {
+    b.prism(metalOuter, yEave + 0.38, yEave + 0.95, ROOF_METAL, {
       holes: innerCourtRing.length >= 3 ? [innerCourtRing] : undefined,
       top: ROOF_METAL,
       collide: false,
       reach: 'always',
     });
-    // Inner roof garden court floor (white pebble / light checker paving)
-    b.prism(fp, yEave + 0.2, yEave + 0.42, ROOF_GARDEN, {
+    // Inner roof garden court floor (white pebble / light checker paving strictly inside the metal roof rim)
+    const gardenRing = innerCourtRing.length >= 3 ? innerCourtRing : fp;
+    b.prism(gardenRing, yEave + 0.25, yEave + 0.52, ROOF_GARDEN, {
       top: ROOF_GARDEN,
       sides: false,
       bottom: false,
@@ -424,7 +432,7 @@ export default defineBuilding({
     });
 
     // Checkerboard roof garden tiles + circular concrete planters with small roof-garden trees (03.jpg, 04.jpg, 10.jpg)
-    const roofGardenY = yEave + 0.44;
+    const roofGardenY = yEave + 0.54;
     const roofPlanters: [number, number, number][] = [
       [-216.0, 224.0, 2.1],
       [-219.5, 236.0, 1.9],
@@ -547,7 +555,7 @@ export default defineBuilding({
       reach: 'mid',
     });
 
-    // Valley Rain Garden: sandy swale bed, zigzag stone stepping path & big focal valley raintree (01.jpg, 04.jpg)
+    // Valley Rain Garden: sandy swale bed embedded cleanly into valley floor, zigzag stepping path & big raintree (01.jpg, 04.jpg)
     const swaleRing = clean([
       [-182.0, 240.0],
       [-172.0, 232.0],
@@ -555,8 +563,8 @@ export default defineBuilding({
       [-174.0, 258.0],
       [-184.0, 254.0],
     ]);
-    const gSwale = site.ground(-174.0, 245.0);
-    b.prism(swaleRing, gSwale - 0.25, gSwale + 0.06, SWALE_SAND, {
+    const gSwaleMin = Math.min(...swaleRing.map(([sx, sz]) => site.ground(sx, sz)));
+    b.prism(swaleRing, gSwaleMin - 0.8, gSwaleMin + 0.12, SWALE_SAND, {
       top: SWALE_SAND,
       collide: false,
       occlude: false,
@@ -644,9 +652,18 @@ function buildCom3Com4Bridge(b: Builder, site: { ground(x: number, z: number): n
       b.column(px, pz, 0.38, gy - 0.8, yDeck - 0.65, PODIUM_GREY, 'always');
     }
   }
-  // Lush hanging creepers draping over the COM3 end of the link bridge (com4/03.jpg)
-  wallBox(b, pt(0, hw), pt(L * 0.35, hw), 0, L * 0.35, yDeck - 1.6, yWinBot + 0.25, 0.05, 0.45, CREEPER_LIGHT, 'mid');
-  wallBox(b, pt(L * 0.35, -hw), pt(0, -hw), 0, L * 0.35, yDeck - 1.6, yWinBot + 0.25, 0.05, 0.45, CREEPER_DARK, 'mid');
+  // Thin cascading green creeper fringe draping over the COM3 end of the link bridge (com4/03.jpg)
+  const bridgeCreeperLen = L * 0.32;
+  const nVines = 6;
+  for (let k = 0; k < nVines; k++) {
+    const u0 = (bridgeCreeperLen * k) / nVines;
+    const u1 = (bridgeCreeperLen * (k + 1)) / nVines;
+    const h = hash(k * 3.7, 19.3);
+    const drop = 0.8 + h * 1.1;
+    const vSurf = k % 2 === 0 ? CREEPER_LIGHT : CREEPER_DARK;
+    wallBox(b, pt(0, hw), pt(bridgeCreeperLen, hw), u0 + 0.05, u1 - 0.05, yDeck - drop, yWinBot + 0.1, 0.06, 0.16, vSurf, 'mid');
+    wallBox(b, pt(bridgeCreeperLen, -hw), pt(0, -hw), u0 + 0.05, u1 - 0.05, yDeck - drop, yWinBot + 0.1, 0.06, 0.16, vSurf, 'mid');
+  }
 }
 
 /** Walk-in THE TERRACE canteen carved into COM3's south wing (z > 237.5, y = 26.2..31.7 m). */

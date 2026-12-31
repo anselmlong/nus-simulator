@@ -1,44 +1,116 @@
-import { clean, defineBuilding, dist2, edgeNormal, offset, type P2 } from '../../bake/builder.ts';
-import { barrelRoof, groundRange, localRect, PAL, wallBox, wallText } from './kit.ts';
+import {
+  clean,
+  defineBuilding,
+  dist2,
+  edgeNormal,
+  lerp,
+  offset,
+  surf,
+  type P2,
+  type P3,
+} from '../../bake/builder.ts';
+import { groundRange, localRect, PAL, wallBox, wallText } from './kit.ts';
 
 /**
  * LT 13 — NUS Theatrette (w142077734) & the FASS 3D monument sign on Kent Ridge Drive.
  *
- * Key visual features from lt13-01.jpg, lt-fass-01.jpg, fass-sign-01.jpg:
- * - Compact windowless auditorium box (~9.5 m eave, ~12.2 m arched roof crown — fixing world.json's
- *   16 m / wrong gable roof) clad in small off-white square ceramic mosaic tiles in vertical panel strips.
- * - Shallow curved standing-seam silver-grey metal barrel-vault roof rising above a heavy grey
- *   projecting perimeter gutter/cornice.
- * - High recessed grey rectangular metal louver vent near the NW corner & recessed timber service door
- *   under a slim metal hood on the lower west wall (lt13-01.jpg).
- * - Upper west wall raised lettering `LT13` (2020 current state, fass-sign-01.jpg).
- * - Iconic multi-colour 3D architectural monument sign (`Faculty / of Arts / & Social / Sciences` on
- *   a white `NUS` plinth) on the sloped grass verge in front of LT 13, framed by sealing-wax palms
- *   and clipped shrubs.
+ * Updated from 2023 photos (.audit/realism/refs/lt13/01.jpg, 02.jpg, 03.jpg):
+ * - Compact windowless auditorium box (~7.8 m tall above west verge) clad in warm beige-pink
+ *   mosaic tiles (#D8CCC0) with thin vertical panel joints every ~1.4 m.
+ * - Low hipped standing-seam grey metal roof (~1.7 m rise, NO barrel vault!) overhanging 0.6 m
+ *   above a crisp two-step dark grey-brown cornice (#6E6863).
+ * - Crisp straight slate-grey `LT13` capitals (~1.1 m) near the top-right of the west front.
+ * - High small dark window pair on the north wall (lt13/01) and rectangular high window pair
+ *   on the south-west bevel (lt13/03).
+ * - Dark sloping covered-walkway lean-to roof running along the foot of the west front, plus
+ *   a concrete stair with metal rails climbing along the north flank toward AS2 (lt13/01).
+ * - 2023 garden (old 2006 palms are gone): clipped layered hedges, round topiary shrubs,
+ *   3–4 small flat-topped layered ornamental trees (4–5 m), big raintree on NW lawn, multi-colour
+ *   3D `Faculty of Arts & Social Sciences` monument sign on white `NUS` plinth, and the Arts Link
+ *   orange-top grey directory board.
  */
 
 const ID = 'w142077734';
+
+const LT13 = {
+  tile: surf('concrete', '#d8ccc0'),
+  joint: surf('concrete', '#9e9389'),
+  cornice: surf('metal', '#6e6863'),
+  roofMetal: surf('metal', '#7e848a'),
+  leanTo: surf('metal', '#44484e'),
+  signSlate: surf('sign', '#4c525a'),
+  dirOrange: surf('paint', '#d86c28'),
+  dirGrey: surf('metal', '#8c949c'),
+  streetGreen: surf('sign', '#2b6a48'),
+} as const;
+
+/** Build a clean low hipped roof over a polygon ring, rising from yBase to yPeak. */
+function hippedRoof(
+  b: Parameters<Parameters<typeof defineBuilding>[0]['build']>[0],
+  outer: P2[],
+  yBase: number,
+  yPeak: number,
+  metal: ReturnType<typeof surf>,
+) {
+  const inner = offset(outer, -4.5);
+  // Compute centroid for fallback if inset shrinks too far
+  let cx = 0,
+    cz = 0;
+  for (const p of outer) {
+    cx += p[0];
+    cz += p[1];
+  }
+  cx /= outer.length;
+  cz /= outer.length;
+  const ridgeOk = inner.length === outer.length;
+  const peakPt = (i: number): P3 =>
+    ridgeOk ? [inner[i][0], yPeak, inner[i][1]] : [lerp(outer[i][0], cx, 0.72), yPeak, lerp(outer[i][1], cz, 0.72)];
+
+  for (let i = 0; i < outer.length; i++) {
+    const j = (i + 1) % outer.length;
+    const a = outer[i];
+    const c = outer[j];
+    const p0: P3 = [a[0], yBase, a[1]];
+    const p1: P3 = [c[0], yBase, c[1]];
+    const p2 = peakPt(j);
+    const p3 = peakPt(i);
+    const n = edgeNormal(a, c);
+    const slopeN: P3 = [n[0] * 0.35, 0.94, n[1] * 0.35];
+    b.face([p0, p1, p2, p3], slopeN, metal, 'always');
+  }
+  // Cap the flat inner ridge deck
+  if (ridgeOk) {
+    b.prism(clean(inner), yPeak - 0.08, yPeak + 0.04, metal, {
+      top: metal,
+      bottom: false,
+      reach: 'always',
+      collide: false,
+      occlude: false,
+    });
+  }
+}
 
 export default defineBuilding({
   id: 'fass-lt13',
   replaces: [ID],
   sources: [
-    'dossiers/fass/lt13-01.jpg: off-white mosaic tile wall with vertical expansion seams, curved standing-seam silver-grey metal barrel roof, projecting grey cornice, high louver vent, lower timber service door',
-    'dossiers/fass/lt-fass-01.jpg: Kent Ridge Drive approach, proportions relative to AS3 & AS7, sloped grass embankment, sealing-wax palms & clipped shrubs, Arts Link entry',
-    'dossiers/fass/fass-sign-01.jpg: 2020 updated `LT13` facade letters and multi-colour 3D `Faculty of Arts & Social Sciences` monument sign on white NUS plinth',
+    '.audit/realism/refs/lt13/01.jpg (2023): north-west view showing warm beige-pink vertical-jointed tile panels, two-step grey-brown cornice, low hipped ribbed metal roof, high north window pair, covered walk lean-to, north stair with rails, `LT13` capitals, `Faculty of Arts & Social Sciences` sign',
+    '.audit/realism/refs/lt13/02.jpg (2023): west front, `LT13`, clipped topiary garden & flat-topped ornamental trees, NW raintree, `Arts Link` green road sign & orange-top `ARTS & SOCIAL SCIENCES` directory board',
+    '.audit/realism/refs/lt13/03.jpg (2023): west front right half, SW bevel high window pair, dark covered walk lean-to roof',
     'OSM w142077734 footprint',
   ],
   guesses: [
-    'north and east back walls repeat the plain windowless off-white tile cladding and cornice',
-    'the FASS monument sign is placed and sized (4 m plinth, 3.6 m high) by resecting fass-sign-01.jpg, good to about 1 m',
+    'east rear wall joining LT12 repeats the plain warm beige-pink tile cladding and cornice',
+    'interior of LT13 is unmodeled (closed auditorium box)',
+    'exact ridge height of the low hipped metal roof (~1.7 m rise above cornice)',
   ],
   clearTrees: [
     // Keep the sloped grass verge directly in front of LT 13 & the FASS monument sign clear of generic trees
     [
-      [-636, 155],
-      [-620, 155],
-      [-625, 186],
-      [-639, 182],
+      [-640, 152],
+      [-618, 152],
+      [-624, 188],
+      [-642, 184],
     ],
   ],
   build(b, site) {
@@ -46,174 +118,221 @@ export default defineBuilding({
     const ring = clean(def.poly);
     const g = groundRange(site, ring);
 
-    // West front edge along Kent Ridge Drive: e10 (-628.4, 175.4) -> (-621.9, 157.2), L = 19.3 m
+    // West front edge along Kent Ridge Drive: [12] (-628.4, 175.4) -> [0] (-621.9, 157.2), L = 19.3 m
     const wA: P2 = [-628.4, 175.4];
     const wB: P2 = [-621.9, 157.2];
     const Lwest = dist2(wA, wB);
-    // Unit axis along the west wall (north-northeast) — barrel vault axis runs parallel to this!
     const uN: P2 = [(wB[0] - wA[0]) / Lwest, (wB[1] - wA[1]) / Lwest]; // (0.336, -0.942)
     const nW = edgeNormal(wA, wB); // (-0.942, -0.336), pointing WNW toward Kent Ridge Drive
 
+    // North flank facing AS2: [0] (-621.9, 157.2) -> [1] (-613.1, 155.3)
+    const nEdgeA: P2 = [-621.9, 157.2];
+    const nEdgeB: P2 = [-613.1, 155.3];
+    // SW bevel facing Arts Link: [11] (-622.7, 182.4) -> [12] (-628.4, 175.4)
+    const swA: P2 = [-622.7, 182.4];
+    const swB: P2 = [-628.4, 175.4];
+    const Lsw = dist2(swA, swB);
+
     const yBase = g.min - 1.5;
-    // Ground along west edge is 20.3..21.7 m; back edge rises to 24.9 m.
-    // Eave sits at 30.6 m (~9.5 m above the west verge), barrel crown rises to 33.2 m (~12.1 m).
-    const yEave = 30.6;
+    // West verge ground is ~20.7 m; wall is ~7.8 m high -> yEave = 28.5 m (fixes old 30.6 m / 33.2 m barrel!)
+    const yEave = 28.5;
     const yCorniceBot = yEave - 0.55;
-    const yCorniceTop = yEave + 0.35;
+    const yCorniceTop = yEave + 0.15;
 
-    // --- 1. Main windowless off-white mosaic-tile auditorium box ---
-    b.prism(ring, yBase, yEave, PAL.tileOffWhite, { top: PAL.roofDeck, reach: 'always' });
+    // --- 1. Warm beige-pink mosaic tile auditorium box (~7.8 m high at west front) ---
+    b.prism(ring, yBase, yEave, LT13.tile, { top: PAL.roofDeck, reach: 'always' });
 
-    // Vertical panel expansion-joint seams along the west and south walls (~1.8 m pitch, lt13-01.jpg)
-    for (let u = 1.6; u < Lwest - 0.6; u += 1.85) {
-      wallBox(b, wA, wB, u, u + 0.05, yBase + 1.0, yCorniceBot, 0.01, 0.06, PAL.as7GridLine, 'near');
+    // Thin vertical panel expansion joints every ~1.4 m on west, north, and SW walls (lt13/01, 02)
+    for (let u = 1.3; u < Lwest - 0.5; u += 1.4) {
+      wallBox(b, wA, wB, u, u + 0.045, yBase + 1.0, yCorniceBot, 0.01, 0.05, LT13.joint, 'near', false);
     }
-    const sA: P2 = [-622.7, 182.4];
-    const sB: P2 = [-628.4, 175.4];
-    const Lsw = dist2(sA, sB);
-    for (let u = 1.5; u < Lsw - 0.5; u += 1.85) {
-      wallBox(b, sA, sB, u, u + 0.05, yBase + 1.0, yCorniceBot, 0.01, 0.06, PAL.as7GridLine, 'near');
+    for (let u = 1.3; u < Lsw - 0.5; u += 1.4) {
+      wallBox(b, swA, swB, u, u + 0.045, yBase + 1.0, yCorniceBot, 0.01, 0.05, LT13.joint, 'near', false);
+    }
+    const Ln = dist2(nEdgeA, nEdgeB);
+    for (let u = 1.3; u < Ln - 0.5; u += 1.4) {
+      wallBox(b, nEdgeA, nEdgeB, u, u + 0.045, yBase + 1.0, yCorniceBot, 0.01, 0.05, LT13.joint, 'near', false);
     }
 
-    // Heavy projecting grey perimeter cornice / gutter band wrapping the entire box (lt13-01.jpg)
-    b.prism(offset(ring, 0.55), yCorniceBot, yCorniceTop, PAL.metalMid, {
+    // --- 2. Two-step grey-brown cornice (#6E6863) & low hipped standing-seam metal roof (lt13/01, 02) ---
+    // Lower step of the cornice (overhang 0.35 m)
+    b.prism(offset(ring, 0.35), yCorniceBot, yCorniceBot + 0.34, LT13.cornice, {
       bottom: PAL.soffitDark,
-      top: PAL.roofDeck,
+      top: LT13.cornice,
       reach: 'always',
-      collide: false,
-    });
-    // Thin crisp shadow drip lip directly under the cornice
-    b.prism(offset(ring, 0.32), yCorniceBot - 0.22, yCorniceBot, PAL.soffitDark, {
-      top: false,
-      bottom: PAL.soffitDark,
-      reach: 'mid',
       collide: false,
       occlude: false,
     });
+    // Upper projecting eave fascia step (overhang 0.65 m)
+    const roofEaveRing = offset(ring, 0.65);
+    b.prism(roofEaveRing, yCorniceBot + 0.34, yCorniceTop, LT13.cornice, {
+      bottom: LT13.cornice,
+      top: LT13.roofMetal,
+      reach: 'always',
+      collide: false,
+      occlude: false,
+    });
+    // Low hipped ribbed grey metal roof (~1.65 m rise, NO barrel arch!)
+    hippedRoof(b, roofEaveRing, yCorniceTop, yCorniceTop + 1.65, LT13.roofMetal);
 
-    // --- 2. Shallow curved standing-seam silver-grey metal barrel-vault roof (lt13-01.jpg, lt-fass-01.jpg) ---
-    // Ridge runs E-W (-nW) while the standing-seam metal roof arches N-S (uN), showing its curved
-    // grey fascia gable end toward Kent Ridge Drive & sweeping down toward Arts Link (lt13-01.jpg)
-    const uE: P2 = [-nW[0], -nW[1]];
-    const roofCenter: P2 = [
-      (wA[0] + wB[0]) / 2 + uE[0] * 11.4,
-      (wA[1] + wB[1]) / 2 + uE[1] * 11.4,
-    ];
-    barrelRoof(b, roofCenter, uE, -11.0, 11.0, 9.8, yCorniceTop + 0.2, 2.35, PAL.roofBarrel, PAL.tileOffWhite, 12);
+    // --- 3. Facade openings & straight slate-grey `LT13` signage (lt13/01, 02, 03) ---
+    // High small dark window pair in the north wall (lt13/01.jpg left)
+    wallBox(b, nEdgeA, nEdgeB, 2.2, 6.4, yCorniceBot - 2.35, yCorniceBot - 1.15, 0.01, 0.09, PAL.glassDark, 'far', false);
+    wallBox(b, nEdgeA, nEdgeB, 2.1, 6.5, yCorniceBot - 2.43, yCorniceBot - 1.07, 0.0, 0.06, PAL.metalDark, 'mid', false);
+    wallBox(b, nEdgeA, nEdgeB, 4.25, 4.35, yCorniceBot - 2.35, yCorniceBot - 1.15, 0.05, 0.11, PAL.metalDark, 'near', false);
 
-    // --- 3. West facade details: high grey louver vent, lower timber service door & `LT13` sign ---
-    // High recessed grey rectangular metal louver vent near left/NW corner of e10 (lt13-01.jpg)
-    wallBox(b, wA, wB, Lwest - 4.6, Lwest - 1.2, yCorniceBot - 3.0, yCorniceBot - 1.5, 0.0, 0.14, PAL.metalMid, 'mid');
-    wallBox(b, wA, wB, Lwest - 4.4, Lwest - 1.4, yCorniceBot - 2.85, yCorniceBot - 1.65, 0.05, 0.16, PAL.louvreDark, 'near');
+    // High rectangular window/louver pair on the south-west bevel (lt13/03.jpg right)
+    wallBox(b, swA, swB, 1.6, 6.8, yCorniceBot - 2.4, yCorniceBot - 1.1, 0.01, 0.1, PAL.metalMid, 'mid', false);
+    wallBox(b, swA, swB, 1.5, 6.9, yCorniceBot - 2.48, yCorniceBot - 1.02, 0.0, 0.06, PAL.metalDark, 'mid', false);
+    wallBox(b, swA, swB, 4.15, 4.25, yCorniceBot - 2.4, yCorniceBot - 1.1, 0.06, 0.12, PAL.metalDark, 'near', false);
 
-    // Lower recessed timber service door under slim metal rain hood (lt13-01.jpg bottom left)
-    const gDoor = site.ground(wB[0] - uN[0] * 2.5, wB[1] - uN[1] * 2.5);
-    wallBox(b, wA, wB, Lwest - 3.6, Lwest - 1.4, gDoor - 0.2, gDoor + 2.2, 0.01, 0.1, PAL.timberDoor, 'near');
-    wallBox(b, wA, wB, Lwest - 4.1, Lwest - 0.9, gDoor + 2.25, gDoor + 2.42, 0.0, 0.65, PAL.metalMid, 'near');
-
-    // Raised dark charcoal uppercase `LT13` signage on upper right (south-west) of west facade (fass-sign-01.jpg)
+    // Crisp straight slate-grey uppercase `LT13` near the top-right corner of the west front (lt13/01-03)
     wallText(b, wA, wB, 'LT13', {
-      fromLeft: 15.5,
-      y: yCorniceBot - 2.2,
-      height: 1.05,
-      out: 0.14,
-      surface: PAL.signDark,
-      spacing: 1.08,
-      depth: 0.1,
-      reach: 'far',
+      fromLeft: 14.4,
+      y: yCorniceBot - 2.0,
+      height: 1.08,
+      out: 0.12,
+      surface: LT13.signSlate,
+      font: 'helvetiker_bold',
+      spacing: 1.06,
+      depth: 0.09,
+      reach: 'always',
     });
 
-    // --- 4. Iconic multi-colour 3D FASS monument sign on the grass verge (fass-sign-01.jpg) ---
-    // Camera resected from the wall's vertical joints in fass-sign-01.jpg: the sign stands between the covered
-    // linkway and the road, north of the linkway's branch, turned about 43 degrees off the wall to face the road.
-    const signCx = wA[0] + uN[0] * 12.4 + nW[0] * 6.8;
-    const signCz = wA[1] + uN[1] * 12.4 + nW[1] * 6.8;
+    // --- 4. Dark sloping covered-walkway lean-to roof along the foot of the west front (lt13/01, 02, 03) ---
+    const gWestMid = site.ground((wA[0] + wB[0]) / 2, (wA[1] + wB[1]) / 2);
+    const yLeanTop = gWestMid + 3.25;
+    const yLeanBot = gWestMid + 2.45;
+    const leanOut = 2.65;
+    const lp0: P3 = [wA[0] + nW[0] * 0.05, yLeanTop, wA[1] + nW[1] * 0.05];
+    const lp1: P3 = [wB[0] + nW[0] * 0.05, yLeanTop, wB[1] + nW[1] * 0.05];
+    const lp2: P3 = [wB[0] + nW[0] * leanOut, yLeanBot, wB[1] + nW[1] * leanOut];
+    const lp3: P3 = [wA[0] + nW[0] * leanOut, yLeanBot, wA[1] + nW[1] * leanOut];
+    const leanN: P3 = [nW[0] * 0.3, 0.95, nW[1] * 0.3];
+    b.face([lp0, lp3, lp2, lp1], leanN, LT13.leanTo, 'far');
+    b.face([lp0, lp1, lp2, lp3], [-leanN[0], -leanN[1], -leanN[2]], PAL.soffitDark, 'mid');
+    // Slim dark posts under the lean-to eave
+    for (let u = 1.5; u <= Lwest - 1.0; u += 4.5) {
+      const px = wA[0] + uN[0] * u + nW[0] * (leanOut - 0.25);
+      const pz = wA[1] + uN[1] * u + nW[1] * (leanOut - 0.25);
+      const gp = site.ground(px, pz);
+      b.column(px, pz, 0.08, gp - 0.3, yLeanBot + 0.05, PAL.metalDark, 'mid');
+    }
+
+    // Concrete stair with metal rails climbing along the north side between LT13 and AS2 (lt13/01.jpg left)
+    const stBot: P2 = [-622.6, 155.8];
+    const stTop: P2 = [-614.2, 153.8];
+    const yStBot = site.ground(stBot[0], stBot[1]);
+    const yStTop = Math.max(yStBot + 2.0, site.ground(stTop[0], stTop[1]));
+    b.stairs(stBot, stTop, 1.8, yStBot, yStTop, PAL.concrete);
+    b.railing([stBot, stTop], yStBot + 0.9, 1.0, PAL.metalMid, null, false);
+
+    // --- 5. Multi-colour 3D FASS monument sign on the grass verge (lt13/01 right, lt13/03) ---
+    const signCx = wA[0] + uN[0] * 11.4 + nW[0] * 6.8;
+    const signCz = wA[1] + uN[1] * 11.4 + nW[1] * 6.8;
     const readDir: P2 = [nW[0] * 0.736 - uN[0] * 0.677, nW[1] * 0.736 - uN[1] * 0.677];
     const signOut: P2 = [uN[0] * 0.736 + nW[0] * 0.677, uN[1] * 0.736 + nW[1] * 0.677];
     const gSign = site.ground(signCx, signCz);
-    const plinthRing = localRect([signCx, signCz], readDir, -2.02, 2.02, -0.35, 0.35);
-    b.prism(plinthRing, gSign - 0.8, gSign + 0.85, PAL.whiteWall, { reach: 'mid', occlude: false });
+    const plinthRing = localRect([signCx, signCz], readDir, -1.95, 1.95, -0.34, 0.34);
+    b.prism(plinthRing, gSign - 0.8, gSign + 0.7, PAL.whiteWall, { reach: 'mid', occlude: false });
     const signFace = (leftOff: number, y: number): [number, number, number] => [
-      signCx + readDir[0] * (leftOff - 1.75) + signOut[0] * 0.36,
+      signCx + readDir[0] * (leftOff - 1.7) + signOut[0] * 0.35,
       y,
-      signCz + readDir[1] * (leftOff - 1.75) + signOut[1] * 0.36,
+      signCz + readDir[1] * (leftOff - 1.7) + signOut[1] * 0.35,
     ];
     b.text('NUS', {
-      at: signFace(0.15, gSign + 0.32),
+      at: signFace(0.15, gSign + 0.22),
       along: readDir,
-      height: 0.28,
+      height: 0.26,
       surface: PAL.signNavy,
       depth: 0.05,
       reach: 'near',
     });
-    // Stacked multi-colour 3D architectural letters atop the plinth (fass-sign-01.jpg)
     b.text('Sciences', {
-      at: signFace(0.05, gSign + 0.91),
+      at: signFace(0.05, gSign + 0.76),
       along: readDir,
       font: 'helvetiker_bold',
-      height: 0.56,
+      height: 0.54,
       surface: PAL.signBlue,
-      depth: 0.16,
+      depth: 0.15,
       reach: 'mid',
     });
     b.text('&', {
-      at: signFace(0.1, gSign + 1.60),
+      at: signFace(0.1, gSign + 1.42),
       along: readDir,
       font: 'helvetiker_bold',
-      height: 0.56,
+      height: 0.54,
       surface: PAL.signGreen,
-      depth: 0.16,
+      depth: 0.15,
       reach: 'mid',
     });
     b.text('Social', {
-      at: signFace(0.87, gSign + 1.60),
+      at: signFace(0.84, gSign + 1.42),
       along: readDir,
       font: 'helvetiker_bold',
-      height: 0.56,
+      height: 0.54,
       surface: PAL.signBlue,
-      depth: 0.16,
+      depth: 0.15,
       reach: 'mid',
     });
     b.text('Arts', {
-      at: signFace(0.65, gSign + 2.26),
+      at: signFace(0.62, gSign + 2.06),
       along: readDir,
       font: 'helvetiker_bold',
-      height: 0.61,
+      height: 0.58,
       surface: PAL.signRed,
-      depth: 0.16,
+      depth: 0.15,
       reach: 'mid',
     });
     b.text('of', {
-      at: signFace(0.05, gSign + 2.47),
+      at: signFace(0.05, gSign + 2.25),
       along: readDir,
       font: 'helvetiker_bold',
-      height: 0.32,
+      height: 0.3,
       surface: PAL.signGrey,
       depth: 0.14,
       reach: 'mid',
     });
     b.text('Faculty', {
-      at: signFace(0.85, gSign + 2.98),
+      at: signFace(0.82, gSign + 2.74),
       along: readDir,
       font: 'helvetiker_bold',
-      height: 0.59,
+      height: 0.56,
       surface: PAL.signGreen,
-      depth: 0.16,
+      depth: 0.15,
       reach: 'mid',
     });
 
-    // --- 5. Sloped grass embankment planting: sealing-wax palms & clipped shrubs (lt13-01.jpg, lt-fass-01.jpg) ---
-    const palmBed = clean([
-      [wA[0] + nW[0] * 0.8, wA[1] + nW[1] * 0.8],
-      [wB[0] + nW[0] * 0.8, wB[1] + nW[1] * 0.8],
-      [wB[0] + nW[0] * 3.8, wB[1] + nW[1] * 3.8],
-      [wA[0] + nW[0] * 3.8, wA[1] + nW[1] * 3.8],
+    // --- 6. Arts Link entrance directory board & green street sign (lt13/02.jpg bottom-left) ---
+    const dirX = -636.2;
+    const dirZ = 177.2;
+    const gDir = site.ground(dirX, dirZ);
+    const dirYaw = Math.atan2(uN[1], uN[0]);
+    b.box([dirX, gDir - 0.1, dirZ], [2.2, 1.55, 0.16], LT13.dirGrey, { yaw: dirYaw, reach: 'mid' });
+    b.box([dirX, gDir + 1.32, dirZ], [2.22, 0.34, 0.18], LT13.dirOrange, { yaw: dirYaw, reach: 'mid' });
+    // Green `Arts Link` road name sign on tall silver pole beside the board
+    b.column(dirX - 1.2, dirZ + 1.2, 0.05, gDir - 0.2, gDir + 2.6, PAL.steelGalv, 'near');
+    b.box([dirX - 1.2, gDir + 2.35, dirZ + 1.2], [1.1, 0.26, 0.06], LT13.streetGreen, { yaw: dirYaw, reach: 'near' });
+
+    // --- 7. 2023 Garden: clipped layered hedges, round topiary, 4–5 m flat-topped trees & NW raintree (NO 2006 palms!) ---
+    const gardenBed = clean([
+      [wA[0] + nW[0] * 1.4, wA[1] + nW[1] * 1.4],
+      [wB[0] + nW[0] * 1.4, wB[1] + nW[1] * 1.4],
+      [wB[0] + nW[0] * 5.6, wB[1] + nW[1] * 5.6],
+      [wA[0] + nW[0] * 5.6, wA[1] + nW[1] * 5.6],
     ]);
-    b.planting(palmBed, { size: 0.85, density: 1.5 });
-    for (const u of [2.5, 6.2, 10.5, 14.5, 17.5]) {
-      const px = wA[0] + uN[0] * u + nW[0] * 1.9;
-      const pz = wA[1] + uN[1] * u + nW[1] * 1.9;
-      b.tree({ x: px, z: pz, radius: 1.9, species: 'palm' });
+    b.planting(gardenBed, { size: 0.72, density: 1.8 });
+    // 3–4 small flat-topped layered ornamental trees (4–5 m) + round topiary shrubs in front of LT13 (lt13/01, 02)
+    for (const [u, d, r, sp] of [
+      [3.5, 4.2, 2.2, 'ornamental'],
+      [8.2, 4.8, 2.4, 'ornamental'],
+      [13.4, 4.5, 2.3, 'ornamental'],
+      [16.8, 3.8, 1.5, 'shrub'],
+      [5.8, 5.2, 1.3, 'shrub'],
+    ] as const) {
+      b.tree({ x: wA[0] + uN[0] * u + nW[0] * d, z: wA[1] + uN[1] * u + nW[1] * d, radius: r, species: sp });
     }
+    // Iconic big raintree on the north-west lawn between LT13 and AS2 (lt13/01, 02)
+    b.tree({ x: -628.8, z: 162.5, radius: 6.2, species: 'raintree' });
   },
 });

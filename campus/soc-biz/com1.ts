@@ -68,7 +68,7 @@ const YAW_FACE = Math.atan2(UZ, UX);
 
 export default defineBuilding({
   id: 'soc-com1',
-  replaces: [ID],
+  replaces: [ID, 'w1150078058'],
   sources: [
     'refs/com1/01.jpg (2023): dark green-blue cantilevered glass box, `NUS School of Computing`, 2.5 m salmon granite pier, recessed glass foyer bay, raintree & palm clump',
     'refs/com1/02.jpg (2023): 3-storey cream office wing with plain 1.5 m parapet, solid 30-degree teal glass awnings on all 3 floors, row of round trees',
@@ -312,17 +312,17 @@ export default defineBuilding({
 
     // Recessed 3-storey vertical green-glass curtain bay immediately right of the salmon granite pier (01.jpg!)
     // Open at ground floor for SIDE_DOOR_T = 2.8 (person exiting in 01.jpg, OSM w1201226106)
-    b.glazing([W(slotT1, -0.25), W(slotT0, -0.25)], {
+    b.glazing([W(slotT1 - 0.18, -0.25), W(slotT0 + 0.04, -0.25)], {
       y0: yL2 - 0.5,
       y1: yBoxTop + 0.1,
-      bay: 1.8,
+      bay: 1.7,
       glass: GLASS_BOX,
       mullion: { width: 0.06, depth: 0.07, surface: FRAME_TEAL },
       transoms: [yL2, yL2 + floorH, yL2 + 2 * floorH],
       collide: false,
     });
-    // Left/right return cheek framing the recessed glass slot
-    wallBox(b, W(slotT1, -0.25), W(slotT1, 0.3), 0, 0.55, yFloor, yBoxTop + 0.1, -0.15, 0.15, RENDER, 'mid');
+    // Right return cheek framing the recessed glass slot (cleanly clear of glazing plane to avoid z-fighting)
+    wallBox(b, W(slotT1, -0.25), W(slotT1, 0.35), 0, 0.6, yFloor, yBoxTop + 0.1, -0.14, 0.14, RENDER, 'mid');
 
     // 6 dark-teal flat/tubular steel outrigger struts projecting forward from the granite lintel below the glass box (05.jpg)
     for (let i = 0; i < 6; i++) {
