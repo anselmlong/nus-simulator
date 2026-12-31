@@ -204,7 +204,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
   get no box. Unsurveyed stops now default to the plain BUS1 box (the drawing has no hatching). New
   `scripts/kartaview.py plan` draws a top-down ground view with a 1 m grid. Spots isb-as5-box, isb-raffles-box. Bays,
   the rest of the stops and the AS 5 shelter position are split off at the end.
-- [ ] AS 5 U-drain run beyond the photo: it is drawn only from the pad's east corner to the frame edge (~5.5 m); the
+- [ ] (in progress 2026-12-31, scheduled run) AS 5 U-drain run beyond the photo: it is drawn only from the pad's east corner to the frame edge (~5.5 m); the
       photo shows it running on east toward Computing Drive and Esri z19 imagery is canopy-covered there. Extend it
       (and check whether it also runs west of the pad, behind the planter) once a street-level photo shows its run.
       (blocked: needs a street-level photo)
