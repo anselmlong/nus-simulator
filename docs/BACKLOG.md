@@ -214,7 +214,7 @@ Items written before the rebuild name files under `src/`. Those files are gone. 
   `extent: "footpath"` now draws it along the strip in runs broken by the pad and a 3.5 m skip at the steps
   (enrich_world.py; world busStops uDrain is now `runs`); 23.5 + 53 + 103 m. Spots isb-as5-drain-steps, -east.
   The skip width and the strip's far west ~10 m are guesses (low confidence).
-- [ ] North Buona Vista Road slip w168241645 still has a ~R 9 m fillet at its 2.6 m OSM segment ((997.05, -351.56) ->
+- [ ] (in progress 2026-12-31, scheduled run) North Buona Vista Road slip w168241645 still has a ~R 9 m fillet at its 2.6 m OSM segment ((997.05, -351.56) ->
       (999.58, -352.19)). (2026-12-23, blocked: tree canopy covers the whole slip on current Esri z19 and on Wayback
       2015-08 / 2016-11 / 2018-01 / 2019-06 / 2020-12 / 2022-06 / 2024-03; needs a street-level photo or clearer
       imagery before moving / dropping the node via road_overrides.json pts.)
