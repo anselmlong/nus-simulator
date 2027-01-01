@@ -37,7 +37,9 @@ const SECURITY_BLUE = '#2563eb';
 const DEFAULT_PING_COLOR = '#ef4444';
 
 const MIN_REPAINT_INTERVAL = 1 / 18;
+const LOW_POWER_REPAINT_INTERVAL = 1 / 8;
 const IDLE_ENTITY_REFRESH = 0.22;
+const LOW_POWER_IDLE_REFRESH = 0.5;
 const PING_DURATION = 1.35;
 const FONT = "700 10px system-ui, -apple-system, 'Segoe UI', sans-serif";
 
@@ -109,6 +111,7 @@ export class Minimap {
   private base: CampusMapBase | null = null;
   private pings: RadarPing[] = [];
   private hidden = false;
+  private lowPower = false;
   private disposed = false;
 
   private paintCooldown = 0;
@@ -187,6 +190,12 @@ export class Minimap {
     }
   }
 
+  setLowPower(low: boolean): void {
+    if (this.lowPower === low) return;
+    this.lowPower = low;
+    this.dirty = true;
+  }
+
   update(dt: number): void {
     if (this.disposed) return;
     const safeDt = Number.isFinite(dt) && dt > 0 ? Math.min(dt, 0.25) : 0;
@@ -213,7 +222,8 @@ export class Minimap {
       Math.abs(me.yaw - this.lastYaw) > 0.02;
 
     const hasSecurity = (this.host.security?.().length ?? 0) > 0;
-    const refreshInterval = hasSecurity ? 0.11 : IDLE_ENTITY_REFRESH;
+    const idleRefreshInterval = this.lowPower ? LOW_POWER_IDLE_REFRESH : IDLE_ENTITY_REFRESH;
+    const refreshInterval = hasSecurity ? 0.11 : idleRefreshInterval;
     if (moved || this.idleRefresh >= refreshInterval) {
       this.dirty = true;
     }
@@ -222,7 +232,7 @@ export class Minimap {
       this.paint(me);
       this.dirty = false;
       this.idleRefresh = 0;
-      this.paintCooldown = MIN_REPAINT_INTERVAL;
+      this.paintCooldown = this.lowPower ? LOW_POWER_REPAINT_INTERVAL : MIN_REPAINT_INTERVAL;
     }
   }
 
@@ -232,7 +242,7 @@ export class Minimap {
 
     const cssW = this.canvas.clientWidth || (this.phone ? 96 : 140);
     const cssH = this.canvas.clientHeight || (this.phone ? 96 : 140);
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const dpr = Math.min(this.lowPower ? 1 : 2, window.devicePixelRatio || 1);
     const pw = Math.max(1, Math.round(cssW * dpr));
     const ph = Math.max(1, Math.round(cssH * dpr));
 
@@ -288,9 +298,11 @@ export class Minimap {
 
       g.fillStyle = BUILDING_FILL;
       g.fill(this.base.buildings);
-      g.strokeStyle = BUILDING_STROKE;
-      g.lineWidth = 0.8 / scale;
-      g.stroke(this.base.buildings);
+      if (!this.lowPower) {
+        g.strokeStyle = BUILDING_STROKE;
+        g.lineWidth = 0.8 / scale;
+        g.stroke(this.base.buildings);
+      }
       g.restore();
     }
 

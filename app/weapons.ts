@@ -1,11 +1,11 @@
 import './weapons.css';
 import * as THREE from 'three';
 import { mergeParts, type PartSpec } from './cats.ts';
+import type { AvatarForm, WeaponKind } from './character.ts';
 import * as M from './materials.ts';
 import type { Walk } from './walk.ts';
 
-export type WeaponKind = 'none' | 'smg' | 'rpg';
-export type AvatarForm = 'student' | 'cat' | 'chicken';
+export type { AvatarForm, WeaponKind };
 
 export interface WeaponsDeps {
   scene: THREE.Scene;
@@ -59,6 +59,7 @@ const PARTICLE_POOL = 320;
 const ROCKET_POOL = 6;
 const EXPLOSION_POOL = 6;
 
+const WEAPONS: readonly WeaponKind[] = ['none', 'smg', 'rpg'];
 const FORMS: readonly AvatarForm[] = ['student', 'cat', 'chicken'];
 const FORM_LABELS: Record<AvatarForm, string> = {
   student: 'Student',
@@ -247,6 +248,7 @@ export class Weapons {
   private activeExplosions = 0;
 
   // Scratch math objects (zero per-frame GC churn)
+  private readonly zeroMat = new THREE.Matrix4().makeScale(0, 0, 0);
   private tmpMat = new THREE.Matrix4();
   private tmpQuat = new THREE.Quaternion();
   private tmpEuler = new THREE.Euler();
@@ -258,6 +260,21 @@ export class Weapons {
   private tmpRight = new THREE.Vector3();
   private tmpUp = new THREE.Vector3();
   private tmpLook = new THREE.Vector3();
+  private readonly tmpHit = { x: 0, y: 0, z: 0 };
+  private rayAx = 0;
+  private rayAz = 0;
+  private rayBx = 0;
+  private rayBz = 0;
+  private rayMinY = 0;
+  private rayMaxY = 0;
+  private rayWallHit = false;
+  private readonly checkWallCross = (W: Float32Array, i: number): void => {
+    if (this.rayWallHit) return;
+    if (this.rayMaxY < W[i + 4] || this.rayMinY > W[i + 5]) return;
+    if (segCross2D(this.rayAx, this.rayAz, this.rayBx, this.rayBz, W[i], W[i + 1], W[i + 2], W[i + 3])) {
+      this.rayWallHit = true;
+    }
+  };
   private readonly upAxis = new THREE.Vector3(0, 1, 0);
   private readonly forwardAxis = new THREE.Vector3(0, 0, 1);
 
@@ -286,6 +303,7 @@ export class Weapons {
     this.tracerMesh.frustumCulled = false;
     this.tracerMesh.visible = false;
     for (let i = 0; i < TRACER_POOL; i++) {
+      this.tracerMesh.setMatrixAt(i, this.zeroMat);
       this.tracerMesh.setColorAt(i, this.tmpColor.setHex(i % 2 === 0 ? 0xffc845 : 0xff9224));
     }
     this.tracers = Array.from({ length: TRACER_POOL }, () => ({
@@ -309,6 +327,7 @@ export class Weapons {
     this.particleMesh.frustumCulled = false;
     this.particleMesh.visible = false;
     for (let i = 0; i < PARTICLE_POOL; i++) {
+      this.particleMesh.setMatrixAt(i, this.zeroMat);
       this.particleMesh.setColorAt(i, this.tmpColor.setHex(0xffffff));
     }
     this.particles = Array.from({ length: PARTICLE_POOL }, () => ({
@@ -683,7 +702,8 @@ export class Weapons {
 
   private syncUi(): void {
     this.barEl.hidden = this.hidden;
-    for (const kind of ['none', 'smg', 'rpg'] as const) {
+    for (let i = 0; i < WEAPONS.length; i++) {
+      const kind = WEAPONS[i];
       this.weaponBtns[kind].setAttribute('aria-pressed', String(this._weapon === kind));
     }
     this.formIconSpan.innerHTML = FORM_SVGS[this._form];
@@ -941,7 +961,13 @@ export class Weapons {
       this.tmpDir.set(lx / ld, ly / ld, lz / ld);
     }
 
-    const slot = this.rockets.find((r) => !r.active) ?? this.rockets[0];
+    let slot = this.rockets[0];
+    for (let i = 0; i < this.rockets.length; i++) {
+      if (!this.rockets[i].active) {
+        slot = this.rockets[i];
+        break;
+      }
+    }
     if (!slot.active) this.activeRockets++;
     slot.active = true;
     slot.x = muzzle.x;
@@ -1033,25 +1059,7 @@ export class Weapons {
     }
 
     // kind === 'boom': full visual fireball + shockwave + embers + distance-attenuated explosion SFX
-    const slot = this.explosions.find((e) => !e.active) ?? this.explosions[0];
-    if (!slot.active) this.activeExplosions++;
-    slot.active = true;
-    slot.x = x;
-    slot.y = y;
-    slot.z = z;
-    const g = this.deps.walk.approxGround(x, z);
-    slot.ringY = g !== null ? Math.max(g + 0.08, Math.min(y, g + 1.2)) : y + 0.08;
-    slot.age = 0;
-    slot.core.position.set(x, y, z);
-    slot.core.scale.setScalar(0.35);
-    slot.coreMat.opacity = 1;
-    slot.outer.position.set(x, y, z);
-    slot.outer.scale.setScalar(0.5);
-    slot.outerMat.opacity = 0.92;
-    slot.ring.position.set(x, slot.ringY, z);
-    slot.ring.scale.setScalar(0.6);
-    slot.ringMat.opacity = 0.9;
-    slot.group.visible = true;
+    this.startExplosionSlot(x, y, z);
 
     for (let i = 0; i < 20; i++) {
       const theta = Math.random() * Math.PI * 2;
@@ -1095,31 +1103,41 @@ export class Weapons {
     this.deps.wake();
   }
 
-  private detonate(ex: number, ey: number, ez: number): void {
-    // 1. Spawn expanding fireball + ground shockwave ring
-    const slot = this.explosions.find((e) => !e.active) ?? this.explosions[0];
+  private startExplosionSlot(x: number, y: number, z: number): void {
+    let slot = this.explosions[0];
+    for (let i = 0; i < this.explosions.length; i++) {
+      if (!this.explosions[i].active) {
+        slot = this.explosions[i];
+        break;
+      }
+    }
     if (!slot.active) this.activeExplosions++;
     slot.active = true;
-    slot.x = ex;
-    slot.y = ey;
-    slot.z = ez;
-    const g = this.deps.walk.approxGround(ex, ez);
-    slot.ringY = g !== null ? Math.max(g + 0.08, Math.min(ey, g + 1.2)) : ey + 0.08;
+    slot.x = x;
+    slot.y = y;
+    slot.z = z;
+    const g = this.deps.walk.approxGround(x, z);
+    slot.ringY = g !== null ? Math.max(g + 0.08, Math.min(y, g + 1.2)) : y + 0.08;
     slot.age = 0;
 
-    slot.core.position.set(ex, ey, ez);
+    slot.core.position.set(x, y, z);
     slot.core.scale.setScalar(0.35);
     slot.coreMat.opacity = 1;
 
-    slot.outer.position.set(ex, ey, ez);
+    slot.outer.position.set(x, y, z);
     slot.outer.scale.setScalar(0.5);
     slot.outerMat.opacity = 0.92;
 
-    slot.ring.position.set(ex, slot.ringY, ez);
+    slot.ring.position.set(x, slot.ringY, z);
     slot.ring.scale.setScalar(0.6);
     slot.ringMat.opacity = 0.9;
 
     slot.group.visible = true;
+  }
+
+  private detonate(ex: number, ey: number, ez: number): void {
+    // 1. Spawn expanding fireball + ground shockwave ring
+    this.startExplosionSlot(ex, ey, ez);
 
     // 2. Spawn 56 debris/ember/spark/smoke particles in the single instanced pool
     // 22 fiery orange embers
@@ -1240,7 +1258,10 @@ export class Weapons {
     if (g !== null && by <= g + 0.06) {
       const denom = ay - by;
       const t = denom > 1e-4 ? Math.max(0, Math.min(1, (ay - g) / denom)) : 1;
-      return { x: ax + (bx - ax) * t, y: g + 0.06, z: az + (bz - az) * t };
+      this.tmpHit.x = ax + (bx - ax) * t;
+      this.tmpHit.y = g + 0.06;
+      this.tmpHit.z = az + (bz - az) * t;
+      return this.tmpHit;
     }
 
     // Floor / roof slab crossed downward
@@ -1249,7 +1270,10 @@ export class Weapons {
       if (sf !== null && by <= sf + 0.06) {
         const denom = ay - by;
         const t = denom > 1e-4 ? Math.max(0, Math.min(1, (ay - sf) / denom)) : 1;
-        return { x: ax + (bx - ax) * t, y: sf + 0.06, z: az + (bz - az) * t };
+        this.tmpHit.x = ax + (bx - ax) * t;
+        this.tmpHit.y = sf + 0.06;
+        this.tmpHit.z = az + (bz - az) * t;
+        return this.tmpHit;
       }
     } else if (by > ay) {
       // Overhead ceiling / canopy crossed upward
@@ -1257,32 +1281,39 @@ export class Weapons {
       if (cl !== null && by >= cl - 0.06) {
         const denom = by - ay;
         const t = denom > 1e-4 ? Math.max(0, Math.min(1, (cl - ay) / denom)) : 1;
-        return { x: ax + (bx - ax) * t, y: cl - 0.06, z: az + (bz - az) * t };
+        this.tmpHit.x = ax + (bx - ax) * t;
+        this.tmpHit.y = cl - 0.06;
+        this.tmpHit.z = az + (bz - az) * t;
+        return this.tmpHit;
       }
     }
 
     // Wall segment intersection across any elevation
-    let wallHit = false;
+    this.rayWallHit = false;
+    this.rayAx = ax;
+    this.rayAz = az;
+    this.rayBx = bx;
+    this.rayBz = bz;
+    this.rayMinY = Math.min(ay, by) - 0.12;
+    this.rayMaxY = Math.max(ay, by) + 0.12;
     const mx = (ax + bx) * 0.5;
     const mz = (az + bz) * 0.5;
-    const minY = Math.min(ay, by) - 0.12;
-    const maxY = Math.max(ay, by) + 0.12;
     const segR = Math.hypot(bx - ax, bz - az) * 0.5 + 0.5;
-    walk.eachWallNear(mx, mz, segR, (W, i) => {
-      if (wallHit) return;
-      if (maxY < W[i + 4] || minY > W[i + 5]) return;
-      if (segCross2D(ax, az, bx, bz, W[i], W[i + 1], W[i + 2], W[i + 3])) {
-        wallHit = true;
-      }
-    });
-    if (wallHit) {
-      return { x: mx, y: (ay + by) * 0.5, z: mz };
+    walk.eachWallNear(mx, mz, segR, this.checkWallCross);
+    if (this.rayWallHit) {
+      this.tmpHit.x = mx;
+      this.tmpHit.y = (ay + by) * 0.5;
+      this.tmpHit.z = mz;
+      return this.tmpHit;
     }
 
     // Fallback overlap check via walk.resolve (catches grazing parallel walls)
     const [rx, rz] = walk.resolve(bx, bz, by - 1.0);
     if ((rx - bx) * (rx - bx) + (rz - bz) * (rz - bz) > 1e-4) {
-      return { x: rx, y: by, z: rz };
+      this.tmpHit.x = rx;
+      this.tmpHit.y = by;
+      this.tmpHit.z = rz;
+      return this.tmpHit;
     }
 
     return null;
@@ -1496,17 +1527,12 @@ export class Weapons {
     let live = 0;
     for (let i = 0; i < TRACER_POOL; i++) {
       const t = this.tracers[i];
-      if (!t.active) {
-        this.tmpMat.makeScale(0, 0, 0);
-        this.tracerMesh.setMatrixAt(i, this.tmpMat);
-        continue;
-      }
+      if (!t.active) continue;
       t.age += dt;
       const u = t.age / t.life;
       if (u >= 1) {
         t.active = false;
-        this.tmpMat.makeScale(0, 0, 0);
-        this.tracerMesh.setMatrixAt(i, this.tmpMat);
+        this.tracerMesh.setMatrixAt(i, this.zeroMat);
         continue;
       }
       live++;
@@ -1515,8 +1541,7 @@ export class Weapons {
       const dz = t.ez - t.sz;
       const total = Math.hypot(dx, dy, dz);
       if (total < 0.05) {
-        this.tmpMat.makeScale(0, 0, 0);
-        this.tracerMesh.setMatrixAt(i, this.tmpMat);
+        this.tracerMesh.setMatrixAt(i, this.zeroMat);
         continue;
       }
       this.tmpDir.set(dx / total, dy / total, dz / total);
@@ -1548,16 +1573,11 @@ export class Weapons {
     let live = 0;
     for (let i = 0; i < PARTICLE_POOL; i++) {
       const p = this.particles[i];
-      if (!p.active) {
-        this.tmpMat.makeScale(0, 0, 0);
-        this.particleMesh.setMatrixAt(i, this.tmpMat);
-        continue;
-      }
+      if (!p.active) continue;
       p.age += dt;
       if (p.age >= p.life) {
         p.active = false;
-        this.tmpMat.makeScale(0, 0, 0);
-        this.particleMesh.setMatrixAt(i, this.tmpMat);
+        this.particleMesh.setMatrixAt(i, this.zeroMat);
         continue;
       }
       live++;

@@ -344,6 +344,7 @@ export class CampusSecurity {
   private readonly guards: GuardUnit[] = [];
   private readonly buggies: BuggyUnit[] = [];
   private readonly ownedMaterials: THREE.Material[] = [];
+  private posCache: { x: number; z: number; buggy: boolean }[] = [];
 
   private readonly arrestBar: HTMLDivElement;
   private readonly arrestFill: HTMLDivElement;
@@ -465,15 +466,37 @@ export class CampusSecurity {
     return this._busted;
   }
 
-  getPositions(): { x: number; z: number; buggy: boolean }[] {
-    const out: { x: number; z: number; buggy: boolean }[] = [];
-    for (const g of this.guards) {
-      if (g.state === 'active') out.push({ x: g.x, z: g.z, buggy: false });
+  getPositions(): readonly { x: number; z: number; buggy: boolean }[] {
+    const cache = this.posCache;
+    let count = 0;
+    for (let i = 0; i < this.guards.length; i++) {
+      const g = this.guards[i];
+      if (g.state !== 'active') continue;
+      const existing = cache[count];
+      if (existing) {
+        existing.x = g.x;
+        existing.z = g.z;
+        existing.buggy = false;
+      } else {
+        cache[count] = { x: g.x, z: g.z, buggy: false };
+      }
+      count++;
     }
-    for (const b of this.buggies) {
-      if (b.state === 'active') out.push({ x: b.x, z: b.z, buggy: true });
+    for (let i = 0; i < this.buggies.length; i++) {
+      const b = this.buggies[i];
+      if (b.state !== 'active') continue;
+      const existing = cache[count];
+      if (existing) {
+        existing.x = b.x;
+        existing.z = b.z;
+        existing.buggy = true;
+      } else {
+        cache[count] = { x: b.x, z: b.z, buggy: true };
+      }
+      count++;
     }
-    return out;
+    cache.length = count;
+    return cache;
   }
 
   blast(x: number, y: number, z: number, radius: number, power: number): { hitCount: number } {
@@ -955,59 +978,85 @@ export class CampusSecurity {
       this.ensurePool();
     }
 
+    let activeGuardCount = 0;
+    let freeGuard: GuardUnit | null = null;
+    for (let i = 0; i < this.guards.length; i++) {
+      const g = this.guards[i];
+      if (g.state === 'active') activeGuardCount++;
+      else if (!freeGuard && g.state === 'inactive') freeGuard = g;
+    }
+
     // Despawn excess guards smoothly (farthest first)
-    const activeGuards = this.guards.filter((g) => g.state === 'active');
-    if (activeGuards.length > targetGuards) {
-      activeGuards.sort(
-        (a, b) =>
-          Math.hypot(b.x - playerPos.x, b.z - playerPos.z) -
-          Math.hypot(a.x - playerPos.x, a.z - playerPos.z),
-      );
-      for (let i = 0; i < activeGuards.length - targetGuards; i++) {
-        activeGuards[i].state = 'despawning';
+    if (activeGuardCount > targetGuards) {
+      const excess = activeGuardCount - targetGuards;
+      for (let k = 0; k < excess; k++) {
+        let farthest: GuardUnit | null = null;
+        let maxDistSq = -1;
+        for (let i = 0; i < this.guards.length; i++) {
+          const g = this.guards[i];
+          if (g.state !== 'active') continue;
+          const dx = g.x - playerPos.x;
+          const dz = g.z - playerPos.z;
+          const dSq = dx * dx + dz * dz;
+          if (dSq > maxDistSq) {
+            maxDistSq = dSq;
+            farthest = g;
+          }
+        }
+        if (farthest) farthest.state = 'despawning';
       }
     }
 
+    let activeBuggyCount = 0;
+    let freeBuggy: BuggyUnit | null = null;
+    for (let i = 0; i < this.buggies.length; i++) {
+      const b = this.buggies[i];
+      if (b.state === 'active') activeBuggyCount++;
+      else if (!freeBuggy && b.state === 'inactive') freeBuggy = b;
+    }
+
     // Despawn excess buggies smoothly (farthest first)
-    const activeBuggies = this.buggies.filter((b) => b.state === 'active');
-    if (activeBuggies.length > targetBuggies) {
-      activeBuggies.sort(
-        (a, b) =>
-          Math.hypot(b.x - playerPos.x, b.z - playerPos.z) -
-          Math.hypot(a.x - playerPos.x, a.z - playerPos.z),
-      );
-      for (let i = 0; i < activeBuggies.length - targetBuggies; i++) {
-        activeBuggies[i].state = 'despawning';
+    if (activeBuggyCount > targetBuggies) {
+      const excess = activeBuggyCount - targetBuggies;
+      for (let k = 0; k < excess; k++) {
+        let farthest: BuggyUnit | null = null;
+        let maxDistSq = -1;
+        for (let i = 0; i < this.buggies.length; i++) {
+          const b = this.buggies[i];
+          if (b.state !== 'active') continue;
+          const dx = b.x - playerPos.x;
+          const dz = b.z - playerPos.z;
+          const dSq = dx * dx + dz * dz;
+          if (dSq > maxDistSq) {
+            maxDistSq = dSq;
+            farthest = b;
+          }
+        }
+        if (farthest) farthest.state = 'despawning';
       }
     }
 
     if (!canChase || this.spawnCooldown > 0) return;
 
     // Spawn missing guards
-    if (activeGuards.length < targetGuards) {
-      const slot = this.guards.find((g) => g.state === 'inactive');
-      if (slot) {
-        const spot = this.findSpawnSpot(playerPos, playerFeet, GUARD_RADIUS, false);
-        if (spot) {
-          this.activateGuard(slot, spot.x, spot.y, spot.z, playerPos);
-          this.spawnCooldown = 0.45;
-          return;
-        }
-        this.spawnCooldown = 0.4;
+    if (activeGuardCount < targetGuards && freeGuard) {
+      const spot = this.findSpawnSpot(playerPos, playerFeet, GUARD_RADIUS, false);
+      if (spot) {
+        this.activateGuard(freeGuard, spot.x, spot.y, spot.z, playerPos);
+        this.spawnCooldown = 0.45;
+        return;
       }
+      this.spawnCooldown = 0.4;
     }
 
     // Spawn missing buggies
-    if (activeBuggies.length < targetBuggies) {
-      const slot = this.buggies.find((b) => b.state === 'inactive');
-      if (slot) {
-        const spot = this.findSpawnSpot(playerPos, playerFeet, BUGGY_RADIUS, false);
-        if (spot) {
-          this.activateBuggy(slot, spot.x, spot.y, spot.z, playerPos);
-          this.spawnCooldown = 0.65;
-        } else {
-          this.spawnCooldown = 0.4;
-        }
+    if (activeBuggyCount < targetBuggies && freeBuggy) {
+      const spot = this.findSpawnSpot(playerPos, playerFeet, BUGGY_RADIUS, false);
+      if (spot) {
+        this.activateBuggy(freeBuggy, spot.x, spot.y, spot.z, playerPos);
+        this.spawnCooldown = 0.65;
+      } else {
+        this.spawnCooldown = 0.4;
       }
     }
   }

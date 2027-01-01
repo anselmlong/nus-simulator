@@ -8,7 +8,7 @@ import { BusDriver } from './bus-driver.ts';
 import { CampusBuses, type NearbyBus } from './buses.ts';
 import { CatMap, Tracker } from './cat-map.ts';
 import { CampusCats, CAT_SPECS, type NearbyCat } from './cats.ts';
-import { Character } from './character.ts';
+import { Character, type CharacterMotion } from './character.ts';
 import { ChatUI } from './chat.ts';
 import { Controls, EYE, type CamMode, type Mode } from './controls.ts';
 import { DialogueDirector } from './dialogue.ts';
@@ -17,9 +17,10 @@ import { Loader } from './loader.ts';
 import * as M from './materials.ts';
 import { Minimap } from './minimap.ts';
 import { CampusMissions } from './missions.ts';
-import { Multiplayer } from './multiplayer.ts';
+import { Multiplayer, type LocalPose } from './multiplayer.ts';
 import { People } from './npcs.ts';
 import { CampusSecurity } from './security.ts';
+import { readInitialSettings, RenderSettingsUI, type RenderSettings } from './settings.ts';
 import { Shadows } from './shadows.ts';
 import { Tiles } from './tiles.ts';
 import { Toys } from './toys.ts';
@@ -27,9 +28,6 @@ import { keyLabel, UI } from './ui.ts';
 import { readUrl, writeUrl } from './url.ts';
 import { Walk, type CoarseGround } from './walk.ts';
 import { Weapons } from './weapons.ts';
-
-/** Open the site with ?fps to read frames per second while moving. */
-const meter = new URLSearchParams(location.search).has('fps') ? fpsMeter() : null;
 
 interface Stats {
   calls: number;
@@ -89,6 +87,7 @@ declare global {
       weapons?: Weapons;
       security?: CampusSecurity;
       missions?: CampusMissions;
+      settings?: RenderSettingsUI;
     };
   }
 }
@@ -205,9 +204,10 @@ async function boot() {
   const rawCtx = gl.getContext(),
     dbg = rawCtx.getExtension('WEBGL_debug_renderer_info'),
     glRenderer = String(rawCtx.getParameter(dbg ? dbg.UNMASKED_RENDERER_WEBGL : rawCtx.RENDERER) ?? ''),
-    softGpu = /swiftshader|llvmpipe|software/i.test(glRenderer);
+    softGpu = /swiftshader|llvmpipe|software/i.test(glRenderer),
+    initialSettings = readInitialSettings(phone);
 
-  if (phone) M.useLite();
+  if (phone || initialSettings.preset === 'low') M.useLite();
   gl.info.autoReset = false;
   gl.shadowMap.enabled = false;
   gl.autoClear = false;
@@ -215,26 +215,25 @@ async function boot() {
   const loader = new Loader(),
     tl = new THREE.TextureLoader(),
     scene = new THREE.Scene(),
-    cam = new THREE.PerspectiveCamera(57, 1, 0.25, 4200),
+    cam = new THREE.PerspectiveCamera(57, 1, 0.25, initialSettings.drawDistance),
     sky = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), M.sky);
   sky.frustumCulled = false;
   sky.renderOrder = 10;
 
   let tiles = new Tiles(manifest, loader, BASE),
-    shadows = new Shadows(phone),
+    shadows = new Shadows(initialSettings.shadows),
     forest: Forest | null = null,
     forestReady = false,
     textures: THREE.Texture[] = [],
-    noiseFallback = fallbackNoise();
+    noiseFallback = fallbackNoise(),
+    renderSettings: RenderSettings = initialSettings;
 
-  const applyQuality = () => {
-    if (phone) {
-      tiles.detail = 0.75;
-      tiles.budgetMB = 130;
-      if (forest) forest.detail = 0.65;
-    }
+  const applyTileTreeQuality = () => {
+    tiles.detail = renderSettings.tileDetail;
+    tiles.budgetMB = renderSettings.budgetMB;
+    if (forest) forest.detail = renderSettings.treeDetail;
   };
-  applyQuality();
+  applyTileTreeQuality();
   M.shared.uNoise.value = M.shared.uDetail.value = noiseFallback;
   scene.add(tiles.scene, sky);
 
@@ -756,16 +755,25 @@ async function boot() {
   ctl.onCamModeChange = (m) => ui.setCamMode(m);
   ctl.onStick = (s) => ui.setStick(s);
   ctl.onLookStick = (s) => ui.setLookStick(s);
+  const settingsUi = new RenderSettingsUI(initialSettings, phone);
+  const meter = fpsMeter();
+  meter.setVisible(initialSettings.showFps);
+
   ctl.onCanvasTap = () => {
     const closedList = ui.closeList();
     const closedChat = chat.closeAll();
-    return closedList || closedChat;
+    const closedSettings = settingsUi.isOpen;
+    if (closedSettings) settingsUi.setOpen(false);
+    return closedList || closedChat || closedSettings;
   };
 
   // Non-oscillating resolution scaler with discrete rungs, phone/desktop thresholds, and cooldown backoff.
-  const top = Math.min(devicePixelRatio || 1, phone ? 1.5 : 2),
-    rungs = [1, 0.85, 0.72, 0.6].map((k) => Math.max(0.75, top * k));
-  let rung = 0,
+  const computeRungs = (scale: number) => {
+    const cap = Math.min(devicePixelRatio || 1, phone ? 1.5 : 2) * scale;
+    return [1, 0.85, 0.72, 0.6].map((k) => Math.max(0.5, cap * k));
+  };
+  let rungs = computeRungs(initialSettings.renderScale),
+    rung = 0,
     ratio = rungs[0],
     emaMs = phone ? 28 : 16,
     slowStreak = 0,
@@ -784,6 +792,35 @@ async function boot() {
     wake();
   };
   addEventListener('resize', resize);
+
+  const applyRenderSettings = (next: RenderSettings) => {
+    renderSettings = next;
+    applyTileTreeQuality();
+    cam.far = next.drawDistance;
+    shadows.setMode(next.shadows);
+    const lowPower = next.preset === 'low' || next.tileDetail <= 0.6 || next.renderScale <= 0.72;
+    buses.setLowPower(lowPower);
+    people.setLowPower(lowPower);
+    minimap.setLowPower(lowPower);
+    meter.setVisible(next.showFps && !captureMode);
+    rungs = computeRungs(next.renderScale);
+    rung = 0;
+    ratio = rungs[0];
+    slowStreak = 0;
+    fastStreak = 0;
+    skipScale = 3;
+    frames = 0;
+    resize();
+  };
+  settingsUi.onChange = (next) => applyRenderSettings(next);
+  // Apply low-power flags on startup without redundant resize before boot completes.
+  {
+    const lowPower =
+      initialSettings.preset === 'low' || initialSettings.tileDetail <= 0.6 || initialSettings.renderScale <= 0.72;
+    buses.setLowPower(lowPower);
+    people.setLowPower(lowPower);
+    minimap.setLowPower(lowPower);
+  }
 
   // Load noise + forest assets in parallel while coarse tiles already stream and render.
   const loadTex = async (f: string, colour: boolean, wrap: boolean) => {
@@ -836,7 +873,7 @@ async function boot() {
       detail.anisotropy = 4;
       forest = new Forest(inst.floats!, meshes.meshes!);
       forest.scene.renderOrder = 5;
-      applyQuality();
+      applyTileTreeQuality();
       scene.add(forest.scene);
       forestReady = true;
       frames = 0;
@@ -857,11 +894,51 @@ async function boot() {
 
   const frustum = new THREE.Frustum(),
     pv = new THREE.Matrix4(),
-    stats = emptyStats();
+    stats = emptyStats(),
+    daylightFn = (x: number, z: number) => forest?.daylight(x, z) ?? 1,
+    prevView = { cx: NaN, cy: 0, cz: 0, px: 0, py: 0, pz: 0, yaw: 0, pitch: 0, camMode: '' as string },
+    charMotion: CharacterMotion = {
+      x: 0,
+      y: 0,
+      z: 0,
+      groundY: 0,
+      vx: 0,
+      vz: 0,
+      vy: 0,
+      grounded: true,
+      sprinting: false,
+      moveX: 0,
+      moveZ: 0,
+      biking: false,
+      bikeSteer: 0,
+      bikeLean: 0,
+      wheelSpin: 0,
+      gliding: false,
+    },
+    mpPose: LocalPose = {
+      x: 0,
+      y: 0,
+      z: 0,
+      yaw: 0,
+      mode: 'walk',
+      speed: 0,
+      form: 'student',
+      weapon: 'none',
+      wanted: 0,
+      showLocalBubble: true,
+    },
+    peopleCtx = {
+      pos: ctl.pos,
+      cam: ctl.camPos,
+      dir: ctl.camDir,
+      speed: 0,
+      biking: false,
+      flying: false,
+      grounded: true,
+    };
   let dirty = true,
     frames = 0,
     last = performance.now(),
-    view = '',
     rafId = 0,
     breathTimer = 0,
     wasRaf = false,
@@ -953,10 +1030,11 @@ async function boot() {
     forestReady = false;
     scene.remove(tiles.scene);
     tiles = new Tiles(manifest, loader, BASE);
-    applyQuality();
+    applyTileTreeQuality();
     walk.setTiles(tiles);
     scene.add(tiles.scene);
-    shadows = new Shadows(phone);
+    shadows.dispose();
+    shadows = new Shadows(renderSettings.shadows);
     noiseFallback = fallbackNoise();
     M.shared.uNoise.value = M.shared.uDetail.value = noiseFallback;
     frames = 0;
@@ -1009,28 +1087,27 @@ async function boot() {
     }
 
     const showChar = !captureMode && !ride && ctl.showCharacter;
-    if ((moving || !!ride) && wasRaf && rawDt < 0.15) meter?.(rawDt);
+    if ((moving || !!ride || prevRendered) && wasRaf && rawDt < 0.15) meter.sample(rawDt, stats.calls, stats.triangles);
     character.setVisible(showChar);
     if (showChar) {
       character.setAimPitch(ctl.pitch);
-      character.update(dt, {
-        x: ctl.pos.x,
-        y: ctl.feet,
-        z: ctl.pos.z,
-        groundY: ctl.groundY,
-        vx: ctl.actualVel.x,
-        vz: ctl.actualVel.y,
-        vy: ctl.vy,
-        grounded: ctl.grounded,
-        sprinting: ctl.sprinting,
-        moveX: ctl.moveDir.x,
-        moveZ: ctl.moveDir.y,
-        biking: ctl.biking,
-        bikeSteer: ctl.bikeSteer,
-        bikeLean: ctl.bikeLean,
-        wheelSpin: ctl.wheelSpin,
-        gliding: ctl.gliding,
-      });
+      charMotion.x = ctl.pos.x;
+      charMotion.y = ctl.feet;
+      charMotion.z = ctl.pos.z;
+      charMotion.groundY = ctl.groundY;
+      charMotion.vx = ctl.actualVel.x;
+      charMotion.vz = ctl.actualVel.y;
+      charMotion.vy = ctl.vy;
+      charMotion.grounded = ctl.grounded;
+      charMotion.sprinting = ctl.sprinting;
+      charMotion.moveX = ctl.moveDir.x;
+      charMotion.moveZ = ctl.moveDir.y;
+      charMotion.biking = ctl.biking;
+      charMotion.bikeSteer = ctl.bikeSteer;
+      charMotion.bikeLean = ctl.bikeLean;
+      charMotion.wheelSpin = ctl.wheelSpin;
+      charMotion.gliding = ctl.gliding;
+      character.update(dt, charMotion);
     }
 
     if (!captureMode) {
@@ -1054,24 +1131,34 @@ async function boot() {
       missions.update(dt);
       dialogue.update(dt);
       minimap.update(dt);
-      mp.update(
-        dt,
-        {
-          x: ride ? ride.x : ctl.pos.x,
-          y: ride ? ride.y : ctl.mode === 'walk' ? ctl.feet : ctl.pos.y - EYE,
-          z: ride ? ride.z : ctl.pos.z,
-          yaw: ride ? ride.yaw : ctl.mode === 'walk' && ctl.camMode === 'third' ? character.facing : ctl.yaw,
-          mode: ride ? 'bus' : ctl.mode === 'fly' ? 'fly' : ctl.biking ? 'bike' : !ctl.grounded ? 'air' : ctl.sprinting ? 'sprint' : 'walk',
-          speed: ride ? ride.speed : toys.netSpeed(ctl.actualVel.length()),
-          form: weapons.form,
-          weapon: weapons.weapon,
-          wanted: dialogue.wanted,
-          showLocalBubble: showChar,
-        },
-        ctl.camPos,
-      );
+      const speedLen = ctl.actualVel.length();
+      mpPose.x = ride ? ride.x : ctl.pos.x;
+      mpPose.y = ride ? ride.y : ctl.mode === 'walk' ? ctl.feet : ctl.pos.y - EYE;
+      mpPose.z = ride ? ride.z : ctl.pos.z;
+      mpPose.yaw = ride ? ride.yaw : ctl.mode === 'walk' && ctl.camMode === 'third' ? character.facing : ctl.yaw;
+      mpPose.mode = ride
+        ? 'bus'
+        : ctl.mode === 'fly'
+          ? 'fly'
+          : ctl.biking
+            ? 'bike'
+            : !ctl.grounded
+              ? 'air'
+              : ctl.sprinting
+                ? 'sprint'
+                : 'walk';
+      mpPose.speed = ride ? ride.speed : toys.netSpeed(speedLen);
+      mpPose.form = weapons.form;
+      mpPose.weapon = weapons.weapon;
+      mpPose.wanted = dialogue.wanted;
+      mpPose.showLocalBubble = showChar;
+      mp.update(dt, mpPose, ctl.camPos);
 
-      people.update(dt, { pos: ctl.pos, cam: ctl.camPos, dir: ctl.camDir, speed: ctl.actualVel.length(), biking: ctl.biking, flying: ctl.mode === 'fly', grounded: ctl.grounded });
+      peopleCtx.speed = speedLen;
+      peopleCtx.biking = ctl.biking;
+      peopleCtx.flying = ctl.mode === 'fly';
+      peopleCtx.grounded = ctl.grounded;
+      people.update(dt, peopleCtx);
       tracker.update(ctl.pos.x, ctl.pos.z, ctl.yaw);
       catMap.update();
 
@@ -1102,14 +1189,31 @@ async function boot() {
         if (nextLabel) keyLabel(actionBtn, nextLabel);
       }
     }
-    const at = `${ctl.camPos.x.toFixed(3)},${ctl.camPos.y.toFixed(3)},${ctl.camPos.z.toFixed(3)},${ctl.pos.x.toFixed(3)},${ctl.pos.y.toFixed(3)},${ctl.pos.z.toFixed(3)},${ctl.yaw.toFixed(4)},${ctl.pitch.toFixed(4)},${ctl.camMode}`,
-      didPump = tiles.pump(moving || driver.active ? 2 : 8);
+    const didPump = tiles.pump(moving || driver.active ? 2 : 8);
     if (didPump) {
       dirty = true;
       frames = 0;
     }
-    if (at !== view) {
-      view = at;
+    const viewChanged =
+      Math.abs(ctl.camPos.x - prevView.cx) > 1e-3 ||
+      Math.abs(ctl.camPos.y - prevView.cy) > 1e-3 ||
+      Math.abs(ctl.camPos.z - prevView.cz) > 1e-3 ||
+      Math.abs(ctl.pos.x - prevView.px) > 1e-3 ||
+      Math.abs(ctl.pos.y - prevView.py) > 1e-3 ||
+      Math.abs(ctl.pos.z - prevView.pz) > 1e-3 ||
+      Math.abs(ctl.yaw - prevView.yaw) > 1e-4 ||
+      Math.abs(ctl.pitch - prevView.pitch) > 1e-4 ||
+      ctl.camMode !== prevView.camMode;
+    if (viewChanged) {
+      prevView.cx = ctl.camPos.x;
+      prevView.cy = ctl.camPos.y;
+      prevView.cz = ctl.camPos.z;
+      prevView.px = ctl.pos.x;
+      prevView.py = ctl.pos.y;
+      prevView.pz = ctl.pos.z;
+      prevView.yaw = ctl.yaw;
+      prevView.pitch = ctl.pitch;
+      prevView.camMode = ctl.camMode;
       dirty = true;
       frames = 0;
       scheduleUrlSync();
@@ -1139,7 +1243,7 @@ async function boot() {
         roofed = walk.ceiling(x, z, y, y + 18) !== null,
         deck = !roofed && (walk.surfaceBelow(x, z, y) ?? groundH) > groundH + 1.5,
         low = roofed ? 1 : deck ? 0 : 1 - THREE.MathUtils.smoothstep(y - groundH, 9, 18),
-        want = 1 + (roofed ? 1.35 : 0.95) * low * (1 - THREE.MathUtils.smoothstep(tiles.openness(x, z, ctl.camDir, (x, z) => forest?.daylight(x, z) ?? 1), 0.4, 0.9)),
+        want = 1 + (roofed ? 1.35 : 0.95) * low * (1 - THREE.MathUtils.smoothstep(tiles.openness(x, z, ctl.camDir, daylightFn), 0.4, 0.9)),
         exposure = M.shared.uExposure;
       exposure.value = captureMode ? want : THREE.MathUtils.lerp(exposure.value, want, 1 - Math.exp(-Math.min(rawDt, 0.1) / 0.45));
       if (Math.abs(want - exposure.value) > 0.01) dirty = true;
@@ -1276,6 +1380,8 @@ async function boot() {
       weapons.setHidden(true);
       security.setHidden(true);
       missions.setHidden(true);
+      settingsUi.setHidden(true);
+      meter.setVisible(false);
       toys.hide();
       actionBtn.hidden = true;
       toastEl.hidden = true;
@@ -1317,6 +1423,7 @@ async function boot() {
     weapons,
     security,
     missions,
+    settings: settingsUi,
   });
 
   resize();
@@ -1327,16 +1434,34 @@ async function boot() {
 void boot();
 
 function fpsMeter() {
-  const el = document.body.appendChild(document.createElement('div'));
+  const el = document.createElement('div');
   el.id = 'fps';
   el.textContent = 'Move for fps';
-  let frames = 0,
+  let visible = false,
+    frames = 0,
     seconds = 0;
-  return (dt: number) => {
-    frames++;
-    seconds += dt;
-    if (seconds < 1) return;
-    el.textContent = `${Math.round(frames / seconds)} fps`;
-    frames = seconds = 0;
+  return {
+    setVisible(next: boolean) {
+      visible = next;
+      if (next && !el.isConnected) {
+        document.body.appendChild(el);
+      } else if (!next && el.isConnected) {
+        el.remove();
+      }
+      if (!next) {
+        frames = 0;
+        seconds = 0;
+      }
+    },
+    sample(dt: number, calls: number, triangles: number) {
+      if (!visible) return;
+      frames++;
+      seconds += dt;
+      if (seconds < 0.75) return;
+      const fps = Math.round(frames / seconds);
+      const trisK = Math.round(triangles / 1000);
+      el.textContent = `${fps} fps · ${calls} calls · ${trisK}k tris`;
+      frames = seconds = 0;
+    },
   };
 }

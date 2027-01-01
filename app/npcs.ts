@@ -293,12 +293,14 @@ export class People {
   private ear = { x: 0, z: 0 };
   private prev = new Int16Array(GRID * GRID);
   private queue = new Int16Array(GRID * GRID);
+  private posCache: { x: number; z: number; name: string }[] = [];
 
   private scene: THREE.Scene;
   private walk: Walk;
   private metCats: () => ReadonlySet<string>;
   private catAt: (id: string) => { name: string; x: number; z: number } | undefined;
   private crowd: number;
+  private maxWalkers: number;
 
   constructor(scene: THREE.Scene, walk: Walk, metCats: People['metCats'], catAt: People['catAt'], crowd: number) {
     this.scene = scene;
@@ -306,6 +308,7 @@ export class People {
     this.metCats = metCats;
     this.catAt = catAt;
     this.crowd = crowd;
+    this.maxWalkers = crowd;
     this.bodies = new Bodies(CAST.length + crowd);
     this.box = new Talk(() => this.advance());
     this.root.add(this.bodies.group, this.name.sprite, ...this.barks.map((b) => b.sprite));
@@ -348,8 +351,27 @@ export class People {
       .map((r) => ({ id: r.spec.id, name: r.spec.name, spot: r.spec.spot, x: r.x, z: r.z }));
   }
   /** Current positions of active residents, for the live minimap. */
-  getPositions(): { x: number; z: number; name: string }[] {
-    return this.residents.map((r) => ({ x: r.x, z: r.z, name: r.spec.name }));
+  getPositions(): readonly { x: number; z: number; name: string }[] {
+    const n = this.residents.length;
+    const cache = this.posCache;
+    for (let i = 0; i < n; i++) {
+      const r = this.residents[i];
+      const existing = cache[i];
+      if (existing) {
+        existing.x = r.x;
+        existing.z = r.z;
+        existing.name = r.spec.name;
+      } else {
+        cache[i] = { x: r.x, z: r.z, name: r.spec.name };
+      }
+    }
+    cache.length = n;
+    return cache;
+  }
+
+  /** Cap roaming passer-by respawns on slower devices without popping already-visible walkers. */
+  setLowPower(low: boolean): void {
+    this.maxWalkers = low ? Math.min(this.crowd, Math.max(4, Math.ceil(this.crowd * 0.5))) : this.crowd;
   }
   /** Launch nearby residents and walkers with a comical airborne tumble that safely settles back on the ground. */
   blast(x: number, y: number, z: number, radius: number, power: number): { hitNames: string[]; count: number } {
@@ -907,9 +929,10 @@ export class People {
         .map((b) => b.p);
     }
     this.spawnIn -= dt;
-    for (const w of this.walkers) {
+    for (let idx = 0; idx < this.walkers.length; idx++) {
+      const w = this.walkers[idx];
       if (!w.live) {
-        if (this.spawnIn <= 0 && this.nearPaths.length) {
+        if (idx < this.maxWalkers && this.spawnIn <= 0 && this.nearPaths.length) {
           this.spawnIn = 0.12;
           this.enter(w, me);
         }

@@ -824,7 +824,8 @@ export class CampusBuses {
   readonly group = new THREE.Group();
   private readonly walk: Walk;
   private readonly syncClock: boolean;
-  private readonly cullDistSq: number;
+  private cullDistSq: number;
+  private snapshotCache: RidePose[] = [];
   private readonly routes: PreparedRoute[] = [];
   private readonly buses: BusEntity[] = [];
   private readonly busById = new Map<string, BusEntity>();
@@ -964,6 +965,11 @@ export class CampusBuses {
   setVisible(visible: boolean): void {
     this.visible = visible;
     this.group.visible = visible;
+  }
+
+  /** Reduce bus draw/grounding distance on slower GPUs. */
+  setLowPower(low: boolean): void {
+    this.cullDistSq = low ? 135 * 135 : 220 * 220;
   }
 
   /** Set explicit simulation clock time in seconds (primarily for deterministic testing when syncClock is false). */
@@ -1376,9 +1382,55 @@ export class CampusBuses {
     return this.makeRidePose(bus);
   }
 
+  private writeRidePose(bus: BusEntity, out: RidePose): RidePose {
+    const stops = bus.route.stops;
+    let currentStop: string | null = null;
+    let nextStop: string;
+    if (stops.length === 0) {
+      nextStop = bus.route.def.name;
+    } else {
+      const idx = bus.stopIdx % stops.length;
+      if (bus.atStop) {
+        currentStop = stops[idx].name;
+        nextStop = stops[(idx + 1) % stops.length].name;
+      } else {
+        nextStop = stops[idx].name;
+      }
+    }
+    out.id = bus.id;
+    out.routeId = bus.route.def.id;
+    out.routeName = bus.route.def.name;
+    out.headsign = bus.route.def.headsign;
+    out.color = bus.route.def.color;
+    out.x = bus.x;
+    out.y = bus.y;
+    out.z = bus.z;
+    out.yaw = bus.yaw;
+    out.pitch = bus.pitch;
+    out.roll = bus.roll;
+    out.speed = bus.speed;
+    out.currentStop = currentStop;
+    out.nextStop = nextStop;
+    out.atStop = bus.atStop;
+    out.dwellRemaining = bus.dwellRemaining;
+    return out;
+  }
+
   /** Read-only snapshots of all active campus buses (for minimap/UI/debug). */
-  getSnapshots(): RidePose[] {
-    return this.buses.map((b) => this.makeRidePose(b));
+  getSnapshots(): readonly RidePose[] {
+    const n = this.buses.length;
+    const cache = this.snapshotCache;
+    for (let i = 0; i < n; i++) {
+      const bus = this.buses[i];
+      const existing = cache[i];
+      if (existing) {
+        this.writeRidePose(bus, existing);
+      } else {
+        cache[i] = this.makeRidePose(bus);
+      }
+    }
+    cache.length = n;
+    return cache;
   }
 
   /** True if a world point lies inside any bus chassis (useful for third-person camera collision). */
