@@ -16,8 +16,10 @@ import { Forest } from './forest.ts';
 import { Loader } from './loader.ts';
 import * as M from './materials.ts';
 import { Minimap } from './minimap.ts';
+import { CampusMissions } from './missions.ts';
 import { Multiplayer } from './multiplayer.ts';
 import { People } from './npcs.ts';
+import { CampusSecurity } from './security.ts';
 import { Shadows } from './shadows.ts';
 import { Tiles } from './tiles.ts';
 import { Toys } from './toys.ts';
@@ -85,6 +87,8 @@ declare global {
       minimap?: Minimap;
       dialogue?: DialogueDirector;
       weapons?: Weapons;
+      security?: CampusSecurity;
+      missions?: CampusMissions;
     };
   }
 }
@@ -282,6 +286,9 @@ async function boot() {
     onChat: (m) => chat.pushMessage(m),
     onOnlineChange: (n, ok) => chat.setOnlineCount(n, ok),
     onError: (msg) => chat.showError(msg),
+    onRemoteFx: (fx) => {
+      if (!captureMode) weapons.showRemoteFx(fx.kind, fx.x, fx.y, fx.z, fx.dx, fx.dy, fx.dz);
+    },
     onActivity: () => {
       if (captureMode) return;
       dirty = true;
@@ -365,6 +372,8 @@ async function boot() {
           return catDots;
         },
         people: () => people.getPositions(),
+        security: () => security.getPositions(),
+        missions: () => missions.getBeacons(),
         onOpenFullMap: () => {
           if (!captureMode) catMap.toggle(true);
         },
@@ -372,8 +381,8 @@ async function boot() {
       phone,
     ),
     fpRight = new THREE.Vector3(),
-    fpUp = new THREE.Vector3(0, 1, 0),
-    weapons = new Weapons({
+    fpUp = new THREE.Vector3(0, 1, 0);
+  const weapons: Weapons = new Weapons({
       scene,
       cam,
       walk,
@@ -435,6 +444,8 @@ async function boot() {
         dialogue.addHeat(kind === 'rpg' ? 0.65 : 0.16);
       },
       blastNpcs: (x, y, z, radius, power) => people.blast(x, y, z, radius, power),
+      blastSecurity: (x, y, z, radius, power) => security.blast(x, y, z, radius, power),
+      onLocalFx: (kind, x, y, z, dx, dy, dz) => mp.sendFx(kind, x, y, z, dx, dy, dz),
       scareChickens: () => toys.startle(),
       getBusPoses: () => buses.getSnapshots(),
       wake: () => {
@@ -450,6 +461,77 @@ async function boot() {
     weapons.setHidden(hideCombat);
     if (hideCombat) weapons.setFireHeld(false);
   };
+  const security: CampusSecurity = new CampusSecurity({
+    scene,
+    walk,
+    phone,
+    getPlayerPos: () => ctl.pos,
+    getPlayerFeet: () => ctl.feet,
+    getWanted: () => dialogue.wanted,
+    canChase: () => !captureMode && ctl.mode === 'walk' && !chat.isFocused() && !catMap.isOpen,
+    isIndoor: () => walk.ceiling(ctl.pos.x, ctl.pos.z, ctl.feet + 0.5, ctl.feet + 12) !== null,
+    getForm: () => weapons.form,
+    getWeapon: () => weapons.weapon,
+    getAreaName: () => areas.find((a) => a.id === activeArea)?.name ?? 'Kent Ridge',
+    onBusted: (_reason, fine) => {
+      missions.spendCredits(fine);
+      missions.failActive('Busted by Campus Security');
+      dialogue.clearWanted();
+      exitBus(true);
+      setBiking(false, true);
+      weapons.setWeapon('none');
+      weapons.setForm('student');
+      const yih = areas.find((a) => a.id === 'yih');
+      if (yih) {
+        activeArea = yih.id;
+        ctl.mode = 'walk';
+        ctl.set(
+          { x: yih.pos[0], y: yih.pos[1], z: yih.pos[2] },
+          { x: yih.look[0], y: yih.look[1], z: yih.look[2] },
+        );
+        ui.setActiveArea(yih.id);
+        ui.setMode('walk');
+        syncCombatHud();
+        syncAddress();
+      }
+      dialogue.say('Campus Security', 'Next time show your matric card lah. Don’t come back to YIH for detention.', {
+        durationMs: 4200,
+      });
+      frames = 0;
+      dirty = true;
+      wake();
+    },
+    onSirenSfx: () => sfx.playSirenChirp(),
+    onBustedSfx: () => sfx.playBusted(),
+    onBark: (speaker, text, radio) => dialogue.say(speaker, text, { radio }),
+    wake: () => {
+      dirty = true;
+      wake();
+    },
+  });
+  const missions: CampusMissions = new CampusMissions({
+    scene,
+    walk,
+    phone,
+    getPlayerPos: () => ctl.pos,
+    getPlayerFeet: () => ctl.feet,
+    isDrivingBus: () => driver.active,
+    isFlying: () => ctl.mode === 'fly',
+    isBusted: () => security.busted,
+    canStart: () =>
+      !captureMode && ctl.mode === 'walk' && !buses.isRiding && !driver.active && !chat.isFocused() && !catMap.isOpen && !security.busted,
+    setForm: (f) => weapons.setForm(f),
+    setWanted: (stars) => dialogue.setWanted(stars),
+    onDialogue: (speaker, text, radio) => dialogue.say(speaker, text, { radio, priority: true, durationMs: 4800 }),
+    onStartSfx: () => sfx.playMissionStart(),
+    onPassSfx: () => sfx.playMissionPassed(),
+    onFailSfx: () => sfx.playMissionFailed(),
+    onPingMap: (x, z, color) => minimap.ping(x, z, color ?? '#eab308'),
+    wake: () => {
+      dirty = true;
+      wake();
+    },
+  });
   people.onTrack = (t) => tracker.set(t);
   people.onVoice = (voice, words, far) => sfx.playVoice(voice, words, far);
   tracker.onOpen = () => toys.togglePassport();
@@ -537,6 +619,11 @@ async function boot() {
         : `${catRes.cat.name}: ${catRes.reaction}`;
       showToast(msg, 3000);
       dialogue.trigger('pet_cat', { name: catRes.cat.name });
+      dirty = true;
+      wake();
+      return;
+    }
+    if (missions.prompt && missions.interact()) {
       dirty = true;
       wake();
       return;
@@ -963,6 +1050,8 @@ async function boot() {
       nearbyBus = ctl.mode === 'walk' && !ride ? buses.getNearest(ctl.pos) : null;
       toys.update(dt, ride, nearbyCat);
       weapons.update(dt);
+      security.update(dt);
+      missions.update(dt);
       dialogue.update(dt);
       minimap.update(dt);
       mp.update(
@@ -974,6 +1063,9 @@ async function boot() {
           yaw: ride ? ride.yaw : ctl.mode === 'walk' && ctl.camMode === 'third' ? character.facing : ctl.yaw,
           mode: ride ? 'bus' : ctl.mode === 'fly' ? 'fly' : ctl.biking ? 'bike' : !ctl.grounded ? 'air' : ctl.sprinting ? 'sprint' : 'walk',
           speed: ride ? ride.speed : toys.netSpeed(ctl.actualVel.length()),
+          form: weapons.form,
+          weapon: weapons.weapon,
+          wanted: dialogue.wanted,
           showLocalBubble: showChar,
         },
         ctl.camPos,
@@ -992,6 +1084,8 @@ async function boot() {
         nextLabel = phone ? people.prompt : `[E] ${people.prompt}`;
       } else if (nearbyCat) {
         nextLabel = phone ? `Pet ${nearbyCat.name}` : `[E] Pet ${nearbyCat.name}`;
+      } else if (missions.prompt) {
+        nextLabel = phone ? missions.prompt : `[E] ${missions.prompt}`;
       } else if (toys.prompt) {
         nextLabel = phone ? toys.prompt : `[E] ${toys.prompt}`;
       } else if (nearbyBus) {
@@ -1023,9 +1117,9 @@ async function boot() {
     const fastGpu = !softGpu && avgFrameMs < 36,
       charBusy = showChar && character.settling,
       liveBus = !captureMode && fastGpu && buses.group.children.some((c) => c.visible),
-      worldAnim = !captureMode && (cats.activeAnimation || mp.active || people.active),
+      worldAnim = !captureMode && (cats.activeAnimation || mp.active || people.active || missions.busy),
       worldBusy = (!captureMode && !!ride) || (fastGpu && (worldAnim || liveBus));
-    if (charBusy || worldBusy || toys.busy || weapons.busy) dirty = true;
+    if (charBusy || worldBusy || toys.busy || weapons.busy || missions.active || security.active) dirty = true;
 
     if (dirty) {
       dirty = false;
@@ -1139,7 +1233,7 @@ async function boot() {
     }
 
     // Stop full-rate rendering when idle; keep live animations smooth on fast GPUs.
-    if (dirty || didPump || ctl.active() || charBusy || worldBusy || toys.busy || weapons.busy) {
+    if (dirty || didPump || ctl.active() || charBusy || worldBusy || toys.busy || weapons.busy || missions.active || security.active) {
       wasRaf = true;
       rafId = requestAnimationFrame(tick);
     } else {
@@ -1180,6 +1274,8 @@ async function boot() {
       minimap.setHidden(true);
       dialogue.setHidden(true);
       weapons.setHidden(true);
+      security.setHidden(true);
+      missions.setHidden(true);
       toys.hide();
       actionBtn.hidden = true;
       toastEl.hidden = true;
@@ -1219,6 +1315,8 @@ async function boot() {
     minimap,
     dialogue,
     weapons,
+    security,
+    missions,
   });
 
   resize();

@@ -5,6 +5,8 @@ export interface MinimapHost {
   buses(): readonly { x: number; z: number; routeId: string }[];
   cats(): readonly { x: number; z: number; met: boolean }[];
   people(): readonly { x: number; z: number }[];
+  security?: () => readonly { x: number; z: number; buggy?: boolean }[];
+  missions?: () => readonly { x: number; z: number; active?: boolean }[];
   onOpenFullMap(): void;
 }
 
@@ -28,6 +30,10 @@ const BG = '#ffffff';
 const BUS_COLOR = '#f97316';
 const CAT_COLOR = '#eab308';
 const NPC_COLOR = '#2563eb';
+const MISSION_START_COLOR = '#eab308';
+const MISSION_ACTIVE_COLOR = '#f59e0b';
+const SECURITY_RED = '#ef4444';
+const SECURITY_BLUE = '#2563eb';
 const DEFAULT_PING_COLOR = '#ef4444';
 
 const MIN_REPAINT_INTERVAL = 1 / 18;
@@ -206,7 +212,9 @@ export class Minimap {
       Math.hypot(me.x - this.lastX, me.z - this.lastZ) > 0.35 ||
       Math.abs(me.yaw - this.lastYaw) > 0.02;
 
-    if (moved || this.idleRefresh >= IDLE_ENTITY_REFRESH) {
+    const hasSecurity = (this.host.security?.().length ?? 0) > 0;
+    const refreshInterval = hasSecurity ? 0.11 : IDLE_ENTITY_REFRESH;
+    if (moved || this.idleRefresh >= refreshInterval) {
       this.dirty = true;
     }
 
@@ -287,6 +295,28 @@ export class Minimap {
     }
 
     const pad = 10;
+    const rimPad = 11;
+    const rx = Math.max(8, cx - rimPad);
+    const ry = Math.max(8, cy - rimPad);
+    const cornerR = 10;
+
+    // Helper: project a unit direction (dirX, dirY) from center onto the rounded inner radar rim
+    const clampToRim = (dirX: number, dirY: number): [number, number] => {
+      const tx = Math.abs(dirX) > 1e-4 ? rx / Math.abs(dirX) : 1e6;
+      const ty = Math.abs(dirY) > 1e-4 ? ry / Math.abs(dirY) : 1e6;
+      const t = Math.min(tx, ty);
+      let bx = cx + dirX * t;
+      let by = cy + dirY * t;
+      const dxCorner = Math.max(0, Math.abs(bx - cx) - (rx - cornerR));
+      const dyCorner = Math.max(0, Math.abs(by - cy) - (ry - cornerR));
+      const cornerDist = Math.hypot(dxCorner, dyCorner);
+      if (cornerDist > cornerR) {
+        const pull = (cornerDist - cornerR) / cornerDist;
+        bx -= Math.sign(bx - cx) * dxCorner * pull;
+        by -= Math.sign(by - cy) * dyCorner * pull;
+      }
+      return [bx, by];
+    };
 
     // 3. NPCs (blue dots)
     const people = this.host.people();
@@ -340,6 +370,80 @@ export class Minimap {
       }
     }
 
+    // 5b. Mission start beacons (gold diamonds) & active objective waypoints (gold ring + dot or rim chevron)
+    const offRimChevrons: { bx: number; by: number; angle: number }[] = [];
+    const missions = this.host.missions?.();
+    if (missions && missions.length > 0) {
+      for (let i = 0; i < missions.length; i++) {
+        const m = missions[i];
+        const [sx, sy] = toScreen(m.x, m.z);
+        if (m.active) {
+          const dx = sx - cx;
+          const dy = sy - cy;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 1e-3) {
+            const ux = dx / dist;
+            const uy = dy / dist;
+            const [bx, by] = clampToRim(ux, uy);
+            const rimDist = Math.hypot(bx - cx, by - cy);
+            if (dist > rimDist) {
+              offRimChevrons.push({ bx, by, angle: Math.atan2(ux, -uy) });
+              continue;
+            }
+          }
+          g.save();
+          g.beginPath();
+          g.arc(sx, sy, 8.2, 0, Math.PI * 2);
+          g.strokeStyle = MISSION_ACTIVE_COLOR;
+          g.lineWidth = 2;
+          g.stroke();
+
+          g.beginPath();
+          g.arc(sx, sy, 4.2, 0, Math.PI * 2);
+          g.fillStyle = MISSION_ACTIVE_COLOR;
+          g.fill();
+          g.strokeStyle = INK;
+          g.lineWidth = 1.4;
+          g.stroke();
+          g.restore();
+        } else {
+          if (sx < -pad || sx > cssW + pad || sy < -pad || sy > cssH + pad) continue;
+          const r = 4.6;
+          g.save();
+          g.beginPath();
+          g.moveTo(sx, sy - r);
+          g.lineTo(sx + r, sy);
+          g.lineTo(sx, sy + r);
+          g.lineTo(sx - r, sy);
+          g.closePath();
+          g.fillStyle = MISSION_START_COLOR;
+          g.fill();
+          g.strokeStyle = INK;
+          g.lineWidth = 1.5;
+          g.stroke();
+          g.restore();
+        }
+      }
+    }
+
+    // 5c. Campus Security units (alternating red/blue flashing dots with crisp white outline)
+    const security = this.host.security?.();
+    if (security && security.length > 0) {
+      const flashRed = Math.floor(performance.now() / 220) % 2 === 0;
+      g.fillStyle = flashRed ? SECURITY_RED : SECURITY_BLUE;
+      g.strokeStyle = BG;
+      g.lineWidth = 1.6;
+      for (let i = 0; i < security.length; i++) {
+        const s = security[i];
+        const [sx, sy] = toScreen(s.x, s.z);
+        if (sx < -pad || sx > cssW + pad || sy < -pad || sy > cssH + pad) continue;
+        g.beginPath();
+        g.arc(sx, sy, s.buggy ? 4.5 : 3.5, 0, Math.PI * 2);
+        g.fill();
+        g.stroke();
+      }
+    }
+
     // 6. Active fading ping rings (explosions / gunfire)
     for (let i = 0; i < this.pings.length; i++) {
       const p = this.pings[i];
@@ -381,27 +485,31 @@ export class Minimap {
     g.fill();
     g.restore();
 
-    // 8. North ('N') compass badge along the inner rim
-    const nx = -Math.sin(me.yaw);
-    const ny = -Math.cos(me.yaw);
-    const rimPad = 11;
-    const rx = Math.max(8, cx - rimPad);
-    const ry = Math.max(8, cy - rimPad);
-    const tx = Math.abs(nx) > 1e-4 ? rx / Math.abs(nx) : 1e6;
-    const ty = Math.abs(ny) > 1e-4 ? ry / Math.abs(ny) : 1e6;
-    const t = Math.min(tx, ty);
-    let bx = cx + nx * t;
-    let by = cy + ny * t;
-    // Gently pull corners inward so the badge hugs the rounded corner cleanly
-    const cornerR = 10;
-    const dxCorner = Math.max(0, Math.abs(bx - cx) - (rx - cornerR));
-    const dyCorner = Math.max(0, Math.abs(by - cy) - (ry - cornerR));
-    const cornerDist = Math.hypot(dxCorner, dyCorner);
-    if (cornerDist > cornerR) {
-      const pull = (cornerDist - cornerR) / cornerDist;
-      bx -= Math.sign(bx - cx) * dxCorner * pull;
-      by -= Math.sign(by - cy) * dyCorner * pull;
+    // 7b. Directional golden chevrons on the radar rim for off-radar active mission waypoints
+    if (offRimChevrons.length > 0) {
+      for (let i = 0; i < offRimChevrons.length; i++) {
+        const c = offRimChevrons[i];
+        g.save();
+        g.translate(c.bx, c.by);
+        g.rotate(c.angle);
+        g.beginPath();
+        g.moveTo(0, -6.2);
+        g.lineTo(5.0, 4.2);
+        g.lineTo(0, 1.6);
+        g.lineTo(-5.0, 4.2);
+        g.closePath();
+        g.fillStyle = MISSION_ACTIVE_COLOR;
+        g.fill();
+        g.strokeStyle = INK;
+        g.lineWidth = 1.5;
+        g.lineJoin = 'round';
+        g.stroke();
+        g.restore();
+      }
     }
+
+    // 8. North ('N') compass badge along the inner rim
+    const [bx, by] = clampToRim(-Math.sin(me.yaw), -Math.cos(me.yaw));
 
     g.save();
     g.beginPath();

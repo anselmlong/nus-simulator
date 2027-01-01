@@ -127,6 +127,7 @@ export class CampusAudio {
   private lastFootstepTime = -1;
   private lastBrakeSquealTime = -1;
   private lastWingFlapTime = -1;
+  private lastSirenChirpTime = -1;
   /** Cuts short whoever is speaking. */
   private hush: (() => void) | null = null;
   private lastLandTime = -1;
@@ -2164,6 +2165,335 @@ export class CampusAudio {
       this.safeDisconnect(filter);
       this.safeDisconnect(env);
     };
+  }
+
+  playSirenChirp(): void {
+    const ctx = this.readyContext();
+    if (!ctx || !this.masterPreGain) return;
+
+    const now = ctx.currentTime;
+    if (now - this.lastSirenChirpTime < 0.18) return;
+    this.lastSirenChirpTime = now;
+
+    // Brief unmistakable 2-tone campus security buggy wail-yelp (580 Hz -> 940 Hz -> 620 Hz, ~0.42s)
+    const dur = 0.42;
+    const peakTime = now + 0.21;
+    const endTime = now + dur;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(1650, now);
+    filter.Q.setValueAtTime(1.1, now);
+
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, now);
+    env.gain.linearRampToValueAtTime(0.115, now + 0.022);
+    env.gain.setValueAtTime(0.11, endTime - 0.065);
+    env.gain.exponentialRampToValueAtTime(0.0001, endTime);
+
+    const mainOsc = ctx.createOscillator();
+    mainOsc.type = 'triangle';
+    mainOsc.frequency.setValueAtTime(580, now);
+    mainOsc.frequency.exponentialRampToValueAtTime(940, peakTime);
+    mainOsc.frequency.exponentialRampToValueAtTime(620, endTime);
+
+    const bodyOsc = ctx.createOscillator();
+    const bodyGain = ctx.createGain();
+    bodyOsc.type = 'sawtooth';
+    bodyOsc.frequency.setValueAtTime(580, now);
+    bodyOsc.frequency.exponentialRampToValueAtTime(940, peakTime);
+    bodyOsc.frequency.exponentialRampToValueAtTime(620, endTime);
+    bodyGain.gain.setValueAtTime(0.32, now);
+
+    mainOsc.connect(filter);
+    bodyOsc.connect(bodyGain);
+    bodyGain.connect(filter);
+    filter.connect(env);
+    env.connect(this.masterPreGain);
+
+    mainOsc.start(now);
+    bodyOsc.start(now);
+    mainOsc.stop(endTime + 0.02);
+    bodyOsc.stop(endTime + 0.02);
+
+    mainOsc.onended = () => {
+      this.safeDisconnect(mainOsc);
+      this.safeDisconnect(bodyOsc);
+      this.safeDisconnect(bodyGain);
+      this.safeDisconnect(filter);
+      this.safeDisconnect(env);
+    };
+  }
+
+  playBusted(): void {
+    const ctx = this.readyContext();
+    if (!ctx || !this.masterPreGain) return;
+
+    const now = ctx.currentTime;
+    const dur = 1.3;
+
+    // 1. Heavy descending sub-bass boom
+    this.playToneSweep(ctx, {
+      type: 'sine',
+      startTime: now,
+      duration: 1.12,
+      freqStart: 112,
+      freqEnd: 32,
+      gain: 0.36,
+      attack: 0.008,
+    });
+
+    // 2. Muffled dramatic slam transient at impact
+    this.playNoiseBurst(ctx, this.brownNoise, {
+      startTime: now,
+      duration: 0.26,
+      filterType: 'lowpass',
+      freqStart: 760,
+      freqEnd: 140,
+      q: 0.9,
+      gain: 0.24,
+      attack: 0.004,
+    });
+
+    // 3. Resonant descending dissonant brass/synth chord drop (~1.3s)
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.Q.setValueAtTime(2.6, now);
+    filter.frequency.setValueAtTime(1700, now);
+    filter.frequency.exponentialRampToValueAtTime(640, now + 0.32);
+    filter.frequency.exponentialRampToValueAtTime(210, now + dur);
+
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, now);
+    env.gain.linearRampToValueAtTime(0.22, now + 0.022);
+    env.gain.setValueAtTime(0.18, now + 0.28);
+    env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+    filter.connect(env);
+    env.connect(this.masterPreGain);
+
+    // Dissonant tritone + minor-second brass cluster sliding downward
+    const voices: ReadonlyArray<readonly [number, number, OscillatorType]> = [
+      [146.83, 123.47, 'sawtooth'], // D3 -> B2
+      [207.65, 174.61, 'sawtooth'], // Ab3 -> F3
+      [220.0, 185.0, 'triangle'], // A3 -> F#3
+      [311.13, 261.63, 'sawtooth'], // Eb4 -> C4
+    ];
+    const oscs: OscillatorNode[] = [];
+    for (const [fStart, fEnd, type] of voices) {
+      const osc = ctx.createOscillator();
+      osc.type = type;
+      osc.frequency.setValueAtTime(fStart, now);
+      osc.frequency.exponentialRampToValueAtTime(fStart * 0.985, now + 0.14);
+      osc.frequency.exponentialRampToValueAtTime(fEnd, now + dur);
+      osc.connect(filter);
+      osc.start(now);
+      osc.stop(now + dur + 0.03);
+      oscs.push(osc);
+    }
+
+    oscs[0].onended = () => {
+      for (const o of oscs) this.safeDisconnect(o);
+      this.safeDisconnect(filter);
+      this.safeDisconnect(env);
+    };
+  }
+
+  playMissionStart(): void {
+    const ctx = this.readyContext();
+    if (!ctx || !this.masterPreGain) return;
+
+    const now = ctx.currentTime;
+    // Crisp upbeat 3-note synth brass chime (~0.35s): A4 -> C#5 -> E5
+    const notes: ReadonlyArray<readonly [number, number, number]> = [
+      [0.0, 440.0, 0.11],
+      [0.085, 554.37, 0.11],
+      [0.17, 659.25, 0.19],
+    ];
+
+    for (const [offset, freq, noteDur] of notes) {
+      const t0 = now + offset;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.Q.setValueAtTime(1.5, t0);
+      filter.frequency.setValueAtTime(520, t0);
+      filter.frequency.exponentialRampToValueAtTime(2500, t0 + 0.02);
+      filter.frequency.exponentialRampToValueAtTime(980, t0 + noteDur);
+
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, t0);
+      env.gain.linearRampToValueAtTime(0.14, t0 + 0.01);
+      env.gain.exponentialRampToValueAtTime(0.0001, t0 + noteDur);
+
+      const saw = ctx.createOscillator();
+      saw.type = 'sawtooth';
+      saw.frequency.setValueAtTime(freq, t0);
+
+      const tri = ctx.createOscillator();
+      tri.type = 'triangle';
+      tri.frequency.setValueAtTime(freq * 0.5, t0);
+
+      saw.connect(filter);
+      tri.connect(filter);
+      filter.connect(env);
+      env.connect(this.masterPreGain);
+
+      saw.start(t0);
+      tri.start(t0);
+      saw.stop(t0 + noteDur + 0.02);
+      tri.stop(t0 + noteDur + 0.02);
+
+      saw.onended = () => {
+        this.safeDisconnect(saw);
+        this.safeDisconnect(tri);
+        this.safeDisconnect(filter);
+        this.safeDisconnect(env);
+      };
+    }
+
+    // Subtle snappy bass accent on the final note
+    this.playToneSweep(ctx, {
+      type: 'sine',
+      startTime: now + 0.17,
+      duration: 0.16,
+      freqStart: 164.81,
+      freqEnd: 110,
+      gain: 0.14,
+      attack: 0.005,
+    });
+  }
+
+  playMissionPassed(): void {
+    const ctx = this.readyContext();
+    if (!ctx || !this.masterPreGain) return;
+
+    const now = ctx.currentTime;
+
+    // 1. Warm GTA-style sub punch underneath
+    this.playToneSweep(ctx, {
+      type: 'sine',
+      startTime: now,
+      duration: 0.42,
+      freqStart: 110,
+      freqEnd: 55,
+      gain: 0.28,
+      attack: 0.006,
+    });
+    this.playToneSweep(ctx, {
+      type: 'sine',
+      startTime: now + 0.3,
+      duration: 0.72,
+      freqStart: 130.81,
+      freqEnd: 65.41,
+      gain: 0.25,
+      attack: 0.01,
+    });
+
+    // 2. Celebratory ascending major-9th chime arpeggio
+    const arp: ReadonlyArray<readonly [number, number, number]> = [
+      [0.0, 261.63, 0.28], // C4
+      [0.075, 329.63, 0.28], // E4
+      [0.15, 392.0, 0.3], // G4
+      [0.225, 493.88, 0.34], // B4
+      [0.3, 523.25, 0.75], // C5
+      [0.37, 659.25, 0.7], // E5
+      [0.44, 783.99, 0.66], // G5
+    ];
+    for (const [offset, freq, dur] of arp) {
+      this.playChimeNote(ctx, now + offset, freq, dur, 0.115, 'triangle');
+    }
+
+    // 3. Warm triumphant sustained major chord bloom
+    const chordStart = now + 0.28;
+    const chordDur = 0.84;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.Q.setValueAtTime(1.1, chordStart);
+    filter.frequency.setValueAtTime(680, chordStart);
+    filter.frequency.exponentialRampToValueAtTime(2200, chordStart + 0.14);
+    filter.frequency.exponentialRampToValueAtTime(920, chordStart + chordDur);
+
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, chordStart);
+    env.gain.linearRampToValueAtTime(0.16, chordStart + 0.06);
+    env.gain.setValueAtTime(0.13, chordStart + 0.34);
+    env.gain.exponentialRampToValueAtTime(0.0001, chordStart + chordDur);
+
+    filter.connect(env);
+    env.connect(this.masterPreGain);
+
+    const chordFreqs = [261.63, 329.63, 392.0, 523.25];
+    const oscs: OscillatorNode[] = [];
+    for (let i = 0; i < chordFreqs.length; i++) {
+      const osc = ctx.createOscillator();
+      osc.type = i % 2 === 0 ? 'sawtooth' : 'triangle';
+      osc.frequency.setValueAtTime(chordFreqs[i], chordStart);
+      osc.connect(filter);
+      osc.start(chordStart);
+      osc.stop(chordStart + chordDur + 0.03);
+      oscs.push(osc);
+    }
+
+    oscs[0].onended = () => {
+      for (const o of oscs) this.safeDisconnect(o);
+      this.safeDisconnect(filter);
+      this.safeDisconnect(env);
+    };
+  }
+
+  playMissionFailed(): void {
+    const ctx = this.readyContext();
+    if (!ctx || !this.masterPreGain) return;
+
+    const now = ctx.currentTime;
+    // Short descending muted trombone/synth fail cue (~0.65s)
+    const steps: ReadonlyArray<readonly [number, number, number, number]> = [
+      [0.0, 311.13, 304.0, 0.16], // Eb4
+      [0.18, 277.18, 270.0, 0.16], // Db4
+      [0.36, 233.08, 212.0, 0.29], // Bb3 drooping down
+    ];
+
+    for (const [offset, fStart, fEnd, dur] of steps) {
+      const t0 = now + offset;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.Q.setValueAtTime(1.8, t0);
+      filter.frequency.setValueAtTime(860, t0);
+      filter.frequency.exponentialRampToValueAtTime(340, t0 + dur);
+
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, t0);
+      env.gain.linearRampToValueAtTime(0.16, t0 + 0.015);
+      env.gain.setValueAtTime(0.13, t0 + dur * 0.55);
+      env.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+
+      const saw = ctx.createOscillator();
+      saw.type = 'sawtooth';
+      saw.frequency.setValueAtTime(fStart, t0);
+      saw.frequency.exponentialRampToValueAtTime(fEnd, t0 + dur);
+
+      const sub = ctx.createOscillator();
+      sub.type = 'triangle';
+      sub.frequency.setValueAtTime(fStart * 0.5, t0);
+      sub.frequency.exponentialRampToValueAtTime(fEnd * 0.5, t0 + dur);
+
+      saw.connect(filter);
+      sub.connect(filter);
+      filter.connect(env);
+      env.connect(this.masterPreGain);
+
+      saw.start(t0);
+      sub.start(t0);
+      saw.stop(t0 + dur + 0.02);
+      sub.stop(t0 + dur + 0.02);
+
+      saw.onended = () => {
+        this.safeDisconnect(saw);
+        this.safeDisconnect(sub);
+        this.safeDisconnect(filter);
+        this.safeDisconnect(env);
+      };
+    }
   }
 
   // ---------------------------------------------------------------------------

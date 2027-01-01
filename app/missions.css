@@ -1,0 +1,286 @@
+/* GTA: Kent Ridge campus missions HUD (missions.ts). Matches ui.css white cards and tokens. */
+
+#credits-pill,
+#mission-hud,
+#mission-banner {
+  border-radius: var(--round);
+  background: var(--bg);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+}
+
+/* Meal Credits pill (top-right, tucked cleanly below #fps and #wanted-stars) */
+#credits-pill {
+  position: fixed;
+  top: var(--top);
+  right: var(--right);
+  z-index: 20;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 13px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.credits-value {
+  font-size: 15px;
+  font-weight: 700;
+  color: #15803d;
+}
+
+.credits-done {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+body:has(#fps) #credits-pill,
+body:has(#wanted-stars:not([hidden])) #credits-pill {
+  top: calc(var(--top) + 48px);
+}
+
+body:has(#fps):has(#wanted-stars:not([hidden])) #credits-pill {
+  top: calc(var(--top) + 96px);
+}
+
+/* Phone: sit cleanly below #minimap and #wanted-stars on the right edge */
+#credits-pill.is-phone {
+  top: calc(var(--top) + 210px);
+  right: var(--right);
+  z-index: 19;
+  padding: 6px 10px;
+  gap: 6px;
+}
+
+body:has(#wanted-stars:not([hidden])) #credits-pill.is-phone {
+  top: calc(var(--top) + 246px);
+}
+
+#credits-pill.is-phone .credits-value {
+  font-size: 14px;
+}
+
+#credits-pill.is-phone .credits-done {
+  font-size: 12px;
+}
+
+body:has(#fps) #credits-pill.is-phone {
+  top: calc(var(--top) + 254px);
+}
+
+body:has(#fps):has(#wanted-stars:not([hidden])) #credits-pill.is-phone {
+  top: calc(var(--top) + 290px);
+}
+
+body:has(#dock.open) #credits-pill.is-phone {
+  display: none;
+}
+
+@media (max-height: 440px) {
+  #credits-pill.is-phone,
+  body:has(#fps) #credits-pill.is-phone {
+    top: var(--top);
+    right: calc(var(--right) + 60px);
+  }
+}
+
+/* Active Mission HUD (top-center on desktop, below #where on phone) */
+#mission-hud {
+  position: fixed;
+  left: 50%;
+  top: var(--top);
+  transform: translateX(-50%);
+  z-index: 20;
+  width: min(360px, calc(100vw - 2 * var(--edge)));
+  padding: 10px 10px 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+body:not(.driving):has(#toast:not([hidden]):not(.gone)) #mission-hud {
+  top: calc(var(--top) + 56px);
+}
+
+.mission-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.mission-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.mission-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.mission-timer {
+  min-width: 40px;
+  text-align: right;
+  font-size: 15px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.mission-timer.is-urgent {
+  color: var(--accent);
+}
+
+.mission-timer.is-paused {
+  color: #b45309;
+}
+
+#mission-cancel {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  color: var(--ink-muted);
+}
+
+@media (hover: hover) {
+  #mission-cancel:hover {
+    background: var(--surface-hover);
+    color: var(--ink);
+  }
+}
+
+#mission-cancel:active {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.mission-bottom {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-right: 4px;
+}
+
+.mission-obj {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.mission-dist {
+  flex: none;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+@media (pointer: fine) and (max-width: 920px) {
+  #mission-hud {
+    top: calc(var(--top) + 64px);
+  }
+
+  body:not(.driving):has(#toast:not([hidden]):not(.gone)) #mission-hud {
+    top: calc(var(--top) + 120px);
+  }
+}
+
+#mission-hud.is-phone {
+  left: var(--left);
+  top: calc(var(--top) + 106px);
+  transform: none;
+  z-index: 19;
+  width: min(260px, calc(100vw - 2 * var(--edge) - 108px));
+  padding: 8px 8px 8px 12px;
+}
+
+#mission-hud.is-phone .mission-title,
+#mission-hud.is-phone .mission-timer {
+  font-size: 14px;
+}
+
+#mission-hud.is-phone .mission-obj,
+#mission-hud.is-phone .mission-dist {
+  font-size: 12px;
+}
+
+body:has(#places-btn[aria-expanded='true']) #mission-hud.is-phone {
+  display: none;
+}
+
+@media (max-height: 440px) {
+  #mission-hud.is-phone {
+    top: calc(var(--top) + 58px);
+    width: min(260px, calc(100vw - 2 * var(--edge) - 100px));
+  }
+}
+
+/* Pass / Fail Result Banner (centered, non-blocking, fades cleanly) */
+#mission-banner {
+  position: fixed;
+  left: 50%;
+  top: 26%;
+  transform: translate(-50%, -50%) translateY(6px);
+  z-index: 26;
+  max-width: min(360px, calc(100vw - 2 * var(--edge)));
+  padding: 14px 22px;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    opacity 0.25s ease-out,
+    transform 0.25s ease-out;
+}
+
+#mission-banner.is-visible {
+  opacity: 1;
+  transform: translate(-50%, -50%) translateY(0);
+}
+
+#mission-banner.is-fading {
+  opacity: 0;
+  transform: translate(-50%, -50%) translateY(-4px);
+}
+
+.mission-banner-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+#mission-banner.is-pass .mission-banner-title {
+  color: #15803d;
+}
+
+#mission-banner.is-fail .mission-banner-title {
+  color: var(--accent);
+}
+
+.mission-banner-detail {
+  margin: 4px 0 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+body.capturing #credits-pill,
+body.capturing #mission-hud,
+body.capturing #mission-banner {
+  display: none !important;
+}

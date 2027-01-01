@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { BIKE_WHEEL_RADIUS } from './bike.ts';
-import { Character, type CharacterPalette, type Emote } from './character.ts';
+import { Character, type AvatarForm, type CharacterPalette, type Emote, type WeaponKind } from './character.ts';
 import { checkModeration, moderateDisplayName } from './moderation.ts';
 
 export type NetworkMode = 'walk' | 'sprint' | 'air' | 'fly' | 'bus' | 'bike';
@@ -16,6 +16,23 @@ export interface LocalPose {
   speed: number;
   /** Whether the local character avatar is visible (third-person walk), for showing your own overhead chat bubble. */
   showLocalBubble?: boolean;
+  /** Current avatar form ('student' | 'cat' | 'chicken'). */
+  form?: AvatarForm;
+  /** Currently equipped weapon ('none' | 'smg' | 'rpg'). */
+  weapon?: WeaponKind;
+  /** Current wanted level (0..5). */
+  wanted?: number;
+}
+
+export interface RemoteFxEvent {
+  id: string;
+  kind: 'smg' | 'rpg' | 'boom';
+  x: number;
+  y: number;
+  z: number;
+  dx?: number;
+  dy?: number;
+  dz?: number;
 }
 
 export interface ChatEvent {
@@ -41,6 +58,8 @@ export interface MultiplayerOptions {
   onOnlineChange?: (count: number, connected: boolean) => void;
   /** Called when the server rejects an action (e.g. cooldown or moderation). */
   onError?: (message: string, code?: string) => void;
+  /** Called when another player triggers a combat or explosion effect. */
+  onRemoteFx?: (fx: RemoteFxEvent) => void;
   /** Called when remote activity requires the on-demand renderer to wake up. */
   onActivity?: () => void;
 }
@@ -75,6 +94,9 @@ interface ServerPlayerFull {
   yaw?: number;
   mode?: string;
   speed?: number;
+  form?: string;
+  weapon?: string;
+  wanted?: number;
 }
 
 interface ServerPlayerState {
@@ -85,6 +107,9 @@ interface ServerPlayerState {
   yaw?: number;
   mode?: string;
   speed?: number;
+  form?: string;
+  weapon?: string;
+  wanted?: number;
 }
 
 interface BubbleSprite {
@@ -119,6 +144,9 @@ interface RemotePlayer {
   vz: number;
   mode: string;
   netSpeed: number;
+  form: AvatarForm;
+  weapon: WeaponKind;
+  wanted: number;
   hoverPhase: number;
   bikeWheelSpin: number;
   bikeSteer: number;
@@ -133,6 +161,7 @@ const PALETTE_STORAGE_KEY = 'nus-mp-palette-v1';
 
 const POSE_INTERVAL_MOVING_MS = 85; // ~11.8 Hz while moving
 const POSE_INTERVAL_IDLE_MS = 1200; // gentle heartbeat while idle
+const FX_INTERVAL_MS = 90;
 const CHAT_COOLDOWN_MS = 900;
 const CHAT_MAX_LEN = 160;
 const BUBBLE_DURATION_MS = 6500;
@@ -197,6 +226,23 @@ function shortestAngle(from: number, to: number): number {
 
 function round2(n: number): number {
   return Math.round(n * 100) / 100;
+}
+
+function round3(n: number): number {
+  return Math.round(n * 1000) / 1000;
+}
+
+function parseForm(raw: unknown): AvatarForm {
+  return raw === 'cat' || raw === 'chicken' ? raw : 'student';
+}
+
+function parseWeapon(raw: unknown): WeaponKind {
+  return raw === 'smg' || raw === 'rpg' ? raw : 'none';
+}
+
+function parseWanted(raw: unknown): number {
+  if (typeof raw !== 'number' || !Number.isFinite(raw)) return 0;
+  return Math.max(0, Math.min(5, Math.round(raw)));
 }
 
 function sanitizeText(raw: string, maxLen: number): string {
@@ -298,15 +344,20 @@ function drawRoundedRect(
   ctx.closePath();
 }
 
-/** Crisp opaque nameplate matching DESIGN.md (white plate, dark text). */
-function createNameplateTexture(name: string): { texture: THREE.CanvasTexture; aspect: number } {
+/** Crisp opaque nameplate matching DESIGN.md (white plate, dark text, warm orange wanted stars). */
+function createNameplateTexture(name: string, wanted = 0): { texture: THREE.CanvasTexture; aspect: number } {
   const label = (name || 'Student').slice(0, 24);
+  const starCount = parseWanted(wanted);
+  const stars = starCount > 0 ? '★'.repeat(starCount) : '';
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d')!;
   ctx.font = FONT_STACK;
   const textW = Math.ceil(ctx.measureText(label).width);
+  const starGap = stars ? 8 : 0;
+  const starsW = stars ? Math.ceil(ctx.measureText(stars).width) : 0;
   const padX = 20;
-  const w = Math.max(84, Math.min(440, textW + padX * 2));
+  const maxPlateW = stars ? 540 : 440;
+  const w = Math.max(84, Math.min(maxPlateW, textW + starGap + starsW + padX * 2));
   const h = 48;
   canvas.width = w;
   canvas.height = h;
@@ -320,10 +371,23 @@ function createNameplateTexture(name: string): { texture: THREE.CanvasTexture; a
   ctx.stroke();
 
   ctx.font = FONT_STACK;
-  ctx.fillStyle = '#1d2433';
-  ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(label, w / 2, h / 2 + 1, w - padX * 1.4);
+  const availW = w - padX * 1.4;
+  if (stars) {
+    const nameMaxW = Math.max(36, availW - starGap - starsW);
+    const drawnNameW = Math.min(textW, nameMaxW);
+    const totalW = drawnNameW + starGap + starsW;
+    const startX = (w - totalW) / 2;
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#1d2433';
+    ctx.fillText(label, startX, h / 2 + 1, nameMaxW);
+    ctx.fillStyle = '#d4440c';
+    ctx.fillText(stars, startX + drawnNameW + starGap, h / 2 + 1);
+  } else {
+    ctx.fillStyle = '#1d2433';
+    ctx.textAlign = 'center';
+    ctx.fillText(label, w / 2, h / 2 + 1, availW);
+  }
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -537,6 +601,10 @@ export class Multiplayer {
   private lastSentYaw = NaN;
   private lastSentMode: NetworkMode = 'walk';
   private lastSentEmote: Emote = 0;
+  private lastSentForm: AvatarForm = 'student';
+  private lastSentWeapon: WeaponKind = 'none';
+  private lastSentWanted = 0;
+  private lastFxSentAt = 0;
   private lastLocalPose: LocalPose = { x: 0, y: 0, z: 0, yaw: 0, mode: 'walk', speed: 0 };
   private lastChatSentAt = 0;
   private lastAppearanceSentAt = 0;
@@ -671,12 +739,57 @@ export class Multiplayer {
     return { ok: true };
   }
 
+  sendFx(
+    kind: 'smg' | 'rpg' | 'boom',
+    x: number,
+    y: number,
+    z: number,
+    dx?: number,
+    dy?: number,
+    dz?: number,
+  ): void {
+    if (this.offline || !this.connected || !this.ws || this.ws.readyState !== WebSocket.OPEN) return;
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return;
+    const now = performance.now();
+    if (now - this.lastFxSentAt < FX_INTERVAL_MS) return;
+    this.lastFxSentAt = now;
+
+    const payload: Record<string, unknown> = {
+      type: 'fx',
+      kind,
+      x: round2(x),
+      y: round2(y),
+      z: round2(z),
+    };
+    if (
+      dx !== undefined &&
+      dy !== undefined &&
+      dz !== undefined &&
+      Number.isFinite(dx) &&
+      Number.isFinite(dy) &&
+      Number.isFinite(dz)
+    ) {
+      const len = Math.hypot(dx, dy, dz);
+      if (len > 1e-4) {
+        payload.dx = round3(dx / len);
+        payload.dy = round3(dy / len);
+        payload.dz = round3(dz / len);
+      }
+    }
+    this.sendJson(payload);
+  }
+
   update(dt: number, local: LocalPose, camPos: THREE.Vector3): void {
     this.lastLocalPose = local;
     const now = performance.now();
 
-    // 1. Send local pose to server (~10-12 Hz when moving/turning, ~0.8 Hz heartbeat when idle).
+    // 1. Send local pose to server (~10-12 Hz when moving/turning, ~0.8 Hz heartbeat when idle, immediate on form/weapon/wanted change).
     if (this.connected && this.ws && this.ws.readyState === WebSocket.OPEN) {
+      const form: AvatarForm = local.form ?? 'student';
+      const weapon: WeaponKind = local.weapon ?? 'none';
+      const wanted = parseWanted(local.wanted ?? 0);
+      const gearChanged =
+        form !== this.lastSentForm || weapon !== this.lastSentWeapon || wanted !== this.lastSentWanted;
       const moved =
         !Number.isFinite(this.lastSentX) ||
         Math.abs(local.x - this.lastSentX) > 0.03 ||
@@ -686,7 +799,7 @@ export class Multiplayer {
         local.mode !== this.lastSentMode ||
         emoteOf(local.speed) !== this.lastSentEmote;
       const interval = moved ? POSE_INTERVAL_MOVING_MS : POSE_INTERVAL_IDLE_MS;
-      if (now - this.lastPoseSentAt >= interval) {
+      if (gearChanged || now - this.lastPoseSentAt >= interval) {
         this.lastPoseSentAt = now;
         this.lastSentX = local.x;
         this.lastSentY = local.y;
@@ -694,6 +807,9 @@ export class Multiplayer {
         this.lastSentYaw = local.yaw;
         this.lastSentMode = local.mode;
         this.lastSentEmote = emoteOf(local.speed);
+        this.lastSentForm = form;
+        this.lastSentWeapon = weapon;
+        this.lastSentWanted = wanted;
         this.sendJson({
           type: 'pos',
           x: round2(local.x),
@@ -702,6 +818,9 @@ export class Multiplayer {
           yaw: round2(local.yaw),
           mode: local.mode,
           speed: round2(Math.max(0, local.speed)),
+          form,
+          weapon,
+          wanted,
         });
       }
     }
@@ -846,10 +965,11 @@ export class Multiplayer {
         });
       }
 
-      // Nameplate above head (or above bus roof while riding).
+      // Nameplate above head (or above bus roof while riding; lower for cat/chicken forms).
       const showName = dist <= MAX_NAMEPLATE_DIST;
       r.nameSprite.visible = showName;
-      const nameY = renderY + (isBus ? 3.55 : isBike ? 2.08 : 2.02);
+      const nameY =
+        renderY + (isBus ? 3.55 : r.form === 'cat' || r.form === 'chicken' ? 1.05 : isBike ? 2.08 : 2.02);
       if (showName) {
         r.nameSprite.position.set(r.curX, nameY, r.curZ);
         const nh = THREE.MathUtils.clamp(0.18 + dist * 0.011, 0.2, 0.72);
@@ -973,6 +1093,12 @@ export class Multiplayer {
       if (this.disposed || this.ws !== ws) return;
       this.lastPoseSentAt = 0;
       this.lastSentX = NaN;
+      const form: AvatarForm = this.lastLocalPose.form ?? 'student';
+      const weapon: WeaponKind = this.lastLocalPose.weapon ?? 'none';
+      const wanted = parseWanted(this.lastLocalPose.wanted ?? 0);
+      this.lastSentForm = form;
+      this.lastSentWeapon = weapon;
+      this.lastSentWanted = wanted;
       this.sendJson({
         type: 'hello',
         appearance: this.appearance,
@@ -981,6 +1107,9 @@ export class Multiplayer {
         z: round2(this.lastLocalPose.z),
         yaw: round2(this.lastLocalPose.yaw),
         mode: this.lastLocalPose.mode,
+        form,
+        weapon,
+        wanted,
       });
     };
 
@@ -1096,8 +1225,10 @@ export class Multiplayer {
           if (typeof p.yaw === 'number' && Number.isFinite(p.yaw)) r.targetYaw = p.yaw;
           if (typeof p.mode === 'string') r.mode = p.mode;
           if (typeof p.speed === 'number' && Number.isFinite(p.speed)) r.netSpeed = p.speed;
+          const gearTouched = this.applyRemoteGear(r, p);
           r.lastSeenAt = now;
           if (
+            gearTouched ||
             Math.abs(r.targetX - ox) + Math.abs(r.targetY - oy) + Math.abs(r.targetZ - oz) > 0.005 ||
             Math.abs(r.targetYaw - oyaw) > 0.01 ||
             r.mode !== omode
@@ -1106,6 +1237,49 @@ export class Multiplayer {
           }
         }
         if (touched) this.opts.onActivity?.();
+        break;
+      }
+
+      case 'fx': {
+        const id = typeof msg.id === 'string' ? msg.id : '';
+        if (id && id === this.localId) break;
+        const kind = msg.kind;
+        if (kind !== 'smg' && kind !== 'rpg' && kind !== 'boom') break;
+        if (
+          typeof msg.x !== 'number' ||
+          !Number.isFinite(msg.x) ||
+          typeof msg.y !== 'number' ||
+          !Number.isFinite(msg.y) ||
+          typeof msg.z !== 'number' ||
+          !Number.isFinite(msg.z)
+        ) {
+          break;
+        }
+        const fx: RemoteFxEvent = {
+          id,
+          kind,
+          x: msg.x,
+          y: msg.y,
+          z: msg.z,
+        };
+        if (
+          typeof msg.dx === 'number' &&
+          Number.isFinite(msg.dx) &&
+          typeof msg.dy === 'number' &&
+          Number.isFinite(msg.dy) &&
+          typeof msg.dz === 'number' &&
+          Number.isFinite(msg.dz)
+        ) {
+          fx.dx = msg.dx;
+          fx.dy = msg.dy;
+          fx.dz = msg.dz;
+        }
+        if (id && (kind === 'smg' || kind === 'rpg')) {
+          const r = this.remotes.get(id);
+          if (r) r.character.triggerRecoil();
+        }
+        this.opts.onRemoteFx?.(fx);
+        this.opts.onActivity?.();
         break;
       }
 
@@ -1147,6 +1321,47 @@ export class Multiplayer {
     }
   }
 
+  private rebuildRemoteNameplate(r: RemotePlayer) {
+    r.nameTex.dispose();
+    const next = createNameplateTexture(r.name, r.wanted);
+    r.nameTex = next.texture;
+    r.nameAspect = next.aspect;
+    r.nameMat.map = next.texture;
+    r.nameMat.needsUpdate = true;
+  }
+
+  private applyRemoteGear(
+    r: RemotePlayer,
+    p: { form?: string; weapon?: string; wanted?: number },
+  ): boolean {
+    let changed = false;
+    if (p.form !== undefined) {
+      const nextForm = parseForm(p.form);
+      if (nextForm !== r.form) {
+        r.form = nextForm;
+        r.character.setForm(nextForm);
+        changed = true;
+      }
+    }
+    if (p.weapon !== undefined) {
+      const nextWeapon = parseWeapon(p.weapon);
+      if (nextWeapon !== r.weapon) {
+        r.weapon = nextWeapon;
+        r.character.setWeapon(nextWeapon);
+        changed = true;
+      }
+    }
+    if (p.wanted !== undefined) {
+      const nextWanted = parseWanted(p.wanted);
+      if (nextWanted !== r.wanted) {
+        r.wanted = nextWanted;
+        this.rebuildRemoteNameplate(r);
+        changed = true;
+      }
+    }
+    return changed;
+  }
+
   private upsertRemote(p: ServerPlayerFull): RemotePlayer {
     const id = p.id;
     const rawName = p.appearance?.name ?? p.name ?? 'Student';
@@ -1155,19 +1370,17 @@ export class Multiplayer {
     const existing = this.remotes.get(id);
 
     if (existing) {
-      if (existing.name !== name) {
+      const nameChanged = existing.name !== name;
+      if (nameChanged) {
         existing.name = name;
-        existing.nameTex.dispose();
-        const next = createNameplateTexture(name);
-        existing.nameTex = next.texture;
-        existing.nameAspect = next.aspect;
-        existing.nameMat.map = next.texture;
-        existing.nameMat.needsUpdate = true;
+        if (p.wanted !== undefined) existing.wanted = parseWanted(p.wanted);
+        this.rebuildRemoteNameplate(existing);
       }
       if (pKey && pKey !== existing.paletteKey) {
         existing.paletteKey = pKey;
         existing.character.setPalette(appearanceToPalette(p.appearance));
       }
+      this.applyRemoteGear(existing, p);
       if (typeof p.x === 'number' && Number.isFinite(p.x)) existing.targetX = p.x;
       if (typeof p.y === 'number' && Number.isFinite(p.y)) existing.targetY = p.y;
       if (typeof p.z === 'number' && Number.isFinite(p.z)) existing.targetZ = p.z;
@@ -1182,12 +1395,17 @@ export class Multiplayer {
     const y = typeof p.y === 'number' && Number.isFinite(p.y) ? p.y : 0;
     const z = typeof p.z === 'number' && Number.isFinite(p.z) ? p.z : 0;
     const yaw = typeof p.yaw === 'number' && Number.isFinite(p.yaw) ? p.yaw : 0;
+    const form = parseForm(p.form);
+    const weapon = parseWeapon(p.weapon);
+    const wanted = parseWanted(p.wanted);
 
     const character = new Character(appearanceToPalette(p.appearance));
+    if (form !== 'student') character.setForm(form);
+    if (weapon !== 'none') character.setWeapon(weapon);
     character.snap(x, y, z, y, yaw);
     this.group.add(character.group);
 
-    const { texture: nameTex, aspect: nameAspect } = createNameplateTexture(name);
+    const { texture: nameTex, aspect: nameAspect } = createNameplateTexture(name, wanted);
     const nameMat = new THREE.SpriteMaterial({
       map: nameTex,
       transparent: true,
@@ -1225,6 +1443,9 @@ export class Multiplayer {
       vz: 0,
       mode: typeof p.mode === 'string' ? p.mode : 'walk',
       netSpeed: typeof p.speed === 'number' && Number.isFinite(p.speed) ? p.speed : 0,
+      form,
+      weapon,
+      wanted,
       hoverPhase: Math.random() * Math.PI * 2,
       bikeWheelSpin: 0,
       bikeSteer: 0,

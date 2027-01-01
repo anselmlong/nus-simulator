@@ -29,6 +29,8 @@ export interface WeaponsDeps {
   onExplosion: (x: number, y: number, z: number, rocketJump: boolean) => void;
   onFireEvent: (kind: 'smg' | 'rpg') => void;
   blastNpcs: (x: number, y: number, z: number, radius: number, power: number) => { hitNames: string[]; count: number };
+  blastSecurity?: (x: number, y: number, z: number, radius: number, power: number) => { hitCount: number };
+  onLocalFx?: (kind: 'smg' | 'rpg' | 'boom', x: number, y: number, z: number, dx?: number, dy?: number, dz?: number) => void;
   scareChickens: (x: number, y: number, z: number) => void;
   getBusPoses: () => readonly { x: number; y: number; z: number }[];
   wake: () => void;
@@ -874,9 +876,10 @@ export class Weapons {
     }
 
     const npcRes = directNpcRes ?? this.deps.blastNpcs(hx, hy, hz, SMG_NPC_SPLASH, SMG_NPC_POWER);
+    const secRes = this.deps.blastSecurity?.(hx, hy, hz, SMG_NPC_SPLASH + 0.6, SMG_NPC_POWER + 2.5);
     this.deps.scareChickens(hx, hy, hz);
 
-    if (npcRes.count > 0 || hitBus) {
+    if (npcRes.count > 0 || (secRes && secRes.hitCount > 0) || hitBus) {
       this.deps.onHitSfx();
       this.flashHitmarker();
     }
@@ -888,6 +891,7 @@ export class Weapons {
     this.deps.onRecoil();
     this.deps.onFireSfx('smg');
     this.deps.onFireEvent('smg');
+    this.deps.onLocalFx?.('smg', muzzle.x, muzzle.y, muzzle.z, hx - muzzle.x, hy - muzzle.y, hz - muzzle.z);
     this.deps.wake();
   }
 
@@ -975,6 +979,119 @@ export class Weapons {
     this.deps.onRecoil();
     this.deps.onFireSfx('rpg');
     this.deps.onFireEvent('rpg');
+    this.deps.onLocalFx?.('rpg', muzzle.x, muzzle.y, muzzle.z, this.tmpDir.x, this.tmpDir.y, this.tmpDir.z);
+    this.deps.wake();
+  }
+
+  /** Render a remote multiplayer player's tracer or explosion without altering local wanted heat. */
+  showRemoteFx(
+    kind: 'smg' | 'rpg' | 'boom',
+    x: number,
+    y: number,
+    z: number,
+    dx?: number,
+    dy?: number,
+    dz?: number,
+  ): void {
+    const player = this.deps.getPlayerPos();
+    const dist = Math.hypot(player.x - x, player.y - y, player.z - z);
+    if (dist > 220) return;
+
+    if (kind === 'smg') {
+      const len = Math.hypot(dx ?? 0, dy ?? 0, dz ?? 0);
+      const scale = len > 0.01 && len <= 1.5 ? 42 : 1;
+      const ex = x + (dx ?? 0) * scale;
+      const ey = y + (dy ?? 0) * scale;
+      const ez = z + (dz ?? 0) * scale;
+      this.spawnTracer(x, y, z, ex, ey, ez);
+      if (dist < 45) this.deps.onFireSfx('smg');
+      this.deps.wake();
+      return;
+    }
+
+    if (kind === 'rpg') {
+      if (dist < 65) this.deps.onFireSfx('rpg');
+      // Subtle launch smoke puff at remote shooter muzzle
+      for (let i = 0; i < 6; i++) {
+        this.emitParticle(
+          x + (Math.random() - 0.5) * 0.4,
+          y + (Math.random() - 0.5) * 0.3,
+          z + (Math.random() - 0.5) * 0.4,
+          -(dx ?? 0) * 2.5 + (Math.random() - 0.5) * 1.4,
+          0.9 + Math.random() * 1.4,
+          -(dz ?? 0) * 2.5 + (Math.random() - 0.5) * 1.4,
+          0.45 + Math.random() * 0.25,
+          0.32,
+          0.5,
+          -1.2,
+          2.6,
+          SMOKE_COLORS[i % SMOKE_COLORS.length],
+        );
+      }
+      this.deps.wake();
+      return;
+    }
+
+    // kind === 'boom': full visual fireball + shockwave + embers + distance-attenuated explosion SFX
+    const slot = this.explosions.find((e) => !e.active) ?? this.explosions[0];
+    if (!slot.active) this.activeExplosions++;
+    slot.active = true;
+    slot.x = x;
+    slot.y = y;
+    slot.z = z;
+    const g = this.deps.walk.approxGround(x, z);
+    slot.ringY = g !== null ? Math.max(g + 0.08, Math.min(y, g + 1.2)) : y + 0.08;
+    slot.age = 0;
+    slot.core.position.set(x, y, z);
+    slot.core.scale.setScalar(0.35);
+    slot.coreMat.opacity = 1;
+    slot.outer.position.set(x, y, z);
+    slot.outer.scale.setScalar(0.5);
+    slot.outerMat.opacity = 0.92;
+    slot.ring.position.set(x, slot.ringY, z);
+    slot.ring.scale.setScalar(0.6);
+    slot.ringMat.opacity = 0.9;
+    slot.group.visible = true;
+
+    for (let i = 0; i < 20; i++) {
+      const theta = Math.random() * Math.PI * 2;
+      const elev = 0.1 + Math.random() * 0.95;
+      const speed = 5.5 + Math.random() * 10;
+      this.emitParticle(
+        x + (Math.random() - 0.5) * 0.6,
+        y + Math.random() * 0.5,
+        z + (Math.random() - 0.5) * 0.6,
+        Math.cos(theta) * Math.cos(elev) * speed,
+        Math.sin(elev) * speed + 2.2,
+        Math.sin(theta) * Math.cos(elev) * speed,
+        0.5 + Math.random() * 0.45,
+        0.24 + Math.random() * 0.22,
+        -0.1,
+        14,
+        1.5,
+        EMBER_COLORS[i % EMBER_COLORS.length],
+      );
+    }
+    for (let i = 0; i < 12; i++) {
+      const theta = Math.random() * Math.PI * 2;
+      const speed = 2.0 + Math.random() * 4.5;
+      this.emitParticle(
+        x + (Math.random() - 0.5) * 1.1,
+        y + 0.3 + Math.random() * 0.7,
+        z + (Math.random() - 0.5) * 1.1,
+        Math.cos(theta) * speed,
+        3.0 + Math.random() * 4.0,
+        Math.sin(theta) * speed,
+        0.9 + Math.random() * 0.5,
+        0.45 + Math.random() * 0.4,
+        0.8,
+        -1.8,
+        2.3,
+        SMOKE_COLORS[i % SMOKE_COLORS.length],
+      );
+    }
+    if (dist < 40) this.deps.onShake(Math.min(0.6, 8 / Math.max(4, dist)));
+    this.deps.onExplodeSfx(dist);
     this.deps.wake();
   }
 
@@ -1086,11 +1203,12 @@ export class Weapons {
       this.deps.onImpulse(vx, vy, vz);
     }
 
-    // 4. NPC & chicken chaos + SFX + shake
+    // 4. NPC, security & chicken chaos + SFX + shake
     const npcRes = this.deps.blastNpcs(ex, ey, ez, RPG_NPC_RADIUS, RPG_NPC_POWER);
+    const secRes = this.deps.blastSecurity?.(ex, ey, ez, RPG_NPC_RADIUS + 1.5, RPG_NPC_POWER);
     this.deps.scareChickens(ex, ey, ez);
 
-    if (npcRes.count > 0) {
+    if (npcRes.count > 0 || (secRes && secRes.hitCount > 0)) {
       this.deps.onHitSfx();
       this.flashHitmarker();
     }
@@ -1101,6 +1219,7 @@ export class Weapons {
     this.deps.onShake(Math.min(1.0, 14 / Math.max(3, dist)));
     this.deps.onExplodeSfx(dist);
     this.deps.onExplosion(ex, ey, ez, rocketJump);
+    this.deps.onLocalFx?.('boom', ex, ey, ez);
     this.deps.wake();
   }
 

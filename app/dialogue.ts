@@ -402,6 +402,37 @@ export class DialogueDirector {
     return nextStars;
   }
 
+  clearWanted(): void {
+    if (this.disposed) return;
+    this.heat = 0;
+    this.heatTimer = 0;
+    this.starsEl.hidden = true;
+    this.starsEl.removeAttribute('aria-label');
+    for (let i = 0; i < this.starNodes.length; i++) {
+      this.starNodes[i].classList.remove('is-active', 'is-pop');
+    }
+  }
+
+  setWanted(stars: number): void {
+    if (this.disposed) return;
+    const target = Number.isFinite(stars) ? clamp(Math.round(stars), 0, 5) : 0;
+    if (target <= 0) {
+      this.clearWanted();
+      return;
+    }
+
+    const prevStars = this.wanted;
+    this.heat = clamp(Math.max(this.heat, target), 0, 5);
+    this.heatTimer = 12;
+    const nextStars = this.wanted;
+
+    this.renderStars(prevStars);
+    if (nextStars > prevStars) {
+      sfx.playWantedStar(nextStars);
+      this.trigger('wanted_up', { stars: nextStars });
+    }
+  }
+
   update(dt: number): void {
     if (this.disposed) return;
     const safeDt = Number.isFinite(dt) && dt > 0 ? Math.min(dt, 0.25) : 0;
