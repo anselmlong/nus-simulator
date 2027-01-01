@@ -681,7 +681,11 @@ export class Weapons {
       e.preventDefault();
       e.stopPropagation();
       this.touchSeen = true;
-      btn.setPointerCapture(e.pointerId);
+      try {
+        btn.setPointerCapture(e.pointerId);
+      } catch {
+        // ignore synthetic events
+      }
       btn.classList.add('pressed');
       this.setFireHeld(true);
     });

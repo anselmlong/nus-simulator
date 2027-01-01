@@ -497,7 +497,7 @@ async function boot() {
         syncCombatHud();
         syncAddress();
       }
-      dialogue.say('Campus Security', 'Next time show your matric card lah. Don’t come back to YIH for detention.', {
+      dialogue.say('Campus Security', 'Back on the street. Keep it quiet out there.', {
         durationMs: 4200,
       });
       frames = 0;
@@ -948,6 +948,7 @@ async function boot() {
     frames = 0,
     last = performance.now(),
     rafId = 0,
+    inTick = false,
     breathTimer = 0,
     wasRaf = false,
     prevRendered = false,
@@ -975,7 +976,12 @@ async function boot() {
   };
 
   const wake = () => {
-    if (document.hidden || lost || rafId) return;
+    if (document.hidden || lost) return;
+    if (inTick) {
+      dirty = true;
+      return;
+    }
+    if (rafId) return;
     if (breathTimer) {
       window.clearTimeout(breathTimer);
       breathTimer = 0;
@@ -1056,6 +1062,8 @@ async function boot() {
   const tick = (now: number) => {
     rafId = 0;
     if (document.hidden || lost) return;
+    inTick = true;
+    try {
     const rawDt = (now - last) / 1000,
       dt = Math.min(0.1, Math.max(0.001, rawDt));
     last = now;
@@ -1348,7 +1356,7 @@ async function boot() {
     // Stop full-rate rendering when idle; keep live animations smooth on fast GPUs.
     if (dirty || didPump || ctl.active() || charBusy || worldBusy || toys.busy || weapons.busy || missions.active || security.active) {
       wasRaf = true;
-      rafId = requestAnimationFrame(tick);
+      if (!rafId) rafId = requestAnimationFrame(tick);
     } else {
       wasRaf = false;
       if (!captureMode && !softGpu && avgFrameMs < 36 && !breathTimer) {
@@ -1365,6 +1373,9 @@ async function boot() {
           }
         }, 66);
       }
+    }
+    } finally {
+      inTick = false;
     }
   };
 
