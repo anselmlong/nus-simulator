@@ -668,13 +668,12 @@ body #where #map-btn:active {
   color: var(--ink-muted);
 }
 
-/* Touch controls */
-/* Above the look stick */
+/* Touch controls — single left stick + clean right-thumb Jump/Fly buttons (no second joystick) */
 #jump-btn,
 #fly-pad {
   position: fixed;
   right: max(20px, env(safe-area-inset-right));
-  bottom: calc(max(24px, env(safe-area-inset-bottom)) + 120px);
+  bottom: max(26px, env(safe-area-inset-bottom));
   z-index: 20;
 }
 

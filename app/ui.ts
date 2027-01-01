@@ -298,8 +298,8 @@ export class UI {
     this.flyPad.hidden = !(flying && this.phone);
     const stick = this.phone && ready && (!this.riding || this.driving);
     this.joystickZone.hidden = !stick;
-    // The pedals stand there while driving.
-    this.lookZone.hidden = !(this.phone && ready && !this.driving);
+    // Mobile uses single left stick + fixed auto-follow POV (drag screen to peek).
+    this.lookZone.hidden = true;
   }
 
   setStick(s: StickState) {

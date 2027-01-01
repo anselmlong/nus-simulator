@@ -487,7 +487,7 @@ export class Toys {
       nearest = <T extends { x: number; z: number }>(all: readonly T[]) => all.reduce((a, b) => (Math.hypot(b.x - x, b.z - z) < Math.hypot(a.x - x, a.z - z) ? b : a));
     let name: string;
     this.target = null;
-    if (step === 'move') name = phone ? 'Left stick walks, right stick looks' : 'WASD to walk, click to look';
+    if (step === 'move') name = phone ? 'Left stick moves & steers · swipe to look' : 'WASD to walk, click to look';
     else if (step === 'bike') name = phone ? 'Open the menu and tap Bike' : 'Press B to ride a bike';
     else if (step === 'pet') {
       const r = nearest(this.passport.list());

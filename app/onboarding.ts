@@ -101,8 +101,8 @@ const DESKTOP_STRIP: readonly [string, string][] = [
 ];
 
 const MOBILE_STRIP: readonly [string, string][] = [
-  ['Left Stick', 'Move'],
-  ['Right Stick', 'Aim'],
+  ['Left Stick', 'Move & Steer'],
+  ['Swipe', 'Look'],
   ['Fire', 'Shoot'],
   ['X', 'Morph'],
   ['Map', 'Teleport'],
@@ -127,8 +127,8 @@ const DESKTOP_HELP_KEYS: readonly [string, string][] = [
 ];
 
 const MOBILE_HELP_KEYS: readonly [string, string][] = [
-  ['Left Stick', 'Move (push far to sprint)'],
-  ['Right Stick', 'Aim & Look around'],
+  ['Left Stick', 'Move, sprint & steer fixed POV'],
+  ['Swipe Screen', 'Free-look / aim anytime'],
   ['Fire Button', 'Shoot equipped weapon'],
   ['Jump Button', 'Jump / Hold to glide'],
   ['Morph Pill', 'Swap Student, Cat & Chicken'],

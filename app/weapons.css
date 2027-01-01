@@ -213,7 +213,7 @@
 #fire-btn {
   position: fixed;
   right: max(20px, env(safe-area-inset-right));
-  bottom: calc(max(24px, env(safe-area-inset-bottom)) + 188px);
+  bottom: calc(max(26px, env(safe-area-inset-bottom)) + 68px);
   z-index: 20;
   border-color: rgba(239, 68, 68, 0.75);
   background: rgba(26, 12, 16, 0.88);

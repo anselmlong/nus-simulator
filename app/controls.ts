@@ -83,8 +83,8 @@ const FLY_CONTROL_CODES = new Set([
  * Desktop: click for mouse look (Esc ends it) or drag, WASD/arrows to move, Shift to sprint (Walk)
  * or descend (Fly), Space to jump (Walk) / rise (Fly) / double-tap to toggle Fly, Ctrl or double-tap W
  * to boost flight speed, wheel to zoom (Walk) or dolly (Fly), V to switch view.
- * Phone: bottom-left stick (or left-half drag) moves, with outer >85% sprint ring; bottom-right stick turns, and a drag
- * anywhere else on the right looks too.
+ * Phone: single bottom-left stick (or left-half drag) moves & steers a fixed over-the-shoulder POV (outer >85% ring
+ * sprints), while dragging the open screen lets you peek/aim freely.
  * Jump button in Walk, Up/Down hold buttons in Fly, two-finger pinch in Fly.
  */
 export class Controls {
@@ -149,6 +149,7 @@ export class Controls {
   private swimLeapTimer = 0;
   private externalBoostFactor = 1;
   private externalBoostTimer = 0;
+  private lastTouchLookAt = 0;
   private targetCamDist = CAM_DIST_DEFAULT;
   private pivot = new THREE.Vector3();
   private pivotInit = false;
@@ -604,16 +605,7 @@ export class Controls {
       now = performance.now(),
       within = (pad: { cx: number; cy: number; padRadius: number } | null, spare: number) =>
         pad !== null && Math.hypot(e.clientX - pad.cx, e.clientY - pad.cy) <= pad.padRadius + spare,
-      has = (role: TouchPoint['role']) => [...this.touches.values()].some((t) => t.role === role),
-      lookPad = this.padCenter('look-zone', 'look-stick'),
-      turning = !has('turn') && within(lookPad, 12);
-
-    if (turning) {
-      const pt: TouchPoint = { id: e.pointerId, ox: lookPad!.cx, oy: lookPad!.cy, x: e.clientX, y: e.clientY, t0: now, role: 'turn' };
-      this.touches.set(e.pointerId, pt);
-      this.onLookStick?.(this.tilt(this.turnVec, pt.ox, pt.oy, pt.x - pt.ox, pt.y - pt.oy));
-      return;
-    }
+      has = (role: TouchPoint['role']) => [...this.touches.values()].some((t) => t.role === role);
 
     // In fly mode, two fingers placed on the look side enter pinch-to-dolly without hijacking the joystick.
     if (this.mode === 'fly' && this.touches.size === 1) {
@@ -678,6 +670,7 @@ export class Controls {
     } else if (pt.role === 'look') {
       const k = 2.6 / Math.max(300, this.el.clientHeight);
       this.addLookDelta(-dx * k, dy * k);
+      this.lastTouchLookAt = performance.now();
     }
     pt.x = e.clientX;
     pt.y = e.clientY;
@@ -1192,6 +1185,20 @@ export class Controls {
       // Finer near the middle, for aiming.
       const g = Math.sqrt(this.turnVec.length()) * Math.min(dt, 0.1);
       this.addLookDelta(this.turnVec.x * g * TURN_YAW, this.turnVec.y * g * TURN_PITCH);
+    }
+
+    // Mobile single-joystick fixed POV: steering left/right with the move stick smoothly follows behind the player,
+    // and pitch settles back to a clean over-the-shoulder angle when not actively swiping to look.
+    if (this.stickVec.lengthSq() > 0.01 && !this.isLooking()) {
+      const stickStep = Math.min(dt, 0.1);
+      const steerRate = this.mode === 'fly' ? 1.55 : this.biking ? 2.1 : 1.75;
+      if (Math.abs(this.stickVec.x) > 0.08) {
+        this.yaw += this.stickVec.x * steerRate * stickStep;
+      }
+      if (this.mode === 'walk' && this.camMode === 'third' && performance.now() - this.lastTouchLookAt > 2400) {
+        const targetPitch = -0.22;
+        this.pitch += (targetPitch - this.pitch) * (1 - Math.exp(-stickStep * 2.4));
+      }
     }
 
     // Smoothly consume accumulated mouse/touch look deltas to remove pointer micro-stutter.
