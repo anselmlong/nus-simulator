@@ -563,6 +563,11 @@ body.pointer-locked canvas {
     display: none !important;
   }
 
+  /* Keep idle chat bubbles cleanly above the bottom-left GTA minimap. */
+  body:has(#minimap:not([hidden])) #chat:not(.is-open) {
+    bottom: calc(var(--bottom) + 160px);
+  }
+
   /* The centre and the dock would meet. */
   @media (max-width: 900px) {
     #action-btn {

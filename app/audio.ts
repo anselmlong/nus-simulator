@@ -99,6 +99,7 @@ export class CampusAudio {
   private masterPreGain: GainNode | null = null;
   private masterFilter: BiquadFilterNode | null = null;
   private compressor: DynamicsCompressorNode | null = null;
+  private masterOutGain: GainNode | null = null;
   private masterMuteGain: GainNode | null = null;
 
   private whiteNoise: AudioBuffer | null = null;
@@ -125,6 +126,7 @@ export class CampusAudio {
   // Anti-spam guards (AudioContext time in seconds)
   private lastFootstepTime = -1;
   private lastBrakeSquealTime = -1;
+  private lastWingFlapTime = -1;
   /** Cuts short whoever is speaking. */
   private hush: (() => void) | null = null;
   private lastLandTime = -1;
@@ -184,11 +186,11 @@ export class CampusAudio {
 
   setMasterVolume(v: number): void {
     this.masterVolume = clamp(v, 0, 1);
-    if (!this.ctx || !this.masterPreGain) return;
+    if (!this.ctx || !this.masterOutGain) return;
     const now = this.ctx.currentTime;
-    this.masterPreGain.gain.cancelScheduledValues(now);
-    this.masterPreGain.gain.setValueAtTime(this.masterPreGain.gain.value, now);
-    this.masterPreGain.gain.linearRampToValueAtTime(this.masterVolume, now + 0.04);
+    this.masterOutGain.gain.cancelScheduledValues(now);
+    this.masterOutGain.gain.setValueAtTime(this.masterOutGain.gain.value, now);
+    this.masterOutGain.gain.linearRampToValueAtTime(this.masterVolume, now + 0.04);
   }
 
   unlock(): void {
@@ -287,11 +289,13 @@ export class CampusAudio {
     this.safeDisconnect(this.masterPreGain);
     this.safeDisconnect(this.masterFilter);
     this.safeDisconnect(this.compressor);
+    this.safeDisconnect(this.masterOutGain);
     this.safeDisconnect(this.masterMuteGain);
 
     this.masterPreGain = null;
     this.masterFilter = null;
     this.compressor = null;
+    this.masterOutGain = null;
     this.masterMuteGain = null;
     this.whiteNoise = null;
     this.pinkNoise = null;
@@ -459,66 +463,71 @@ export class CampusAudio {
 
     switch (surface) {
       case 'road': {
-        // Crisp rubber-sole tap + muted asphalt thud
+        // Crisp rubber-sole tap + punchy asphalt thud
         this.playNoiseBurst(ctx, this.whiteNoise, {
           startTime: now,
-          duration: 0.032,
+          duration: 0.03,
           filterType: 'bandpass',
-          freqStart: (sprinting ? 1180 : 920) * pitchVar,
-          freqEnd: 650 * pitchVar,
-          q: 1.6,
-          gain: 0.085 * gainScale,
+          freqStart: (sprinting ? 1360 : 1080) * pitchVar,
+          freqEnd: 720 * pitchVar,
+          q: 1.5,
+          gain: 0.105 * gainScale,
+          attack: 0.002,
+        });
+        this.playToneSweep(ctx, {
+          type: 'triangle',
+          startTime: now,
+          duration: 0.045,
+          freqStart: 138 * pitchVar,
+          freqEnd: 54 * pitchVar,
+          gain: 0.135 * gainScale,
+          attack: 0.002,
+        });
+        break;
+      }
+      case 'grass': {
+        // Crisp brushy foliage swish + damped earth thump
+        this.playNoiseBurst(ctx, this.pinkNoise, {
+          startTime: now,
+          duration: 0.068,
+          filterType: 'bandpass',
+          freqStart: (sprinting ? 2150 : 1720) * pitchVar,
+          freqEnd: 1020 * pitchVar,
+          q: 1.1,
+          gain: 0.115 * gainScale,
+          attack: 0.006,
+        });
+        this.playToneSweep(ctx, {
+          type: 'sine',
+          startTime: now,
+          duration: 0.056,
+          freqStart: 98 * pitchVar,
+          freqEnd: 44 * pitchVar,
+          gain: 0.092 * gainScale,
+          attack: 0.003,
+        });
+        break;
+      }
+      case 'deck': {
+        // Tiled floors, stairs and bridges: crisp, snappy tap
+        this.playNoiseBurst(ctx, this.whiteNoise, {
+          startTime: now,
+          duration: 0.024,
+          filterType: 'bandpass',
+          freqStart: 1980 * pitchVar,
+          freqEnd: 1220 * pitchVar,
+          q: 1.7,
+          gain: 0.095 * gainScale,
+          attack: 0.002,
         });
         this.playToneSweep(ctx, {
           type: 'triangle',
           startTime: now,
           duration: 0.048,
-          freqStart: 122 * pitchVar,
-          freqEnd: 56 * pitchVar,
-          gain: 0.11 * gainScale,
-        });
-        break;
-      }
-      case 'grass': {
-        // Soft brushy foliage swish + damped earth thump
-        this.playNoiseBurst(ctx, this.pinkNoise, {
-          startTime: now,
-          duration: 0.072,
-          filterType: 'bandpass',
-          freqStart: (sprinting ? 1950 : 1550) * pitchVar,
-          freqEnd: 950 * pitchVar,
-          q: 1.1,
-          gain: 0.095 * gainScale,
-          attack: 0.008,
-        });
-        this.playToneSweep(ctx, {
-          type: 'sine',
-          startTime: now,
-          duration: 0.058,
-          freqStart: 88 * pitchVar,
-          freqEnd: 42 * pitchVar,
-          gain: 0.075 * gainScale,
-        });
-        break;
-      }
-      case 'deck': {
-        // Tiled floors, stairs and bridges: a harder, shorter tap than the road
-        this.playNoiseBurst(ctx, this.whiteNoise, {
-          startTime: now,
-          duration: 0.026,
-          filterType: 'bandpass',
-          freqStart: 1750 * pitchVar,
-          freqEnd: 1100 * pitchVar,
-          q: 1.8,
-          gain: 0.075 * gainScale,
-        });
-        this.playToneSweep(ctx, {
-          type: 'triangle',
-          startTime: now,
-          duration: 0.052,
-          freqStart: 190 * pitchVar,
-          freqEnd: 105 * pitchVar,
-          gain: 0.1 * gainScale,
+          freqStart: 210 * pitchVar,
+          freqEnd: 108 * pitchVar,
+          gain: 0.125 * gainScale,
+          attack: 0.002,
         });
         break;
       }
@@ -532,45 +541,45 @@ export class CampusAudio {
     const now = ctx.currentTime;
     const pitchVar = 0.96 + Math.random() * 0.08;
 
-    // Light upward springy whoosh
+    // Snappy upward springy whoosh
     this.playToneSweep(ctx, {
       type: 'sine',
       startTime: now,
-      duration: 0.14,
-      freqStart: (biking ? 245 : 195) * pitchVar,
-      freqEnd: (biking ? 560 : 450) * pitchVar,
-      gain: 0.12,
-      attack: 0.008,
+      duration: 0.135,
+      freqStart: (biking ? 255 : 205) * pitchVar,
+      freqEnd: (biking ? 610 : 495) * pitchVar,
+      gain: 0.145,
+      attack: 0.005,
     });
     this.playNoiseBurst(ctx, this.pinkNoise, {
       startTime: now,
-      duration: 0.12,
+      duration: 0.11,
       filterType: 'bandpass',
-      freqStart: 700,
-      freqEnd: 2200,
-      q: 1.4,
-      gain: 0.065,
-      attack: 0.012,
+      freqStart: 850,
+      freqEnd: 2650,
+      q: 1.35,
+      gain: 0.085,
+      attack: 0.008,
     });
 
     if (biking) {
       // Snappy bike suspension spring + metallic spoke ping
       this.playToneSweep(ctx, {
         type: 'triangle',
-        startTime: now + 0.01,
-        duration: 0.11,
-        freqStart: 340 * pitchVar,
-        freqEnd: 740 * pitchVar,
-        gain: 0.075,
-        attack: 0.005,
+        startTime: now + 0.008,
+        duration: 0.105,
+        freqStart: 360 * pitchVar,
+        freqEnd: 790 * pitchVar,
+        gain: 0.095,
+        attack: 0.004,
       });
       this.playToneSweep(ctx, {
         type: 'sine',
         startTime: now,
         duration: 0.07,
-        freqStart: 1920 * pitchVar,
-        freqEnd: 1750 * pitchVar,
-        gain: 0.035,
+        freqStart: 2050 * pitchVar,
+        freqEnd: 1820 * pitchVar,
+        gain: 0.045,
       });
     }
   }
@@ -584,28 +593,29 @@ export class CampusAudio {
     this.lastLandTime = now;
 
     const intensity = clamp(safeNonNegative(impactSpeed, 4) / 14, 0.18, 1.0);
-    const dur = 0.09 + intensity * 0.08;
+    const dur = 0.085 + intensity * 0.08;
 
-    // Grounded low impact thud
+    // Tight, grounded low impact thud
     this.playToneSweep(ctx, {
       type: 'sine',
       startTime: now,
       duration: dur,
-      freqStart: 102 + intensity * 38,
-      freqEnd: 34,
-      gain: 0.12 + intensity * 0.16,
-      attack: 0.003,
+      freqStart: 118 + intensity * 44,
+      freqEnd: 32,
+      gain: 0.15 + intensity * 0.2,
+      attack: 0.002,
     });
 
-    // Subtle shoe/tire impact rustle
+    // Crisp shoe/tire impact grit
     this.playNoiseBurst(ctx, this.pinkNoise, {
       startTime: now,
-      duration: 0.06 + intensity * 0.06,
-      filterType: 'lowpass',
-      freqStart: 420 + intensity * 580,
-      freqEnd: 200,
+      duration: 0.055 + intensity * 0.055,
+      filterType: 'bandpass',
+      freqStart: 620 + intensity * 780,
+      freqEnd: 260,
       q: 0.9,
-      gain: 0.055 + intensity * 0.095,
+      gain: 0.075 + intensity * 0.12,
+      attack: 0.002,
     });
   }
 
@@ -823,8 +833,8 @@ export class CampusAudio {
 
     if (!wacky) {
       // Punchy Singapore double-tone bus air horn ("HONK-HONK!")
-      this.playAirHornBlast(ctx, now, 0.14, 370, 466.16, 0.14);
-      this.playAirHornBlast(ctx, now + 0.21, 0.32, 370, 466.16, 0.155);
+      this.playAirHornBlast(ctx, now, 0.145, 370, 466.16, 0.17);
+      this.playAirHornBlast(ctx, now + 0.205, 0.33, 370, 466.16, 0.185);
       return;
     }
 
@@ -841,7 +851,7 @@ export class CampusAudio {
     ];
 
     for (const [offset, dur, root] of motif) {
-      this.playAirHornBlast(ctx, now + offset, dur, root, root * 1.2599, 0.11, true);
+      this.playAirHornBlast(ctx, now + offset, dur, root, root * 1.2599, 0.13, true);
     }
   }
 
@@ -858,13 +868,13 @@ export class CampusAudio {
 
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(1650, t0);
-    filter.Q.setValueAtTime(2.0, t0);
+    filter.frequency.setValueAtTime(2250, t0);
+    filter.Q.setValueAtTime(2.2, t0);
 
     const env = ctx.createGain();
     env.gain.setValueAtTime(0.0001, t0);
-    env.gain.linearRampToValueAtTime(gain, t0 + 0.018);
-    env.gain.setValueAtTime(gain * 0.92, t0 + Math.max(0.025, dur - 0.035));
+    env.gain.linearRampToValueAtTime(gain, t0 + 0.014);
+    env.gain.setValueAtTime(gain * 0.94, t0 + Math.max(0.025, dur - 0.032));
     env.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.03);
 
     filter.connect(env);
@@ -1705,6 +1715,458 @@ export class CampusAudio {
   }
 
   // ---------------------------------------------------------------------------
+  // 8. GTA Sandbox Combat, Morph & HUD SFX
+  // ---------------------------------------------------------------------------
+
+  playGunshot(kind: 'smg' | 'rpg'): void {
+    const ctx = this.readyContext();
+    if (!ctx || !this.masterPreGain) return;
+
+    const now = ctx.currentTime;
+    const jitter = 0.94 + Math.random() * 0.12;
+
+    if (kind === 'smg') {
+      // Crisp transient muzzle crack
+      this.playToneSweep(ctx, {
+        type: 'triangle',
+        startTime: now,
+        duration: 0.028,
+        freqStart: 1650 * jitter,
+        freqEnd: 135 * jitter,
+        gain: 0.3,
+        attack: 0.001,
+      });
+      // Tight bandpass propellant snap
+      this.playNoiseBurst(ctx, this.whiteNoise, {
+        startTime: now,
+        duration: 0.048,
+        filterType: 'bandpass',
+        freqStart: 2600 * jitter,
+        freqEnd: 1050 * jitter,
+        q: 1.35,
+        gain: 0.36,
+        attack: 0.001,
+      });
+      // Sharp metallic bolt click right behind the blast
+      this.playNoiseBurst(ctx, this.whiteNoise, {
+        startTime: now + 0.012,
+        duration: 0.018,
+        filterType: 'highpass',
+        freqStart: 4200 * jitter,
+        freqEnd: 3200 * jitter,
+        q: 1.8,
+        gain: 0.15,
+        attack: 0.001,
+      });
+      this.playToneSweep(ctx, {
+        type: 'square',
+        startTime: now + 0.014,
+        duration: 0.016,
+        freqStart: 3900 * jitter,
+        freqEnd: 2400 * jitter,
+        gain: 0.055,
+        attack: 0.001,
+      });
+      // Quick warm outdoor reflection tail
+      this.playNoiseBurst(ctx, this.pinkNoise, {
+        startTime: now + 0.018,
+        duration: 0.11,
+        filterType: 'lowpass',
+        freqStart: 1100 * jitter,
+        freqEnd: 340,
+        q: 0.7,
+        gain: 0.14,
+        attack: 0.004,
+      });
+      return;
+    }
+
+    // RPG: hollow deep launcher tube thump + rising rocket exhaust whoosh
+    this.playToneSweep(ctx, {
+      type: 'sine',
+      startTime: now,
+      duration: 0.21,
+      freqStart: 162 * jitter,
+      freqEnd: 42,
+      gain: 0.44,
+      attack: 0.003,
+    });
+    this.playNoiseBurst(ctx, this.pinkNoise, {
+      startTime: now,
+      duration: 0.15,
+      filterType: 'bandpass',
+      freqStart: 360 * jitter,
+      freqEnd: 185,
+      q: 3.1,
+      gain: 0.34,
+      attack: 0.004,
+    });
+    // Rising rocket thruster whoosh
+    this.playNoiseBurst(ctx, this.whiteNoise, {
+      startTime: now + 0.03,
+      duration: 0.56,
+      filterType: 'bandpass',
+      freqStart: 420,
+      freqEnd: 2550,
+      q: 1.15,
+      gain: 0.26,
+      attack: 0.09,
+    });
+    this.playNoiseBurst(ctx, this.brownNoise, {
+      startTime: now + 0.02,
+      duration: 0.52,
+      filterType: 'lowpass',
+      freqStart: 580,
+      freqEnd: 220,
+      q: 0.8,
+      gain: 0.24,
+      attack: 0.05,
+    });
+  }
+
+  playExplosion(distMeters = 0): void {
+    const ctx = this.readyContext();
+    if (!ctx || !this.masterPreGain) return;
+
+    const now = ctx.currentTime;
+    const dist = safeNonNegative(distMeters, 0);
+    const atten = clamp(1 / (1 + dist * 0.022), 0.06, 1);
+    const hfScale = clamp(1 / (1 + dist * 0.012), 0.32, 1);
+
+    // 1. Massive sub-bass sine pitch drop (120Hz -> 22Hz)
+    this.playToneSweep(ctx, {
+      type: 'sine',
+      startTime: now,
+      duration: 0.82,
+      freqStart: 120,
+      freqEnd: 22,
+      gain: 0.56 * atten,
+      attack: 0.003,
+    });
+
+    // 2. Mid-low punch impact transient
+    this.playToneSweep(ctx, {
+      type: 'triangle',
+      startTime: now,
+      duration: 0.28,
+      freqStart: 235,
+      freqEnd: 40,
+      gain: 0.32 * atten,
+      attack: 0.002,
+    });
+
+    // 3. Roaring lowpass blast wave
+    this.playNoiseBurst(ctx, this.brownNoise, {
+      startTime: now,
+      duration: 1.25,
+      filterType: 'lowpass',
+      freqStart: 1250 * hfScale,
+      freqEnd: 120,
+      q: 0.85,
+      gain: 0.46 * atten,
+      attack: 0.006,
+    });
+    this.playNoiseBurst(ctx, this.pinkNoise, {
+      startTime: now,
+      duration: 0.92,
+      filterType: 'lowpass',
+      freqStart: 1900 * hfScale,
+      freqEnd: 210,
+      q: 0.75,
+      gain: 0.34 * atten,
+      attack: 0.004,
+    });
+
+    // 4. Initial sharp detonation crack
+    this.playNoiseBurst(ctx, this.whiteNoise, {
+      startTime: now,
+      duration: 0.16,
+      filterType: 'bandpass',
+      freqStart: 2600 * hfScale,
+      freqEnd: 620 * hfScale,
+      q: 0.9,
+      gain: 0.32 * atten,
+      attack: 0.002,
+    });
+
+    // 5. High-frequency debris & spark crackle tail
+    for (let i = 0; i < 6; i++) {
+      const t = now + 0.09 + i * 0.11 + Math.random() * 0.06;
+      const f = (2400 + Math.random() * 2800) * hfScale;
+      const g = (0.11 - i * 0.013) * atten * hfScale;
+      if (g <= 0.005) continue;
+      this.playNoiseBurst(ctx, this.whiteNoise, {
+        startTime: t,
+        duration: 0.025 + Math.random() * 0.045,
+        filterType: 'bandpass',
+        freqStart: f,
+        freqEnd: f * 0.72,
+        q: 2.2,
+        gain: g,
+        attack: 0.002,
+      });
+    }
+  }
+
+  playHitmarker(): void {
+    const ctx = this.readyContext();
+    if (!ctx || !this.masterPreGain) return;
+
+    const now = ctx.currentTime;
+    // Tight crisp arcade double-tick
+    this.playNoiseBurst(ctx, this.whiteNoise, {
+      startTime: now,
+      duration: 0.018,
+      filterType: 'highpass',
+      freqStart: 3400,
+      freqEnd: 3400,
+      q: 1.2,
+      gain: 0.14,
+      attack: 0.001,
+    });
+    this.playToneSweep(ctx, {
+      type: 'triangle',
+      startTime: now,
+      duration: 0.026,
+      freqStart: 2300,
+      freqEnd: 1380,
+      gain: 0.17,
+      attack: 0.001,
+    });
+    this.playToneSweep(ctx, {
+      type: 'sine',
+      startTime: now + 0.016,
+      duration: 0.022,
+      freqStart: 2950,
+      freqEnd: 1950,
+      gain: 0.11,
+      attack: 0.001,
+    });
+  }
+
+  playMorph(form: 'student' | 'cat' | 'chicken'): void {
+    const ctx = this.readyContext();
+    if (!ctx || !this.masterPreGain) return;
+
+    const now = ctx.currentTime;
+    // Magical pop whoosh
+    this.playToneSweep(ctx, {
+      type: 'sine',
+      startTime: now,
+      duration: 0.125,
+      freqStart: 270,
+      freqEnd: 880,
+      gain: 0.17,
+      attack: 0.005,
+    });
+    this.playNoiseBurst(ctx, this.pinkNoise, {
+      startTime: now,
+      duration: 0.18,
+      filterType: 'bandpass',
+      freqStart: 620,
+      freqEnd: 2900,
+      q: 1.4,
+      gain: 0.11,
+      attack: 0.015,
+    });
+
+    if (form === 'cat') {
+      // Bright playful meow right after the pop
+      const t0 = now + 0.085;
+      const dur = 0.34;
+      const osc = ctx.createOscillator();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(500, t0);
+      osc.frequency.exponentialRampToValueAtTime(690, t0 + dur * 0.34);
+      osc.frequency.exponentialRampToValueAtTime(470, t0 + dur);
+
+      const formant = ctx.createBiquadFilter();
+      formant.type = 'bandpass';
+      formant.Q.setValueAtTime(4.0, t0);
+      formant.frequency.setValueAtTime(840, t0);
+      formant.frequency.exponentialRampToValueAtTime(1480, t0 + dur * 0.35);
+      formant.frequency.exponentialRampToValueAtTime(720, t0 + dur);
+
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, t0);
+      env.gain.linearRampToValueAtTime(0.19, t0 + 0.04);
+      env.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+
+      osc.connect(formant);
+      formant.connect(env);
+      env.connect(this.masterPreGain);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.02);
+      osc.onended = () => {
+        this.safeDisconnect(osc);
+        this.safeDisconnect(formant);
+        this.safeDisconnect(env);
+      };
+      return;
+    }
+
+    if (form === 'chicken') {
+      // Playful double-cluck!
+      this.playToneSweep(ctx, {
+        type: 'triangle',
+        startTime: now + 0.09,
+        duration: 0.068,
+        freqStart: 640,
+        freqEnd: 375,
+        gain: 0.145,
+        attack: 0.004,
+      });
+      this.playToneSweep(ctx, {
+        type: 'triangle',
+        startTime: now + 0.195,
+        duration: 0.082,
+        freqStart: 760,
+        freqEnd: 410,
+        gain: 0.16,
+        attack: 0.004,
+      });
+      this.playNoiseBurst(ctx, this.pinkNoise, {
+        startTime: now + 0.1,
+        duration: 0.14,
+        filterType: 'bandpass',
+        freqStart: 950,
+        freqEnd: 1550,
+        q: 1.8,
+        gain: 0.055,
+        attack: 0.01,
+      });
+      return;
+    }
+
+    // Student: crisp bright chime triad
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((freq, i) => {
+      this.playChimeNote(ctx, now + 0.075 + i * 0.042, freq, i === notes.length - 1 ? 0.34 : 0.19, 0.115, 'triangle');
+    });
+  }
+
+  playWingFlap(): void {
+    const ctx = this.readyContext();
+    if (!ctx || !this.masterPreGain) return;
+
+    const now = ctx.currentTime;
+    if (now - this.lastWingFlapTime < 0.09) return;
+    this.lastWingFlapTime = now;
+
+    const jitter = 0.92 + Math.random() * 0.16;
+    // Soft airy wingbeat whoosh
+    this.playNoiseBurst(ctx, this.pinkNoise, {
+      startTime: now,
+      duration: 0.15,
+      filterType: 'bandpass',
+      freqStart: 320 * jitter,
+      freqEnd: 940 * jitter,
+      q: 1.15,
+      gain: 0.105,
+      attack: 0.028,
+    });
+    this.playToneSweep(ctx, {
+      type: 'sine',
+      startTime: now + 0.01,
+      duration: 0.095,
+      freqStart: 135 * jitter,
+      freqEnd: 68 * jitter,
+      gain: 0.065,
+      attack: 0.018,
+    });
+  }
+
+  playDialogueCue(radio = false): void {
+    const ctx = this.readyContext();
+    if (!ctx || !this.masterPreGain) return;
+
+    const now = ctx.currentTime;
+    if (radio) {
+      // Subtle GTA radio squelch chirp
+      this.playNoiseBurst(ctx, this.whiteNoise, {
+        startTime: now,
+        duration: 0.048,
+        filterType: 'bandpass',
+        freqStart: 2350,
+        freqEnd: 1900,
+        q: 3.0,
+        gain: 0.08,
+        attack: 0.002,
+      });
+      this.playPiezoBeep(ctx, now + 0.036, 1480, 0.036, 0.085);
+      this.playPiezoBeep(ctx, now + 0.078, 1860, 0.046, 0.085);
+      return;
+    }
+
+    // Clean soft subtitle tick
+    this.playToneSweep(ctx, {
+      type: 'sine',
+      startTime: now,
+      duration: 0.034,
+      freqStart: 700,
+      freqEnd: 920,
+      gain: 0.055,
+      attack: 0.003,
+    });
+  }
+
+  playWantedStar(level: number): void {
+    const ctx = this.readyContext();
+    if (!ctx || !this.masterPreGain) return;
+
+    const now = ctx.currentTime;
+    const lvl = Math.round(clamp(level, 1, 5));
+    const roots = [110.0, 123.47, 130.81, 146.83, 164.81];
+    const root = roots[lvl - 1];
+    const dur = 0.48 + lvl * 0.04;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.Q.setValueAtTime(2.4, now);
+    filter.frequency.setValueAtTime(320, now);
+    filter.frequency.exponentialRampToValueAtTime(1450 + lvl * 180, now + 0.045);
+    filter.frequency.exponentialRampToValueAtTime(340, now + dur);
+
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, now);
+    env.gain.linearRampToValueAtTime(0.24 + lvl * 0.018, now + 0.012);
+    env.gain.setValueAtTime(0.2, now + 0.14);
+    env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+    filter.connect(env);
+    env.connect(this.masterPreGain);
+
+    const oscs: OscillatorNode[] = [];
+    const freqs = lvl >= 3 ? [root, root * 1.006, root * 1.498, root * 2] : [root, root * 1.006, root * 2];
+    for (let i = 0; i < freqs.length; i++) {
+      const osc = ctx.createOscillator();
+      osc.type = i === freqs.length - 1 ? 'triangle' : 'sawtooth';
+      osc.frequency.setValueAtTime(freqs[i], now);
+      osc.connect(filter);
+      osc.start(now);
+      osc.stop(now + dur + 0.03);
+      oscs.push(osc);
+    }
+
+    // Punchy low impact underneath the brass stab
+    this.playToneSweep(ctx, {
+      type: 'sine',
+      startTime: now,
+      duration: 0.16,
+      freqStart: root * 1.2,
+      freqEnd: 46,
+      gain: 0.22,
+      attack: 0.003,
+    });
+
+    oscs[0].onended = () => {
+      for (const o of oscs) this.safeDisconnect(o);
+      this.safeDisconnect(filter);
+      this.safeDisconnect(env);
+    };
+  }
+
+  // ---------------------------------------------------------------------------
   // Internal Web Audio graph & synthesis helpers
   // ---------------------------------------------------------------------------
 
@@ -1748,33 +2210,38 @@ export class CampusAudio {
       const ctx = new Ctor();
       this.ctx = ctx;
 
-      // Master bus: PreGain -> Soft Lowpass -> DynamicsCompressor -> MuteGain -> destination
+      // Master bus: InputBus -> Soft Lowpass -> DynamicsCompressor -> MasterGain -> MuteGain -> destination
       const preGain = ctx.createGain();
-      preGain.gain.setValueAtTime(this.masterVolume, ctx.currentTime);
+      preGain.gain.setValueAtTime(1, ctx.currentTime);
 
       const masterFilter = ctx.createBiquadFilter();
       masterFilter.type = 'lowpass';
-      masterFilter.frequency.setValueAtTime(11500, ctx.currentTime);
+      masterFilter.frequency.setValueAtTime(13500, ctx.currentTime);
       masterFilter.Q.setValueAtTime(0.707, ctx.currentTime);
 
       const compressor = ctx.createDynamicsCompressor();
-      compressor.threshold.setValueAtTime(-14, ctx.currentTime);
-      compressor.knee.setValueAtTime(18, ctx.currentTime);
-      compressor.ratio.setValueAtTime(4, ctx.currentTime);
-      compressor.attack.setValueAtTime(0.004, ctx.currentTime);
+      compressor.threshold.setValueAtTime(-12, ctx.currentTime);
+      compressor.knee.setValueAtTime(14, ctx.currentTime);
+      compressor.ratio.setValueAtTime(5.5, ctx.currentTime);
+      compressor.attack.setValueAtTime(0.002, ctx.currentTime);
       compressor.release.setValueAtTime(0.14, ctx.currentTime);
+
+      const outGain = ctx.createGain();
+      outGain.gain.setValueAtTime(this.masterVolume, ctx.currentTime);
 
       const muteGain = ctx.createGain();
       muteGain.gain.setValueAtTime(this._muted ? 0 : 1, ctx.currentTime);
 
       preGain.connect(masterFilter);
       masterFilter.connect(compressor);
-      compressor.connect(muteGain);
+      compressor.connect(outGain);
+      outGain.connect(muteGain);
       muteGain.connect(ctx.destination);
 
       this.masterPreGain = preGain;
       this.masterFilter = masterFilter;
       this.compressor = compressor;
+      this.masterOutGain = outGain;
       this.masterMuteGain = muteGain;
 
       // Pre-bake reusable noise buffers once
@@ -1789,7 +2256,7 @@ export class CampusAudio {
   }
 
   private readyContext(): AudioContext | null {
-    if (this.disposed || this.suspendedByPause || !this.ctx || !this.masterPreGain) {
+    if (this.disposed || this._muted || this.suspendedByPause || !this.ctx || !this.masterPreGain) {
       return null;
     }
     if (this.ctx.state !== 'running') {

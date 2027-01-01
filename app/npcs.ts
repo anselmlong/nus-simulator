@@ -53,6 +53,15 @@ class Actor {
   cheer = 0;
   wave = 0;
   startle = 0;
+  kx = 0;
+  ky = 0;
+  kz = 0;
+  /** Remaining blast knockback / tumble duration, seconds. */
+  blastTime = 0;
+  /** Spin velocity while launched airborne, rad/s. */
+  blastSpin = 0;
+  /** Airborne height offset during blast tumble, metres above floor. */
+  blastY = 0;
   /** Weight of looking at the player, and how far up the look goes. */
   watch = 0;
   readonly pose = new Float32Array(POSE);
@@ -222,7 +231,8 @@ class Talk {
 const TOPS = ['#c8463c', '#2f8fb8', '#f2b632', '#6c7078', '#f0ede4', '#3f9c6b', '#20242e', '#8c5fa8', '#e4888f', '#7a9cc6'],
   SKINS = ['#f0c9a6', '#e3b691', '#c99a6b', '#a8703f', '#8f5b38', '#6f4529'],
   HAIRS = ['#1b1716', '#2c2422', '#4a342a', '#6b4a34'],
-  PANTS = ['#2e343f', '#3b4a63', '#5a6d8c', '#6b5a4b', '#d8cfbc', '#1f2530'];
+  PANTS = ['#2e343f', '#3b4a63', '#5a6d8c', '#6b5a4b', '#d8cfbc', '#1f2530'],
+  BLAST_BARKS = ['WHOA!!', 'Wah lao eh!!', 'Oi! Watch it!!', 'Aiyo!!', 'HEY!!'] as const;
 const pick = <T>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)];
 
 function passerBy(): Palette {
@@ -336,6 +346,81 @@ export class People {
     return this.residents
       .filter((r) => r.spec.id in this.met)
       .map((r) => ({ id: r.spec.id, name: r.spec.name, spot: r.spec.spot, x: r.x, z: r.z }));
+  }
+  /** Current positions of active residents, for the live minimap. */
+  getPositions(): { x: number; z: number; name: string }[] {
+    return this.residents.map((r) => ({ x: r.x, z: r.z, name: r.spec.name }));
+  }
+  /** Launch nearby residents and walkers with a comical airborne tumble that safely settles back on the ground. */
+  blast(x: number, y: number, z: number, radius: number, power: number): { hitNames: string[]; count: number } {
+    const hitNames: string[] = [];
+    let count = 0;
+    let nearestRes: Resident | null = null;
+    let nearestDist = Infinity;
+    const safeRadius = Math.max(0.1, radius);
+
+    const applyKnockback = (a: Actor, dist: number) => {
+      if (power <= 0) return;
+      const falloff = clamp(0.22 + 0.78 * (1 - dist / safeRadius), 0.22, 1);
+      const dx = a.x - x;
+      const dz = a.z - z;
+      const hd = Math.hypot(dx, dz);
+      const ang = hd > 0.05 ? Math.atan2(dz, dx) : Math.random() * TAU;
+      const nx = Math.cos(ang);
+      const nz = Math.sin(ang);
+      const hSpeed = clamp(power * falloff * 0.85, 2.2, 12.5);
+      const vUp = clamp(power * falloff * 0.72 + 2.4, 3.2, 10.5);
+      a.kx = nx * hSpeed;
+      a.kz = nz * hSpeed;
+      a.ky = Math.max(a.ky, vUp);
+      a.blastY = Math.max(a.blastY, 0.05);
+      a.blastTime = Math.max(a.blastTime, clamp(0.75 + falloff * 0.95, 0.75, 1.75));
+      a.blastSpin = (Math.random() < 0.5 ? -1 : 1) * (6 + falloff * 9);
+      a.startle = Math.max(a.startle, 1.1);
+      a.watch = 2.5;
+      a.speed = 0;
+    };
+
+    for (const r of this.residents) {
+      if (!r.ready) continue;
+      const dist = Math.hypot(r.x - x, r.y + 0.9 - y, r.z - z);
+      if (dist > radius) continue;
+      count++;
+      hitNames.push(r.spec.name);
+      if (dist < nearestDist) {
+        nearestDist = dist;
+        nearestRes = r;
+      }
+      if (power > 0) {
+        if (this.talk?.who === r) this.close();
+        r.route.length = 0;
+        r.follow = 0;
+        applyKnockback(r, dist);
+      }
+    }
+
+    for (const w of this.walkers) {
+      if (!w.live) continue;
+      const dist = Math.hypot(w.x - x, w.y + 0.9 - y, w.z - z);
+      if (dist > radius) continue;
+      count++;
+      if (power > 0) {
+        w.rest = Math.max(w.rest, 2.0);
+        applyKnockback(w, dist);
+      }
+    }
+
+    if (nearestRes && power > 0) {
+      // Force a panicked startle bark on the nearest hit resident.
+      const plate = this.barks.find((b) => b.left <= 0) ?? (this.barks[0].left < this.barks[1].left ? this.barks[0] : this.barks[1]);
+      const line = pick(BLAST_BARKS);
+      nearestRes.barkAt = this.time;
+      plate.say(nearestRes, line, 2.4);
+      this.onVoice?.(nearestRes.voice, line, Math.hypot(nearestRes.x - this.ear.x, nearestRes.z - this.ear.z));
+    }
+
+    if (count > 0 && power > 0) this.active = true;
+    return { hitNames, count };
   }
   get talking() {
     return this.talk !== null;
@@ -602,6 +687,69 @@ export class People {
   private turn(a: Actor, yaw: number, dt: number, rate: number) {
     a.facing += wrap(yaw - a.facing) * (1 - Math.exp(-dt * rate));
   }
+  /** Advance airborne tumble & knockback slide, settling the actor cleanly back on the ground. */
+  private stepBlast(a: Actor, dt: number, home?: { x: number; z: number }): boolean {
+    if (a.blastTime <= 0) return false;
+    this.active = true;
+    a.blastTime = Math.max(0, a.blastTime - dt);
+    a.ky -= 22 * dt;
+    a.blastY += a.ky * dt;
+    if (a.blastY <= 0) {
+      a.blastY = 0;
+      if (a.ky < -3.8 && a.blastTime > 0.25) {
+        a.ky = -a.ky * 0.32;
+        a.kx *= 0.55;
+        a.kz *= 0.55;
+      } else {
+        a.ky = 0;
+        const fric = Math.exp(-dt * 9);
+        a.kx *= fric;
+        a.kz *= fric;
+      }
+    } else {
+      const drag = Math.exp(-dt * 1.4);
+      a.kx *= drag;
+      a.kz *= drag;
+      a.facing = wrap(a.facing + a.blastSpin * dt);
+    }
+    const hs = Math.hypot(a.kx, a.kz);
+    if (hs > 0.05) {
+      let nx = a.x + a.kx * dt;
+      let nz = a.z + a.kz * dt;
+      // Keep residents inside their reachable grid neighbourhood so they can always walk home.
+      if (home) {
+        const fromHome = Math.hypot(nx - home.x, nz - home.z);
+        if (fromHome > 18) {
+          const scale = 18 / fromHome;
+          nx = home.x + (nx - home.x) * scale;
+          nz = home.z + (nz - home.z) * scale;
+          a.kx *= 0.2;
+          a.kz *= 0.2;
+        }
+      }
+      const m = this.walk.move(a.x, a.z, nx, nz, a.y);
+      if (!m.unloaded) {
+        if (m.blocked) {
+          a.kx *= -0.25;
+          a.kz *= -0.25;
+        }
+        a.x = m.x;
+        a.z = m.z;
+        const fl = this.walk.floor(a.x, a.z, m.y);
+        if (fl !== null) a.y = fl;
+      } else {
+        a.kx = a.kz = 0;
+      }
+    }
+    if (a.blastTime <= 0) {
+      a.kx = a.ky = a.kz = a.blastY = a.blastSpin = a.hop = 0;
+      const fl = this.walk.floor(a.x, a.z, a.y);
+      if (fl !== null) a.y = fl;
+      return false;
+    }
+    a.hop = a.blastY;
+    return true;
+  }
 
   // Every frame
 
@@ -635,8 +783,10 @@ export class People {
         r.y = r.home.y = f;
         r.ready = true;
       }
-      this.live(r, dt, me, d, dx, dz, jumped);
-      if (!me.flying && d < best && d < (r.spec.reach ?? REACH) && Math.abs(me.pos.y - 1.6 - r.y) < 2.5) {
+      if (!this.stepBlast(r, dt, r.home)) {
+        this.live(r, dt, me, d, dx, dz, jumped);
+      }
+      if (!me.flying && r.blastTime <= 0 && d < best && d < (r.spec.reach ?? REACH) && Math.abs(me.pos.y - 1.6 - r.y) < 2.5) {
         best = d;
         this.nearest = r;
       }
@@ -741,7 +891,9 @@ export class People {
       return;
     }
     const away = Math.hypot(r.x - r.home.x, r.z - r.home.z);
-    if (away > 1 && !s.moves) this.plan(r, r.home.x, r.home.z);
+    if (away > 1 && !s.moves) {
+      if (!this.plan(r, r.home.x, r.home.z)) this.go(r, r.home.x, r.home.z, 2.2, dt);
+    }
     if (s.moves === 'flee' && d > 45) r.dashes = this.steps.oops === 3 ? 0 : 2;
     if (r.watch > 0 && d < 7 && s.idle !== 'plant') this.turn(r, toMe, dt, 4);
     else this.turn(r, s.yaw, dt, 1.5);
@@ -771,6 +923,10 @@ export class People {
         continue;
       }
       w.speed = 0;
+      if (this.stepBlast(w, dt)) {
+        this.draw(w, 'phone', dt, me, d);
+        continue;
+      }
       w.rest -= dt;
       const level = Math.abs(me.pos.y - w.y) < 4;
       if (d < 26 && me.flying && me.pos.y > w.y + 4 && me.pos.y < w.y + 40) {
@@ -832,6 +988,7 @@ export class People {
     w.pace = 1.05 + Math.random() * 0.5;
     w.rest = Math.random() < 0.2 ? 4 : 0;
     w.watch = w.wave = w.startle = 0;
+    w.kx = w.ky = w.kz = w.blastTime = w.blastSpin = w.blastY = w.hop = 0;
     w.facing = Math.atan2(p[w.at * 3] - x, -(p[w.at * 3 + 1] - z));
     w.live = true;
   }
@@ -849,8 +1006,8 @@ export class People {
     if (cd > DRAW || (cd > 5 && (cx * me.dir.x + cy * me.dir.y + cz * me.dir.z) / cd < 0.25)) return;
     if (cd < ANIMATE) {
       this.posture(a, idle, dt, me, d);
-      if (a.speed > 0 || a.wave > 0 || a.cheer > 0 || a.startle > 0 || (cd < 25 && idle !== 'stand' && idle !== 'phone')) this.active = true;
-    } else if (a.speed > 0) this.posture(a, idle, dt, me, d);
+      if (a.speed > 0 || a.wave > 0 || a.cheer > 0 || a.startle > 0 || a.blastTime > 0 || (cd < 25 && idle !== 'stand' && idle !== 'phone')) this.active = true;
+    } else if (a.speed > 0 || a.blastTime > 0) this.posture(a, idle, dt, me, d);
     this.bodies.add(a.x, a.y, a.z, a.hop, a.facing, a.pose, a.pal);
   }
 
@@ -988,6 +1145,19 @@ export class People {
       w[P.splayR] = 1.1;
       w[P.elbowL] = w[P.elbowR] = 1.2;
       quick = 26;
+    }
+    if (a.blastTime > 0) {
+      hop = a.blastY;
+      w[P.armL] = 2.6 + Math.sin(t * 22) * 0.55;
+      w[P.armR] = 2.6 - Math.sin(t * 22) * 0.55;
+      w[P.splayL] = -1.2;
+      w[P.splayR] = 1.2;
+      w[P.elbowL] = w[P.elbowR] = 0.7;
+      w[P.legL] = Math.sin(t * 20) * 0.9;
+      w[P.legR] = -Math.sin(t * 20) * 0.9;
+      w[P.kneeL] = w[P.kneeR] = -0.8;
+      w[P.lean] = a.blastY > 0.05 ? Math.sin(t * 14) * 0.55 : 0.22;
+      quick = 30;
     }
     const k = 1 - Math.exp(-dt * quick);
     for (let i = 0; i < POSE; i++) a.pose[i] += (w[i] - a.pose[i]) * k;

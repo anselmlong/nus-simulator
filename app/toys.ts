@@ -554,7 +554,7 @@ export class Toys {
       this.openBook(this.book.hidden);
       this.goal.blur();
     });
-    this.mute.title = 'Sound (M)';
+    this.mute.title = 'Sound (N)';
     this.mute.setAttribute('aria-label', 'Mute sound');
     this.mute.setAttribute('aria-pressed', String(sfx.muted));
     this.mute.addEventListener('click', () => {
@@ -570,9 +570,9 @@ export class Toys {
       this.trayBtn.blur();
     });
     const actions: [string, string, () => void][] = [
-      ['Wave', '1', () => this.emote(1)],
-      ['Dance', '2', () => this.emote(2)],
-      ['Sit', '3', () => this.emote(3)],
+      ['Wave', '6', () => this.emote(1)],
+      ['Dance', '7', () => this.emote(2)],
+      ['Sit', '8', () => this.emote(3)],
       ['Chope', 'T', () => this.chope()],
     ];
     for (const [name, key, run] of actions) {
@@ -596,13 +596,13 @@ export class Toys {
     window.addEventListener('keydown', (e) => {
       const t = e.target;
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || this.d.ctl.paused || t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement) return;
-      if (e.code === 'KeyM') this.toggleMute();
+      if (e.code === 'KeyN') this.toggleMute();
       if (this.hidden) return;
       if (e.code === 'KeyT') this.chope();
       else if (e.code === 'KeyP') this.openBook(this.book.hidden);
       else if (e.code === 'Escape') this.openBook(false);
       else {
-        const n = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code);
+        const n = ['Digit6', 'Digit7', 'Digit8'].indexOf(e.code);
         if (n >= 0) this.emote((n + 1) as Emote);
       }
     });

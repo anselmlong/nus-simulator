@@ -3,7 +3,7 @@ import { CAT_SPECS, type CatSpec } from './cats.ts';
 import type { People, Tracked } from './npcs.ts';
 
 type Shapes = Record<'green' | 'sport' | 'water' | 'buildings' | 'main' | 'local' | 'paths', number[][]>;
-interface Base {
+export interface CampusMapBase {
   green: Path2D;
   sport: Path2D;
   water: Path2D;
@@ -19,6 +19,128 @@ interface Host {
   onOpen(open: boolean): void;
   /** Stand at x, z on the floor at y and look towards the cat. */
   onGo(cat: CatSpec, at: [number, number, number]): void;
+  /** Teleport to any map spot (world x, z). */
+  onTeleport?: (x: number, z: number) => void;
+}
+
+let cachedMapPromise: Promise<CampusMapBase> | null = null;
+let cachedBesidePromise: Promise<Record<string, [number, number, number]>> | null = null;
+
+/** Lazy, shared campus vector map loader used by both CatMap and Minimap. */
+export function loadCampusMap(): Promise<CampusMapBase> {
+  if (!cachedMapPromise) {
+    cachedMapPromise = import('./campus-map.json').then(({ default: s }) => {
+      const shapes = s as unknown as Shapes;
+      const rings = (list: number[][]) => {
+        const p = new Path2D();
+        for (const r of list) {
+          for (let i = 0; i < r.length; i += 2) p[i ? 'lineTo' : 'moveTo'](r[i] / 2, r[i + 1] / 2);
+          p.closePath();
+        }
+        return p;
+      };
+      const roads = (list: number[][], colour: string, from: number) => {
+        const by = new Map<number, Path2D>();
+        for (const r of list) {
+          const w = Math.max(2, Math.round(r[0] / 6) * 3);
+          if (!by.has(w)) by.set(w, new Path2D());
+          const p = by.get(w)!;
+          for (let i = 1; i < r.length; i += 2) p[i > 1 ? 'lineTo' : 'moveTo'](r[i] / 2, r[i + 1] / 2);
+        }
+        return [...by].map(([width, path]) => ({ path, width, colour, from }));
+      };
+      return {
+        green: rings(shapes.green),
+        sport: rings(shapes.sport),
+        water: rings(shapes.water),
+        buildings: rings(shapes.buildings),
+        roads: [
+          ...roads(shapes.paths, '#ffffff', 0.5),
+          ...roads(shapes.local, '#ffffff', 0),
+          ...roads(shapes.main, '#fbe3a8', 0),
+        ],
+      };
+    });
+  }
+  return cachedMapPromise;
+}
+
+function loadBeside(): Promise<Record<string, [number, number, number]>> {
+  if (!cachedBesidePromise) {
+    cachedBesidePromise = import('./people-ground.json').then(
+      ({ default: g }) => g.beside as unknown as Record<string, [number, number, number]>,
+    );
+  }
+  return cachedBesidePromise;
+}
+
+function ensureMapStyles() {
+  if (typeof document === 'undefined' || document.getElementById('cat-map-upgrade-css')) return;
+  const style = document.createElement('style');
+  style.id = 'cat-map-upgrade-css';
+  style.textContent = `
+body:not(.driving) #where:has(#map-btn) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: 4px;
+  width: 320px;
+}
+@media (pointer: coarse) {
+  body:not(.driving) #where:has(#map-btn) {
+    width: min(312px, calc(100vw - 2 * var(--edge) - 64px));
+  }
+}
+#where:has(#map-btn) > #places-wrap {
+  min-width: 0;
+}
+#where:has(#map-btn) > #places-wrap:has([aria-expanded='true']),
+#where:has(#map-btn) > #goal,
+#where:has(#map-btn) > #track {
+  grid-column: 1 / -1;
+}
+#map-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 11px;
+  border-radius: var(--inner);
+  color: var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+@media (hover: hover) {
+  #map-btn:hover {
+    background: var(--surface-hover);
+  }
+}
+#map-btn:active {
+  background: var(--ink);
+  color: var(--bg);
+}
+#cat-map .map-go-pop {
+  position: absolute;
+  z-index: 4;
+  transform: translate(-50%, calc(-100% - 16px));
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--round);
+  background: var(--bg);
+  box-shadow: var(--shadow);
+  pointer-events: auto;
+}
+#cat-map .map-go-pop button.primary {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+`;
+  document.head.append(style);
 }
 
 const INK = '#1d2433',
@@ -122,10 +244,13 @@ export class CatMap {
   private count = document.createElement('span');
   private people = document.createElement('label');
   private openBtn: HTMLButtonElement;
-  private base: Base | null = null;
+  private goPop = document.createElement('div');
+  private goBtn = document.createElement('button');
+  private base: CampusMapBase | null = null;
   private beside: Record<string, [number, number, number]> = {};
   private view = { x: -80, z: -190, k: 0 };
   private chosen: string | null = null;
+  private dropPin: { x: number; z: number } | null = null;
   private showPeople = false;
   private frame = 0;
   private drawnAt = { x: 1e9, z: 0, yaw: 0 };
@@ -137,14 +262,24 @@ export class CatMap {
   paints = 0;
 
   constructor(host: Host, tracker: Tracker) {
+    ensureMapStyles();
     this.host = host;
     this.tracker = tracker;
-    this.openBtn = button('Campus cat map', icon('M2.5 4.5l4-2 5 2 4-2v11l-4 2-5-2-4 2zM6.5 2.5v11M11.5 4.5v11'), () => this.toggle(true));
+    this.openBtn = document.createElement('button');
+    this.openBtn.type = 'button';
     this.openBtn.id = 'map-btn';
-    this.openBtn.dataset.label = 'Cat map';
-    this.openBtn.title = 'Campus cat map (C)';
+    this.openBtn.dataset.label = 'Map';
+    this.openBtn.title = 'Campus map (M)';
+    this.openBtn.setAttribute('aria-label', 'Campus map');
     this.openBtn.dataset.ui = '';
-    document.querySelector('#toy-btn')!.before(this.openBtn);
+    this.openBtn.innerHTML = `${icon('M2.5 4.5l4-2 5 2 4-2v11l-4 2-5-2-4 2zM6.5 2.5v11M11.5 4.5v11')}<span>Map</span>`;
+    this.openBtn.addEventListener('click', () => {
+      this.toggle(true);
+      this.openBtn.blur();
+    });
+    const placesWrap = document.querySelector('#places-wrap');
+    if (placesWrap) placesWrap.after(this.openBtn);
+    else document.querySelector('#where')?.append(this.openBtn);
 
     this.el.id = 'cat-map';
     this.el.dataset.ui = '';
@@ -168,9 +303,23 @@ export class CatMap {
       button('Zoom out', icon('M4 9h10'), () => this.zoom(1 / 1.6)),
       button('Show where I am', icon('M9 2v3M9 13v3M2 9h3M13 9h3M9 6a3 3 0 1 0 .01 0'), () => this.findMe()),
     );
-    view.append(this.canvas, tools);
+    this.goPop.className = 'map-go-pop';
+    this.goPop.hidden = true;
+    this.goBtn.type = 'button';
+    this.goBtn.className = 'primary';
+    this.goBtn.textContent = 'Go here';
+    this.goBtn.addEventListener('click', () => {
+      const pin = this.dropPin;
+      if (!pin || !this.host.onTeleport) return;
+      this.dropPin = null;
+      this.goPop.hidden = true;
+      this.toggle(false);
+      this.host.onTeleport(pin.x, pin.z);
+    });
+    this.goPop.append(this.goBtn);
+    view.append(this.canvas, this.goPop, tools);
     title.id = 'cat-map-title';
-    title.textContent = 'Campus cats';
+    title.textContent = 'Campus map';
     const box = document.createElement('input');
     box.type = 'checkbox';
     box.addEventListener('change', () => {
@@ -179,7 +328,7 @@ export class CatMap {
     });
     this.people.append(box, 'People I’ve met');
     head.append(title, this.count, button('Close map', icon('M4 4l10 10M14 4L4 14'), () => this.toggle(false)));
-    foot.textContent = 'Spots are approximate. Pip, Putu and Chaota have been adopted.';
+    foot.textContent = 'Click any spot to go there, or pick a campus cat above.';
     side.append(head, this.list, this.people, foot);
     this.el.append(side, view);
     document.body.append(this.el);
@@ -188,7 +337,7 @@ export class CatMap {
     window.addEventListener(
       'keydown',
       (e) => {
-        if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.code !== 'KeyC') return;
+        if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || (e.code !== 'KeyC' && e.code !== 'KeyM')) return;
         const t = e.target;
         if (t instanceof HTMLInputElement && t.type !== 'checkbox') return;
         if (t instanceof HTMLTextAreaElement || (t instanceof HTMLElement && t.isContentEditable)) return;
@@ -204,6 +353,7 @@ export class CatMap {
     this.canvas.addEventListener('pointerdown', (e) => this.down(e), opt);
     this.canvas.addEventListener('pointermove', (e) => this.drag(e), opt);
     for (const t of ['pointerup', 'pointercancel'] as const) this.canvas.addEventListener(t, (e) => this.up(e), opt);
+    this.canvas.addEventListener('dblclick', (e) => this.dblclick(e), opt);
     this.canvas.addEventListener(
       'wheel',
       (e) => {
@@ -219,6 +369,10 @@ export class CatMap {
     this.isOpen = open;
     this.el.hidden = !open;
     this.touches.clear();
+    if (!open) {
+      this.dropPin = null;
+      this.goPop.hidden = true;
+    }
     if (open) {
       this.refocus = document.activeElement === this.openBtn && this.openBtn.matches(':focus-visible');
       this.people.hidden = !this.host.people.acquaintances.length;
@@ -246,38 +400,9 @@ export class CatMap {
   }
 
   private async load() {
-    const [{ default: s }, { default: g }] = await Promise.all([import('./campus-map.json'), import('./people-ground.json')]),
-      shapes = s as unknown as Shapes;
-    this.beside = g.beside as unknown as Record<string, [number, number, number]>;
-    const rings = (list: number[][]) => {
-      const p = new Path2D();
-      for (const r of list) {
-        for (let i = 0; i < r.length; i += 2) p[i ? 'lineTo' : 'moveTo'](r[i] / 2, r[i + 1] / 2);
-        p.closePath();
-      }
-      return p;
-    };
-    const roads = (list: number[][], colour: string, from: number) => {
-      const by = new Map<number, Path2D>();
-      for (const r of list) {
-        const w = Math.max(2, Math.round(r[0] / 6) * 3);
-        if (!by.has(w)) by.set(w, new Path2D());
-        const p = by.get(w)!;
-        for (let i = 1; i < r.length; i += 2) p[i > 1 ? 'lineTo' : 'moveTo'](r[i] / 2, r[i + 1] / 2);
-      }
-      return [...by].map(([width, path]) => ({ path, width, colour, from }));
-    };
-    this.base = {
-      green: rings(shapes.green),
-      sport: rings(shapes.sport),
-      water: rings(shapes.water),
-      buildings: rings(shapes.buildings),
-      roads: [
-        ...roads(shapes.paths, '#ffffff', 0.5),
-        ...roads(shapes.local, '#ffffff', 0),
-        ...roads(shapes.main, '#fbe3a8', 0),
-      ],
-    };
+    const [base, beside] = await Promise.all([loadCampusMap(), loadBeside()]);
+    this.base = base;
+    this.beside = beside;
     this.redraw();
   }
 
@@ -348,6 +473,10 @@ export class CatMap {
   }
   private choose(id: string | null, fromList: boolean) {
     this.chosen = id;
+    if (id !== null) {
+      this.dropPin = null;
+      this.goPop.hidden = true;
+    }
     this.fill();
     const c = CATS.find((x) => x.id === id);
     if (c) {
@@ -369,7 +498,7 @@ export class CatMap {
 
   private key(e: KeyboardEvent) {
     // The game behind must not hear any of this.
-    if (e.code !== 'KeyC') e.stopPropagation();
+    if (e.code !== 'KeyC' && e.code !== 'KeyM') e.stopPropagation();
     if (e.key === 'Escape') {
       e.preventDefault();
       this.toggle(false);
@@ -458,20 +587,50 @@ export class CatMap {
     p.y = e.offsetY;
     this.redraw();
   }
-  private up(e: PointerEvent) {
-    const had = this.touches.delete(e.pointerId);
-    if (!had || this.touches.size || this.moved > 8 || e.type === 'pointercancel') return;
+  private nearestCat(ox: number, oy: number): CatSpec | null {
     let best: CatSpec | null = null,
       near = 24;
     for (const c of CATS) {
       const [x, y] = this.to(c.x, c.z),
-        d = Math.hypot(x - e.offsetX, y - e.offsetY);
+        d = Math.hypot(x - ox, y - oy);
       if (d < near) {
         near = d;
         best = c;
       }
     }
-    this.choose(best?.id ?? null, false);
+    return best;
+  }
+  private up(e: PointerEvent) {
+    const had = this.touches.delete(e.pointerId);
+    if (!had || this.touches.size || this.moved > 8 || e.type === 'pointercancel') return;
+    const best = this.nearestCat(e.offsetX, e.offsetY);
+    if (best) {
+      this.dropPin = null;
+      this.goPop.hidden = true;
+      this.choose(best.id, false);
+      return;
+    }
+    if (this.host.onTeleport) {
+      const [wx, wz] = this.from(e.offsetX, e.offsetY);
+      this.dropPin = {
+        x: Math.max(-950, Math.min(1050, wx)),
+        z: Math.max(-1400, Math.min(850, wz)),
+      };
+    } else {
+      this.dropPin = null;
+    }
+    this.choose(null, false);
+  }
+  private dblclick(e: MouseEvent) {
+    if (!this.host.onTeleport) return;
+    if (this.nearestCat(e.offsetX, e.offsetY)) return;
+    const [wx, wz] = this.from(e.offsetX, e.offsetY),
+      x = Math.max(-950, Math.min(1050, wx)),
+      z = Math.max(-1400, Math.min(850, wz));
+    this.dropPin = null;
+    this.goPop.hidden = true;
+    this.toggle(false);
+    this.host.onTeleport(x, z);
   }
 
   // Painting
@@ -480,6 +639,12 @@ export class CatMap {
     return [
       (x - this.view.x) * this.view.k + this.canvas.clientWidth / 2,
       (z - this.view.z) * this.view.k + this.canvas.clientHeight / 2,
+    ];
+  }
+  private from(px: number, py: number): [number, number] {
+    return [
+      (px - this.canvas.clientWidth / 2) / this.view.k + this.view.x,
+      (py - this.canvas.clientHeight / 2) / this.view.k + this.view.z,
     ];
   }
   private redraw() {
@@ -559,6 +724,34 @@ export class CatMap {
       }
     for (const a of this.host.areas) if (a.id !== 'kent-ridge-campus') write(a.name, ...this.to(a.look[0], a.look[2]), 12, MUTED);
     for (const { cat, at, on } of pins) this.pin(g, at[0], at[1], met.has(cat.id), on);
+    if (this.dropPin && this.host.onTeleport) {
+      const [px, py] = this.to(this.dropPin.x, this.dropPin.z);
+      g.save();
+      g.beginPath();
+      g.arc(px, py - 9, 7, Math.PI * 0.85, Math.PI * 2.15);
+      g.lineTo(px, py + 1);
+      g.closePath();
+      g.lineWidth = 4;
+      g.strokeStyle = BG;
+      g.stroke();
+      g.fillStyle = ACCENT;
+      g.fill();
+      g.beginPath();
+      g.arc(px, py - 9, 2.5, 0, Math.PI * 2);
+      g.fillStyle = BG;
+      g.fill();
+      g.restore();
+      const visible = px >= 12 && px <= w - 12 && py >= 12 && py <= h - 12;
+      this.goPop.hidden = !visible;
+      if (visible) {
+        const clampedX = Math.max(56, Math.min(w - 56, px));
+        const clampedY = Math.max(64, Math.min(h - 16, py));
+        this.goPop.style.left = `${clampedX}px`;
+        this.goPop.style.top = `${clampedY}px`;
+      }
+    } else {
+      this.goPop.hidden = true;
+    }
     const m = this.host.me(),
       [x, y] = this.to(m.x, m.z);
     this.drawnAt = m;

@@ -42,12 +42,14 @@ export class UI {
   private retryFn: (() => void) | null = null;
   private flyUpHeld = false;
   private flyDownHeld = false;
+  private jumpHeld = false;
   onSelectArea?: (area: AreaEntry) => void;
   onSelectMode?: (mode: Mode) => void;
   onToggleBike?: () => void;
   onRingBell?: () => void;
   onToggleCamMode?: () => void;
   onJump?: () => void;
+  onJumpHold?: (held: boolean) => void;
   onFlyVertical?: (dir: -1 | 0 | 1) => void;
 
   constructor(phone: boolean) {
@@ -113,11 +115,30 @@ export class UI {
       this.onToggleCamMode?.();
       this.viewBtn.blur();
     });
+    const setJumpHold = (held: boolean) => {
+      if (this.jumpHeld === held) return;
+      this.jumpHeld = held;
+      this.jumpBtn.classList.toggle('pressed', held);
+      this.onJumpHold?.(held);
+    };
     this.jumpBtn.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       e.stopPropagation();
+      try {
+        this.jumpBtn.setPointerCapture(e.pointerId);
+      } catch {
+        // ignore synthetic events
+      }
+      setJumpHold(true);
       this.onJump?.();
     });
+    const endJump = (e: PointerEvent) => {
+      e.stopPropagation();
+      setJumpHold(false);
+    };
+    this.jumpBtn.addEventListener('pointerup', endJump);
+    this.jumpBtn.addEventListener('pointercancel', endJump);
+    this.jumpBtn.addEventListener('lostpointercapture', () => setJumpHold(false));
     this.jumpBtn.addEventListener('click', (e) => {
       // Keyboard activation fallback; pointer clicks already triggered on pointerdown.
       if (e.detail === 0) this.onJump?.();
@@ -126,9 +147,15 @@ export class UI {
 
     this.bindFlyHold(this.flyUpBtn, 1);
     this.bindFlyHold(this.flyDownBtn, -1);
-    window.addEventListener('blur', () => this.resetFlyHold());
+    window.addEventListener('blur', () => {
+      this.resetFlyHold();
+      setJumpHold(false);
+    });
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) this.resetFlyHold();
+      if (document.hidden) {
+        this.resetFlyHold();
+        setJumpHold(false);
+      }
     });
 
     this.statusRetry.addEventListener('click', () => {

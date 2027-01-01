@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { AvatarForm } from './character.ts';
 import { BikeStunt } from './stunts.ts';
 import { Walk } from './walk.ts';
 
@@ -42,6 +43,15 @@ const CAM_DIST_MAX = 7.5;
 const CAM_DIST_FIRST_SNAP = 1.2;
 const PIVOT_HEIGHT = 1.45;
 const SHOULDER_OFFSET = 0.35;
+
+const FORM_CONFIG: Record<
+  AvatarForm,
+  { eye: number; pivot: number; camDist: number; speedMul: number; jumpMul: number }
+> = {
+  student: { eye: EYE, pivot: PIVOT_HEIGHT, camDist: CAM_DIST_DEFAULT, speedMul: 1, jumpMul: 1 },
+  cat: { eye: 0.68, pivot: 0.52, camDist: 2.8, speedMul: 1.3, jumpMul: 1.48 },
+  chicken: { eye: 0.62, pivot: 0.45, camDist: 2.5, speedMul: 1.18, jumpMul: 1.15 },
+};
 
 const JUMP_VELOCITY = 5.4;
 const GRAVITY = 15.5;
@@ -115,10 +125,25 @@ export class Controls {
   wheelSpin = 0;
   /** Multiplies ground speed, for food with a kick. */
   boost = 1;
+  /** Current playable avatar form ('student' | 'cat' | 'chicken'). */
+  form: AvatarForm = 'student';
+  /** True while chicken form is holding jump mid-air to slow-fall glide. */
+  gliding = false;
   readonly stunt = new BikeStunt();
   camDist = CAM_DIST_DEFAULT;
   actualCamDist = CAM_DIST_DEFAULT;
 
+  private currentEye = EYE;
+  private targetEye = EYE;
+  private currentPivotHeight = PIVOT_HEIGHT;
+  private targetPivotHeight = PIVOT_HEIGHT;
+  private jumpHeld = false;
+  private flapTimer = 0;
+  private impulseAir = false;
+  private shakeTrauma = 0;
+  private shakeTime = 0;
+  private armed = false;
+  private firingPointerId: number | null = null;
   private targetCamDist = CAM_DIST_DEFAULT;
   private pivot = new THREE.Vector3();
   private pivotInit = false;
@@ -158,6 +183,9 @@ export class Controls {
   onTeleport?: () => void;
   onJump?: () => void;
   onLand?: (impactSpeed: number) => void;
+  onFlap?: () => void;
+  onFireStart?: () => void;
+  onFireEnd?: () => void;
 
   constructor(el: HTMLElement, walk: Walk) {
     this.el = el;
@@ -232,8 +260,12 @@ export class Controls {
       this.keys.clear();
       this.flyBoostLatch = false;
       this.flyVertical = 0;
+      this.jumpHeld = false;
+      this.gliding = false;
+      this.flapTimer = 0;
       this.lastSpaceTap = 0;
       this.lastWTap = 0;
+      this.stopFiring();
       this.resetTouches();
     };
     window.addEventListener('blur', clearKeys);
@@ -260,6 +292,7 @@ export class Controls {
     });
     document.addEventListener('pointerlockchange', () => {
       this.locked = document.pointerLockElement === el;
+      if (!this.locked) this.stopFiring();
       this.syncBodyClasses();
       this.onActivity?.();
     });
@@ -281,6 +314,19 @@ export class Controls {
       }
       this.suppressNextClick = false;
       if (this.paused) return;
+      if (this.armed && document.pointerLockElement === el && e.pointerType !== 'touch' && e.button === 0) {
+        try {
+          el.setPointerCapture(e.pointerId);
+        } catch {
+          // ignore synthetic events without active pointer
+        }
+        if (this.firingPointerId === null) {
+          this.firingPointerId = e.pointerId;
+          this.onFireStart?.();
+        }
+        this.onActivity?.();
+        return;
+      }
       try {
         el.setPointerCapture(e.pointerId);
       } catch {
@@ -296,6 +342,9 @@ export class Controls {
     });
 
     const up = (e: PointerEvent) => {
+      if (this.firingPointerId !== null && e.pointerId === this.firingPointerId) {
+        this.stopFiring();
+      }
       if (e.pointerType === 'touch') {
         this.touchUp(e.pointerId);
       } else if (this.mouse && this.mouse.id === e.pointerId) {
@@ -304,6 +353,11 @@ export class Controls {
     };
     el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', up);
+    window.addEventListener('pointerup', (e) => {
+      if (this.firingPointerId !== null && (e.pointerId === this.firingPointerId || e.button === 0)) {
+        this.stopFiring();
+      }
+    });
 
     el.addEventListener('pointermove', (e) => {
       if (e.pointerType === 'touch') {
@@ -376,6 +430,66 @@ export class Controls {
     this.pendingYaw += dyaw;
     const nextPitch = this.clampPitch(this.pitch + this.pendingPitch + dpitch);
     this.pendingPitch = nextPitch - this.pitch;
+  }
+
+  private stopFiring() {
+    if (this.firingPointerId !== null) {
+      this.firingPointerId = null;
+      this.onFireEnd?.();
+    }
+  }
+
+  /** Switch playable avatar form and smoothly adjust eye height, 3rd-person pivot, and default zoom distance. */
+  setForm(form: AvatarForm): void {
+    this.form = form;
+    const cfg = FORM_CONFIG[form];
+    this.targetEye = cfg.eye;
+    this.targetPivotHeight = cfg.pivot;
+    this.targetCamDist = cfg.camDist;
+    if (form !== 'chicken') {
+      this.gliding = false;
+      this.flapTimer = 0;
+    }
+    this.onActivity?.();
+  }
+
+  /** Set mobile jump button hold state (used for chicken mid-air flap-glide). */
+  setJumpHeld(held: boolean): void {
+    this.jumpHeld = held;
+    if (held) this.onActivity?.();
+  }
+
+  /** Add a direct velocity impulse (e.g. RPG rocket-jumping). Ungrounds player when vy > 1.5. */
+  applyImpulse(vx: number, vy: number, vz: number): void {
+    this.vel.x += vx;
+    this.vel.z += vz;
+    if (this.mode === 'walk') {
+      this.vy += vy;
+      if (vy > 1.5) {
+        this.grounded = false;
+        this.coyote = 0;
+        this.settling = true;
+        this.impulseAir = true;
+      } else if (!this.grounded && Math.hypot(vx, vz) > 1.0) {
+        this.impulseAir = true;
+      }
+    } else {
+      this.vel.y += vy;
+    }
+    this.onActivity?.();
+  }
+
+  /** Add camera shake trauma (0..1, clamped to 1.2) that decays exponentially during update(). */
+  addCameraShake(amount: number): void {
+    if (amount <= 0) return;
+    this.shakeTrauma = Math.min(1.2, this.shakeTrauma + amount);
+    this.onActivity?.();
+  }
+
+  /** Enable or disable left-click firing while pointer-locked on desktop. */
+  setArmed(armed: boolean): void {
+    this.armed = armed;
+    if (!armed) this.stopFiring();
   }
 
   /** Set vertical flight input from mobile Up (1) / Down (-1) hold buttons. */
@@ -555,6 +669,10 @@ export class Controls {
     this.keys.clear();
     this.flyBoostLatch = false;
     this.flyVertical = 0;
+    this.jumpHeld = false;
+    this.gliding = false;
+    this.flapTimer = 0;
+    this.impulseAir = false;
     this.lastSpaceTap = 0;
     this.lastWTap = 0;
     this.pendingYaw = 0;
@@ -564,6 +682,7 @@ export class Controls {
     this.moveDir.set(0, 0);
     this.bikeLean = 0;
     this.bikeSteer = 0;
+    this.stopFiring();
     this.resetTouches();
   }
 
@@ -599,7 +718,8 @@ export class Controls {
     if (!this.walk.loaded(this.pos.x, this.pos.z)) return;
     if (this.grounded || this.coyote > 0) {
       this.onJump?.();
-      this.vy = this.biking ? JUMP_VELOCITY * 0.85 + this.stunt.pop : JUMP_VELOCITY;
+      const jumpMul = !this.biking && !this.riding ? FORM_CONFIG[this.form].jumpMul : 1;
+      this.vy = this.biking ? JUMP_VELOCITY * 0.85 + this.stunt.pop : JUMP_VELOCITY * jumpMul;
       if (this.biking && !this.stunt.flying) this.stunt.takeOff(this.feet);
       this.grounded = false;
       this.coyote = 0;
@@ -652,6 +772,9 @@ export class Controls {
   private enterFlyHover() {
     this.mode = 'fly';
     this.biking = false;
+    this.gliding = false;
+    this.flapTimer = 0;
+    this.impulseAir = false;
     this.bikeHeadingInit = false;
     this.bikeLean = 0;
     this.bikeSteer = 0;
@@ -673,7 +796,9 @@ export class Controls {
 
   set(pos: THREE.Vector3Like, look: THREE.Vector3Like) {
     this.pos.copy(pos);
-    this.feet = pos.y - EYE;
+    this.currentEye = this.targetEye;
+    this.currentPivotHeight = this.targetPivotHeight;
+    this.feet = pos.y - this.currentEye;
     this.smoothFeet = this.feet;
     this.smoothFeetInit = true;
     this.groundY = this.feet;
@@ -683,6 +808,9 @@ export class Controls {
     this.pendingYaw = 0;
     this.pendingPitch = 0;
     this.flyBoostLatch = false;
+    this.gliding = false;
+    this.flapTimer = 0;
+    this.impulseAir = false;
     this.bikeHeadingInit = false;
     this.bikeLean = 0;
     this.bikeSteer = 0;
@@ -708,7 +836,9 @@ export class Controls {
   setPose(pos: THREE.Vector3Like, yaw: number, pitch: number, mode: Mode) {
     this.mode = mode;
     this.pos.copy(pos);
-    this.feet = pos.y - EYE;
+    this.currentEye = this.targetEye;
+    this.currentPivotHeight = this.targetPivotHeight;
+    this.feet = pos.y - this.currentEye;
     this.smoothFeet = this.feet;
     this.smoothFeetInit = true;
     this.groundY = this.feet;
@@ -720,6 +850,9 @@ export class Controls {
     this.actualVel.set(0, 0);
     this.moveDir.set(0, 0);
     this.flyBoostLatch = false;
+    this.gliding = false;
+    this.flapTimer = 0;
+    this.impulseAir = false;
     this.bikeHeadingInit = false;
     this.bikeLean = 0;
     this.bikeSteer = 0;
@@ -749,6 +882,9 @@ export class Controls {
     this.moveDir.set(0, 0);
     this.flyBoostLatch = false;
     this.flyVertical = 0;
+    this.gliding = false;
+    this.flapTimer = 0;
+    this.impulseAir = false;
     this.bikeHeadingInit = false;
     this.bikeLean = 0;
     this.bikeSteer = 0;
@@ -758,6 +894,8 @@ export class Controls {
     this.settling = false;
     if (m === 'walk') {
       const fromY = this.pos.y;
+      this.currentEye = this.targetEye;
+      this.currentPivotHeight = this.targetPivotHeight;
       this.pitch = this.clampPitch(Math.max(-0.45, this.pitch));
       const landed = this.walk.land(this.pos.x, this.pos.z, fromY);
       if (landed) {
@@ -767,13 +905,13 @@ export class Controls {
         this.smoothFeet = landed.y;
         this.smoothFeetInit = true;
         this.groundY = landed.y;
-        this.pos.y = this.feet + EYE;
+        this.pos.y = this.feet + this.currentEye;
         this.pendingLand = null;
       } else {
         // Leaf tile not loaded yet: descend close enough to trigger leaf refinement, hold until loaded.
         const approx = this.walk.approxGround(this.pos.x, this.pos.z);
         if (approx !== null && this.pos.y > approx + 35) this.pos.y = approx + 30;
-        this.feet = this.pos.y - EYE;
+        this.feet = this.pos.y - this.currentEye;
         this.smoothFeet = this.feet;
         this.smoothFeetInit = true;
         this.groundY = approx ?? this.feet;
@@ -793,29 +931,73 @@ export class Controls {
     this.onActivity?.();
   }
 
+  /** Apply damped high-frequency camera shake offset to camPos & camLook without disturbing pivot/pos. */
+  private applyCameraShake() {
+    if (this.shakeTrauma <= 0) return;
+    const amp = this.shakeTrauma * (0.06 + 0.16 * this.shakeTrauma);
+    const t = this.shakeTime;
+    const offR = (Math.sin(t * 49.3) + 0.5 * Math.sin(t * 83.7)) * amp * 0.65;
+    const offU = (Math.cos(t * 57.1) + 0.5 * Math.sin(t * 97.3)) * amp * 0.65;
+    const lookR = Math.sin(t * 67.9) * amp * 0.35;
+    const lookU = Math.cos(t * 73.1) * amp * 0.35;
+    const rx = Math.cos(this.yaw);
+    const rz = Math.sin(this.yaw);
+    this.camPos.x += rx * offR;
+    this.camPos.y += offU;
+    this.camPos.z += rz * offR;
+    this.camLook.x += rx * lookR;
+    this.camLook.y += lookU;
+    this.camLook.z += rz * lookR;
+  }
+
   /** Compute damped, collision-clipped camera pose for the current frame. */
   private updateCamera(dt: number, snap: boolean) {
+    if (snap) {
+      this.currentEye = this.targetEye;
+      this.currentPivotHeight = this.targetPivotHeight;
+    } else {
+      const fk = 1 - Math.exp(-dt * 12);
+      this.currentEye += (this.targetEye - this.currentEye) * fk;
+      this.currentPivotHeight += (this.targetPivotHeight - this.currentPivotHeight) * fk;
+      if (Math.abs(this.targetEye - this.currentEye) < 0.001) this.currentEye = this.targetEye;
+      if (Math.abs(this.targetPivotHeight - this.currentPivotHeight) < 0.001) {
+        this.currentPivotHeight = this.targetPivotHeight;
+      }
+      if (this.shakeTrauma > 0) {
+        this.shakeTime += dt;
+        this.shakeTrauma *= Math.exp(-dt * 4.5);
+        if (this.shakeTrauma < 0.002) this.shakeTrauma = 0;
+      }
+    }
+
     const fwd = this.forward();
     if (this.mode === 'fly') {
       this.camPos.copy(this.pos);
       this.camLook.copy(this.pos).add(fwd);
       this.camDir.copy(fwd);
       this.actualCamDist = 0;
-      this.camSettling = Math.abs(this.pendingYaw) > 1e-4 || Math.abs(this.pendingPitch) > 1e-4;
+      this.applyCameraShake();
+      this.camSettling =
+        Math.abs(this.pendingYaw) > 1e-4 || Math.abs(this.pendingPitch) > 1e-4 || this.shakeTrauma > 0;
       return;
     }
 
     const visualFeet = this.smoothFeetInit ? this.smoothFeet : this.feet;
+    const formErr =
+      Math.abs(this.targetEye - this.currentEye) + Math.abs(this.targetPivotHeight - this.currentPivotHeight);
     if (this.camMode === 'first') {
-      this.camPos.set(this.pos.x, visualFeet + EYE, this.pos.z);
+      this.camPos.set(this.pos.x, visualFeet + this.currentEye, this.pos.z);
       this.camLook.copy(this.camPos).add(fwd);
       this.camDir.copy(fwd);
       this.actualCamDist = 0;
+      this.applyCameraShake();
       this.camSettling =
         !snap &&
         (Math.abs(this.feet - visualFeet) > 0.003 ||
           Math.abs(this.pendingYaw) > 1e-4 ||
-          Math.abs(this.pendingPitch) > 1e-4);
+          Math.abs(this.pendingPitch) > 1e-4 ||
+          formErr > 0.002 ||
+          this.shakeTrauma > 0);
       return;
     }
 
@@ -823,7 +1005,7 @@ export class Controls {
     const rx = Math.cos(this.yaw),
       rz = Math.sin(this.yaw),
       baseX = this.pos.x,
-      baseY = visualFeet + PIVOT_HEIGHT,
+      baseY = visualFeet + this.currentPivotHeight,
       baseZ = this.pos.z;
     const shoulderHit = this.walk.clipCamera(
       baseX,
@@ -883,11 +1065,13 @@ export class Controls {
     this.camDir.copy(this.camLook).sub(this.camPos);
     if (this.camDir.lengthSq() > 1e-6) this.camDir.normalize();
     else this.camDir.copy(fwd);
+    this.applyCameraShake();
 
     const pivotErr = Math.hypot(px - this.pivot.x, py - this.pivot.y, pz - this.pivot.z);
     const distErr = Math.abs(hit.dist - this.actualCamDist) + Math.abs(this.targetCamDist - this.camDist);
     const lookErr = Math.abs(this.pendingYaw) + Math.abs(this.pendingPitch) + Math.abs(this.feet - visualFeet);
-    this.camSettling = !snap && (pivotErr > 0.004 || distErr > 0.008 || lookErr > 0.002);
+    this.camSettling =
+      !snap && (pivotErr > 0.004 || distErr > 0.008 || lookErr > 0.002 || formErr > 0.002 || this.shakeTrauma > 0);
   }
 
   private landOn(biking: boolean, y: number) {
@@ -896,18 +1080,23 @@ export class Controls {
     this.groundY = y;
     this.vy = 0;
     this.grounded = true;
+    this.gliding = false;
+    this.flapTimer = 0;
+    this.impulseAir = false;
     this.settling = false;
     this.onLand?.(impact);
     if (biking) this.vel.multiplyScalar(this.stunt.land(impact, y));
   }
 
-  /** True while user input, motion, gravity, camera easing, or a pending tile landing needs another frame. */
+  /** True while user input, motion, gravity, camera easing, shake, or a pending tile landing needs another frame. */
   active(): boolean {
     return (
       this.keys.size > 0 ||
       this.mouse !== null ||
       this.touches.size > 0 ||
       this.flyVertical !== 0 ||
+      this.jumpHeld ||
+      this.shakeTrauma > 0 ||
       Math.abs(this.pendingYaw) > 1e-5 ||
       Math.abs(this.pendingPitch) > 1e-5 ||
       this.vel.lengthSq() > 1e-4 ||
@@ -967,7 +1156,7 @@ export class Controls {
           this.smoothFeet = landed.y;
           this.smoothFeetInit = true;
           this.groundY = landed.y;
-          this.pos.y = this.feet + EYE;
+          this.pos.y = this.feet + this.currentEye;
         } else {
           const g = this.walk.floor(this.pos.x, this.pos.z, this.feet);
           if (g !== null) {
@@ -975,7 +1164,7 @@ export class Controls {
             this.smoothFeet = g;
             this.smoothFeetInit = true;
             this.groundY = g;
-            this.pos.y = g + EYE;
+            this.pos.y = g + this.currentEye;
           }
         }
         this.pendingLand = null;
@@ -1083,26 +1272,40 @@ export class Controls {
         if (Math.abs(this.bikeSteer) < 1e-4) this.bikeSteer = 0;
         if (Math.abs(this.bikeLean) < 1e-4) this.bikeLean = 0;
 
-        const speed = (fast ? 6.5 : 3.2) * this.boost;
+        const speedMul = !this.riding ? FORM_CONFIG[this.form].speedMul : 1;
+        const speed = (fast ? 6.5 : 3.2) * this.boost * speedMul;
         this.sprinting = fast && inputMag > 0.2;
         if (inputMag > 0.05) this.moveDir.set(wantX, wantZ);
         else this.moveDir.set(0, 0);
 
-        const curH = Math.hypot(this.vel.x, this.vel.z);
-        const dot =
-          curH > 0.1 && inputMag > 0.05 ? (this.vel.x * wantX + this.vel.z * wantZ) / (curH * inputMag) : 1;
-        let rate: number;
-        if (!this.grounded) {
-          rate = inputMag > 0.05 ? 5.5 : 2.2;
-        } else if (inputMag > 0.05) {
-          rate = dot < 0 ? 16.5 : 13.5;
+        if (!this.grounded && this.impulseAir) {
+          // Preserve RPG rocket-jump horizontal momentum until landing with gentle air drag & strafing.
+          const drag = Math.exp(-dt * 0.45);
+          this.vel.x *= drag;
+          this.vel.z *= drag;
+          if (inputMag > 0.05) {
+            const steer = (1 - Math.exp(-dt * 1.8)) * 0.55;
+            this.vel.x += (wantX * speed - this.vel.x) * steer;
+            this.vel.z += (wantZ * speed - this.vel.z) * steer;
+          }
+          this.vel.y = 0;
         } else {
-          rate = 11.5;
+          const curH = Math.hypot(this.vel.x, this.vel.z);
+          const dot =
+            curH > 0.1 && inputMag > 0.05 ? (this.vel.x * wantX + this.vel.z * wantZ) / (curH * inputMag) : 1;
+          let rate: number;
+          if (!this.grounded) {
+            rate = inputMag > 0.05 ? 5.5 : 2.2;
+          } else if (inputMag > 0.05) {
+            rate = dot < 0 ? 16.5 : 13.5;
+          } else {
+            rate = 11.5;
+          }
+          const kVel = 1 - Math.exp(-dt * rate);
+          this.vel.x += (wantX * speed - this.vel.x) * kVel;
+          this.vel.z += (wantZ * speed - this.vel.z) * kVel;
+          this.vel.y = 0;
         }
-        const kVel = 1 - Math.exp(-dt * rate);
-        this.vel.x += (wantX * speed - this.vel.x) * kVel;
-        this.vel.z += (wantZ * speed - this.vel.z) * kVel;
-        this.vel.y = 0;
       }
 
       if (this.coyote > 0) this.coyote = Math.max(0, this.coyote - dt);
@@ -1127,6 +1330,8 @@ export class Controls {
           if (this.vy <= 0) this.landOn(biking, res.y);
         }
         if (this.grounded) {
+          this.gliding = false;
+          this.flapTimer = 0;
           if (res.y > this.feet) this.feet = res.y;
           const g = this.walk.floor(this.pos.x, this.pos.z, this.feet);
           if (g !== null) {
@@ -1160,6 +1365,24 @@ export class Controls {
         } else {
           // Airborne (jumping or falling).
           this.vy = Math.max(-28, this.vy - GRAVITY * dt);
+          const jumpHeld = this.keys.has('Space') || this.jumpHeld;
+          if (this.form === 'chicken' && !biking && !this.riding && jumpHeld && this.vy < -1.8) {
+            if (!this.gliding) {
+              this.gliding = true;
+              this.flapTimer = 0;
+            }
+            if (this.vy < -2.1) {
+              this.vy += (-2.1 - this.vy) * (1 - Math.exp(-dt * 14));
+            }
+            this.flapTimer -= dt;
+            if (this.flapTimer <= 0) {
+              this.flapTimer = 0.22;
+              this.onFlap?.();
+            }
+          } else {
+            this.gliding = false;
+            this.flapTimer = 0;
+          }
           if (biking) this.stunt.fly(dt, s, this.vy, Math.hypot(this.vel.x, this.vel.z), this.feet);
           let nextFeet = this.feet + this.vy * dt;
           if (this.vy > 0) {
@@ -1187,7 +1410,7 @@ export class Controls {
           this.smoothFeet += (this.feet - this.smoothFeet) * (1 - Math.exp(-dt * feetRate));
           if (Math.abs(this.feet - this.smoothFeet) < 0.001) this.smoothFeet = this.feet;
         }
-        this.pos.y = this.feet + EYE;
+        this.pos.y = this.feet + this.currentEye;
       } else {
         // Leaf not loaded yet: hold position so we never walk through unloaded walls or fall.
         this.vel.set(0, 0, 0);
@@ -1196,6 +1419,9 @@ export class Controls {
       if (inputMag < 0.05 && this.vel.lengthSq() < 0.04 * 0.04) this.vel.set(0, 0, 0);
     } else {
       // Minecraft creative flight: flat yaw-relative WASD, Space up, Shift/Q down, Ctrl or 2xW boost (2.2x).
+      this.gliding = false;
+      this.flapTimer = 0;
+      this.impulseAir = false;
       this.bikeHeadingInit = false;
       this.bikeSteer = 0;
       this.bikeLean = 0;
@@ -1237,7 +1463,7 @@ export class Controls {
 
     const avx = (this.pos.x - px0) / dt,
       avz = (this.pos.z - pz0) / dt;
-    const maxPlausible = biking || this.boost > 1 ? 32 : 14;
+    const maxPlausible = biking || this.boost > 1 || this.impulseAir || !this.grounded ? 40 : 16;
     if (Math.hypot(avx, avz) > maxPlausible) {
       this.actualVel.set(0, 0);
     } else {
@@ -1255,6 +1481,7 @@ export class Controls {
     this.updateCamera(dt, false);
 
     return (
+      this.shakeTrauma > 0 ||
       Math.abs(this.camPos.x - x0) +
         Math.abs(this.camPos.y - y0) +
         Math.abs(this.camPos.z - z0) +

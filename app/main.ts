@@ -11,9 +11,11 @@ import { CampusCats, CAT_SPECS, type NearbyCat } from './cats.ts';
 import { Character } from './character.ts';
 import { ChatUI } from './chat.ts';
 import { Controls, EYE, type CamMode, type Mode } from './controls.ts';
+import { DialogueDirector } from './dialogue.ts';
 import { Forest } from './forest.ts';
 import { Loader } from './loader.ts';
 import * as M from './materials.ts';
+import { Minimap } from './minimap.ts';
 import { Multiplayer } from './multiplayer.ts';
 import { People } from './npcs.ts';
 import { Shadows } from './shadows.ts';
@@ -22,6 +24,7 @@ import { Toys } from './toys.ts';
 import { keyLabel, UI } from './ui.ts';
 import { readUrl, writeUrl } from './url.ts';
 import { Walk, type CoarseGround } from './walk.ts';
+import { Weapons } from './weapons.ts';
 
 /** Open the site with ?fps to read frames per second while moving. */
 const meter = new URLSearchParams(location.search).has('fps') ? fpsMeter() : null;
@@ -79,6 +82,9 @@ declare global {
       toys?: Toys;
       people?: People;
       catMap?: CatMap;
+      minimap?: Minimap;
+      dialogue?: DialogueDirector;
+      weapons?: Weapons;
     };
   }
 }
@@ -299,7 +305,9 @@ async function boot() {
   };
   chat.onFocusChange = (focused) => {
     ctl.paused = focused;
+    weapons.setInputBlocked(focused || catMap.isOpen);
     if (focused) {
+      weapons.setFireHeld(false);
       ctl.clearInput();
       if (document.pointerLockElement === canvas) {
         try {
@@ -313,6 +321,8 @@ async function boot() {
 
   const people = new People(scene, walk, () => cats.met, (id) => CAT_SPECS.find((c) => c.id === id), phone ? 7 : 12),
     tracker = new Tracker(),
+    dialogue = new DialogueDirector(phone),
+    catDots = CAT_SPECS.map((c) => ({ x: c.x, z: c.z, met: false })),
     catMap = new CatMap(
       {
         areas,
@@ -321,6 +331,8 @@ async function boot() {
         me: () => ({ x: ctl.pos.x, z: ctl.pos.z, yaw: ctl.yaw }),
         onOpen: (open) => {
           ctl.paused = open;
+          weapons.setInputBlocked(open || chat.isFocused());
+          if (open) weapons.setFireHeld(false);
           ctl.clearInput();
           if (open && document.pointerLockElement === canvas) document.exitPointerLock();
         },
@@ -329,9 +341,115 @@ async function boot() {
           setBiking(false, true);
           ctl.setPose({ x, y: y + EYE, z }, Math.atan2(cat.x - x, z - cat.z), -0.2, 'walk');
         },
+        onTeleport: (x, z) => {
+          exitBus(true);
+          setBiking(false, true);
+          const y = walk.surfaceBelow(x, z, 260) ?? walk.approxGround(x, z) ?? 20;
+          ctl.setPose({ x, y: y + EYE, z }, ctl.yaw, -0.18, 'walk');
+          showToast('Teleported', 1800);
+          frames = 0;
+          dirty = true;
+          syncAddress();
+          wake();
+        },
       },
       tracker,
-    );
+    ),
+    minimap = new Minimap(
+      {
+        me: () => ({ x: ctl.pos.x, z: ctl.pos.z, yaw: ctl.yaw }),
+        buses: () => buses.getSnapshots(),
+        cats: () => {
+          const met = cats.met;
+          for (let i = 0; i < CAT_SPECS.length; i++) catDots[i].met = met.has(CAT_SPECS[i].id);
+          return catDots;
+        },
+        people: () => people.getPositions(),
+        onOpenFullMap: () => {
+          if (!captureMode) catMap.toggle(true);
+        },
+      },
+      phone,
+    ),
+    fpRight = new THREE.Vector3(),
+    fpUp = new THREE.Vector3(0, 1, 0),
+    weapons = new Weapons({
+      scene,
+      cam,
+      walk,
+      phone,
+      getAimOrigin: () => ctl.camPos,
+      getAimDir: () => ctl.camDir,
+      getMuzzlePos: (out) => {
+        if (!captureMode && !buses.isRiding && ctl.showCharacter) {
+          return character.getMuzzleWorldPos(out);
+        }
+        fpRight.crossVectors(ctl.camDir, fpUp);
+        if (fpRight.lengthSq() > 1e-6) fpRight.normalize();
+        else fpRight.set(1, 0, 0);
+        return out
+          .copy(ctl.camPos)
+          .addScaledVector(ctl.camDir, 0.55)
+          .addScaledVector(fpRight, 0.2)
+          .addScaledVector(fpUp, -0.16);
+      },
+      getPlayerPos: () => ctl.pos,
+      canUse: () => !captureMode && ctl.mode === 'walk' && !buses.isRiding && !driver.active && !chat.isFocused() && !catMap.isOpen,
+      onWeaponChange: (w) => {
+        if (w !== 'none' && ctl.biking) setBiking(false, true);
+        character.setWeapon(w);
+        ctl.setArmed(w !== 'none');
+        dirty = true;
+        wake();
+      },
+      onFormChange: (f) => {
+        if (f !== 'student' && ctl.biking) setBiking(false, true);
+        character.setForm(f);
+        ctl.setForm(f);
+        sfx.playMorph(f);
+        dialogue.trigger(f === 'cat' ? 'morph_cat' : f === 'chicken' ? 'morph_chicken' : 'morph_student', { form: f });
+        dirty = true;
+        wake();
+      },
+      onRecoil: () => {
+        character.triggerRecoil();
+        dirty = true;
+        wake();
+      },
+      onImpulse: (vx, vy, vz) => ctl.applyImpulse(vx, vy, vz),
+      onShake: (amount) => ctl.addCameraShake(amount),
+      onFireSfx: (kind) => sfx.playGunshot(kind),
+      onExplodeSfx: (dist) => sfx.playExplosion(dist),
+      onHitSfx: () => sfx.playHitmarker(),
+      onHitNpc: (names, kind) => {
+        dialogue.trigger('hit_npc', { name: names[0] });
+        dialogue.addHeat(kind === 'rpg' ? 1.35 : 0.45, names[0]);
+      },
+      onExplosion: (x, _y, z, rocketJump) => {
+        minimap.ping(x, z, '#ef4444');
+        dialogue.addHeat(1.1);
+        dialogue.trigger(rocketJump ? 'rocket_jump' : 'explosion');
+      },
+      onFireEvent: (kind) => {
+        dialogue.trigger(kind === 'rpg' ? 'fire_rpg' : 'fire_smg');
+        dialogue.addHeat(kind === 'rpg' ? 0.65 : 0.16);
+      },
+      blastNpcs: (x, y, z, radius, power) => people.blast(x, y, z, radius, power),
+      scareChickens: () => toys.startle(),
+      getBusPoses: () => buses.getSnapshots(),
+      wake: () => {
+        dirty = true;
+        wake();
+      },
+    });
+  ctl.onFireStart = () => weapons.setFireHeld(true);
+  ctl.onFireEnd = () => weapons.setFireHeld(false);
+  ctl.onFlap = () => sfx.playWingFlap();
+  const syncCombatHud = () => {
+    const hideCombat = captureMode || ctl.mode !== 'walk' || buses.isRiding;
+    weapons.setHidden(hideCombat);
+    if (hideCombat) weapons.setFireHeld(false);
+  };
   people.onTrack = (t) => tracker.set(t);
   people.onVoice = (voice, words, far) => sfx.playVoice(voice, words, far);
   tracker.onOpen = () => toys.togglePassport();
@@ -339,6 +457,10 @@ async function boot() {
 
   const setBiking = (next: boolean, silent = false) => {
     if (next && (ctl.mode !== 'walk' || buses.isRiding || captureMode)) return;
+    if (next) {
+      if (weapons.weapon !== 'none') weapons.setWeapon('none');
+      if (weapons.form !== 'student') weapons.setForm('student');
+    }
     const changed = ctl.biking !== next;
     ctl.biking = next;
     ui.setBiking(next);
@@ -358,6 +480,7 @@ async function boot() {
     toys.setDriving(false);
     ctl.riding = ctl.driving = false;
     ui.setRiding(false);
+    syncCombatHud();
     ctl.clearInput();
     if (out) {
       ctl.setPose({ x: out.x, y: out.y + EYE, z: out.z }, out.yaw, -0.1, 'walk');
@@ -376,11 +499,15 @@ async function boot() {
     canDrive: () => !captureMode && ctl.mode === 'walk' && !chat.isFocused(),
     onEnter: () => {
       setBiking(false, true);
+      weapons.setFireHeld(false);
       ctl.riding = ctl.driving = true;
       ui.setRiding(true, true);
       toys.setDriving(true);
+      syncCombatHud();
       people.close();
       ctl.clearInput();
+      dialogue.trigger('hijack_bus');
+      dialogue.addHeat(1.1);
       wake();
     },
     leave: () => exitBus(true),
@@ -409,6 +536,7 @@ async function boot() {
         ? `Petted ${catRes.cat.name}! (${catRes.totalPetted}/${catRes.totalCats} campus cats)`
         : `${catRes.cat.name}: ${catRes.reaction}`;
       showToast(msg, 3000);
+      dialogue.trigger('pet_cat', { name: catRes.cat.name });
       dirty = true;
       wake();
       return;
@@ -419,6 +547,7 @@ async function boot() {
       setBiking(false, true);
       ctl.riding = true;
       ui.setRiding(true);
+      syncCombatHud();
       ctl.clearInput();
       const ride = buses.getRidePose();
       if (ride) {
@@ -472,6 +601,8 @@ async function boot() {
     ctl.set({ x: a.pos[0], y: a.pos[1], z: a.pos[2] }, { x: a.look[0], y: a.look[1], z: a.look[2] });
     ui.setActiveArea(a.id);
     ui.setMode(ctl.mode);
+    syncCombatHud();
+    dialogue.trigger('area_enter', { area: a.name });
     frames = 0;
     dirty = true;
     if (syncUrl) syncAddress();
@@ -507,6 +638,7 @@ async function boot() {
   ui.setMode(ctl.mode);
   ui.setCamMode(ctl.camMode);
   ui.setBiking(ctl.biking);
+  syncCombatHud();
   ui.onSelectArea = (a) => jumpToArea(a, true);
   ui.onSelectMode = (m) => {
     if (m === 'fly') {
@@ -514,6 +646,7 @@ async function boot() {
       setBiking(false, true);
     }
     ctl.setMode(m);
+    syncCombatHud();
     syncAddress();
   };
   ui.onToggleBike = () => setBiking(!ctl.biking, false);
@@ -523,6 +656,7 @@ async function boot() {
   ui.onJump = () => {
     if (!buses.isRiding) ctl.jump();
   };
+  ui.onJumpHold = (held) => ctl.setJumpHeld(held);
   ui.onFlyVertical = (dir) => ctl.setFlyVertical(dir);
   ctl.onModeChange = (m) => {
     if (m === 'fly') {
@@ -530,6 +664,7 @@ async function boot() {
       setBiking(false, true);
     }
     ui.setMode(m);
+    syncCombatHud();
   };
   ctl.onCamModeChange = (m) => ui.setCamMode(m);
   ctl.onStick = (s) => ui.setStick(s);
@@ -646,7 +781,9 @@ async function boot() {
     prevRendered = false,
     avgFrameMs = 60,
     lost = false,
-    urlTimer = 0;
+    urlTimer = 0,
+    spawnIntroDone = false,
+    airPeakHeight = 0;
 
   const syncAddress = () => {
     writeUrl({
@@ -788,6 +925,7 @@ async function boot() {
     if ((moving || !!ride) && wasRaf && rawDt < 0.15) meter?.(rawDt);
     character.setVisible(showChar);
     if (showChar) {
+      character.setAimPitch(ctl.pitch);
       character.update(dt, {
         x: ctl.pos.x,
         y: ctl.feet,
@@ -804,14 +942,29 @@ async function boot() {
         bikeSteer: ctl.bikeSteer,
         bikeLean: ctl.bikeLean,
         wheelSpin: ctl.wheelSpin,
+        gliding: ctl.gliding,
       });
     }
 
     if (!captureMode) {
+      if (ctl.mode === 'walk' && !ride) {
+        if (!ctl.grounded) {
+          const h = ctl.feet - ctl.groundY;
+          if (h > airPeakHeight) airPeakHeight = h;
+        } else {
+          if (airPeakHeight > 4.5) dialogue.trigger('big_air');
+          airPeakHeight = 0;
+        }
+      } else {
+        airPeakHeight = 0;
+      }
       const catHit = cats.update(dt, ctl.pos, ctl.camPos);
       nearbyCat = ctl.mode === 'walk' && !ride ? catHit : null;
       nearbyBus = ctl.mode === 'walk' && !ride ? buses.getNearest(ctl.pos) : null;
       toys.update(dt, ride, nearbyCat);
+      weapons.update(dt);
+      dialogue.update(dt);
+      minimap.update(dt);
       mp.update(
         dt,
         {
@@ -872,7 +1025,7 @@ async function boot() {
       liveBus = !captureMode && fastGpu && buses.group.children.some((c) => c.visible),
       worldAnim = !captureMode && (cats.activeAnimation || mp.active || people.active),
       worldBusy = (!captureMode && !!ride) || (fastGpu && (worldAnim || liveBus));
-    if (charBusy || worldBusy || toys.busy) dirty = true;
+    if (charBusy || worldBusy || toys.busy || weapons.busy) dirty = true;
 
     if (dirty) {
       dirty = false;
@@ -974,13 +1127,19 @@ async function boot() {
         }
         if (forestReady && !window.__nus.ready) {
           window.__nus.ready = true;
+          if (!captureMode && !spawnIntroDone) {
+            spawnIntroDone = true;
+            window.setTimeout(() => {
+              if (!captureMode) dialogue.trigger('spawn');
+            }, 900);
+          }
         }
       }
       if ((frames < 3 && tiles.inflight === 0 && forestReady) || tiles.fading || shadows.busy) dirty = true;
     }
 
     // Stop full-rate rendering when idle; keep live animations smooth on fast GPUs.
-    if (dirty || didPump || ctl.active() || charBusy || worldBusy || toys.busy) {
+    if (dirty || didPump || ctl.active() || charBusy || worldBusy || toys.busy || weapons.busy) {
       wasRaf = true;
       rafId = requestAnimationFrame(tick);
     } else {
@@ -1018,6 +1177,9 @@ async function boot() {
       tracker.setHidden(true);
       buses.setVisible(false);
       chat.setHidden(true);
+      minimap.setHidden(true);
+      dialogue.setHidden(true);
+      weapons.setHidden(true);
       toys.hide();
       actionBtn.hidden = true;
       toastEl.hidden = true;
@@ -1054,6 +1216,9 @@ async function boot() {
     toys,
     people,
     catMap,
+    minimap,
+    dialogue,
+    weapons,
   });
 
   resize();

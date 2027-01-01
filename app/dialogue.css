@@ -1,0 +1,159 @@
+/* GTA 6-style cinematic subtitle bar & Campus Security Wanted HUD */
+
+#gta-sub {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--bottom) + 74px);
+  transform: translate(-50%, 6px);
+  z-index: 21;
+  max-width: min(620px, calc(100vw - 2 * var(--edge) - 24px));
+  padding: 10px 18px;
+  border-radius: 12px;
+  background: rgba(16, 20, 29, 0.8);
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: center;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    opacity 0.2s ease-out,
+    transform 0.2s ease-out;
+}
+
+#gta-sub.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+#gta-sub.is-phone {
+  font-size: 14px;
+  padding: 8px 14px;
+  max-width: calc(100vw - 2 * var(--edge) - 16px);
+}
+
+#gta-sub .gta-sub-speaker {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-right: 6px;
+  font-weight: 700;
+}
+
+#gta-sub .gta-sub-radio {
+  flex: none;
+  vertical-align: -2px;
+}
+
+#gta-sub .gta-sub-text {
+  color: #ffffff;
+}
+
+/* Keep clear of #action-btn when an interaction prompt is visible above #play-bar */
+@media (pointer: fine) {
+  body:has(#action-btn:not([hidden])) #gta-sub {
+    bottom: calc(var(--bottom) + 122px);
+  }
+}
+
+/* Keep clear of stacked desktop action prompts on narrow viewports */
+@media (pointer: fine) and (max-width: 900px) {
+  #gta-sub {
+    bottom: calc(var(--bottom) + 130px);
+  }
+
+  body:has(#action-btn:not([hidden])) #gta-sub {
+    bottom: calc(var(--bottom) + 180px);
+  }
+}
+
+/* Stay safely clear of mobile joysticks, Jump, and #action-btn */
+@media (pointer: coarse) {
+  #gta-sub {
+    bottom: calc(max(24px, env(safe-area-inset-bottom)) + 188px);
+  }
+}
+
+@media (pointer: coarse) and (max-height: 440px) {
+  #gta-sub {
+    bottom: calc(max(24px, env(safe-area-inset-bottom)) + 64px);
+  }
+}
+
+/* Top-right Wanted Stars card */
+#wanted-stars {
+  position: fixed;
+  top: var(--top);
+  right: var(--right);
+  z-index: 21;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 12px;
+  border-radius: var(--round);
+  background: var(--bg);
+  box-shadow: var(--shadow);
+  pointer-events: none;
+}
+
+/* Shift below ?fps meter when active on desktop */
+body:has(#fps) #wanted-stars {
+  top: calc(var(--top) + 48px);
+}
+
+/* On phone, sit cleanly below the top-right menu & compact minimap */
+#wanted-stars.is-phone {
+  top: calc(var(--top) + 210px);
+  padding: 6px 10px;
+  gap: 3px;
+}
+
+body:has(#fps) #wanted-stars.is-phone {
+  top: calc(var(--top) + 254px);
+}
+
+@media (max-height: 440px) {
+  #wanted-stars.is-phone {
+    top: calc(var(--top) + 148px);
+  }
+}
+
+#wanted-stars .wanted-star {
+  width: 20px;
+  height: 20px;
+  color: #d8dde6;
+  transition:
+    color 0.16s ease-out,
+    transform 0.16s ease-out;
+}
+
+#wanted-stars.is-phone .wanted-star {
+  width: 17px;
+  height: 17px;
+}
+
+#wanted-stars .wanted-star.is-active {
+  color: var(--accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #wanted-stars .wanted-star.is-pop {
+    animation: wanted-pop 0.24s cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+}
+
+@keyframes wanted-pop {
+  0% {
+    transform: scale(1.45);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+body.capturing #gta-sub,
+body.capturing #wanted-stars {
+  display: none !important;
+}
