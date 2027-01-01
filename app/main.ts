@@ -176,11 +176,14 @@ async function boot() {
     return;
   }
 
+  const initialSettings = readInitialSettings(phone);
+  const useAA = initialSettings.preset !== 'low';
+
   let gl: THREE.WebGLRenderer;
   try {
-    const ctx = canvas.getContext('webgl2', { antialias: true, powerPreference: 'high-performance', stencil: false });
+    const ctx = canvas.getContext('webgl2', { antialias: useAA, powerPreference: 'high-performance', stencil: false });
     if (!ctx) throw new Error('WebGL2 unavailable');
-    gl = new THREE.WebGLRenderer({ canvas, context: ctx, antialias: true, powerPreference: 'high-performance', stencil: false });
+    gl = new THREE.WebGLRenderer({ canvas, context: ctx, antialias: useAA, powerPreference: 'high-performance', stencil: false });
   } catch (err) {
     console.error(err);
     ui.setStatus('WebGL2 is needed to view the campus. Try a newer browser or turn on hardware acceleration.', {
@@ -204,10 +207,10 @@ async function boot() {
   const rawCtx = gl.getContext(),
     dbg = rawCtx.getExtension('WEBGL_debug_renderer_info'),
     glRenderer = String(rawCtx.getParameter(dbg ? dbg.UNMASKED_RENDERER_WEBGL : rawCtx.RENDERER) ?? ''),
-    softGpu = /swiftshader|llvmpipe|software/i.test(glRenderer),
-    initialSettings = readInitialSettings(phone);
+    softGpu = /swiftshader|llvmpipe|software/i.test(glRenderer);
 
   if (phone || initialSettings.preset === 'low') M.useLite();
+  M.setLite(phone || initialSettings.preset !== 'high');
   gl.info.autoReset = false;
   gl.shadowMap.enabled = false;
   gl.autoClear = false;
@@ -227,6 +230,7 @@ async function boot() {
     textures: THREE.Texture[] = [],
     noiseFallback = fallbackNoise(),
     renderSettings: RenderSettings = initialSettings;
+  shadows.prime(gl);
 
   const applyTileTreeQuality = () => {
     tiles.detail = renderSettings.tileDetail;
@@ -769,7 +773,7 @@ async function boot() {
 
   // Non-oscillating resolution scaler with discrete rungs, phone/desktop thresholds, and cooldown backoff.
   const computeRungs = (scale: number) => {
-    const cap = Math.min(devicePixelRatio || 1, phone ? 1.5 : 2) * scale;
+    const cap = Math.min(devicePixelRatio || 1, phone ? 1.25 : 1.5) * scale;
     return [1, 0.85, 0.72, 0.6].map((k) => Math.max(0.5, cap * k));
   };
   let rungs = computeRungs(initialSettings.renderScale),
@@ -799,6 +803,9 @@ async function boot() {
     cam.far = next.drawDistance;
     shadows.setMode(next.shadows);
     const lowPower = next.preset === 'low' || next.tileDetail <= 0.6 || next.renderScale <= 0.72;
+    const liteShader = phone || next.preset === 'low' || next.preset === 'medium' || next.shadows !== 'high';
+    M.setLite(liteShader);
+    document.body.classList.toggle('low-power', lowPower || next.preset === 'medium');
     buses.setLowPower(lowPower);
     people.setLowPower(lowPower);
     minimap.setLowPower(lowPower);
@@ -817,6 +824,7 @@ async function boot() {
   {
     const lowPower =
       initialSettings.preset === 'low' || initialSettings.tileDetail <= 0.6 || initialSettings.renderScale <= 0.72;
+    document.body.classList.toggle('low-power', lowPower || initialSettings.preset === 'medium');
     buses.setLowPower(lowPower);
     people.setLowPower(lowPower);
     minimap.setLowPower(lowPower);
@@ -1035,6 +1043,7 @@ async function boot() {
     scene.add(tiles.scene);
     shadows.dispose();
     shadows = new Shadows(renderSettings.shadows);
+    shadows.prime(gl);
     noiseFallback = fallbackNoise();
     M.shared.uNoise.value = M.shared.uDetail.value = noiseFallback;
     frames = 0;

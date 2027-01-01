@@ -13,17 +13,25 @@
   max-width: calc(100vw - 2 * var(--edge));
   padding: 10px 16px;
   border-radius: var(--round);
+  border: 1px solid rgba(239, 68, 68, 0.55);
+  border-left: 3px solid var(--accent-hot);
   background: var(--bg);
   color: var(--ink);
   box-shadow: var(--shadow);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   pointer-events: none;
 }
 
 #arrest-bar .arrest-label {
+  font-family: var(--font-hud);
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   line-height: 1.25;
   text-align: center;
+  color: #fca5a5;
   white-space: nowrap;
 }
 
@@ -31,7 +39,7 @@
   width: 100%;
   height: 6px;
   border-radius: 3px;
-  background: var(--surface-hover);
+  background: rgba(255, 255, 255, 0.12);
   overflow: hidden;
 }
 
@@ -39,7 +47,7 @@
   width: 100%;
   height: 100%;
   border-radius: 3px;
-  background: var(--accent);
+  background: linear-gradient(90deg, var(--accent-orange) 0%, var(--accent-hot) 100%);
   transform-origin: left center;
   transform: scaleX(0);
 }
@@ -57,7 +65,7 @@
   }
 }
 
-/* Detention at YIH modal */
+/* GTA BUSTED / Detention at YIH modal */
 #busted-overlay {
   position: fixed;
   inset: 0;
@@ -66,16 +74,22 @@
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: rgba(16, 20, 29, 0.58);
+  background: rgba(6, 9, 15, 0.78);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
 }
 
 #busted-overlay .busted-card {
   width: min(400px, calc(100vw - 2 * var(--edge)));
   padding: 24px;
   border-radius: var(--round);
-  background: var(--bg);
+  border: var(--hud-border);
+  border-top: 4px solid var(--accent-hot);
+  background: rgba(14, 18, 28, 0.96);
   color: var(--ink);
-  box-shadow: var(--shadow);
+  box-shadow:
+    0 18px 46px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -84,14 +98,22 @@
 
 #busted-overlay .busted-title {
   margin: 0;
-  font-size: 22px;
-  font-weight: 750;
-  line-height: 1.2;
-  color: var(--accent);
+  font-family: var(--font-hud);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  line-height: 1.15;
+  color: var(--accent-hot);
+  text-shadow: 0 2px 10px rgba(239, 68, 68, 0.35);
 }
 
 #busted-overlay .busted-reason {
   margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--inner);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.05);
   font-size: 15px;
   font-weight: 500;
   line-height: 1.45;
@@ -105,9 +127,11 @@
   justify-content: center;
   flex-wrap: wrap;
   gap: 14px;
+  font-family: var(--font-hud);
   font-size: 14px;
-  font-weight: 600;
-  color: var(--ink-muted);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: #fbbf24;
 }
 
 #busted-overlay .busted-btn {
@@ -116,20 +140,27 @@
   min-height: 44px;
   padding: 0 16px;
   border-radius: var(--inner);
-  background: var(--accent);
-  color: var(--bg);
-  font-weight: 600;
+  border: 1px solid rgba(252, 165, 165, 0.35);
+  background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+  color: #ffffff;
+  font-family: var(--font-hud);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  box-shadow: 0 4px 14px rgba(239, 68, 68, 0.35);
 }
 
 @media (hover: hover) {
   #busted-overlay .busted-btn:hover {
-    opacity: 0.92;
+    filter: brightness(1.08);
   }
 }
 
 #busted-overlay .busted-btn:active {
-  background: var(--ink);
-  color: var(--bg);
+  background: var(--accent);
+  border-color: #fbbf24;
+  color: var(--ink-on-accent);
 }
 
 body.capturing #arrest-bar,

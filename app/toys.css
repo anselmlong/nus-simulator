@@ -15,7 +15,9 @@
 
 #goal-far {
   flex: none;
-  color: var(--ink-muted);
+  color: var(--accent);
+  font-family: var(--font-hud);
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
@@ -44,6 +46,9 @@
   min-height: 44px;
   padding: 0 10px;
   border-radius: var(--inner);
+  font-family: var(--font-hud);
+  font-weight: 700;
+  letter-spacing: 0.03em;
 }
 
 #toy-tray button:hover {
@@ -51,8 +56,9 @@
 }
 
 #toy-tray kbd {
-  background: var(--surface-hover);
-  color: var(--ink-muted);
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: var(--accent);
 }
 
 @media (pointer: coarse) {
@@ -67,8 +73,11 @@
     grid-template-columns: 1fr 1fr;
     width: auto;
     padding: 0 0 6px;
+    border: 0;
     background: none;
     box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
 
   #toy-tray button {
@@ -94,6 +103,7 @@ body.toys-off #card {
   width: min(340px, calc(100vw - 2 * var(--edge)));
   max-height: min(540px, calc(100dvh - 140px));
   padding: 6px;
+  border-left: 3px solid var(--accent);
   overflow-y: auto;
   overscroll-behavior: contain;
   touch-action: pan-y;
@@ -108,22 +118,27 @@ body.toys-off #card {
 #passport header {
   position: sticky;
   top: -6px;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding-left: 10px;
-  background: var(--bg);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(12, 16, 24, 0.96);
 }
 
 #passport h2 {
   margin: 0;
+  font-family: var(--font-hud);
   font-size: 16px;
-  font-weight: 650;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 #passport p {
   margin: 0;
-  padding: 0 10px 8px;
+  padding: 6px 10px 8px;
   color: var(--ink-muted);
 }
 
@@ -132,6 +147,15 @@ body.toys-off #card {
   place-items: center;
   width: 44px;
   height: 44px;
+  border-radius: var(--inner);
+  color: var(--ink-muted);
+}
+
+@media (hover: hover) {
+  #passport header button:hover {
+    background: var(--surface-hover);
+    color: var(--ink);
+  }
 }
 
 #passport summary {
@@ -141,6 +165,10 @@ body.toys-off #card {
   min-height: 44px;
   padding: 0 10px;
   border-radius: var(--inner);
+  font-family: var(--font-hud);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
   cursor: pointer;
 }
 
@@ -160,7 +188,7 @@ body.toys-off #card {
 
 #passport summary span {
   margin-left: auto;
-  color: var(--ink-muted);
+  color: var(--accent);
 }
 
 #passport ul {
@@ -187,7 +215,7 @@ button.stamp-row:hover {
 }
 
 .stamp-row small {
-  font-size: 14px;
+  font-size: 13px;
   color: var(--ink-muted);
 }
 
@@ -207,8 +235,12 @@ button.stamp-row:hover {
   max-width: calc(100vw - 40px);
   padding: 16px 28px 17px;
   border-radius: var(--round);
-  background: var(--bg);
-  box-shadow: var(--shadow);
+  border: 1px solid rgba(245, 158, 11, 0.55);
+  border-top: 3px solid var(--accent);
+  background: rgba(10, 14, 22, 0.94);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   text-align: center;
   pointer-events: none;
   transform: translateX(-50%) rotate(-3deg);
@@ -216,10 +248,14 @@ button.stamp-row:hover {
 }
 
 #card b {
-  color: var(--accent);
+  color: #fbbf24;
+  font-family: var(--font-hud);
   font-size: 24px;
-  font-weight: 750;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
   line-height: 1.15;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
 }
 
 #card.gone {

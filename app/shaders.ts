@@ -9,7 +9,7 @@ const SPECIES = TREE_SPECIES.length;
 /** Sun, sky, haze and tone curve shared by every lit program. */
 const LIGHT = /* glsl */ `
 precision highp float; precision highp sampler2DShadow;
-uniform vec3 uSun; uniform float uExposure; uniform sampler2D uNoise;
+uniform vec3 uSun; uniform float uExposure, uLite; uniform sampler2D uNoise;
 uniform sampler2DShadow uShadow0, uShadow1; uniform mat4 uShadowM0, uShadowM1; uniform vec2 uShadowTexel, uShadowBias;
 const vec3 SUN = vec3(1.0, 0.93, 0.81) * 1.95, SKY = vec3(0.89, 0.93, 1.0) * 0.96, BOUNCE = vec3(0.40, 0.39, 0.33) * 0.75;
 vec3 lin(vec3 c) { return c * c * (c * 0.305 + 0.695); }
@@ -35,7 +35,7 @@ vec3 envColor(vec3 d, vec3 w) {
 #ifdef LITE
   vec3 s = skyBase(d);
 #else
-  vec3 s = skyColor(d);
+  vec3 s; if (uLite > 0.5) s = skyBase(d); else s = skyColor(d);
 #endif
   return mix(g, s, smoothstep(line - 0.02, line + 0.02, d.y));
 }
@@ -43,6 +43,7 @@ float pcf(sampler2DShadow m, vec3 p) {
 #ifdef LITE
   return texture(m, p);
 #else
+  if (uLite > 0.5) return texture(m, p);
   vec2 t = uShadowTexel * 1.15; return 0.25 * (texture(m, vec3(p.xy + t * vec2(-0.6, -0.9), p.z)) + texture(m, vec3(p.xy + t * vec2(0.9, -0.5), p.z)) + texture(m, vec3(p.xy + t * vec2(0.6, 0.9), p.z)) + texture(m, vec3(p.xy + t * vec2(-0.9, 0.5), p.z)));
 #endif
 }
@@ -181,52 +182,65 @@ void main() {
 #ifdef LITE
   vec3 b = a.grb;
 #else
-  vec3 b = texture(uNoise, q * 0.13).rgb;
+  vec3 b; if (uLite > 0.5) b = a.grb; else b = texture(uNoise, q * 0.13).rgb;
 #endif
   // The kind map is coarse and unfiltered; a grainy offset turns its stair steps into a worn edge.
   vec2 k = textureLod(uKinds, vT.zw + (g.rb - 0.5) * 1.1 / uTile.z, 0.0).rg * 255.0 + 0.5; int kinds = int(k.x), drive = kinds & 3, pave = (kinds >> 2) & 3, green = (kinds >> 4) & 3;
   float shade = 1.0 - m.a, slope = 1.0 - n.y, leaf = step(0.12, g.g);
-
-  // Cow grass: mottled, yellower where it wears, thin over red-brown earth in deep shade and on steep banks.
-  float dry = smoothstep(0.32, 0.70, a.r * 0.62 + b.r * 0.38);
-  float tread = smoothstep(0.75, 0.0, min(-d.g, -d.r - 0.16) + 0.5 * (b.g - 0.5)) * (0.4 + 0.6 * b.r); // trodden beside paths and kerbs
-  vec3 lawn = mix(vec3(0.066, 0.092, 0.029), vec3(0.132, 0.142, 0.054), min(1.0, dry + 0.45 * tread)) * (0.45 + 1.0 * g.r) * (0.80 + 0.40 * b.g);
-  vec3 earth = mix(vec3(0.105, 0.068, 0.040), vec3(0.185, 0.128, 0.078), b.g) * (0.55 + 0.9 * g.b);
-  float bare = smoothstep(0.62, 0.92, b.r * 0.55 + shade * 0.62 + slope * 0.55 + 0.30 * tread + 0.25 * (g.r - 0.5)); lawn = mix(lawn, earth, bare * 0.85);
+  float wBed = edge(d.b, fd.b), wPave = edge(d.g, fd.g), wRoad = edge(d.r, fd.r), wKerb = edge(d.r + 0.16, fd.r) * (1.0 - wRoad);
+  float vein = b.r + 0.35 * b.g, wide = fwidth(vein);
   vec3 fallen = mix(vec3(0.20, 0.115, 0.050), vec3(0.30, 0.20, 0.085), b.g) * (0.35 + 0.9 * g.g);
-  lawn = mix(lawn, fallen, leaf * smoothstep(0.22, 0.52, shade * 0.9 + 0.35 * (b.r - 0.4)));
 
-  vec3 bed;
-  if (green == 1) { bed = mix(earth * 0.62, fallen * 0.8, leaf); bed = mix(bed, vec3(0.045, 0.072, 0.020) * (0.4 + 1.2 * g.r), smoothstep(0.42, 0.62, b.r + 0.25 * (g.r - 0.5))); }
-  else if (green == 2) bed = mix(vec3(0.082, 0.104, 0.034), vec3(0.128, 0.138, 0.052), dry) * (0.62 + 0.72 * g.r);
-  else bed = mix(earth * 0.55, vec3(0.055, 0.080, 0.024) * (0.5 + g.r), smoothstep(0.35, 0.6, b.g));
-
-  // Paving runs along its path.
-  float w = k.y * ${f(Math.PI / 255)}; mat2 turn = mat2(cos(w), -sin(w), sin(w), cos(w)); vec2 p = turn * q, dp = abs(turn * qx) + abs(turn * qy); vec3 paving;
-  float stain = 0.74 + 0.36 * a.g + 0.20 * (b.r - 0.4);
-  if (pave == 1) {
-    float r = floor(p.x / 0.1), s = p.y + mod(r, 2.0) * 0.1, id = fract(sin(dot(vec2(r, floor(s / 0.2)), vec2(12.9, 78.2))) * 43758.5);
-    paving = mix(vec3(0.190, 0.105, 0.082), vec3(0.262, 0.182, 0.148), mix(0.5, id, 1.0 - smoothstep(0.02, 0.06, max(dp.x, dp.y * 0.5))) * 0.7 + 0.3 * b.g) * stain * (0.8 + 0.4 * g.b);
-    paving *= 1.0 - 0.45 * max(joint(p.x, dp.x, 0.1, 0.005), joint(s, dp.y, 0.2, 0.005) * (1.0 - smoothstep(0.012, 0.04, dp.x)));
-  } else if (pave == 2) paving = vec3(0.285, 0.268, 0.242) * stain * (0.9 + 0.2 * g.b) * (1.0 - 0.35 * max(joint(p.x, dp.x, 0.6, 0.006), joint(p.y, dp.y, 0.3, 0.006)));
-  else {
-    float moss = smoothstep(0.35, 0.02, d.g) * smoothstep(0.35, 0.65, b.g); paving = mix(vec3(0.300, 0.282, 0.250), vec3(0.150, 0.150, 0.110), moss * 0.6) * stain * (0.86 + 0.28 * g.b);
-    paving *= 1.0 - 0.5 * joint(p.x, dp.x, pave == 3 ? 2.4 : 1.5, 0.008);
-  }
-  vec3 tar = (drive == 3 ? vec3(0.205, 0.198, 0.190) : drive == 2 ? vec3(0.210, 0.080, 0.070) : drive == 1 ? vec3(0.150, 0.149, 0.147) : vec3(0.146, 0.146, 0.146)) * (0.66 + 0.44 * a.g + 0.22 * b.r) * (0.62 + 0.76 * g.b);
-  // Hairline cracks wander through the older stretches; they are lines of equal noise, so they cost no read of their own.
-  float vein = b.r + 0.35 * b.g, wide = fwidth(vein); if (drive < 3) tar *= 1.0 - 0.20 * smoothstep(0.52, 0.66, a.r) * (1.0 - smoothstep(0.004, 0.004 + wide * 1.5, abs(vein - 0.66))) * (1.0 - smoothstep(0.02, 0.09, wide));
-  if (drive == 3) {
-    // Setts in segmental fans 1.4 m wide, each course a shallow arc.
-    float x = fract(q.x / 1.4) - 0.5; vec2 s = vec2(q.x, q.y + 1.1 * x * x), ds = abs(qx) + abs(qy); float r = floor(s.y / 0.1); s.x += mod(r, 2.0) * 0.05;
-    tar *= mix(1.0, 0.8 + 0.4 * fract(sin(dot(vec2(r, floor(s.x / 0.1)), vec2(12.9, 78.2))) * 43758.5), 1.0 - smoothstep(0.02, 0.06, max(ds.x, ds.y)));
-    tar *= 1.0 - 0.45 * max(joint(s.y, ds.y, 0.1, 0.007), joint(s.x, ds.x, 0.1, 0.007));
+  vec3 lawn = vec3(0.0), bed = vec3(0.0), paving = vec3(0.0), tar = vec3(0.0);
+  bool needLawn = (1.0 - wBed) * (1.0 - wPave) * (1.0 - wRoad) * (1.0 - wKerb) > 0.001;
+  bool needBed = wBed > 0.001 && (1.0 - wPave) * (1.0 - wRoad) > 0.001;
+  if (needLawn || needBed) {
+    float dry = smoothstep(0.32, 0.70, a.r * 0.62 + b.r * 0.38);
+    vec3 earth = mix(vec3(0.105, 0.068, 0.040), vec3(0.185, 0.128, 0.078), b.g) * (0.55 + 0.9 * g.b);
+    if (needLawn) {
+      // Cow grass: mottled, yellower where it wears, thin over red-brown earth in deep shade and on steep banks.
+      float tread = smoothstep(0.75, 0.0, min(-d.g, -d.r - 0.16) + 0.5 * (b.g - 0.5)) * (0.4 + 0.6 * b.r); // trodden beside paths and kerbs
+      lawn = mix(vec3(0.066, 0.092, 0.029), vec3(0.132, 0.142, 0.054), min(1.0, dry + 0.45 * tread)) * (0.45 + 1.0 * g.r) * (0.80 + 0.40 * b.g);
+      float bare = smoothstep(0.62, 0.92, b.r * 0.55 + shade * 0.62 + slope * 0.55 + 0.30 * tread + 0.25 * (g.r - 0.5)); lawn = mix(lawn, earth, bare * 0.85);
+      lawn = mix(lawn, fallen, leaf * smoothstep(0.22, 0.52, shade * 0.9 + 0.35 * (b.r - 0.4)));
+    }
+    if (needBed) {
+      if (green == 1) { bed = mix(earth * 0.62, fallen * 0.8, leaf); bed = mix(bed, vec3(0.045, 0.072, 0.020) * (0.4 + 1.2 * g.r), smoothstep(0.42, 0.62, b.r + 0.25 * (g.r - 0.5))); }
+      else if (green == 2) bed = mix(vec3(0.082, 0.104, 0.034), vec3(0.128, 0.138, 0.052), dry) * (0.62 + 0.72 * g.r);
+      else bed = mix(earth * 0.55, vec3(0.055, 0.080, 0.024) * (0.5 + g.r), smoothstep(0.35, 0.6, b.g));
+    }
   }
 
-  vec3 c = mix(lawn, bed, edge(d.b, fd.b)); c = mix(c, paving, edge(d.g, fd.g)); float road = edge(d.r, fd.r), kerb = edge(d.r + 0.16, fd.r) * (1.0 - road);
-  c = mix(c, vec3(0.36, 0.35, 0.33) * (0.80 + 0.3 * b.g), kerb); c = mix(c, tar * (1.0 - 0.32 * smoothstep(0.45, 0.0, d.r)), road);
-  c = mix(c, fallen, (road + edge(d.g, fd.g) * (1.0 - road)) * leaf * smoothstep(0.50, 0.85, shade + 0.4 * (b.g - 0.5)) * 0.7);
-  float nl = max(dot(n, uSun), 0.0); c *= ambient(n, m.a) + bounced(m.a) * mix(0.3, 1.0, max(road, edge(d.g, fd.g))) + SUN * nl * sunlight(vW, n);
+  if (wPave > 0.001 && (1.0 - wRoad) > 0.001) {
+    // Paving runs along its path.
+    float w = k.y * ${f(Math.PI / 255)}; mat2 turn = mat2(cos(w), -sin(w), sin(w), cos(w)); vec2 p = turn * q, dp = abs(turn * qx) + abs(turn * qy);
+    float stain = 0.74 + 0.36 * a.g + 0.20 * (b.r - 0.4);
+    if (pave == 1) {
+      float r = floor(p.x / 0.1), s = p.y + mod(r, 2.0) * 0.1, id = fract(sin(dot(vec2(r, floor(s / 0.2)), vec2(12.9, 78.2))) * 43758.5);
+      paving = mix(vec3(0.190, 0.105, 0.082), vec3(0.262, 0.182, 0.148), mix(0.5, id, 1.0 - smoothstep(0.02, 0.06, max(dp.x, dp.y * 0.5))) * 0.7 + 0.3 * b.g) * stain * (0.8 + 0.4 * g.b);
+      paving *= 1.0 - 0.45 * max(joint(p.x, dp.x, 0.1, 0.005), joint(s, dp.y, 0.2, 0.005) * (1.0 - smoothstep(0.012, 0.04, dp.x)));
+    } else if (pave == 2) paving = vec3(0.285, 0.268, 0.242) * stain * (0.9 + 0.2 * g.b) * (1.0 - 0.35 * max(joint(p.x, dp.x, 0.6, 0.006), joint(p.y, dp.y, 0.3, 0.006)));
+    else {
+      float moss = smoothstep(0.35, 0.02, d.g) * smoothstep(0.35, 0.65, b.g); paving = mix(vec3(0.300, 0.282, 0.250), vec3(0.150, 0.150, 0.110), moss * 0.6) * stain * (0.86 + 0.28 * g.b);
+      paving *= 1.0 - 0.5 * joint(p.x, dp.x, pave == 3 ? 2.4 : 1.5, 0.008);
+    }
+  }
+  if (wRoad > 0.001) {
+    tar = (drive == 3 ? vec3(0.205, 0.198, 0.190) : drive == 2 ? vec3(0.210, 0.080, 0.070) : drive == 1 ? vec3(0.150, 0.149, 0.147) : vec3(0.146, 0.146, 0.146)) * (0.66 + 0.44 * a.g + 0.22 * b.r) * (0.62 + 0.76 * g.b);
+    // Hairline cracks wander through the older stretches; they are lines of equal noise, so they cost no read of their own.
+    if (drive < 3) tar *= 1.0 - 0.20 * smoothstep(0.52, 0.66, a.r) * (1.0 - smoothstep(0.004, 0.004 + wide * 1.5, abs(vein - 0.66))) * (1.0 - smoothstep(0.02, 0.09, wide));
+    if (drive == 3) {
+      // Setts in segmental fans 1.4 m wide, each course a shallow arc.
+      float x = fract(q.x / 1.4) - 0.5; vec2 s = vec2(q.x, q.y + 1.1 * x * x), ds = abs(qx) + abs(qy); float r = floor(s.y / 0.1); s.x += mod(r, 2.0) * 0.05;
+      tar *= mix(1.0, 0.8 + 0.4 * fract(sin(dot(vec2(r, floor(s.x / 0.1)), vec2(12.9, 78.2))) * 43758.5), 1.0 - smoothstep(0.02, 0.06, max(ds.x, ds.y)));
+      tar *= 1.0 - 0.45 * max(joint(s.y, ds.y, 0.1, 0.007), joint(s.x, ds.x, 0.1, 0.007));
+    }
+  }
+
+  vec3 c = mix(lawn, bed, wBed); c = mix(c, paving, wPave);
+  c = mix(c, vec3(0.36, 0.35, 0.33) * (0.80 + 0.3 * b.g), wKerb); c = mix(c, tar * (1.0 - 0.32 * smoothstep(0.45, 0.0, d.r)), wRoad);
+  c = mix(c, fallen, (wRoad + wPave * (1.0 - wRoad)) * leaf * smoothstep(0.50, 0.85, shade + 0.4 * (b.g - 0.5)) * 0.7);
+  float nl = max(dot(n, uSun), 0.0); c *= ambient(n, m.a) + bounced(m.a) * mix(0.3, 1.0, max(wRoad, wPave)) + SUN * nl * sunlight(vW, n);
   o = vec4(finish(c, vW), 1.0);
 }`;
 
@@ -283,8 +297,8 @@ export const impostorVert = `${LIGHT}${SHARE}
 in vec2 aQuad; in vec4 iA; in vec4 iB; uniform vec3 uEye; uniform float uOrtho; out vec2 vQ; flat out vec4 vCells; flat out vec4 vTurn; flat out float vShare; out vec3 vSun; out vec4 vHaze;
 const float EL[${ELS}] = float[${ELS}](${IMPOSTOR.el.map(f).join(', ')});
 void main() {
-  int sp = int(iB.x + 0.5); vShare = 1.0 - uOrtho;
-  if (uOrtho < 0.5) { float d = away(iA, sp); vShare = gone(d, uReach.y - 11.0, 11.0); if (vShare <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; } } else vShare = 1.0;
+  int sp = int(iB.x + 0.5); vShare = 1.0 - uOrtho; float dist = 0.0;
+  if (uOrtho < 0.5) { dist = away(iA, sp); vShare = gone(dist, uReach.y - 11.0, 11.0); if (vShare <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; } } else vShare = 1.0;
   vec4 S = uSpecies[sp]; vec3 c = iA.xyz + vec3(0.0, S.y * 0.5 * iA.w, 0.0), v = normalize(mix(uEye - c, uEye, uOrtho));
   float el = degrees(asin(clamp(v.y, 0.0, 1.0))); int e = 0; for (int i = 1; i < ${ELS}; i++) if (el > (EL[i - 1] + EL[i]) * 0.5) e = i;
   float az = atan(v.z, v.x); vec3 R = normalize(vec3(sin(az), 0.0, -cos(az))), U = cross(v, R);
@@ -292,7 +306,12 @@ void main() {
   vec2 at = vec2(float(sp % ${IMPOSTOR.across}) * ${f(IMPOSTOR.az)}, float(sp / ${IMPOSTOR.across}) * ${f(ELS)} + float(e));
   vCells = vec4(at + vec2(k0, 0.0), at.x + mod(k0 + 1.0, ${f(IMPOSTOR.az)}), smoothstep(0.25, 0.75, k - k0)); vTurn = vec4(cos(iB.y), sin(iB.y), iB.z, 0.0);
   vec3 w = c + (R * aQuad.x + U * aQuad.y) * S.z * iA.w; vQ = aQuad;
-  vSun = uOrtho < 0.5 ? SUN * sunlight(c + (R * aQuad.x + U * aQuad.y) * S.x * 0.7 * iA.w + v * S.x * 0.5 * iA.w + uSun * 2.0, vec3(0.0)) : vec3(0.0);
+  vSun = vec3(0.0);
+  if (uOrtho < 0.5) {
+    float shMax = uLite > 0.5 ? 180.0 : 300.0;
+    if (dist < shMax) vSun = SUN * sunlight(c + (R * aQuad.x + U * aQuad.y) * S.x * 0.7 * iA.w + v * S.x * 0.5 * iA.w + uSun * 2.0, vec3(0.0));
+    else vSun = SUN;
+  }
   vHaze = uOrtho < 0.5 ? haze(w) : vec4(0.0); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
 }`;
 const CELL = `vec2 cell(vec2 c) { return (c + clamp(vec2(vQ.x, -vQ.y) * 0.5 + 0.5, 0.008, 0.992)) / ${f(IMPOSTOR.az * IMPOSTOR.across)}; }`;
@@ -300,10 +319,12 @@ export const impostorFrag = `${LIGHT}${GRAIN}
 in vec2 vQ; flat in vec4 vCells; flat in vec4 vTurn; flat in float vShare; in vec3 vSun; in vec4 vHaze; out vec4 o; uniform sampler2D uImpostors, uNormals; ${CELL}
 void main() {
   float q = grain(); vec2 near = cell(vCells.xy), next = cell(vCells.zy); vec2 best = vCells.w > 0.5 ? next : near;
+  vec4 s; vec3 b;
 #ifdef LITE
-  vec4 s = texture(uImpostors, best); vec3 b = texture(uNormals, best).rgb;
+  s = texture(uImpostors, best); b = texture(uNormals, best).rgb;
 #else
-  vec4 s = mix(texture(uImpostors, near), texture(uImpostors, next), vCells.w); vec3 b = mix(texture(uNormals, near).rgb, texture(uNormals, next).rgb, vCells.w);
+  if (uLite > 0.5) { s = texture(uImpostors, best); b = texture(uNormals, best).rgb; }
+  else { s = mix(texture(uImpostors, near), texture(uImpostors, next), vCells.w); b = mix(texture(uNormals, near).rgb, texture(uNormals, next).rgb, vCells.w); }
 #endif
   if (q >= vShare) discard; s.rgb /= max(s.a, 0.02); // stored premultiplied, so mipmaps carry no fringe
   float a = clamp((s.a - 0.4) / max(fwidth(s.a), 0.15) + 0.5, 0.0, 1.0); if (a < 0.3) discard;

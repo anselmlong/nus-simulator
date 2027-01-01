@@ -118,7 +118,7 @@ export function presetSettings(preset: Exclude<QualityPreset, 'custom'>, showFps
 export function readInitialSettings(phone: boolean): RenderSettings {
   const urlFps = typeof location !== 'undefined' && new URLSearchParams(location.search).has('fps');
   const cores = typeof navigator !== 'undefined' ? navigator.hardwareConcurrency || 8 : 8;
-  const defaultPreset: NamedPreset = phone ? (cores <= 4 ? 'low' : 'medium') : 'high';
+  const defaultPreset: NamedPreset = phone ? (cores <= 4 ? 'low' : 'medium') : cores <= 4 ? 'low' : 'medium';
   const fallback = presetSettings(defaultPreset, urlFps);
 
   try {

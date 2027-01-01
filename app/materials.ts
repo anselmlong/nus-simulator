@@ -11,6 +11,8 @@ export const shared = {
   uSun: { value: SUN_DIR },
   /** 1 in the open. In deep shade the eye opens up, as a camera does (Tiles.openness). */
   uExposure: { value: 1 },
+  /** Runtime lite toggle (0 full, 1 lite): single-tap shadows, no reflection clouds, single impostor view. */
+  uLite: { value: 0 },
   uNoise: texture(),
   uDetail: texture(),
   uShadow0: texture(),
@@ -33,6 +35,10 @@ export const shared = {
 const defines: Record<string, number> = {};
 export const useLite = () => {
   defines.LITE = 1;
+  shared.uLite.value = 1;
+};
+export const setLite = (on: boolean) => {
+  shared.uLite.value = on ? 1 : 0;
 };
 const make = (
   vertexShader: string,

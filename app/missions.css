@@ -1,15 +1,18 @@
-/* GTA: Kent Ridge campus missions HUD (missions.ts). Matches ui.css white cards and tokens. */
+/* GTA: Kent Ridge campus missions HUD (missions.ts). */
 
 #credits-pill,
 #mission-hud,
 #mission-banner {
   border-radius: var(--round);
+  border: var(--hud-border);
   background: var(--bg);
   box-shadow: var(--shadow);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   color: var(--ink);
 }
 
-/* Meal Credits pill (top-right, tucked cleanly below #fps and #wanted-stars) */
+/* Meal Credits counter (top-right, tucked cleanly below #fps and #wanted-stars) */
 #credits-pill {
   position: fixed;
   top: var(--top);
@@ -18,20 +21,26 @@
   display: inline-flex;
   align-items: baseline;
   gap: 8px;
-  padding: 8px 13px;
+  padding: 7px 13px;
   font-variant-numeric: tabular-nums;
   pointer-events: none;
 }
 
 .credits-value {
-  font-size: 15px;
+  font-family: var(--font-hud);
+  font-size: 18px;
   font-weight: 700;
-  color: #15803d;
+  letter-spacing: 0.02em;
+  line-height: 1.15;
+  color: var(--cash);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
 }
 
 .credits-done {
+  font-family: var(--font-hud);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
+  letter-spacing: 0.03em;
   color: var(--ink-muted);
 }
 
@@ -58,7 +67,7 @@ body:has(#wanted-stars:not([hidden])) #credits-pill.is-phone {
 }
 
 #credits-pill.is-phone .credits-value {
-  font-size: 14px;
+  font-size: 15px;
 }
 
 #credits-pill.is-phone .credits-done {
@@ -94,6 +103,7 @@ body:has(#dock.open) #credits-pill.is-phone {
   z-index: 20;
   width: min(360px, calc(100vw - 2 * var(--edge)));
   padding: 10px 10px 10px 14px;
+  border-left: 3px solid var(--accent);
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -115,8 +125,11 @@ body:not(.driving):has(#toast:not([hidden]):not(.gone)) #mission-hud {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-family: var(--font-hud);
   font-size: 15px;
-  font-weight: 650;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   color: var(--ink);
 }
 
@@ -130,18 +143,22 @@ body:not(.driving):has(#toast:not([hidden]):not(.gone)) #mission-hud {
 .mission-timer {
   min-width: 40px;
   text-align: right;
-  font-size: 15px;
-  font-weight: 650;
+  font-family: var(--font-hud);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
   font-variant-numeric: tabular-nums;
-  color: var(--ink);
+  color: #fbbf24;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
 }
 
 .mission-timer.is-urgent {
-  color: var(--accent);
+  color: var(--accent-hot);
+  text-shadow: 0 0 8px rgba(239, 68, 68, 0.5);
 }
 
 .mission-timer.is-paused {
-  color: #b45309;
+  color: var(--accent-orange);
 }
 
 #mission-cancel {
@@ -149,7 +166,7 @@ body:not(.driving):has(#toast:not([hidden]):not(.gone)) #mission-hud {
   place-items: center;
   width: 28px;
   height: 28px;
-  border-radius: 8px;
+  border-radius: var(--inner);
   color: var(--ink-muted);
 }
 
@@ -161,8 +178,8 @@ body:not(.driving):has(#toast:not([hidden]):not(.gone)) #mission-hud {
 }
 
 #mission-cancel:active {
-  background: var(--ink);
-  color: var(--bg);
+  background: var(--accent-hot);
+  color: #ffffff;
 }
 
 .mission-bottom {
@@ -184,10 +201,12 @@ body:not(.driving):has(#toast:not([hidden]):not(.gone)) #mission-hud {
 
 .mission-dist {
   flex: none;
+  font-family: var(--font-hud);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
+  letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums;
-  color: var(--ink);
+  color: var(--accent);
 }
 
 @media (pointer: fine) and (max-width: 920px) {
@@ -230,15 +249,19 @@ body:has(#places-btn[aria-expanded='true']) #mission-hud.is-phone {
   }
 }
 
-/* Pass / Fail Result Banner (centered, non-blocking, fades cleanly) */
+/* Pass / Fail Result Banner (GTA MISSION PASSED / FAILED plate) */
 #mission-banner {
   position: fixed;
   left: 50%;
   top: 26%;
   transform: translate(-50%, -50%) translateY(6px);
   z-index: 26;
-  max-width: min(360px, calc(100vw - 2 * var(--edge)));
-  padding: 14px 22px;
+  max-width: min(380px, calc(100vw - 2 * var(--edge)));
+  padding: 16px 26px;
+  background: rgba(10, 14, 22, 0.94);
+  border-top: 2px solid var(--accent);
+  border-bottom: 2px solid var(--accent);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.68);
   text-align: center;
   pointer-events: none;
   opacity: 0;
@@ -259,24 +282,38 @@ body:has(#places-btn[aria-expanded='true']) #mission-hud.is-phone {
 
 .mission-banner-title {
   margin: 0;
-  font-size: 20px;
+  font-family: var(--font-hud);
+  font-size: 24px;
   font-weight: 700;
-  line-height: 1.2;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1.15;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+}
+
+#mission-banner.is-pass {
+  border-top-color: #fbbf24;
+  border-bottom-color: #fbbf24;
 }
 
 #mission-banner.is-pass .mission-banner-title {
-  color: #15803d;
+  color: #fbbf24;
+}
+
+#mission-banner.is-fail {
+  border-top-color: #f87171;
+  border-bottom-color: #f87171;
 }
 
 #mission-banner.is-fail .mission-banner-title {
-  color: var(--accent);
+  color: #f87171;
 }
 
 .mission-banner-detail {
-  margin: 4px 0 0;
+  margin: 6px 0 0;
   font-size: 14px;
   font-weight: 500;
-  color: var(--ink-muted);
+  color: var(--ink);
 }
 
 body.capturing #credits-pill,

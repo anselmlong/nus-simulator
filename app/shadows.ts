@@ -6,8 +6,8 @@ import type { Tiles } from './tiles.ts';
 export type ShadowMode = 'off' | 'low' | 'high';
 
 /** Triangles drawn into a shadow map per frame, so a redraw is spread over frames instead of stalling one. */
-const SLICE_LOW = 120_000;
-const SLICE_HIGH = 220_000;
+const SLICE_LOW = 80_000;
+const SLICE_HIGH = 150_000;
 /** While tiles are still streaming, a cascade is refreshed at most this often, milliseconds. */
 const EVERY = 700;
 
@@ -42,6 +42,9 @@ export class Shadows {
   private c: [Cascade, Cascade];
   private target: THREE.WebGLRenderTarget | null = null;
   private spare: THREE.DepthTexture | null = null;
+  private dummyDepth: THREE.DepthTexture;
+  private dummyTarget: THREE.WebGLRenderTarget;
+  private dummyPrimed = false;
   private cam = new THREE.OrthographicCamera();
   private frustum = new THREE.Frustum();
   private right = new THREE.Vector3();
@@ -88,11 +91,29 @@ export class Shadows {
       tris: 0,
     });
     this.c = [cascade(), cascade()];
+    this.dummyDepth = new THREE.DepthTexture(1, 1, THREE.UnsignedShortType);
+    this.dummyDepth.compareFunction = THREE.LessEqualCompare;
+    this.dummyDepth.minFilter = this.dummyDepth.magFilter = THREE.LinearFilter;
+    this.dummyTarget = new THREE.WebGLRenderTarget(1, 1, {
+      depthTexture: this.dummyDepth,
+      format: THREE.RedFormat,
+      generateMipmaps: false,
+    });
     this.right.crossVectors(this.tmpPos.set(0, 1, 0), SUN_DIR).normalize();
     this.up.crossVectors(SUN_DIR, this.right);
     const initialMode: ShadowMode =
       typeof modeOrPhone === 'boolean' ? (modeOrPhone ? 'low' : 'high') : modeOrPhone;
     this.applyMode(initialMode);
+  }
+
+  /** Allocate & clear the 1x1 depth texture once so WebGL2 sampler2DShadow uniforms are always valid, even before first cascade or when shadows are Off. */
+  prime(r: THREE.WebGLRenderer): void {
+    if (this.dummyPrimed) return;
+    this.dummyPrimed = true;
+    const prev = r.getRenderTarget();
+    r.setRenderTarget(this.dummyTarget);
+    r.clear(true, true, false);
+    r.setRenderTarget(prev);
   }
 
   get mode(): ShadowMode {
@@ -164,8 +185,8 @@ export class Shadows {
       this.spare.dispose();
       this.spare = null;
     }
-    shared.uShadow0.value = null;
-    shared.uShadow1.value = null;
+    shared.uShadow0.value = this.dummyDepth;
+    shared.uShadow1.value = this.dummyDepth;
   }
 
   private map(): THREE.DepthTexture {
@@ -182,6 +203,11 @@ export class Shadows {
     this.scene = null;
     this.fresh = false;
     this.releaseResources();
+    this.dummyTarget.depthTexture = null;
+    this.dummyTarget.dispose();
+    this.dummyDepth.dispose();
+    shared.uShadow0.value = null;
+    shared.uShadow1.value = null;
     shared.uShadowM0.value.set(0, 0, 0, 10, 0, 0, 0, 10, 0, 0, 0, 10, 0, 0, 0, 1);
     shared.uShadowM1.value.set(0, 0, 0, 10, 0, 0, 0, 10, 0, 0, 0, 10, 0, 0, 0, 1);
   }
@@ -206,6 +232,7 @@ export class Shadows {
     settled: boolean,
   ): boolean {
     this.drew = false;
+    if (!this.dummyPrimed) this.prime(r);
     if (this._mode === 'off') return false;
     if (!this.job) {
       const flat = Math.hypot(dir.x, dir.z) || 1;
@@ -218,7 +245,7 @@ export class Shadows {
         const ahead = i ? 260 : Math.min(half * 0.62, 24 + above * 1.3);
         const t = this.tmpTarget.set(eye.x + dx * ahead, eye.y - above, eye.z + dz * ahead);
         const drift = c.centre.distanceTo(t);
-        const moved = drift > half * (i ? 0.3 : 0.16) || c.half !== half;
+        const moved = drift > half * (i ? 0.42 : 0.24) || c.half !== half;
         const stale =
           c.seen < tiles.arrivals.length &&
           (settled || performance.now() - c.at > EVERY) &&
@@ -270,7 +297,15 @@ export class Shadows {
     const pv = this.tmpPv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
     this.frustum.setFromProjectionMatrix(pv);
     const queue = tiles.casters(i ? 3 : half > 80 ? 1 : 0, this.boxVisible);
-    forest.casters(i, half, this.sphereVisible);
+    forest.casters(i, centre, half, this.sphereVisible);
+    if (i === 1) {
+      const chunks = forest.farChunks;
+      for (let k = 0; k < chunks.length; k++) {
+        const chunk = chunks[k];
+        const bs = chunk.shadowMesh.geometry.boundingSphere;
+        chunk.shadowMesh.visible = bs ? this.frustum.intersectsSphere(bs) : true;
+      }
+    }
 
     const job = this.activeJob;
     job.i = i;

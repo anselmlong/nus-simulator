@@ -79,6 +79,11 @@ export class Tiles {
   fading = false;
   private eye = new THREE.Vector3(1e9, 0, 0);
   private time = 0;
+  private want: { n: Node; d: number }[] = [];
+  private curPos = new THREE.Vector3();
+  private curFrustum: THREE.Frustum | null = null;
+  private curScale = 1;
+  private curFar = 1e9;
   detail = 1;
   /** Tiles out of view are freed, oldest first, while the GPU holds more than this. */
   budgetMB = 260;
@@ -113,40 +118,55 @@ export class Tiles {
         p.kids.push(n);
       }
   }
+  private static readonly byDist = (a: { d: number }, b: { d: number }) => a.d - b.d;
+  private readonly visit = (n: Node) => {
+    const pos = this.curPos,
+      frustum = this.curFrustum!,
+      d = n.box.distanceToPoint(pos);
+    n.used = this.frame;
+    if (n.state === 'idle') this.want.push({ n, d: d - n.e.l * 1e4 });
+    const refine = REFINE[n.e.l] * this.curScale;
+    if (n.kids.length && d < refine && d <= this.curFar) {
+      // Tiles out of view are fetched only when close enough to matter on the next turn of the head.
+      const near = refine * 0.4;
+      let whole = true;
+      for (let i = 0; i < n.kids.length; i++) {
+        const k = n.kids[i];
+        k.used = this.frame;
+        if (k.state === 'ready') continue;
+        const seen = frustum.intersectsBox(k.box),
+          kd = k.box.distanceToPoint(pos);
+        if (seen) whole = false;
+        if (k.state === 'idle' && (seen || kd < near)) this.want.push({ n: k, d: kd + (seen ? 0 : 500) });
+      }
+      if (whole) {
+        for (let i = 0; i < n.kids.length; i++) {
+          const k = n.kids[i];
+          if (k.state === 'ready') this.visit(k);
+        }
+        return;
+      }
+    }
+    n.chosen = n.state === 'ready';
+  };
   /** Choose what to draw for this camera; ask for what is missing, nearest first. */
   update(cam: THREE.PerspectiveCamera, frustum: THREE.Frustum) {
     this.frame++;
-    const want: { n: Node; d: number }[] = [];
+    this.want.length = 0;
+    this.curPos.copy(cam.position);
+    this.curFrustum = frustum;
+    // Tighten LOD refinement distances on low/medium detail while keeping detail === 1 unchanged.
+    this.curScale = this.detail < 1 ? Math.pow(this.detail, 1.35) : this.detail;
+    this.curFar = cam.far;
     for (const n of this.nodes.values()) n.chosen = false;
-    const visit = (n: Node) => {
-      const d = n.box.distanceToPoint(cam.position);
-      n.used = this.frame;
-      if (n.state === 'idle') want.push({ n, d: d - n.e.l * 1e4 });
-      if (n.kids.length && d < REFINE[n.e.l] * this.detail) {
-        // Tiles out of view are fetched only when close enough to matter on the next turn of the head.
-        const near = REFINE[n.e.l] * this.detail * 0.4;
-        let whole = true;
-        for (const k of n.kids) {
-          k.used = this.frame;
-          if (k.state === 'ready') continue;
-          const seen = frustum.intersectsBox(k.box),
-            kd = k.box.distanceToPoint(cam.position);
-          if (seen) whole = false;
-          if (k.state === 'idle' && (seen || kd < near)) want.push({ n: k, d: kd + (seen ? 0 : 500) });
-        }
-        if (whole) {
-          for (const k of n.kids) if (k.state === 'ready') visit(k);
-          return;
-        }
+    for (let i = 0; i < this.roots.length; i++) this.visit(this.roots[i]);
+    this.blend(cam.position, frustum, cam.far);
+    if (this.want.length) {
+      this.want.sort(Tiles.byDist);
+      for (let i = 0; i < this.want.length; i++) {
+        if (this.inflight >= 6) break;
+        this.request(this.want[i].n);
       }
-      n.chosen = n.state === 'ready';
-    };
-    this.roots.forEach(visit);
-    this.blend(cam.position, frustum);
-    want.sort((a, b) => a.d - b.d);
-    for (const { n } of want) {
-      if (this.inflight >= 6) break;
-      this.request(n);
     }
     this.evict();
   }
@@ -154,7 +174,7 @@ export class Tiles {
    * Fade between levels with complementary MSAA coverage masks (see `cover`), which costs the shaders nothing. Tiles
    * that were out of view, and every tile after a jump, change at once.
    */
-  private blend(eye: THREE.Vector3, frustum: THREE.Frustum) {
+  private blend(eye: THREE.Vector3, frustum: THREE.Frustum, far: number) {
     const now = performance.now(),
       step = Math.min(0.1, (now - this.time) / 1000) / FADE,
       jump = this.eye.distanceTo(eye) > 60;
@@ -163,10 +183,18 @@ export class Tiles {
     this.fading = false;
     for (const n of this.nodes.values()) {
       if (!n.group) continue;
-      const seen = frustum.intersectsBox(n.box),
+      const seen = frustum.intersectsBox(n.box) && n.box.distanceToPoint(eye) <= far,
         goal = n.chosen ? 1 : 0;
       // A coarse tile that returns because a finer one is missing has nothing under it to blend with.
-      const hole = n.chosen && n.kids.some((k) => k.state !== 'ready');
+      let hole = false;
+      if (n.chosen) {
+        for (let i = 0; i < n.kids.length; i++) {
+          if (n.kids[i].state !== 'ready') {
+            hole = true;
+            break;
+          }
+        }
+      }
       if (jump || !n.seen || !seen || hole) n.fade = goal;
       else n.fade = goal ? Math.min(1, n.fade + step) : Math.max(0, n.fade - step);
       n.seen = seen;
@@ -284,6 +312,7 @@ export class Tiles {
     this.scene.add(g);
   }
   private evict() {
+    if (this.cost.gpuMB <= this.budgetMB) return;
     const live = [...this.nodes.values()].filter(
       (n) => n.state === 'ready' && n.e.l < LEVELS - 1 && n.used < this.frame - 60,
     );

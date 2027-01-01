@@ -1,15 +1,20 @@
-/* One look for everything on screen: white cards with soft shadows and dark ink. The accent marks only where you are,
-   where to go next, and the one main button. */
+/* GTA: Kent Ridge — tactical dark arcade game HUD tokens and shared layout. */
 :root {
-  --bg: #ffffff;
-  --surface: #ffffff;
-  --surface-hover: #f0f2f5;
-  --ink: #1d2433;
-  --ink-muted: #5a6577;
-  --accent: #d4440c;
-  --shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
-  --round: 16px;
-  --inner: 10px;
+  --bg: rgba(12, 16, 24, 0.86);
+  --surface: rgba(17, 23, 34, 0.92);
+  --surface-hover: rgba(255, 255, 255, 0.11);
+  --ink: #f3f5f8;
+  --ink-muted: #9aa7bd;
+  --ink-on-accent: #0c1018;
+  --accent: #f59e0b;
+  --accent-orange: #ea580c;
+  --accent-hot: #ef4444;
+  --cash: #4ade80;
+  --hud-border: 1px solid rgba(255, 255, 255, 0.14);
+  --shadow: 0 6px 20px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --round: 8px;
+  --inner: 5px;
+  --font-hud: 'Chakra Petch', 'Barlow Condensed', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --edge: 16px;
   --left: max(var(--edge), env(safe-area-inset-left));
   --right: max(var(--edge), env(safe-area-inset-right));
@@ -33,7 +38,7 @@ body {
   height: 100%;
   overflow: hidden;
   overscroll-behavior: none;
-  background: #a9c1d6;
+  background: #0e1420;
   color: var(--ink);
   font:
     500 15px/1.35 system-ui,
@@ -73,11 +78,15 @@ kbd {
   display: inline-block;
   min-width: 24px;
   padding: 1px 7px;
-  border-radius: 6px;
-  background: var(--ink);
-  color: var(--bg);
-  font: inherit;
-  font-size: 13px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--accent);
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.45);
+  font-family: var(--font-hud);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
   text-align: center;
 }
 
@@ -101,7 +110,31 @@ body.pointer-locked canvas {
   cursor: none;
 }
 
-/* Shared shapes */
+/* Disable expensive compositor backdrop-filter readbacks on slower GPUs / Low-Medium detail. */
+body.low-power .panel,
+body.low-power #dock,
+body.low-power #toy-tray,
+body.low-power #passport,
+body.low-power #chat.is-open,
+body.low-power #talk,
+body.low-power #toast,
+body.low-power #bus-panel,
+body.low-power #bus-card,
+body.low-power #bus-line,
+body.low-power #status-text,
+body.low-power #fps,
+body.low-power #settings-panel,
+body.low-power #mission-hud,
+body.low-power #credits-pill,
+body.low-power #wanted-stars,
+body.low-power #action-btn,
+body.low-power #drive-btn,
+body.low-power .play-group {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Shared HUD plates */
 .panel,
 #dock,
 #toy-tray,
@@ -113,10 +146,16 @@ body.pointer-locked canvas {
 #bus-card,
 #bus-line,
 #status-text,
-#fps {
+#fps,
+#settings-panel,
+#mission-hud,
+#credits-pill {
   border-radius: var(--round);
   background: var(--bg);
+  border: var(--hud-border);
   box-shadow: var(--shadow);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
 }
 
 #action-btn,
@@ -128,10 +167,16 @@ body.pointer-locked canvas {
   gap: 10px;
   min-height: 48px;
   padding: 0 18px;
-  border-radius: 14px;
+  border-radius: var(--round);
+  border: 1px solid rgba(245, 158, 11, 0.45);
   background: var(--bg);
   box-shadow: var(--shadow);
-  font-weight: 600;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  font-family: var(--font-hud);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -139,9 +184,12 @@ body.pointer-locked canvas {
   min-height: 44px;
   padding: 0 16px;
   border-radius: var(--inner);
-  background: var(--accent);
-  color: var(--bg);
-  font-weight: 600;
+  background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+  color: var(--ink-on-accent);
+  font-family: var(--font-hud);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .round {
@@ -150,27 +198,46 @@ body.pointer-locked canvas {
   width: 64px;
   height: 64px;
   border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.24);
   background: var(--bg);
   box-shadow: var(--shadow);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   touch-action: none;
 }
 
 @media (hover: hover) {
   #action-btn:hover,
   #drive-btn:hover,
-  #bus-pad button:hover,
+  #bus-pad button:hover {
+    background: rgba(24, 32, 46, 0.94);
+    border-color: rgba(245, 158, 11, 0.8);
+  }
+
   .round:hover {
-    background: var(--surface-hover);
+    background: rgba(24, 32, 46, 0.94);
+    border-color: rgba(255, 255, 255, 0.42);
   }
 }
 
 #action-btn:active,
+#drive-btn:active,
 #bus-pad button:active,
 #bus-pad button.pressed,
 .round:active,
 .round.pressed {
-  background: var(--ink);
-  color: var(--bg);
+  background: var(--accent);
+  border-color: #fbbf24;
+  color: var(--ink-on-accent);
+}
+
+#action-btn:active kbd,
+#drive-btn:active kbd,
+#bus-pad button:active kbd,
+#bus-pad button.pressed kbd {
+  background: rgba(12, 16, 24, 0.85);
+  border-color: rgba(12, 16, 24, 0.6);
+  color: #fbbf24;
 }
 
 /* Loading and errors */
@@ -190,12 +257,19 @@ body.pointer-locked canvas {
 
 #status.blocking {
   pointer-events: auto;
-  background: rgba(169, 193, 214, 0.92);
+  background: rgba(10, 14, 22, 0.88);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
 }
 
 #status-text {
   margin: 0;
   padding: 12px 18px;
+  border-left: 3px solid var(--accent);
+  font-family: var(--font-hud);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 /* Where you are, and where to go next */
@@ -206,6 +280,7 @@ body.pointer-locked canvas {
   z-index: 20;
   width: 264px;
   padding: 6px;
+  border-left: 3px solid var(--accent);
 }
 
 #places-btn,
@@ -223,8 +298,15 @@ body.pointer-locked canvas {
 
 #places-btn {
   justify-content: space-between;
+  font-family: var(--font-hud);
   font-size: 16px;
-  font-weight: 650;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+#places-btn svg {
+  color: var(--accent);
 }
 
 #places-label {
@@ -237,6 +319,32 @@ body.pointer-locked canvas {
   transform: rotate(180deg);
 }
 
+/* Crisp dark tactical Map button injected into #where by cat-map.ts */
+body #where #map-btn {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--ink);
+  font-family: var(--font-hud);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+@media (hover: hover) {
+  body #where #map-btn:hover {
+    background: rgba(245, 158, 11, 0.18);
+    border-color: rgba(245, 158, 11, 0.55);
+    color: #fbbf24;
+  }
+}
+
+body #where #map-btn:active {
+  background: var(--accent);
+  border-color: #fbbf24;
+  color: var(--ink-on-accent);
+}
+
 #place-list {
   margin: 0;
   padding: 0;
@@ -247,9 +355,15 @@ body.pointer-locked canvas {
   touch-action: pan-y;
 }
 
+.place-item {
+  font-family: var(--font-hud);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
 .place-item[aria-current='location'] {
-  background: var(--surface-hover);
-  color: var(--accent);
+  background: rgba(245, 158, 11, 0.16);
+  color: #fbbf24;
 }
 
 @media (hover: hover) {
@@ -263,6 +377,25 @@ body.pointer-locked canvas {
 /* The open list has the panel to itself. */
 #places-wrap:has([aria-expanded='true']) ~ * {
   display: none !important;
+}
+
+/* GTA Radar Bezel — cleanly overrides runtime #minimap-css */
+#minimap {
+  background: #0b0f17 !important;
+  border: 2px solid rgba(245, 158, 11, 0.55) !important;
+  border-radius: 8px !important;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.55) !important;
+  padding: 3px !important;
+}
+
+#minimap canvas {
+  border-radius: 5px !important;
+}
+
+@media (hover: hover) {
+  #minimap:hover {
+    border-color: rgba(245, 158, 11, 0.9) !important;
+  }
 }
 
 /* The dock */
@@ -291,6 +424,10 @@ body.pointer-locked canvas {
   min-width: 44px;
   height: 44px;
   border-radius: var(--inner);
+  color: var(--ink);
+  font-family: var(--font-hud);
+  font-weight: 700;
+  letter-spacing: 0.03em;
 }
 
 @media (hover: hover) {
@@ -302,8 +439,8 @@ body.pointer-locked canvas {
 
 #bike-btn[aria-pressed='true'],
 #toy-bar > button[aria-expanded='true'] {
-  background: var(--ink) !important;
-  color: var(--bg);
+  background: var(--accent) !important;
+  color: var(--ink-on-accent);
 }
 
 /* One button: the way of moving you are not using */
@@ -345,6 +482,10 @@ body.pointer-locked canvas {
   z-index: 25;
   padding: 12px 18px;
   max-width: calc(100vw - 2 * var(--edge));
+  border-bottom: 2px solid var(--accent);
+  font-family: var(--font-hud);
+  font-weight: 700;
+  letter-spacing: 0.03em;
   text-align: center;
   pointer-events: none;
   transition: opacity 0.25s ease-out;
@@ -360,6 +501,12 @@ body.pointer-locked canvas {
   top: var(--top);
   z-index: 15;
   padding: 10px 14px;
+  color: var(--cash);
+  font-family: var(--font-hud);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
   pointer-events: none;
 }
 
@@ -391,7 +538,10 @@ body.pointer-locked canvas {
 
 .chat-head span {
   flex: 1;
-  font-weight: 650;
+  font-family: var(--font-hud);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .chat-name {
@@ -410,6 +560,15 @@ body.pointer-locked canvas {
   place-items: center;
   width: 44px;
   height: 44px;
+  border-radius: var(--inner);
+  color: var(--ink-muted);
+}
+
+@media (hover: hover) {
+  .chat-close:hover {
+    background: var(--surface-hover);
+    color: var(--ink);
+  }
 }
 
 .chat-feed {
@@ -439,9 +598,12 @@ body.pointer-locked canvas {
 
 #chat:not(.is-open) .chat-msg {
   padding: 7px 12px;
-  border-radius: 14px;
+  border-radius: var(--round);
+  border: var(--hud-border);
   background: var(--bg);
   box-shadow: var(--shadow);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
 }
 
 #chat:not(.is-open) .chat-msg.fading {
@@ -450,7 +612,8 @@ body.pointer-locked canvas {
 
 .chat-who {
   margin-right: 6px;
-  font-weight: 650;
+  color: var(--accent);
+  font-weight: 700;
 }
 
 .chat-msg.is-system {
@@ -460,7 +623,7 @@ body.pointer-locked canvas {
 .chat-error {
   margin: 0;
   padding: 0 8px 8px;
-  color: var(--accent);
+  color: var(--accent-hot);
 }
 
 .chat-row {
@@ -478,13 +641,18 @@ body.pointer-locked canvas {
   min-width: 0;
   min-height: 44px;
   padding: 0 12px;
-  border: 0;
+  border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: var(--inner);
-  background: var(--surface-hover);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--ink);
   /* 16 px keeps phones from zooming in */
   font-size: 16px;
   -webkit-user-select: text;
   user-select: text;
+}
+
+.chat-input:focus {
+  border-color: var(--accent);
 }
 
 .chat-input::placeholder {
@@ -525,13 +693,15 @@ body.pointer-locked canvas {
   position: relative;
   width: 104px;
   height: 104px;
-  border: 2px solid rgba(255, 255, 255, 0.75);
+  border: 2px solid rgba(255, 255, 255, 0.26);
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.35);
+  background: rgba(12, 16, 24, 0.52);
+  box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.48);
 }
 
 .stick.active {
-  background: rgba(255, 255, 255, 0.5);
+  border-color: rgba(245, 158, 11, 0.58);
+  background: rgba(12, 16, 24, 0.7);
 }
 
 .knob {
@@ -541,9 +711,10 @@ body.pointer-locked canvas {
   width: 48px;
   height: 48px;
   margin: -24px 0 0 -24px;
+  border: 2px solid rgba(255, 255, 255, 0.36);
   border-radius: 50%;
-  background: var(--bg);
-  box-shadow: var(--shadow);
+  background: rgba(26, 34, 48, 0.94);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
   transition: transform 0.14s ease-out;
 }
 
@@ -553,6 +724,8 @@ body.pointer-locked canvas {
 
 .stick.sprinting .knob {
   background: var(--accent);
+  border-color: #fde68a;
+  box-shadow: 0 0 14px rgba(245, 158, 11, 0.65);
 }
 
 @media (pointer: fine) {
@@ -602,8 +775,11 @@ body.pointer-locked canvas {
     align-items: flex-end;
     gap: 8px;
     padding: 0;
+    border: 0;
     background: none;
     box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
     pointer-events: none;
   }
 
@@ -614,8 +790,11 @@ body.pointer-locked canvas {
   #menu-btn,
   #dock-items {
     border-radius: var(--round);
+    border: var(--hud-border);
     background: var(--bg);
     box-shadow: var(--shadow);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
     pointer-events: auto;
   }
 
@@ -627,8 +806,9 @@ body.pointer-locked canvas {
   }
 
   #dock.open #menu-btn {
-    background: var(--ink);
-    color: var(--bg);
+    background: var(--accent);
+    border-color: #fbbf24;
+    color: var(--ink-on-accent);
   }
 
   #dock-items {
