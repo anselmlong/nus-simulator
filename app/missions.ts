@@ -87,15 +87,15 @@ const CANCEL_SVG =
 const MISSIONS: readonly MissionSpec[] = [
   {
     id: 'kopi-express',
-    title: 'Kopi Express',
+    title: 'Espresso Run',
     kind: 'delivery',
     reward: 150,
     timeLimit: 75,
     start: { x: -556.8, z: -340.2, hintY: 39.7 },
-    introSpeaker: 'Drinks Auntie',
-    introLine: 'Boy ah! Urgent kopi-o kosong to Computing! Run, bike, or rocket-jump—don’t let it turn cold!',
-    passSpeaker: 'SOC Senior',
-    passLine: 'Still piping hot! You just saved my CS3230 deadline, here’s your Meal Credits.',
+    introSpeaker: 'Friend',
+    introLine: 'Emergency coffee run to Computing. Sprint, bike, or rocket-jump—just get it there hot.',
+    passSpeaker: 'Friend',
+    passLine: 'Still hot. You just saved my afternoon lab—here’s your cut.',
     targets: [{ x: -294.3, z: 108.9, hintY: 25.4, label: 'Computing (COM2)', radius: 7.5 }],
   },
   {
@@ -105,10 +105,10 @@ const MISSIONS: readonly MissionSpec[] = [
     reward: 220,
     timeLimit: 105,
     start: { x: -224.5, z: -772.5, hintY: 14.4 },
-    introSpeaker: 'Bro',
-    introLine: 'D1 queue too long sia—hijack a bus or full send past UCC, CLB, and YIH before Security catches us!',
-    passSpeaker: 'Bro',
-    passLine: 'Faster than the real D1! Campus Security still eating our dust.',
+    introSpeaker: 'Friend',
+    introLine: 'Shuttle line isn’t moving. Grab a bus or run it—hit UCC, Central Library, and YIH before Security boxes you in.',
+    passSpeaker: 'Friend',
+    passLine: 'Faster than the actual D1. Security is still two blocks back.',
     targets: [
       { x: -507.1, z: -508.2, hintY: 17.1, label: 'UCC / Museum', radius: 10 },
       { x: -416.2, z: -13.7, hintY: 34.2, label: 'Central Library', radius: 10 },
@@ -117,15 +117,15 @@ const MISSIONS: readonly MissionSpec[] = [
   },
   {
     id: 'chope-cartel',
-    title: 'Chope Cartel',
+    title: 'Supply Sweep',
     kind: 'collect',
     reward: 180,
     timeLimit: 85,
     start: { x: -626.8, z: 122.7, hintY: 18.5 },
-    introSpeaker: 'Chope Champion',
-    introLine: 'Someone swiped my 3 tissue packets before lunch peak! Track the yellow markers and grab them back!',
-    passSpeaker: 'Chope Champion',
-    passLine: 'All 3 packets back! The Deck lunch crowd doesn’t stand a chance now.',
+    introSpeaker: 'Student',
+    introLine: 'Someone ran off with three lab supply packs before the noon rush. Follow the gold beacons and recover them.',
+    passSpeaker: 'Student',
+    passLine: 'All three packs recovered. Clean sweep across the ridge.',
     targets: [
       { x: -580.0, z: 95.0, hintY: 22.0, label: 'FASS Walkway', radius: 6 },
       { x: -510.0, z: 42.0, hintY: 27.5, label: 'FASS–CLB Spine', radius: 6 },
@@ -140,9 +140,9 @@ const MISSIONS: readonly MissionSpec[] = [
     timeLimit: 35,
     start: { x: -238.0, z: -782.0, hintY: 14.4 },
     introSpeaker: 'You',
-    introLine: 'Full Kent Ridge rooster mode! Survive 35 seconds with 3 stars—flap-glide off roofs if Security closes in!',
+    introLine: 'Full junglefowl mode. Survive 35 seconds with three stars—glide off rooftops if Security closes in.',
     passSpeaker: 'You',
-    passLine: '35 seconds untouched. Kent Ridge belongs to the junglefowl.',
+    passLine: 'Thirty-five seconds clear. Kent Ridge belongs to the wildlife.',
     targets: [],
   },
   {
@@ -152,10 +152,10 @@ const MISSIONS: readonly MissionSpec[] = [
     reward: 280,
     timeLimit: 95,
     start: { x: -416.2, z: -13.7, hintY: 34.2 },
-    introSpeaker: 'SOC Senior',
-    introLine: 'Grab the Bell Curve USB at YIH, then book it to University Hall before Campus Security locks down the ridge!',
-    passSpeaker: 'SOC Senior',
-    passLine: 'USB delivered to University Hall! Everybody gets an A-minus this sem.',
+    introSpeaker: 'Friend',
+    introLine: 'Grab the Bell Curve USB from YIH, then run it to University Hall before Security locks down the ridge.',
+    passSpeaker: 'Friend',
+    passLine: 'USB delivered to University Hall. Clean getaway.',
     targets: [
       { x: -173.8, z: -276.8, hintY: 21.9, label: 'Bell Curve USB (YIH)', radius: 7.5 },
       { x: 181.3, z: -108.1, hintY: 19.3, label: 'University Hall', radius: 8.5 },
@@ -488,7 +488,7 @@ export class CampusMissions {
         state.flyWarnCooldown -= step;
         if (state.flyWarnCooldown <= 0) {
           state.flyWarnCooldown = 6.5;
-          this.deps.onDialogue('You', 'Rooster rules! Land or flap-glide—Fly mode pauses the timer!');
+          this.deps.onDialogue('You', 'Ground rules—stay on foot or glide. Fly mode pauses the timer.');
         }
       } else {
         state.flyWarnCooldown = Math.max(0, state.flyWarnCooldown - step);
@@ -527,14 +527,14 @@ export class CampusMissions {
         this.deps.onPingMap(next.x, next.z, MAP_PING_GOLD);
         const byBus = this.deps.isDrivingBus();
         this.deps.onDialogue(
-          'Bro',
+          'Friend',
           state.stage === 1
             ? byBus
-              ? 'Bus full send past UCC! Next stop: Central Library!'
-              : 'Cleared UCC! Next stop: Central Library—keep moving!'
+              ? 'Clean run past UCC. Next stop: Central Library.'
+              : 'Cleared UCC. Keep moving toward Central Library.'
             : byBus
-              ? 'CLB cleared! Floor it to Yusof Ishak House!'
-              : 'CLB done! Final stretch to Yusof Ishak House!',
+              ? 'Central Library cleared. Floor it to Yusof Ishak House.'
+              : 'Library done. Final stretch to Yusof Ishak House.',
         );
       }
     } else if (mission.kind === 'collect') {
@@ -575,8 +575,8 @@ export class CampusMissions {
           this.deps.onPingMap(next.x, next.z, MAP_PING_GOLD);
         }
         this.deps.onDialogue(
-          'Chope Champion',
-          count === 1 ? 'One packet back—two more to grab!' : 'Two down! One last tissue packet left!',
+          'Student',
+          count === 1 ? 'One pack secured. Two more on the radar.' : 'Two down. One last pack left.',
         );
       }
     } else if (mission.kind === 'heist') {
@@ -590,8 +590,8 @@ export class CampusMissions {
           this.rebuildBeaconSnapshot();
           this.deps.onPingMap(next.x, next.z, MAP_PING_GOLD);
           this.deps.onDialogue(
-            'Campus Security',
-            'Alert! Bell Curve USB taken at YIH—intercept suspect before University Hall!',
+            'Dispatch',
+            'All units: Bell Curve USB taken at YIH. Intercept the suspect before University Hall.',
             true,
           );
         } else {
@@ -822,7 +822,7 @@ export class CampusMissions {
     this.deps.onPassSfx();
     this.deps.onDialogue(
       mission.passSpeaker,
-      droveBus ? 'Legend! Hijacked D1 express straight to YIH in record time!' : mission.passLine,
+      droveBus ? 'Express service delivered. Took a hijacked D1 straight to YIH in record time.' : mission.passLine,
     );
     this.showBanner(true, `+$${mission.reward} Meal Credits`);
     this.deps.wake();
@@ -891,7 +891,7 @@ export class CampusMissions {
     let distMeters: number | null = null;
 
     if (mission.kind === 'delivery') {
-      objective = 'Deliver kopi to Computing';
+      objective = 'Deliver coffee to Computing';
       const t = mission.targets[0];
       distMeters = Math.round(Math.hypot(t.x - px, t.z - pz));
     } else if (mission.kind === 'checkpoints') {
@@ -908,7 +908,7 @@ export class CampusMissions {
         if (d < nearest) nearest = d;
       }
       const grabbed = mission.targets.length - remainingCount;
-      objective = `Collect tissue packets (${grabbed}/${mission.targets.length})`;
+      objective = `Recover supply packs (${grabbed}/${mission.targets.length})`;
       if (Number.isFinite(nearest)) distMeters = Math.round(nearest);
     } else if (mission.kind === 'survive') {
       objective = timerPaused ? 'Land or glide—Fly pauses timer' : 'Survive 3-star chase on foot or glide';

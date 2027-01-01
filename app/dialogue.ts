@@ -39,15 +39,13 @@ interface LineEntry {
 
 const SPEAKER_COLORS: Record<string, string> = {
   You: '#facc15',
-  Bro: '#38bdf8',
-  'Blur Freshie': '#a78bfa',
-  'Chope Champion': '#fb923c',
+  Dispatch: '#f87171',
   'Campus Security': '#f87171',
+  Student: '#a78bfa',
+  Bystander: '#fb923c',
   'Bus Driver': '#fbbf24',
-  Prof: '#93c5fd',
-  'Drinks Auntie': '#f472b6',
-  'SOC Senior': '#4ade80',
-  'PGP Cat': '#fde047',
+  Professor: '#93c5fd',
+  Friend: '#38bdf8',
 };
 
 const COOLDOWNS: Record<DialogueEvent, number> = {
@@ -75,183 +73,173 @@ const RADIO_ICON =
 
 const BANK: Record<DialogueEvent, readonly LineEntry[]> = {
   spawn: [
-    { speaker: 'You', text: '8am lecture? Nah bro, Kent Ridge is my playground today.' },
-    { speaker: 'Bro', text: 'Welcome back to Kent Ridge lah. Try not to blow up UTown before lunch.' },
-    { speaker: 'Drinks Auntie', text: 'Boy ah, kopi-o kosong ready! Don’t go make trouble at the bus stop hor.' },
-    { speaker: 'SOC Senior', text: 'Assignment due 2359, zero lines written. Time to roam campus instead.' },
-    { speaker: 'Blur Freshie', text: 'Wait, is this the queue for D1 or D2? Why everyone running?' },
+    { speaker: 'You', text: 'Skipped the 8am. Campus is wide open.' },
+    { speaker: 'You', text: 'Quiet morning on Kent Ridge. Probably won’t stay that way.' },
+    { speaker: 'Friend', text: 'No lectures until two. Plenty of time to cause a scene.' },
+    { speaker: 'You', text: 'Fresh air, open roads, zero plans.' },
+    { speaker: 'Friend', text: 'You’re out at UTown. Try to keep the heat down.' },
   ],
   morph_cat: [
-    { speaker: 'You', text: 'Reject CAP 5.0. Become UTown cat. Sleep under aircon.' },
-    { speaker: 'Blur Freshie', text: 'OMG campus cat!! Wait why it moving so fast sia?!' },
-    { speaker: 'PGP Cat', text: 'Eh new cat on my turf? Pay tribute in Ikan Bilis first.' },
-    { speaker: 'Drinks Auntie', text: 'Aiyo cute meow meow, here got leftover fishball.' },
-    { speaker: 'Bro', text: 'Bro really S/U’d his entire human form just to nap at Town Green.' },
+    { speaker: 'You', text: 'Low profile. Four legs. Zero tuition.' },
+    { speaker: 'Bystander', text: 'Did that orange cat just outrun a bus?' },
+    { speaker: 'Student', text: 'Everyone slows down for a campus cat.' },
+    { speaker: 'You', text: 'Stealth mode engaged. Mostly.' },
+    { speaker: 'Friend', text: 'Fast paws, high jump, no ID required.' },
   ],
   morph_chicken: [
-    { speaker: 'You', text: 'Full Kent Ridge junglefowl mode. Nobody can stop this rooster.' },
-    { speaker: 'Bro', text: 'Wah lao, the NUS chickens finally unionised and took over campus.' },
-    { speaker: 'Prof', text: 'Fascinating. A wild Gallus gallus sprinting past Central Library at mach speed.' },
-    { speaker: 'Chope Champion', text: 'OI CHICKEN DON’T TOUCH MY TISSUE PACKET!' },
-    { speaker: 'Blur Freshie', text: 'Wait, NUS chickens can GLIDE?! Nobody told me during orientation!' },
+    { speaker: 'You', text: 'Full junglefowl mode. Find a roof and glide.' },
+    { speaker: 'Bystander', text: 'Pretty sure that rooster just armed itself.' },
+    { speaker: 'Student', text: 'Campus wildlife is officially out of control.' },
+    { speaker: 'You', text: 'Hold jump in mid-air to glide across the plaza.' },
+    { speaker: 'Friend', text: 'Nobody suspects the UTown rooster.' },
   ],
   morph_student: [
-    { speaker: 'You', text: 'Back to being a broke undergrad. Canvas notifications immediately hit.' },
-    { speaker: 'SOC Senior', text: 'Human again? Good, go finish your CS2040S problem set lah.' },
-    { speaker: 'Bro', text: 'Welcome back bro, your matric card still inside your pocket.' },
-    { speaker: 'Prof', text: 'Ah, back in human form. Attendance is still 5 percent, don’t forget.' },
-    { speaker: 'You', text: 'Two legs, heavy backpack, zero sleep. Peak NUS build.' },
+    { speaker: 'You', text: 'Back to two legs and a backpack.' },
+    { speaker: 'Friend', text: 'Human again. Try to blend in.' },
+    { speaker: 'You', text: 'Back in undergrad form.' },
+    { speaker: 'Friend', text: 'Good—now you can actually reach the bus pedals.' },
+    { speaker: 'You', text: 'Two feet on the ground. For now.' },
   ],
   fire_smg: [
-    { speaker: 'Blur Freshie', text: 'EH WHY GOT GUNFIRE AT KENT RIDGE?! IS THIS ORIENTATION GAME?!' },
-    { speaker: 'Bro', text: 'Relak lah bro, finals haven’t even started yet!' },
-    { speaker: 'Prof', text: 'Excuse me! That is strictly against the NUS Code of Student Conduct!' },
-    { speaker: 'Chope Champion', text: 'SHOOT ALL YOU WANT, JUST DON’T HIT MY CHOPED SEAT!' },
-    { speaker: 'Drinks Auntie', text: 'WAH LAO EH! Noise until I spill my teh peng!' },
+    { speaker: 'Bystander', text: 'Shots fired by the walkway—clear out!' },
+    { speaker: 'Student', text: 'Who brought hardware onto campus?!' },
+    { speaker: 'Bystander', text: 'Take cover! Somebody’s spraying the plaza!' },
+    { speaker: 'Professor', text: 'Hey! Keep that away from the library!' },
+    { speaker: 'Friend', text: 'Security is definitely going to hear that.' },
   ],
   fire_rpg: [
-    { speaker: 'Bro', text: 'WHO GAVE AN UNDERGRAD AN RPG ON CAMPUS?!' },
-    { speaker: 'Blur Freshie', text: 'IS THAT PART OF CDE CAPSTONE PROJECT?! RUN LAH!!' },
-    { speaker: 'Chope Champion', text: 'NOT THE DECK!! MY ECONOMIC RICE STILL ON THE TABLE!' },
-    { speaker: 'SOC Senior', text: 'Bro took “nuke the bell curve” way too literally.' },
-    { speaker: 'Prof', text: 'Did you get OSHE safety clearance for that rocket launcher?!' },
+    { speaker: 'Bystander', text: 'Incoming rocket—get down!' },
+    { speaker: 'Professor', text: 'That is definitely not a capstone demo.' },
+    { speaker: 'Friend', text: 'Watch the backblast! Rocket out!' },
+    { speaker: 'Student', text: 'Clear the road! Somebody has an RPG!' },
+    { speaker: 'Professor', text: 'Well, there goes the campus budget.' },
   ],
   explosion: [
-    { speaker: 'Bro', text: 'BOOM SIA!! Louder than UTown construction at 7am!' },
-    { speaker: 'Drinks Auntie', text: 'Aiyo! Shake until my Milo dinosaur drop on the floor!' },
-    { speaker: 'SOC Senior', text: 'Still less explosive than my mala xiang guo da la yesterday.' },
-    { speaker: 'Blur Freshie', text: 'WHOA!! Is this Rag & Flag fireworks or we kena raided?!' },
-    { speaker: 'Prof', text: 'Remarkable shockwave! Terrible for the campus property budget.' },
+    { speaker: 'Bystander', text: 'Whoa—felt that shockwave from across the quad!' },
+    { speaker: 'Friend', text: 'That’s going to show up on every CCTV camera.' },
+    { speaker: 'Student', text: 'Smoke’s rising over Kent Ridge.' },
+    { speaker: 'You', text: 'Clean hit. Security won’t be far behind.' },
+    { speaker: 'Professor', text: 'Loud enough to wake up the entire lecture hall.' },
   ],
   hit_npc: [
-    { speaker: 'Blur Freshie', text: 'OI! WATCH MY MACBOOK LAH, STILL PAYING INSTALMENT!' },
-    { speaker: 'Chope Champion', text: 'EH SIAL LAH! My tissue packet flew into the drain!' },
-    { speaker: 'SOC Senior', text: 'Bro I already got zero sleep, don’t add concussion to my GPA!' },
-    { speaker: 'Bro', text: 'WAH YOU REALLY WANNA FIGHT?! CALL CAMPUS SECURITY NOW!' },
-    { speaker: 'Prof', text: 'That’s it—minus ten marks for class participation!' },
-    { speaker: 'Drinks Auntie', text: 'AIYO BOY AH! Wait I tell your dean!' },
+    { speaker: 'Bystander', text: 'Watch where you’re aiming!' },
+    { speaker: 'Student', text: 'Hey! I’m just trying to get to class!' },
+    { speaker: 'Bystander', text: 'Are you out of your mind?!' },
+    { speaker: 'Student', text: 'Call Security—now!' },
+    { speaker: 'Bystander', text: 'Drop it! You almost took me out!' },
+    { speaker: 'Professor', text: 'Hey! That’s an automatic disciplinary hearing!' },
   ],
   rocket_jump: [
-    { speaker: 'You', text: 'Who needs ISB D1 when you got rocket propulsion?!' },
-    { speaker: 'Prof', text: 'Conservation of momentum! Although I do NOT endorse this method!' },
-    { speaker: 'Bro', text: 'BRO JUST LAUNCHED OVER THE WHOLE FACULTY! SICK SIA!' },
-    { speaker: 'Blur Freshie', text: 'Wait that’s faster than waiting 15 minutes for A1!' },
-    { speaker: 'SOC Senior', text: 'Fastest commute from COM3 to UTown, zero ERP.' },
+    { speaker: 'You', text: 'Faster than waiting for the D1.' },
+    { speaker: 'Friend', text: 'Clean launch. Questionable landing.' },
+    { speaker: 'Student', text: 'Who needs a shuttle bus with air time like that?' },
+    { speaker: 'Professor', text: 'Physics department is going to have questions.' },
+    { speaker: 'You', text: 'Express transit, Kent Ridge style.' },
   ],
   hijack_bus: [
-    { speaker: 'Bus Driver', text: 'OI! THIS IS D1 EXPRESS, NOT YOUR FATHER’S FERRARI!' },
-    { speaker: 'Blur Freshie', text: 'Wait… why is a student driving the ISB?! Uncle where are you?!' },
-    { speaker: 'Bro', text: 'YES BRO! SKIP ALL THE STOPS, FULL SEND TO UTOWN!' },
-    { speaker: 'Bus Driver', text: 'HOLD ON! AT LEAST TAP EZ-LINK FIRST LAH!' },
-    { speaker: 'Chope Champion', text: 'EH UNCLE SLOW DOWN, MY KAYA TOAST FLYING!' },
-    { speaker: 'You', text: 'Next stop: wherever the brake fails.' },
+    { speaker: 'You', text: 'I’m driving now. Hold onto the rail.' },
+    { speaker: 'Bus Driver', text: 'Hey—you’re not the driver!' },
+    { speaker: 'You', text: 'Express service. No stops.' },
+    { speaker: 'Bystander', text: 'Someone just commandeered a campus shuttle!' },
+    { speaker: 'You', text: 'Next stop: wherever the road ends.' },
+    { speaker: 'Bus Driver', text: 'Pull over! That shuttle belongs to the university!' },
   ],
   wanted_up: [
     {
-      speaker: 'Campus Security',
+      speaker: 'Dispatch',
       radio: true,
       text: (ctx) =>
         (ctx.stars ?? 1) >= 5
-          ? 'All units! Code Red at Kent Ridge! Call in the NUS Rover fleet and shut down Clementi Road!'
+          ? 'Five stars. Full campus lockdown—bring the suspect in.'
           : (ctx.stars ?? 1) === 4
-            ? 'Four stars! Suspect is turning Kent Ridge into Vice City—deploy the buggy squad!'
+            ? 'Four stars. All patrol units converge on Kent Ridge immediately.'
             : (ctx.stars ?? 1) === 3
-              ? 'Three stars! Heavy chaos reported on campus. Security buggies converging now!'
+              ? 'Three stars. Deploying security buggies to intercept.'
               : (ctx.stars ?? 1) === 2
-                ? 'Two stars! Multiple students complaining—suspect armed and sprinting past the bus stop.'
-                : 'Control to patrol: one troublemaker causing a ruckus near campus. Go check it out.',
+                ? 'Two stars. Suspect is armed and fleeing on foot.'
+                : 'Dispatch to patrol: minor disturbance reported on campus. Check it out.',
     },
     {
-      speaker: 'Campus Security',
-      radio: true,
-      text: (ctx) =>
-        (ctx.stars ?? 1) >= 4
-          ? `Alert ${ctx.stars} stars! Even the Kent Ridge chickens are evacuating—lock down UTown!`
-          : (ctx.stars ?? 1) >= 2
-            ? `Dispatch update: heat level ${ctx.stars}. Suspect refuses to show matric card!`
-            : 'Unit 4, someone setting off fireworks or worse on campus. Intercept immediately.',
-    },
-    {
-      speaker: 'Campus Security',
+      speaker: 'Dispatch',
       radio: true,
       text: (ctx) =>
         (ctx.stars ?? 1) >= 5
-          ? 'Five stars! Dean of Students is personally watching the CCTV—bring them in!'
-          : (ctx.stars ?? 1) === 3
-            ? 'Three-star alert! Keep all ISB buses clear of the blast zone, over.'
-            : 'Patrol alert: disturbance on Kent Ridge Ridgeway. Proceed with caution, over.',
+          ? 'Code Red across Kent Ridge. All security units authorized to intercept.'
+          : (ctx.stars ?? 1) === 4
+            ? 'Priority four alert. Patrol buggies moving to box the suspect in.'
+            : (ctx.stars ?? 1) === 3
+              ? 'Three-star response. Dispatching mobile patrol buggies to the plaza.'
+              : (ctx.stars ?? 1) === 2
+                ? 'Heat rising to two stars. Suspect ignoring campus security orders.'
+                : 'Unit 4, check out a disturbance near the campus walkway. Over.',
     },
     {
-      speaker: 'Campus Security',
+      speaker: 'Dispatch',
       radio: true,
       text: (ctx) =>
-        (ctx.stars ?? 1) >= 4
-          ? 'All security buggies max speed! Suspect is completely unhinged—do NOT let them board D2!'
-          : 'Control to all units: suspect spotted ignoring every zebra crossing and safety notice.',
-    },
-    {
-      speaker: 'Campus Security',
-      radio: true,
-      text: (ctx) =>
-        (ctx.stars ?? 1) >= 3
-          ? `Priority ${ctx.stars} callout! Campus siren active—suspect has zero regard for bell curve or law.`
-          : 'Security dispatch: someone’s making a scene near the walkway. Move in, over.',
+        (ctx.stars ?? 1) >= 5
+          ? 'Five-star lockdown. Suspect spotted on every camera from UTown to Computing.'
+          : (ctx.stars ?? 1) === 4
+            ? 'All patrol vehicles to Kent Ridge Drive. Suspect is still at large.'
+            : (ctx.stars ?? 1) === 3
+              ? 'Three stars. Keep shuttle traffic clear and intercept on sight.'
+              : (ctx.stars ?? 1) === 2
+                ? 'Multiple calls coming in. Suspect moving fast near the bus stop.'
+                : 'Control to nearby guards: we have a complaint on campus. Move in.',
     },
   ],
   area_enter: [
     {
       speaker: 'You',
-      text: (ctx) => (ctx.area ? `Rolling into ${ctx.area}. Time to see who’s slacking.` : 'New turf. Same Kent Ridge chaos.'),
+      text: (ctx) => (ctx.area ? `Rolling into ${ctx.area}.` : 'New stretch of campus.'),
     },
     {
-      speaker: 'Bro',
-      text: (ctx) =>
-        ctx.area ? `Eh ${ctx.area}! Confirm got people chope-ing seats since 9am.` : 'Confirm got queue for food here.',
+      speaker: 'You',
+      text: (ctx) => (ctx.area ? `Entering ${ctx.area}. Stay sharp.` : 'Entering a busier stretch. Stay sharp.'),
     },
     {
-      speaker: 'SOC Senior',
+      speaker: 'Friend',
       text: (ctx) =>
-        ctx.area ? `Entering ${ctx.area}—WiFi bar just dropped from 3 to pray.` : 'NUS_STU WiFi hanging on by a thread here.',
+        ctx.area ? `${ctx.area}. Plenty of cover if heat picks up.` : 'Plenty of cover around here if heat picks up.',
     },
     {
-      speaker: 'Blur Freshie',
-      text: (ctx) =>
-        ctx.area ? `Wait is this ${ctx.area}? Google Maps told me to walk through a wall.` : 'Bro I’m totally lost on this hill.',
+      speaker: 'You',
+      text: (ctx) => (ctx.area ? `${ctx.area}—quiet for now.` : 'Quiet around here. For now.'),
     },
     {
-      speaker: 'Drinks Auntie',
-      text: (ctx) =>
-        ctx.area ? `${ctx.area} crowd coming! Walk properly lah, don’t knock people.` : 'Afternoon crowd here super packed hor.',
+      speaker: 'Friend',
+      text: (ctx) => (ctx.area ? `Passing through ${ctx.area}. Watch the corners.` : 'Watch the corners around here.'),
     },
   ],
   pet_cat: [
     {
       speaker: 'You',
-      text: (ctx) => (ctx.name ? `Good kitty ${ctx.name}. Instant +100 morale boost.` : 'Good campus kitty. Stress instantly gone.'),
+      text: (ctx) => (ctx.name ? `${ctx.name} approves. Morale restored.` : 'Campus cat approves. Morale restored.'),
     },
     {
-      speaker: 'Blur Freshie',
-      text: (ctx) => (ctx.name ? `OMG you found ${ctx.name}!! Best part of NUS tuition fees.` : 'Campus cats single-handedly carrying my mental health.'),
+      speaker: 'You',
+      text: (ctx) => (ctx.name ? `Always time to pet ${ctx.name}.` : 'Always time to stop for a campus cat.'),
     },
     {
-      speaker: 'Bro',
-      text: (ctx) => (ctx.name ? `${ctx.name} chilling harder than a Year 4 on S/U.` : 'That cat owns the whole building, we just pay tuition.'),
+      speaker: 'Friend',
+      text: (ctx) => (ctx.name ? `${ctx.name} runs this whole block.` : 'That cat runs this whole block.'),
     },
     {
-      speaker: 'PGP Cat',
-      text: (ctx) => (ctx.name ? `${ctx.name} approves. Keep scratching behind the ears, human.` : 'Acceptable chin scratches. You may pass.'),
+      speaker: 'Student',
+      text: (ctx) =>
+        ctx.name ? `Looks like ${ctx.name} is in a good mood today.` : 'Best resident on campus, easy.',
     },
     {
-      speaker: 'SOC Senior',
-      text: (ctx) => (ctx.name ? `Petted ${ctx.name} for luck before midterm. Guaranteed A+ now.` : 'Petting a campus cat adds +0.3 to CAP, scientifically proven.'),
+      speaker: 'You',
+      text: (ctx) => (ctx.name ? `Good seeing you, ${ctx.name}.` : 'Stress dropped to zero.'),
     },
   ],
   big_air: [
-    { speaker: 'Bro', text: 'WAH AIRTIME SIA!! You trying to land on UTown roof or what?!' },
-    { speaker: 'Blur Freshie', text: 'BRO IS FLYING!! SOMEBODY RECORD THIS FOR TIKTOK!' },
-    { speaker: 'Prof', text: 'Impressive parabolic trajectory! Please bend your knees on impact.' },
-    { speaker: 'You', text: 'Cleared half of Kent Ridge in one jump. Ez.' },
-    { speaker: 'SOC Senior', text: 'Higher than the CS1101S bell curve right there.' },
+    { speaker: 'You', text: 'Serious air time.' },
+    { speaker: 'You', text: 'Stuck the landing.' },
+    { speaker: 'Friend', text: 'That’s one way down the hill.' },
+    { speaker: 'Bystander', text: 'Did they just clear the whole plaza?!' },
+    { speaker: 'Professor', text: 'Clean arc. Questionable safety margins.' },
   ],
 };
 

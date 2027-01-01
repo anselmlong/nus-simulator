@@ -55,17 +55,17 @@ const TARGET_BUGGIES: readonly number[] = [0, 0, 0, 1, 2, 2];
 const BUSTED_HEADLINES: readonly string[] = [
   'DETENTION AT YIH',
   'SENT TO DEAN’S OFFICE',
-  'MATRIC CARD CONFISCATED',
+  'STUDENT ID CONFISCATED',
 ];
 
 const SECURITY_BARKS: readonly string[] = [
-  'OI STOP! SHOW MATRIC CARD!',
-  'DON’T RUN LAH! WE GOT CCTV!',
-  'STOP RESISTING! DEAN’S OFFICE WAITING!',
-  'EXCUSE ME STUDENT! COME TO YIH SECURITY POST NOW!',
-  'HOLD IT! YOUR MATRIC NUMBER ALREADY RECORDED!',
-  'EH HELLO! THIS IS A SMOKE-FREE AND ROCKET-FREE CAMPUS!',
-  'OI! STOP RUNNING! SHOW YOUR STUDENT PASS!',
+  'Hold it right there!',
+  'Campus Security—stop moving!',
+  'Freeze! Drop the weapon!',
+  'You’re coming back to YIH with us!',
+  'Stop running! We have you on CCTV!',
+  'Step away from the plaza—now!',
+  'Hands up! Security has the ridge covered!',
 ];
 
 const rgb = (h: number): RGB => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255];
@@ -393,7 +393,7 @@ export class CampusSecurity {
 
     const arrestLabel = document.createElement('div');
     arrestLabel.className = 'arrest-label';
-    arrestLabel.textContent = 'Security grabbing you...';
+    arrestLabel.textContent = 'Security closing in...';
 
     const arrestTrack = document.createElement('div');
     arrestTrack.className = 'arrest-track';
@@ -1370,7 +1370,7 @@ export class CampusSecurity {
       const targetYaw = Math.atan2(-faceX, -faceZ);
       g.yaw += shortestAngle(g.yaw, targetYaw) * Math.min(1, dt * 11);
 
-      // Occasional Singlish security barks when close
+      // Occasional security barks when close
       if (dist <= BARK_RANGE && this.barkCooldown <= 0 && !this.deps.isIndoor()) {
         const line = SECURITY_BARKS[this.barkIndex % SECURITY_BARKS.length];
         this.barkIndex++;
@@ -1593,30 +1593,30 @@ export class CampusSecurity {
     const area = this.deps.getAreaName().trim() || 'Kent Ridge';
 
     if (weapon === 'rpg' && form === 'chicken') {
-      return `Caught operating an unlicensed RPG as a rooster near ${area}`;
+      return `Operating an unlicensed RPG as a rooster near ${area}`;
     }
     if (weapon === 'rpg' && form === 'cat') {
-      return `Caught firing an unlicensed RPG as a campus cat near ${area}`;
+      return `Firing an unlicensed RPG as a campus cat near ${area}`;
     }
     if (weapon === 'rpg') {
-      return `Fired an unapproved rocket launcher near ${area} without OSHE clearance`;
+      return `Operating an unlicensed RPG near ${area}`;
     }
     if (weapon === 'smg' && form === 'chicken') {
-      return `Armed junglefowl disturbing the peace near ${area}`;
+      return `Armed rooster disturbing the peace near ${area}`;
     }
     if (weapon === 'smg' && form === 'cat') {
       return `Armed campus cat evading security near ${area}`;
     }
     if (weapon === 'smg') {
-      return `Unauthorised tactical chaos near ${area} during lecture hours`;
+      return `Discharging an unauthorized SMG near ${area} during class hours`;
     }
     if (form === 'chicken') {
-      return `Rogue junglefowl refused to show matric card near ${area}`;
+      return `Uncooperative junglefowl fleeing patrol units near ${area}`;
     }
     if (form === 'cat') {
-      return `Suspicious campus cat evaded Campus Security near ${area}`;
+      return `Suspicious campus cat evading Campus Security near ${area}`;
     }
-    return `Refused to show matric card to Campus Security near ${area}`;
+    return `Evading Campus Security and refusing to show student ID near ${area}`;
   }
 
   private triggerBusted(wanted: number): void {
