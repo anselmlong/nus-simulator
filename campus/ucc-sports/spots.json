@@ -55,5 +55,7 @@
   {"id": "ucc-sports-ucc-drive", "pos": [-469, 17.6, -514.5], "look": [-500.7, 24.5, -537.9], "photo": ".audit/realism/refs/ucc-museum/03.jpg"},
   {"id": "ucc-sports-usc-entrance", "pos": [-146, 19.6, -397.9], "look": [-113.4, 19.6, -374.7], "photo": ".audit/realism/refs/university-sports-centre/01.jpg"},
   {"id": "ucc-sports-usc-road", "pos": [-96.8, 16.1, -461.8], "look": [-110.1, 25.8, -425.3], "photo": ".audit/realism/refs/university-sports-centre/04.jpg"},
-  {"id": "ucc-sports-usc-pool", "pos": [-86, 16.4, -316.6], "look": [-90.5, 16.2, -351], "photo": ".audit/realism/refs/university-sports-centre/02.jpg"}
+  {"id": "ucc-sports-usc-pool", "pos": [-86, 16.4, -316.6], "look": [-90.5, 16.2, -351], "photo": ".audit/realism/refs/university-sports-centre/02.jpg"},
+  {"id": "ucc-sports-valour-house", "pos": [-174.5, 16.5, -437.5], "look": [-144.0, 29.0, -437.5]},
+  {"id": "ucc-sports-valour-house-aerial", "pos": [-248.0, 72.0, -408.0], "look": [-145.0, 34.0, -438.0]}
 ]

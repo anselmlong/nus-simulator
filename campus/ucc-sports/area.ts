@@ -7,7 +7,6 @@ import type { GenericSpec } from '../../bake/generic.ts';
 const WHITE_UTIL = surf('render', '#E4E3DE');
 const WORKSHOP_BRICK = surf('brick', '#984B3E');
 const WIND_WALL = surf('concrete', '#D4D6D4');
-const HALL_WALL = surf('render', '#E3E1DA');
 const DARK_GLASS = surf('glass', '#39454C');
 const METAL_ROOF = surf('metal', '#B6B9BA');
 const FRAME = surf('metal', '#8E9396');
@@ -103,19 +102,5 @@ export const specs: Record<string, GenericSpec> = {
       reveal: 0.25,
     },
     source: 'OSM w54619777 (tagged construction; no exterior photo; neutral 2-storey guess)',
-  },
-
-  // Sports Drive residential hall blocks (Valour House site; pale edge visible at far left of mpsh-01.jpg)
-  w849990409: {
-    recipe: { wall: HALL_WALL, glass: DARK_GLASS, kind: 'punched', bay: 3.2, open: 0.54 },
-    source: 'dossiers/ucc-sports/mpsh-01.jpg far-left edge (pale render; OSM 5-storey hip-roof hall; rest is a guess)',
-  },
-  w1155144089: {
-    recipe: { wall: HALL_WALL, glass: DARK_GLASS, kind: 'punched', bay: 3.2, open: 0.54 },
-    source: 'dossiers/ucc-sports/mpsh-01.jpg far-left edge (pale render; OSM 5-storey hip-roof hall; rest is a guess)',
-  },
-  w1296808423: {
-    recipe: { wall: HALL_WALL, glass: DARK_GLASS, kind: 'punched', bay: 3.2, open: 0.54 },
-    source: 'dossiers/ucc-sports/mpsh-01.jpg far-left edge (pale render; OSM 5-storey hip-roof hall; rest is a guess)',
   },
 };
