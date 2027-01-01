@@ -30,6 +30,7 @@ export interface WeaponsDeps {
   onFireEvent: (kind: 'smg' | 'rpg') => void;
   blastNpcs: (x: number, y: number, z: number, radius: number, power: number) => { hitNames: string[]; count: number };
   blastSecurity?: (x: number, y: number, z: number, radius: number, power: number) => { hitCount: number };
+  onWorldImpact?: (x: number, y: number, z: number, radius: number, power: number) => number;
   onLocalFx?: (kind: 'smg' | 'rpg' | 'boom', x: number, y: number, z: number, dx?: number, dy?: number, dz?: number) => void;
   scareChickens: (x: number, y: number, z: number) => void;
   getBusPoses: () => readonly { x: number; y: number; z: number }[];
@@ -901,9 +902,10 @@ export class Weapons {
 
     const npcRes = directNpcRes ?? this.deps.blastNpcs(hx, hy, hz, SMG_NPC_SPLASH, SMG_NPC_POWER);
     const secRes = this.deps.blastSecurity?.(hx, hy, hz, SMG_NPC_SPLASH + 0.6, SMG_NPC_POWER + 2.5);
+    const propHits = this.deps.onWorldImpact?.(hx, hy, hz, SMG_NPC_SPLASH + 0.5, SMG_NPC_POWER + 3.0) ?? 0;
     this.deps.scareChickens(hx, hy, hz);
 
-    if (npcRes.count > 0 || (secRes && secRes.hitCount > 0) || hitBus) {
+    if (npcRes.count > 0 || (secRes && secRes.hitCount > 0) || propHits > 0 || hitBus) {
       this.deps.onHitSfx();
       this.flashHitmarker();
     }
@@ -1228,9 +1230,10 @@ export class Weapons {
     // 4. NPC, security & chicken chaos + SFX + shake
     const npcRes = this.deps.blastNpcs(ex, ey, ez, RPG_NPC_RADIUS, RPG_NPC_POWER);
     const secRes = this.deps.blastSecurity?.(ex, ey, ez, RPG_NPC_RADIUS + 1.5, RPG_NPC_POWER);
+    const propHits = this.deps.onWorldImpact?.(ex, ey, ez, RPG_NPC_RADIUS, RPG_NPC_POWER) ?? 0;
     this.deps.scareChickens(ex, ey, ez);
 
-    if (npcRes.count > 0 || (secRes && secRes.hitCount > 0)) {
+    if (npcRes.count > 0 || (secRes && secRes.hitCount > 0) || propHits > 0) {
       this.deps.onHitSfx();
       this.flashHitmarker();
     }

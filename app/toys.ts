@@ -23,11 +23,11 @@ const CONFETTI = [0xff6b35, 0xf7ebd9, 0x2f7f5f, 0xf2b632, 0x3f7fc4];
 const FLAME = [0xff7a1a, 0xffc23a, 0xe0301c];
 const EMOTES = ['wave', 'dance', 'sit'] as const;
 const EMOTE_TIME = [0, 2.6, 8, Infinity];
-const PRAISE = { nice: 'Steady!', sick: 'Wah sia!', legendary: 'Power lah!' };
+const PRAISE = { nice: 'CLEAN!', sick: 'SICK!', legendary: 'LEGENDARY!' };
 
 const FOOD = {
   kopi: { label: 'Drink kopi', boost: 1.9, time: 12, buzz: 1, fov: 13, says: 'Kopi kicks in. Go go go!' },
-  mala: { label: 'Eat mala', boost: 2.3, time: 8, buzz: 0.45, fov: 18, says: 'Wah, so spicy!' },
+  mala: { label: 'Eat mala', boost: 2.3, time: 8, buzz: 0.45, fov: 18, says: 'Mala heat kicking in — speed boost!' },
 } as const;
 type Food = keyof typeof FOOD;
 
@@ -78,6 +78,8 @@ export class Toys {
   busy = false;
   /** What the action button would do here, or ''. */
   prompt = '';
+  /** Fired when a clean bike stunt landing is awarded. */
+  onStunt?: (tier: 'nice' | 'sick' | 'legendary', height: number) => void;
   private d: Deps;
   private group = new THREE.Group();
   private puffs = new Puffs();
@@ -386,6 +388,7 @@ export class Toys {
       record = l.score > best;
     if (record) writeStats({ bestStunt: l.score });
     this.stamp(PRAISE[l.tier], `${l.score} points${record && best ? ', your best' : ''}`, 1500);
+    this.onStunt?.(l.tier, l.air);
     this.did('stunt', true);
     if (l.spins > 0) this.did('spin', true);
     if (l.spins > 1) this.did('double', true);

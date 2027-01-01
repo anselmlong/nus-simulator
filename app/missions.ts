@@ -161,6 +161,23 @@ const MISSIONS: readonly MissionSpec[] = [
       { x: 181.3, z: -108.1, hintY: 19.3, label: 'University Hall', radius: 8.5 },
     ],
   },
+  {
+    id: 'valour-vault',
+    title: 'Valour Vault',
+    kind: 'checkpoints',
+    reward: 260,
+    timeLimit: 85,
+    start: { x: -160.0, z: -437.5, hintY: 13.05 },
+    introSpeaker: 'Friend',
+    introLine: 'Time trial from Valour House: hit USC, Raffles Hall, and sprint back to the courtyard before the clock dies.',
+    passSpeaker: 'Friend',
+    passLine: 'New course record. Valour House athletic scholarship practically guaranteed.',
+    targets: [
+      { x: -136.0, z: -395.0, hintY: 16.9, label: 'University Sports Centre', radius: 10 },
+      { x: -320.1, z: -372.5, hintY: 15.4, label: 'Raffles Hall', radius: 10 },
+      { x: -160.0, z: -437.5, hintY: 13.05, label: 'Valour House Finish', radius: 9 },
+    ],
+  },
 ];
 
 const VALID_IDS = new Set<string>(MISSIONS.map((m) => m.id));
@@ -172,7 +189,7 @@ function formatClock(seconds: number): string {
   return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
 }
 
-/** 5 bite-sized GTA: Kent Ridge campus missions with 3D beacons, HUD, and Meal Credits. */
+/** 6 bite-sized GTA: Kent Ridge campus missions with 3D beacons, HUD, and Meal Credits. */
 export class CampusMissions {
   private readonly deps: MissionDeps;
   private readonly root = new THREE.Group();
@@ -221,6 +238,7 @@ export class CampusMissions {
 
   private bannerTimer = 0;
   private bannerFading = false;
+  private popTimer = 0;
 
   private lastCreditsText = '';
   private lastDoneText = '';
@@ -411,6 +429,45 @@ export class CampusMissions {
     return spent;
   }
 
+  addCredits(amount: number): number {
+    if (this.disposed || !Number.isFinite(amount)) return this._credits;
+    const delta = Math.max(0, Math.round(amount));
+    if (delta > 0) {
+      this._credits += delta;
+      this.saveProgress();
+      this.syncCreditsPill();
+      this.creditsEl.classList.remove('is-pop');
+      void this.creditsEl.offsetWidth;
+      this.creditsEl.classList.add('is-pop');
+      if (this.popTimer) window.clearTimeout(this.popTimer);
+      this.popTimer = window.setTimeout(() => {
+        this.popTimer = 0;
+        this.creditsEl.classList.remove('is-pop');
+      }, 450);
+    }
+    return this._credits;
+  }
+
+  startById(id: string): boolean {
+    if (this.disposed || this.deps.isBusted()) return false;
+    const idx = MISSIONS.findIndex((m) => m.id === id);
+    if (idx < 0) return false;
+    if (this.current !== null) {
+      this.clearActiveState();
+    }
+    this.startMission(idx);
+    return true;
+  }
+
+  listMissions(): readonly { id: string; title: string; reward: number; completed: boolean }[] {
+    return MISSIONS.map((m) => ({
+      id: m.id,
+      title: m.title,
+      reward: m.reward,
+      completed: this.completed.has(m.id),
+    }));
+  }
+
   failActive(reason?: string): void {
     if (this.disposed || this.current === null) return;
     this.clearActiveState();
@@ -525,17 +582,26 @@ export class CampusMissions {
         this.assignTargetRig(this.targetRigs[0], next);
         this.rebuildBeaconSnapshot();
         this.deps.onPingMap(next.x, next.z, MAP_PING_GOLD);
-        const byBus = this.deps.isDrivingBus();
-        this.deps.onDialogue(
-          'Friend',
-          state.stage === 1
-            ? byBus
-              ? 'Clean run past UCC. Next stop: Central Library.'
-              : 'Cleared UCC. Keep moving toward Central Library.'
-            : byBus
-              ? 'Central Library cleared. Floor it to Yusof Ishak House.'
-              : 'Library done. Final stretch to Yusof Ishak House.',
-        );
+        if (mission.id === 'valour-vault') {
+          this.deps.onDialogue(
+            'Friend',
+            state.stage === 1
+              ? 'USC cleared. Cut across to Raffles Hall.'
+              : 'Raffles Hall done. Sprint back to Valour House!',
+          );
+        } else {
+          const byBus = this.deps.isDrivingBus();
+          this.deps.onDialogue(
+            'Friend',
+            state.stage === 1
+              ? byBus
+                ? 'Clean run past UCC. Next stop: Central Library.'
+                : 'Cleared UCC. Keep moving toward Central Library.'
+              : byBus
+                ? 'Central Library cleared. Floor it to Yusof Ishak House.'
+                : 'Library done. Final stretch to Yusof Ishak House.',
+          );
+        }
       }
     } else if (mission.kind === 'collect') {
       let picked = false;
@@ -621,6 +687,10 @@ export class CampusMissions {
     if (this.disposed) return;
     this.disposed = true;
     this.listeners.abort();
+    if (this.popTimer) {
+      window.clearTimeout(this.popTimer);
+      this.popTimer = 0;
+    }
     this.current = null;
     this.bannerTimer = 0;
 

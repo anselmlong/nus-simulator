@@ -48,6 +48,8 @@ export interface CharacterMotion {
   wheelSpin?: number;
   /** True while chicken form is flap-gliding mid-air. */
   gliding?: boolean;
+  /** True while swimming in a campus pool. */
+  swimming?: boolean;
 }
 
 export type CharacterState = CharacterMotion;
@@ -886,6 +888,8 @@ export class Character {
   private moveBlend = 0;
   private sprintBlend = 0;
   private airBlend = 0;
+  private swimBlend = 0;
+  private swimPhase = 0;
   private landSpring = 0;
   private wasGrounded = true;
   private prevVy = 0;
@@ -1081,6 +1085,10 @@ export class Character {
     this.shadowRadius = form === 'student' ? 0.42 : form === 'cat' ? 0.34 : 0.26;
     const s = this.shadowRadius * 2;
     this.shadowMesh.scale.set(s, 1, s);
+    this.bodyRoot.rotation.set(0, 0, 0);
+    this.bodyRoot.position.set(0, HIP_Y, 0);
+    this.swimBlend = 0;
+    this.swimPhase = 0;
     this.syncWeaponMount();
   }
 
@@ -1159,6 +1167,7 @@ export class Character {
       this.moveBlend > 0.01 ||
       this.sprintBlend > 0.01 ||
       this.airBlend > 0.01 ||
+      this.swimBlend > 0.01 ||
       this.landSpring > 0.01 ||
       this.recoil > 0.01 ||
       this.muzzleFlashTimer > 0 ||
@@ -1188,8 +1197,12 @@ export class Character {
     this.moveBlend = 0;
     this.sprintBlend = 0;
     this.airBlend = 0;
+    this.swimBlend = 0;
+    this.swimPhase = 0;
     this.landSpring = 0;
     this.turnTilt = 0;
+    this.bodyRoot.rotation.set(0, 0, 0);
+    this.bodyRoot.position.set(0, HIP_Y, 0);
     this.bikeSteer = 0;
     this.bikeLean = 0;
     this.bikeStopBlend = 0;
@@ -1264,43 +1277,52 @@ export class Character {
     this.bikeSettling = false;
 
     // Smooth GTA-style shortest-angle facing toward movement direction.
+    const swimming = !!m.swimming;
     let targetTilt = 0;
     if (hasIntent || speed > 0.2) {
       const dx = hasIntent ? m.moveX : m.vx;
       const dz = hasIntent ? m.moveZ : m.vz;
       const targetYaw = Math.atan2(dx, -dz);
       const delta = shortestAngle(this.facing, targetYaw);
-      const turnRate = 1 - Math.exp(-dt * (m.grounded ? 12 : 5));
+      const turnRate = 1 - Math.exp(-dt * (m.grounded || swimming ? 11 : 5));
       this.facing += delta * turnRate;
       targetTilt = THREE.MathUtils.clamp(-delta * 0.14 * Math.min(1, speed / 3.2), -0.14, 0.14);
     }
     this.turnTilt += (targetTilt - this.turnTilt) * (1 - Math.exp(-dt * 10));
 
     // Landing impact impulse when returning to ground from a jump or drop.
-    if (m.grounded && !this.wasGrounded && this.prevVy < -1.5) {
+    if (m.grounded && !this.wasGrounded && this.prevVy < -1.5 && !swimming) {
       this.landSpring = Math.min(1, (-this.prevVy - 1.2) / 6.5);
     }
-    this.wasGrounded = m.grounded;
+    this.wasGrounded = m.grounded || swimming;
     this.prevVy = m.vy;
     this.landSpring *= Math.exp(-dt * 14);
     if (this.landSpring < 0.002) this.landSpring = 0;
 
     // Smooth animation blends.
-    const wantMove = m.grounded ? THREE.MathUtils.clamp(speed / 3.0, 0, 1) : 0;
-    const wantSprint = m.grounded && m.sprinting ? THREE.MathUtils.clamp((speed - 3.4) / 2.5, 0, 1) : 0;
-    const wantAir = m.grounded ? 0 : 1;
+    const wantMove = m.grounded && !swimming ? THREE.MathUtils.clamp(speed / 3.0, 0, 1) : 0;
+    const wantSprint = m.grounded && !swimming && m.sprinting ? THREE.MathUtils.clamp((speed - 3.4) / 2.5, 0, 1) : 0;
+    const wantAir = m.grounded || swimming ? 0 : 1;
+    const wantSwim = swimming ? 1 : 0;
     const blendK = 1 - Math.exp(-dt * 12);
     this.moveBlend += (wantMove - this.moveBlend) * blendK;
     this.sprintBlend += (wantSprint - this.sprintBlend) * blendK;
     this.airBlend += (wantAir - this.airBlend) * (1 - Math.exp(-dt * 14));
+    this.swimBlend += (wantSwim - this.swimBlend) * (1 - Math.exp(-dt * 9.5));
+    if (this.swimBlend < 0.002 && !swimming) this.swimBlend = 0;
 
-    if (m.grounded && speed > 0.15) {
+    if (m.grounded && !swimming && speed > 0.15) {
       this.gaitPhase = (this.gaitPhase + dt * (2.65 * speed)) % (Math.PI * 2);
+    }
+    if (this.swimBlend > 0.002) {
+      const swimRate = speed > 0.3 ? 3.2 + speed * 1.15 : 2.5;
+      this.swimPhase = (this.swimPhase + dt * swimRate) % (Math.PI * 20);
     }
 
     const mv = this.moveBlend;
     const sp = this.sprintBlend;
     const air = this.airBlend;
+    const sw = this.swimBlend;
     const ph = this.gaitPhase;
 
     // --- Grounded idle + walk + sprint pose ---
@@ -1365,16 +1387,80 @@ export class Character {
       hipOffset = THREE.MathUtils.lerp(hipOffset, 0.03, air);
     }
 
+    // --- Swimming freestyle / treading-water blend ---
+    let bodyPitchX = 0;
+    let bodyRollZ = 0;
+    let headPitchExtra = 0;
+    let armLSplay = -armSplay;
+    let armRSplay = armSplay;
+
+    if (sw > 0.002) {
+      const swimMove = THREE.MathUtils.clamp((speed - 0.15) / 2.1, 0, 1);
+      const spPhase = this.swimPhase;
+      const kickPhase = spPhase * (1.5 + 0.9 * swimMove);
+      const buoyBob = Math.sin(this.idleTime * 2.9) * 0.045;
+
+      // Prone freestyle when swimming forward; upright gentle treading when idle in water
+      const targetBodyPitch = THREE.MathUtils.lerp(-0.26, -1.16, swimMove);
+      const targetBodyRoll = Math.sin(spPhase) * 0.22 * swimMove;
+      const targetHipOffset = THREE.MathUtils.lerp(0.06, 0.34, swimMove) + buoyBob;
+
+      // Freestyle overhead alternating windmill (-spPhase pulls forward->down->back->overhead)
+      const strokeL = -spPhase;
+      const strokeR = -spPhase + Math.PI;
+      const freeArmL = strokeL;
+      const freeArmR = strokeR;
+      const freeElbowL = 0.25 + 0.55 * Math.max(0, -Math.sin(strokeL));
+      const freeElbowR = 0.25 + 0.55 * Math.max(0, -Math.sin(strokeR));
+
+      // Treading water gentle breaststroke sweeps
+      const treadArm = 0.72 + Math.sin(spPhase) * 0.24;
+      const treadElbow = 0.52 + Math.cos(spPhase) * 0.18;
+      const treadSplay = 0.42 + Math.cos(spPhase) * 0.32;
+
+      const swArmL = THREE.MathUtils.lerp(treadArm, freeArmL, swimMove);
+      const swArmR = THREE.MathUtils.lerp(treadArm, freeArmR, swimMove);
+      const swElbowL = THREE.MathUtils.lerp(treadElbow, freeElbowL, swimMove);
+      const swElbowR = THREE.MathUtils.lerp(treadElbow, freeElbowR, swimMove);
+      const swSplay = THREE.MathUtils.lerp(treadSplay, 0.22, swimMove);
+
+      // Continuous flutter-kick legs
+      const kickAmp = 0.26 + 0.18 * swimMove;
+      const swLegL = Math.sin(kickPhase) * kickAmp + 0.14 * (1 - swimMove);
+      const swLegR = -Math.sin(kickPhase) * kickAmp + 0.14 * (1 - swimMove);
+      const swKneeL = -0.16 - Math.max(0, Math.sin(kickPhase)) * 0.36 - 0.28 * (1 - swimMove);
+      const swKneeR = -0.16 - Math.max(0, -Math.sin(kickPhase)) * 0.36 - 0.28 * (1 - swimMove);
+
+      bodyPitchX = targetBodyPitch * sw;
+      bodyRollZ = targetBodyRoll * sw;
+      hipOffset = THREE.MathUtils.lerp(hipOffset, targetHipOffset, sw);
+      torsoLean = THREE.MathUtils.lerp(torsoLean, 0.06 * swimMove, sw);
+      torsoTwist = THREE.MathUtils.lerp(torsoTwist, Math.cos(spPhase) * 0.16 * swimMove, sw);
+      headPitchExtra = THREE.MathUtils.lerp(0.2, 0.96, swimMove) * sw;
+
+      legL = THREE.MathUtils.lerp(legL, swLegL, sw);
+      legR = THREE.MathUtils.lerp(legR, swLegR, sw);
+      kneeL = THREE.MathUtils.lerp(kneeL, swKneeL, sw);
+      kneeR = THREE.MathUtils.lerp(kneeR, swKneeR, sw);
+      armL = THREE.MathUtils.lerp(armL, swArmL, sw);
+      armR = THREE.MathUtils.lerp(armR, swArmR, sw);
+      elbowL = THREE.MathUtils.lerp(elbowL, swElbowL, sw);
+      elbowR = THREE.MathUtils.lerp(elbowR, swElbowR, sw);
+      armLSplay = THREE.MathUtils.lerp(armLSplay, -swSplay, sw);
+      armRSplay = THREE.MathUtils.lerp(armRSplay, swSplay, sw);
+    }
+
     // Apply transforms to rig.
     this.rig.position.set(m.x, m.y, m.z);
-    this.rig.rotation.set(0, -this.facing, this.turnTilt);
+    this.rig.rotation.set(0, -this.facing, this.turnTilt * (1 - sw * 0.6));
     this.bodyRoot.position.y = HIP_Y + hipOffset;
+    this.bodyRoot.rotation.set(bodyPitchX, 0, bodyRollZ);
 
     this.torsoPivot.rotation.set(torsoLean, torsoTwist, 0);
     // Head stays level while torso leans forward, with a subtle alive idle sway.
     this.headPivot.rotation.set(
-      -torsoLean * 0.78 + breath * 0.015 * (1 - mv),
-      -torsoTwist * 0.6 + Math.sin(this.idleTime * 0.65) * 0.045 * (1 - mv) * (1 - air),
+      -torsoLean * 0.78 + headPitchExtra + breath * 0.015 * (1 - mv) * (1 - sw),
+      -torsoTwist * 0.6 + Math.sin(this.idleTime * 0.65) * 0.045 * (1 - mv) * (1 - air) * (1 - sw),
       0,
     );
 
@@ -1383,9 +1469,9 @@ export class Character {
     this.legRUpper.rotation.set(legR, 0, 0);
     this.legRLower.rotation.set(kneeR, 0, 0);
 
-    this.armLUpper.rotation.set(armL, 0, -armSplay);
+    this.armLUpper.rotation.set(armL, 0, armLSplay);
     this.armLLower.rotation.set(elbowL, 0, 0);
-    this.armRUpper.rotation.set(armR, 0, armSplay);
+    this.armRUpper.rotation.set(armR, 0, armRSplay);
     this.armRLower.rotation.set(elbowR, 0, 0);
 
     if (this.buzz > 0) this.rig.rotation.z += Math.sin(this.idleTime * 57) * 0.07 * this.buzz;
@@ -1394,7 +1480,7 @@ export class Character {
     // Raise right arm cleanly forward when carrying SMG or RPG.
     if (this._weapon !== 'none') {
       const aim = THREE.MathUtils.clamp(this.aimPitch, -0.85, 0.85);
-      const curTorsoX = this.torsoPivot.rotation.x;
+      const curTorsoX = this.torsoPivot.rotation.x + this.bodyRoot.rotation.x;
       if (this._weapon === 'rpg') {
         this.armRUpper.rotation.set(1.42 + aim * 0.85 - curTorsoX + this.recoil * 0.22, -0.06, 0.05);
         this.armRLower.rotation.set(0.15 + this.recoil * 0.08, 0, 0);
@@ -1410,7 +1496,7 @@ export class Character {
     this.shadowMesh.rotation.y = 0;
     const sRadius = this.shadowRadius * 2 + Math.min(0.45, above * 0.14);
     this.shadowMesh.scale.set(sRadius, 1, sRadius);
-    this.shadowAlpha.value = 0.42 * Math.exp(-above * 0.55);
+    this.shadowAlpha.value = 0.42 * Math.exp(-above * 0.55) * (1 - sw * 0.72);
   }
 
   private updateCat(dt: number, m: CharacterMotion, speed: number, hasIntent: boolean) {
@@ -1441,16 +1527,22 @@ export class Character {
     this.landSpring *= Math.exp(-dt * 14);
     if (this.landSpring < 0.002) this.landSpring = 0;
 
-    const wantMove = m.grounded ? THREE.MathUtils.clamp(speed / 3.4, 0, 1) : 0;
-    const wantSprint = m.grounded && m.sprinting ? THREE.MathUtils.clamp((speed - 4.0) / 3.0, 0, 1) : 0;
-    const wantAir = m.grounded ? 0 : 1;
+    const swimming = !!m.swimming;
+    const wantMove = m.grounded && !swimming ? THREE.MathUtils.clamp(speed / 3.4, 0, 1) : 0;
+    const wantSprint = m.grounded && !swimming && m.sprinting ? THREE.MathUtils.clamp((speed - 4.0) / 3.0, 0, 1) : 0;
+    const wantAir = m.grounded || swimming ? 0 : 1;
     const blendK = 1 - Math.exp(-dt * 13);
     this.moveBlend += (wantMove - this.moveBlend) * blendK;
     this.sprintBlend += (wantSprint - this.sprintBlend) * blendK;
     this.airBlend += (wantAir - this.airBlend) * (1 - Math.exp(-dt * 15));
+    this.swimBlend += ((swimming ? 1 : 0) - this.swimBlend) * (1 - Math.exp(-dt * 10));
+    if (this.swimBlend < 0.002 && !swimming) this.swimBlend = 0;
 
-    if (m.grounded && speed > 0.12) {
+    if (m.grounded && !swimming && speed > 0.12) {
       this.gaitPhase = (this.gaitPhase + dt * (3.7 * speed)) % (Math.PI * 2);
+    }
+    if (this.swimBlend > 0.002) {
+      this.swimPhase = (this.swimPhase + dt * (9.5 + speed * 2.4)) % (Math.PI * 20);
     }
 
     const mv = this.moveBlend;
@@ -1507,6 +1599,22 @@ export class Character {
       legBL = THREE.MathUtils.lerp(legBL, jumpBL, air);
       legBR = THREE.MathUtils.lerp(legBR, jumpBR, air);
       tailBaseX = THREE.MathUtils.lerp(tailBaseX, jumpTailX, air);
+    }
+
+    // Vigorous doggy-paddle when swimming!
+    const sw = this.swimBlend;
+    if (sw > 0.002) {
+      const p = this.swimPhase;
+      const paddleAmp = 0.72 + Math.min(0.28, speed * 0.07);
+      const bob = Math.sin(this.idleTime * 4.4) * 0.035;
+      bodyPitch = THREE.MathUtils.lerp(bodyPitch, 0.16 + Math.sin(p * 0.5) * 0.05, sw);
+      bodyY = THREE.MathUtils.lerp(bodyY, 0.275 + bob, sw);
+      legFL = THREE.MathUtils.lerp(legFL, 0.32 + Math.sin(p) * paddleAmp, sw);
+      legFR = THREE.MathUtils.lerp(legFR, 0.32 - Math.sin(p) * paddleAmp, sw);
+      legBL = THREE.MathUtils.lerp(legBL, -0.25 - Math.sin(p + 0.4) * paddleAmp * 0.9, sw);
+      legBR = THREE.MathUtils.lerp(legBR, -0.25 + Math.sin(p + 0.4) * paddleAmp * 0.9, sw);
+      tailBaseX = THREE.MathUtils.lerp(tailBaseX, 0.48, sw);
+      tailBaseZ = THREE.MathUtils.lerp(tailBaseZ, Math.sin(p * 0.8) * 0.42, sw);
     }
 
     this.rig.position.set(m.x, m.y, m.z);
@@ -1566,19 +1674,25 @@ export class Character {
     this.landSpring *= Math.exp(-dt * 14);
     if (this.landSpring < 0.002) this.landSpring = 0;
 
-    const wantMove = m.grounded ? THREE.MathUtils.clamp(speed / 3.0, 0, 1) : 0;
-    const wantSprint = m.grounded && m.sprinting ? THREE.MathUtils.clamp((speed - 3.6) / 2.6, 0, 1) : 0;
-    const wantAir = m.grounded ? 0 : 1;
+    const swimming = !!m.swimming;
+    const wantMove = m.grounded && !swimming ? THREE.MathUtils.clamp(speed / 3.0, 0, 1) : 0;
+    const wantSprint = m.grounded && !swimming && m.sprinting ? THREE.MathUtils.clamp((speed - 3.6) / 2.6, 0, 1) : 0;
+    const wantAir = m.grounded || swimming ? 0 : 1;
     const blendK = 1 - Math.exp(-dt * 13);
     this.moveBlend += (wantMove - this.moveBlend) * blendK;
     this.sprintBlend += (wantSprint - this.sprintBlend) * blendK;
     this.airBlend += (wantAir - this.airBlend) * (1 - Math.exp(-dt * 16));
+    this.swimBlend += ((swimming ? 1 : 0) - this.swimBlend) * (1 - Math.exp(-dt * 10));
+    if (this.swimBlend < 0.002 && !swimming) this.swimBlend = 0;
 
-    if (m.grounded && speed > 0.1) {
+    if (m.grounded && !swimming && speed > 0.1) {
       this.gaitPhase = (this.gaitPhase + dt * (4.6 * speed)) % (Math.PI * 2);
     }
-    if (!m.grounded) {
+    if (!m.grounded && !swimming) {
       this.flapPhase = (this.flapPhase + dt * (m.gliding ? 28.5 : 18.0)) % (Math.PI * 2);
+    }
+    if (this.swimBlend > 0.002) {
+      this.swimPhase = (this.swimPhase + dt * (10.5 + speed * 2.4)) % (Math.PI * 20);
     }
 
     const mv = this.moveBlend;
@@ -1620,6 +1734,20 @@ export class Character {
       legL = THREE.MathUtils.lerp(legL, -0.35 + kick, air);
       legR = THREE.MathUtils.lerp(legR, -0.35 - kick, air);
       tailPitch = THREE.MathUtils.lerp(tailPitch, gliding ? 0.24 + Math.sin(this.flapPhase) * 0.1 : 0.12, air);
+    }
+
+    // Playful duck-paddle when swimming!
+    const sw = this.swimBlend;
+    if (sw > 0.002) {
+      const p = this.swimPhase;
+      const bob = Math.sin(this.idleTime * 4.6) * 0.036;
+      bodyPitch = THREE.MathUtils.lerp(bodyPitch, 0.08 + Math.sin(p * 0.5) * 0.05, sw);
+      bodyY = THREE.MathUtils.lerp(bodyY, 0.285 + bob, sw);
+      legL = THREE.MathUtils.lerp(legL, -0.2 + Math.sin(p) * 0.85, sw);
+      legR = THREE.MathUtils.lerp(legR, -0.2 - Math.sin(p) * 0.85, sw);
+      wingLZ = THREE.MathUtils.lerp(wingLZ, 0.85 + Math.sin(p * 0.5) * 0.22, sw);
+      wingRZ = THREE.MathUtils.lerp(wingRZ, -0.85 - Math.sin(p * 0.5) * 0.22, sw);
+      tailPitch = THREE.MathUtils.lerp(tailPitch, 0.18 + Math.cos(p * 0.5) * 0.08, sw);
     }
 
     this.rig.position.set(m.x, m.y, m.z);
@@ -1718,8 +1846,11 @@ export class Character {
     this.moveBlend = 0;
     this.sprintBlend = 0;
     this.airBlend = 0;
+    this.swimBlend = 0;
+    this.swimPhase = 0;
     this.landSpring = 0;
     this.turnTilt = 0;
+    this.bodyRoot.rotation.set(0, 0, 0);
     this.wasGrounded = m.grounded;
     this.prevVy = m.vy;
 

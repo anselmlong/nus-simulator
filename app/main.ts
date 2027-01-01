@@ -2,6 +2,7 @@ import './ui.css';
 import './people.css';
 import * as THREE from 'three';
 import type { AreaEntry, Manifest } from '../shared/format.ts';
+import { ArcadeLoop } from './arcade.ts';
 import { sfx } from './audio.ts';
 import { playBikeBell } from './bike.ts';
 import { BusDriver } from './bus-driver.ts';
@@ -19,6 +20,8 @@ import { Minimap } from './minimap.ts';
 import { CampusMissions } from './missions.ts';
 import { Multiplayer, type LocalPose } from './multiplayer.ts';
 import { People } from './npcs.ts';
+import { GameOnboarding, type StartMode } from './onboarding.ts';
+import { CampusSandbox } from './sandbox.ts';
 import { CampusSecurity } from './security.ts';
 import { readInitialSettings, RenderSettingsUI, type RenderSettings } from './settings.ts';
 import { Shadows } from './shadows.ts';
@@ -28,6 +31,7 @@ import { keyLabel, UI } from './ui.ts';
 import { readUrl, writeUrl } from './url.ts';
 import { Walk, type CoarseGround } from './walk.ts';
 import { Weapons } from './weapons.ts';
+import { WorldInteract } from './world-interact.ts';
 
 interface Stats {
   calls: number;
@@ -88,6 +92,10 @@ declare global {
       security?: CampusSecurity;
       missions?: CampusMissions;
       settings?: RenderSettingsUI;
+      onboarding?: GameOnboarding;
+      arcade?: ArcadeLoop;
+      sandbox?: CampusSandbox;
+      worldInteract?: WorldInteract;
     };
   }
 }
@@ -283,11 +291,48 @@ async function boot() {
 
   const toys = new Toys({ scene, cam, walk, ctl, cats, character, areas, phone, toast: showToast, wake: () => ctl.onActivity?.() });
 
+  const arcade = new ArcadeLoop({
+    phone,
+    onGrantCredits: (amount, reason) => {
+      missions.addCredits(amount);
+      if (amount >= 40) showToast(`+$${amount} · ${reason}`, 2200);
+    },
+    onComboSfx: (mult) => sfx.playCombo(mult),
+    onRankUpSfx: () => sfx.playRankUp(),
+    onChallengeSfx: () => sfx.playMissionPassed(),
+  });
+  toys.onStunt = (tier, air) => {
+    const pts = tier === 'legendary' ? 260 : tier === 'sick' ? 170 : 100;
+    arcade.record('stunt', `${tier.toUpperCase()} STUNT (${air.toFixed(1)}s)`, pts);
+    onboarding.completeTask('stunt');
+  };
+
+  let onboardingRef: GameOnboarding | null = null;
+  const syncInputLock = () => {
+    const blocked = chat.isFocused() || catMap.isOpen || (onboardingRef?.isOpen ?? false);
+    ctl.paused = blocked;
+    weapons.setInputBlocked(blocked);
+    if (blocked) {
+      weapons.setFireHeld(false);
+      ctl.clearInput();
+      if (document.pointerLockElement === canvas) {
+        try {
+          document.exitPointerLock?.();
+        } catch {
+          // ignore
+        }
+      }
+    }
+  };
+
   const mp = new Multiplayer(scene, {
     getGroundY: (x, z, y) => walk.surfaceBelow(x, z, y + 0.35) ?? walk.approxGround(x, z),
     drawBus: (x, y, z, yaw) => buses.showDriverBus(x, y, z, yaw),
     onChat: (m) => chat.pushMessage(m),
-    onOnlineChange: (n, ok) => chat.setOnlineCount(n, ok),
+    onOnlineChange: (n, ok) => {
+      chat.setOnlineCount(n, ok);
+      onboardingRef?.setOnlineCount(n, ok);
+    },
     onError: (msg) => chat.showError(msg),
     onRemoteFx: (fx) => {
       if (!captureMode) weapons.showRemoteFx(fx.kind, fx.x, fx.y, fx.z, fx.dx, fx.dy, fx.dz);
@@ -313,20 +358,8 @@ async function boot() {
     showToast(`Name set to ${res.name}`, 2200);
     return res;
   };
-  chat.onFocusChange = (focused) => {
-    ctl.paused = focused;
-    weapons.setInputBlocked(focused || catMap.isOpen);
-    if (focused) {
-      weapons.setFireHeld(false);
-      ctl.clearInput();
-      if (document.pointerLockElement === canvas) {
-        try {
-          document.exitPointerLock?.();
-        } catch {
-          // ignore
-        }
-      }
-    }
+  chat.onFocusChange = () => {
+    syncInputLock();
   };
 
   const people = new People(scene, walk, () => cats.met, (id) => CAT_SPECS.find((c) => c.id === id), phone ? 7 : 12),
@@ -339,12 +372,8 @@ async function boot() {
         met: () => cats.met,
         people,
         me: () => ({ x: ctl.pos.x, z: ctl.pos.z, yaw: ctl.yaw }),
-        onOpen: (open) => {
-          ctl.paused = open;
-          weapons.setInputBlocked(open || chat.isFocused());
-          if (open) weapons.setFireHeld(false);
-          ctl.clearInput();
-          if (open && document.pointerLockElement === canvas) document.exitPointerLock();
+        onOpen: () => {
+          syncInputLock();
         },
         onGo: (cat, [x, z, y]) => {
           exitBus(true);
@@ -406,7 +435,15 @@ async function boot() {
           .addScaledVector(fpUp, -0.16);
       },
       getPlayerPos: () => ctl.pos,
-      canUse: () => !captureMode && ctl.mode === 'walk' && !buses.isRiding && !driver.active && !chat.isFocused() && !catMap.isOpen,
+      canUse: () =>
+        !captureMode &&
+        ctl.mode === 'walk' &&
+        !buses.isRiding &&
+        !driver.active &&
+        !chat.isFocused() &&
+        !catMap.isOpen &&
+        !(onboardingRef?.isOpen ?? false) &&
+        !ctl.swimming,
       onWeaponChange: (w) => {
         if (w !== 'none' && ctl.biking) setBiking(false, true);
         character.setWeapon(w);
@@ -420,6 +457,7 @@ async function boot() {
         ctl.setForm(f);
         sfx.playMorph(f);
         dialogue.trigger(f === 'cat' ? 'morph_cat' : f === 'chicken' ? 'morph_chicken' : 'morph_student', { form: f });
+        if (f !== 'student') onboarding.completeTask('morph');
         dirty = true;
         wake();
       },
@@ -436,18 +474,29 @@ async function boot() {
       onHitNpc: (names, kind) => {
         dialogue.trigger('hit_npc', { name: names[0] });
         dialogue.addHeat(kind === 'rpg' ? 1.35 : 0.45, names[0]);
+        arcade.record(kind === 'rpg' ? 'rpg_hit' : 'smg_hit', kind === 'rpg' ? 'RPG BLAST' : 'SMG TAG', kind === 'rpg' ? 160 : 55);
       },
       onExplosion: (x, _y, z, rocketJump) => {
         minimap.ping(x, z, '#ef4444');
         dialogue.addHeat(1.1);
         dialogue.trigger(rocketJump ? 'rocket_jump' : 'explosion');
+        if (rocketJump) {
+          arcade.record('rocket_jump', 'ROCKET JUMP', 150);
+          onboarding.completeTask('stunt');
+        }
       },
       onFireEvent: (kind) => {
         dialogue.trigger(kind === 'rpg' ? 'fire_rpg' : 'fire_smg');
         dialogue.addHeat(kind === 'rpg' ? 0.65 : 0.16);
+        onboarding.completeTask('weapon');
       },
       blastNpcs: (x, y, z, radius, power) => people.blast(x, y, z, radius, power),
-      blastSecurity: (x, y, z, radius, power) => security.blast(x, y, z, radius, power),
+      blastSecurity: (x, y, z, radius, power) => {
+        const res = security.blast(x, y, z, radius, power);
+        if (res.hitCount > 0) arcade.record('security_blast', 'SECURITY SCATTER', 180, res.hitCount);
+        return res;
+      },
+      onWorldImpact: (x, y, z, radius, power) => worldInteract.onImpact(x, y, z, radius, power),
       onLocalFx: (kind, x, y, z, dx, dy, dz) => mp.sendFx(kind, x, y, z, dx, dy, dz),
       scareChickens: () => toys.startle(),
       getBusPoses: () => buses.getSnapshots(),
@@ -526,8 +575,14 @@ async function boot() {
     setForm: (f) => weapons.setForm(f),
     setWanted: (stars) => dialogue.setWanted(stars),
     onDialogue: (speaker, text, radio) => dialogue.say(speaker, text, { radio, priority: true, durationMs: 4800 }),
-    onStartSfx: () => sfx.playMissionStart(),
-    onPassSfx: () => sfx.playMissionPassed(),
+    onStartSfx: () => {
+      sfx.playMissionStart();
+      onboarding.completeTask('transit');
+    },
+    onPassSfx: () => {
+      sfx.playMissionPassed();
+      arcade.record('mission_pass', 'MISSION PASSED', 450);
+    },
     onFailSfx: () => sfx.playMissionFailed(),
     onPingMap: (x, z, color) => minimap.ping(x, z, color ?? '#eab308'),
     wake: () => {
@@ -535,6 +590,145 @@ async function boot() {
       wake();
     },
   });
+
+  const sandbox = new CampusSandbox({
+    scene,
+    walk,
+    getPlayerPos: () => ctl.pos,
+    getPlayerFeet: () => ctl.feet,
+    getPlayerYaw: () => ctl.yaw,
+    canTrigger: () =>
+      !captureMode &&
+      ctl.mode === 'walk' &&
+      !buses.isRiding &&
+      !driver.active &&
+      !(onboardingRef?.isOpen ?? false),
+    onImpulse: (vx, vy, vz) => ctl.applyImpulse(vx, vy, vz),
+    onSpeedBoost: (seconds, factor) => ctl.setExternalBoost(seconds, factor),
+    onPickup: (collected, total, streak, x, _y, z) => {
+      sfx.playPickup(streak);
+      missions.addCredits(35);
+      arcade.record('pickup', `GOLD STAR ${collected}/${total}`, 100);
+      onboarding.completeTask('stunt');
+      minimap.ping(x, z, '#facc15');
+      showToast(`Gold Star ${collected}/${total} · +$35`, 2000);
+    },
+    onRampLaunch: (name, x, _y, z) => {
+      sfx.playRampLaunch();
+      arcade.record('ramp', `${name.toUpperCase()} JUMP`, 120);
+      onboarding.completeTask('stunt');
+      minimap.ping(x, z, '#f59e0b');
+    },
+    onBoostPad: () => {
+      sfx.playBoostPad();
+      arcade.record('boost', 'TURBO BOOST', 70);
+    },
+    wake: () => {
+      dirty = true;
+      wake();
+    },
+  });
+
+  const playerVel3 = new THREE.Vector3();
+  const worldInteract = new WorldInteract({
+    scene,
+    walk,
+    phone,
+    getPlayerPos: () => ctl.pos,
+    getPlayerFeet: () => ctl.feet,
+    getPlayerYaw: () => ctl.yaw,
+    getPlayerVel: () => playerVel3.set(ctl.actualVel.x, ctl.vy, ctl.actualVel.y),
+    isWalkMode: () => !captureMode && ctl.mode === 'walk' && !(onboardingRef?.isOpen ?? false),
+    isRidingOrDriving: () => buses.isRiding || driver.active,
+    setSwimming: (waterY, depth) => ctl.setSwimming(waterY, depth),
+    applyImpulse: (vx, vy, vz) => ctl.applyImpulse(vx, vy, vz),
+    setSpeedBoost: (seconds, factor) => ctl.setExternalBoost(seconds, factor),
+    setSeatedPose: (x, feetY, z, yaw) => {
+      exitBus(true);
+      setBiking(false, true);
+      ctl.setPose({ x, y: feetY + EYE, z }, yaw, -0.08, 'walk');
+      character.emote = 3;
+    },
+    onSitChange: (sitting) => {
+      if (!sitting && character.emote === 3) character.emote = 0;
+      dirty = true;
+      wake();
+    },
+    spendCredits: (amount) => {
+      if (missions.credits < amount) return false;
+      missions.spendCredits(amount);
+      return true;
+    },
+    onEvent: (kind, label, points) => {
+      if (kind === 'cannonball' || kind === 'lap' || kind === 'goal' || kind === 'geyser' || kind === 'diving_board') {
+        arcade.record(kind === 'goal' ? 'stunt' : kind === 'geyser' ? 'ramp' : 'stunt', label, points);
+        onboarding.completeTask('stunt');
+      } else if (kind === 'drink') {
+        arcade.record('boost', label, points);
+      }
+    },
+    onToast: (msg, ms) => showToast(msg, ms),
+    wake: () => {
+      dirty = true;
+      wake();
+    },
+  });
+
+  const onboarding = new GameOnboarding({
+    phone,
+    getInitialName: () => mp.localName,
+    trySetName: (raw) => {
+      const res = mp.trySetName(raw);
+      if (res.ok) chat.setName(res.name);
+      return res;
+    },
+    onStart: (mode: StartMode) => {
+      sfx.playUiClick();
+      if (mode === 'freeroam') {
+        weapons.setForm('student');
+        weapons.setWeapon('smg');
+        dialogue.trigger('spawn');
+      } else if (mode === 'missions') {
+        weapons.setForm('student');
+        weapons.setWeapon('none');
+        missions.startById('rogue-d1');
+        onboarding.completeTask('transit');
+      } else if (mode === 'explorer') {
+        weapons.setWeapon('none');
+        weapons.setForm('cat');
+        showToast('Cat mode active — chase Gold Stars, hit Jump Ramps, or press X for Chicken glide!', 3400);
+      }
+      dirty = true;
+      wake();
+    },
+    onOpenChange: () => {
+      syncInputLock();
+      dirty = true;
+      wake();
+    },
+    onTaskReward: (_id, label, credits) => {
+      missions.addCredits(credits);
+      sfx.playPickup(4);
+      showToast(`Starter Goal: ${label} · +$${credits}`, 2500);
+    },
+    onCompleteAll: (bonus) => {
+      missions.addCredits(bonus);
+      sfx.playRankUp();
+      arcade.record('mission_pass', 'STARTER GRADUATE', 400);
+      showToast(`All Starter Goals Complete! +$${bonus} Bonus`, 3600);
+    },
+    onUiClick: () => sfx.playUiClick(),
+    onSelectMission: (id) => {
+      if (missions.startById(id)) {
+        onboarding.completeTask('transit');
+        showToast('Mission active — follow the yellow waypoint!', 2600);
+      }
+    },
+    getMissions: () => missions.listMissions(),
+  });
+  onboardingRef = onboarding;
+  document.querySelector('#toy-bar')?.append(onboarding.createHelpButton());
+  syncInputLock();
   people.onTrack = (t) => tracker.set(t);
   people.onVoice = (voice, words, far) => sfx.playVoice(voice, words, far);
   tracker.onOpen = () => toys.togglePassport();
@@ -593,6 +787,8 @@ async function boot() {
       ctl.clearInput();
       dialogue.trigger('hijack_bus');
       dialogue.addHeat(1.1);
+      arcade.record('bus_hijack', 'BUS HIJACK', 160);
+      onboarding.completeTask('transit');
       wake();
     },
     leave: () => exitBus(true),
@@ -622,11 +818,18 @@ async function boot() {
         : `${catRes.cat.name}: ${catRes.reaction}`;
       showToast(msg, 3000);
       dialogue.trigger('pet_cat', { name: catRes.cat.name });
+      arcade.record('pet_cat', `PET ${catRes.cat.name.toUpperCase()}`, 120);
+      onboarding.completeTask('stunt');
       dirty = true;
       wake();
       return;
     }
     if (missions.prompt && missions.interact()) {
+      dirty = true;
+      wake();
+      return;
+    }
+    if (worldInteract.prompt && worldInteract.interact()) {
       dirty = true;
       wake();
       return;
@@ -646,6 +849,7 @@ async function boot() {
       }
       const dest = busInfo.atStop && busInfo.currentStop ? busInfo.currentStop : busInfo.nextStop;
       showToast(`Boarded ${busInfo.routeId}${dest ? ` · Next: ${dest}` : ''}`, 3000);
+      onboarding.completeTask('transit');
       dirty = true;
       wake();
       return;
@@ -922,6 +1126,7 @@ async function boot() {
       bikeLean: 0,
       wheelSpin: 0,
       gliding: false,
+      swimming: false,
     },
     mpPose: LocalPose = {
       x: 0,
@@ -956,7 +1161,9 @@ async function boot() {
     lost = false,
     urlTimer = 0,
     spawnIntroDone = false,
-    airPeakHeight = 0;
+    airPeakHeight = 0,
+    glideTimer = 0,
+    moveDistAccum = 0;
 
   const syncAddress = () => {
     writeUrl({
@@ -1124,20 +1331,32 @@ async function boot() {
       charMotion.bikeLean = ctl.bikeLean;
       charMotion.wheelSpin = ctl.wheelSpin;
       charMotion.gliding = ctl.gliding;
+      charMotion.swimming = ctl.swimming;
       character.update(dt, charMotion);
     }
 
     if (!captureMode) {
       if (ctl.mode === 'walk' && !ride) {
-        if (!ctl.grounded) {
+        if (!ctl.grounded && !ctl.swimming) {
           const h = ctl.feet - ctl.groundY;
           if (h > airPeakHeight) airPeakHeight = h;
         } else {
           if (airPeakHeight > 4.5) dialogue.trigger('big_air');
           airPeakHeight = 0;
         }
+        if (ctl.gliding) {
+          glideTimer += dt;
+          if (glideTimer >= 2.2) {
+            glideTimer = 0;
+            arcade.record('glide', 'CHICKEN GLIDE', 120);
+            onboarding.completeTask('stunt');
+          }
+        } else {
+          glideTimer = 0;
+        }
       } else {
         airPeakHeight = 0;
+        glideTimer = 0;
       }
       const catHit = cats.update(dt, ctl.pos, ctl.camPos);
       nearbyCat = ctl.mode === 'walk' && !ride ? catHit : null;
@@ -1146,9 +1365,16 @@ async function boot() {
       weapons.update(dt);
       security.update(dt);
       missions.update(dt);
+      sandbox.update(dt);
+      worldInteract.update(dt);
+      arcade.update(dt);
       dialogue.update(dt);
       minimap.update(dt);
       const speedLen = ctl.actualVel.length();
+      if (onboarding.started && !onboarding.isOpen && speedLen > 0.6) {
+        moveDistAccum += speedLen * dt;
+        if (moveDistAccum >= 3.5) onboarding.completeTask('move');
+      }
       mpPose.x = ride ? ride.x : ctl.pos.x;
       mpPose.y = ride ? ride.y : ctl.mode === 'walk' ? ctl.feet : ctl.pos.y - EYE;
       mpPose.z = ride ? ride.z : ctl.pos.z;
@@ -1190,6 +1416,8 @@ async function boot() {
         nextLabel = phone ? `Pet ${nearbyCat.name}` : `[E] Pet ${nearbyCat.name}`;
       } else if (missions.prompt) {
         nextLabel = phone ? missions.prompt : `[E] ${missions.prompt}`;
+      } else if (worldInteract.prompt) {
+        nextLabel = phone ? worldInteract.prompt : `[E] ${worldInteract.prompt}`;
       } else if (toys.prompt) {
         nextLabel = phone ? toys.prompt : `[E] ${toys.prompt}`;
       } else if (nearbyBus) {
@@ -1240,7 +1468,7 @@ async function boot() {
       liveBus = !captureMode && fastGpu && buses.group.children.some((c) => c.visible),
       worldAnim = !captureMode && (cats.activeAnimation || mp.active || people.active || missions.busy),
       worldBusy = (!captureMode && !!ride) || (fastGpu && (worldAnim || liveBus));
-    if (charBusy || worldBusy || toys.busy || weapons.busy || missions.active || security.active) dirty = true;
+    if (charBusy || worldBusy || toys.busy || weapons.busy || missions.active || security.active || sandbox.busy || worldInteract.busy) dirty = true;
 
     if (dirty) {
       dirty = false;
@@ -1342,10 +1570,10 @@ async function boot() {
         }
         if (forestReady && !window.__nus.ready) {
           window.__nus.ready = true;
-          if (!captureMode && !spawnIntroDone) {
+          if (!captureMode && !spawnIntroDone && !onboarding.isOpen) {
             spawnIntroDone = true;
             window.setTimeout(() => {
-              if (!captureMode) dialogue.trigger('spawn');
+              if (!captureMode && !onboarding.isOpen) dialogue.trigger('spawn');
             }, 900);
           }
         }
@@ -1354,7 +1582,19 @@ async function boot() {
     }
 
     // Stop full-rate rendering when idle; keep live animations smooth on fast GPUs.
-    if (dirty || didPump || ctl.active() || charBusy || worldBusy || toys.busy || weapons.busy || missions.active || security.active) {
+    if (
+      dirty ||
+      didPump ||
+      ctl.active() ||
+      charBusy ||
+      worldBusy ||
+      toys.busy ||
+      weapons.busy ||
+      missions.active ||
+      security.active ||
+      sandbox.busy ||
+      worldInteract.busy
+    ) {
       wasRaf = true;
       if (!rafId) rafId = requestAnimationFrame(tick);
     } else {
@@ -1400,6 +1640,10 @@ async function boot() {
       weapons.setHidden(true);
       security.setHidden(true);
       missions.setHidden(true);
+      onboarding.setHidden(true);
+      arcade.setHidden(true);
+      sandbox.setHidden(true);
+      worldInteract.setHidden(true);
       settingsUi.setHidden(true);
       meter.setVisible(false);
       toys.hide();
@@ -1444,6 +1688,10 @@ async function boot() {
     security,
     missions,
     settings: settingsUi,
+    onboarding,
+    arcade,
+    sandbox,
+    worldInteract,
   });
 
   resize();

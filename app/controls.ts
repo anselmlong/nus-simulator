@@ -144,6 +144,11 @@ export class Controls {
   private shakeTime = 0;
   private armed = false;
   private firingPointerId: number | null = null;
+  private swimWaterY: number | null = null;
+  private swimDepth = 1.6;
+  private swimLeapTimer = 0;
+  private externalBoostFactor = 1;
+  private externalBoostTimer = 0;
   private targetCamDist = CAM_DIST_DEFAULT;
   private pivot = new THREE.Vector3();
   private pivotInit = false;
@@ -492,6 +497,47 @@ export class Controls {
     if (!armed) this.stopFiring();
   }
 
+  /** True while actively swimming in a campus pool in walk mode. */
+  get swimming(): boolean {
+    return this.mode === 'walk' && this.swimWaterY !== null;
+  }
+
+  /** Enter or exit swimming physics at water surface `waterY` (meters) and pool depth. */
+  setSwimming(waterY: number | null, depth = 1.6): void {
+    if (waterY !== null) {
+      if (this.swimWaterY === null) {
+        if (this.biking) {
+          this.biking = false;
+          this.bikeHeadingInit = false;
+          this.bikeLean = 0;
+          this.bikeSteer = 0;
+          this.stunt.reset();
+        }
+        // Damp vertical drop cleanly so diving off a board splashes in smoothly without crashing through the floor.
+        this.vy = THREE.MathUtils.clamp(this.vy * 0.36, -5.2, 5.2);
+        this.gliding = false;
+        this.flapTimer = 0;
+        this.impulseAir = false;
+        this.grounded = false;
+        this.settling = true;
+        this.onActivity?.();
+      }
+      this.swimWaterY = waterY;
+      this.swimDepth = depth;
+    } else if (this.swimWaterY !== null) {
+      this.swimWaterY = null;
+      this.settling = true;
+      this.onActivity?.();
+    }
+  }
+
+  /** Apply a temporary external horizontal speed multiplier (e.g. energy drink Sugar Rush). */
+  setExternalBoost(seconds: number, factor: number): void {
+    this.externalBoostTimer = Math.max(this.externalBoostTimer, seconds);
+    this.externalBoostFactor = Math.max(this.externalBoostFactor, factor);
+    this.onActivity?.();
+  }
+
   /** Set vertical flight input from mobile Up (1) / Down (-1) hold buttons. */
   setFlyVertical(dir: -1 | 0 | 1) {
     if (this.flyVertical === dir) return;
@@ -716,6 +762,16 @@ export class Controls {
     if (this.mode !== 'walk') return;
     if (this.pendingLand && this.pendingLand.kind === 'land') return;
     if (!this.walk.loaded(this.pos.x, this.pos.z)) return;
+    if (this.swimming) {
+      this.onJump?.();
+      this.vy = 8.4;
+      this.grounded = false;
+      this.coyote = 0;
+      this.settling = true;
+      this.swimLeapTimer = 0.65;
+      this.onActivity?.();
+      return;
+    }
     if (this.grounded || this.coyote > 0) {
       this.onJump?.();
       const jumpMul = !this.biking && !this.riding ? FORM_CONFIG[this.form].jumpMul : 1;
@@ -775,6 +831,8 @@ export class Controls {
     this.gliding = false;
     this.flapTimer = 0;
     this.impulseAir = false;
+    this.swimWaterY = null;
+    this.swimLeapTimer = 0;
     this.bikeHeadingInit = false;
     this.bikeLean = 0;
     this.bikeSteer = 0;
@@ -811,6 +869,8 @@ export class Controls {
     this.gliding = false;
     this.flapTimer = 0;
     this.impulseAir = false;
+    this.swimWaterY = null;
+    this.swimLeapTimer = 0;
     this.bikeHeadingInit = false;
     this.bikeLean = 0;
     this.bikeSteer = 0;
@@ -853,6 +913,8 @@ export class Controls {
     this.gliding = false;
     this.flapTimer = 0;
     this.impulseAir = false;
+    this.swimWaterY = null;
+    this.swimLeapTimer = 0;
     this.bikeHeadingInit = false;
     this.bikeLean = 0;
     this.bikeSteer = 0;
@@ -885,6 +947,8 @@ export class Controls {
     this.gliding = false;
     this.flapTimer = 0;
     this.impulseAir = false;
+    this.swimWaterY = null;
+    this.swimLeapTimer = 0;
     this.bikeHeadingInit = false;
     this.bikeLean = 0;
     this.bikeSteer = 0;
@@ -1102,6 +1166,7 @@ export class Controls {
       this.vel.lengthSq() > 1e-4 ||
       !this.grounded ||
       this.settling ||
+      this.swimming ||
       (this.biking && this.stunt.busy) ||
       this.camSettling ||
       this.pendingLand !== null
@@ -1199,9 +1264,112 @@ export class Controls {
     const inputMag = Math.min(1, wantRawMag);
 
     if (w) {
-      const fast = k('ShiftLeft', 'ShiftRight') === 1 || this.stickSprint;
+      if (this.externalBoostTimer > 0) {
+        this.externalBoostTimer = Math.max(0, this.externalBoostTimer - dt);
+        if (this.externalBoostTimer <= 0) this.externalBoostFactor = 1;
+      }
+      if (this.swimLeapTimer > 0) {
+        this.swimLeapTimer = Math.max(0, this.swimLeapTimer - dt);
+      }
 
-      if (biking) {
+      const fast = k('ShiftLeft', 'ShiftRight') === 1 || this.stickSprint;
+      const swimming = this.swimWaterY !== null;
+
+      if (swimming) {
+        this.bikeHeadingInit = false;
+        if (this.stunt.busy) this.stunt.reset();
+        this.bikeSteer *= Math.exp(-dt * 12);
+        this.bikeLean *= Math.exp(-dt * 12);
+        if (Math.abs(this.bikeSteer) < 1e-4) this.bikeSteer = 0;
+        if (Math.abs(this.bikeLean) < 1e-4) this.bikeLean = 0;
+
+        const swimSpeed = (fast ? 6.8 : 4.8) * this.boost * this.externalBoostFactor;
+        this.sprinting = fast && inputMag > 0.2;
+        if (inputMag > 0.05) this.moveDir.set(wantX, wantZ);
+        else this.moveDir.set(0, 0);
+
+        const kSwim = 1 - Math.exp(-dt * (inputMag > 0.05 ? 5.2 : 3.2));
+        this.vel.x += (wantX * swimSpeed - this.vel.x) * kSwim;
+        this.vel.z += (wantZ * swimSpeed - this.vel.z) * kSwim;
+        this.vel.y = 0;
+
+        const waterY = this.swimWaterY!;
+        const floatSubmerge = Math.max(0.18, this.currentEye - 0.44);
+        const targetFeet = waterY - floatSubmerge;
+        const minSwimFeet = waterY - Math.max(floatSubmerge + 0.37, Math.min(this.swimDepth - 0.05, floatSubmerge + 0.45));
+
+        const nx = this.pos.x + this.vel.x * dt;
+        const nz = this.pos.z + this.vel.z * dt;
+        if (this.walk.loaded(this.pos.x, this.pos.z)) {
+          const leaping = this.swimLeapTimer > 0 || this.vy > 2;
+          // Allow stepping cleanly over low <= 1.1 m pool coping rims when jumping out of water.
+          const moveY = leaping ? Math.max(this.feet, waterY + 0.55) : Math.max(this.feet, waterY - 0.55);
+          let res = this.walk.move(this.pos.x, this.pos.z, nx, nz, moveY);
+          if (leaping && res.blocked) {
+            const clearRes = this.walk.move(this.pos.x, this.pos.z, nx, nz, Math.max(moveY, this.feet + 1.1));
+            if (!clearRes.unloaded && !this.walk.isInsideBuilding(clearRes.x, clearRes.z, clearRes.y)) {
+              res = clearRes;
+            }
+          }
+          this.pos.x = res.x;
+          this.pos.z = res.z;
+
+          if ((this.swimLeapTimer > 0 && this.vy > 0) || this.feet > targetFeet + 0.22) {
+            this.vy = Math.max(-24, this.vy - GRAVITY * dt);
+            let nextFeet = this.feet + this.vy * dt;
+            if (this.vy > 0) {
+              const ceil = this.walk.ceiling(this.pos.x, this.pos.z, this.feet + Walk.TALL - 0.1, nextFeet + Walk.TALL);
+              if (ceil !== null) {
+                nextFeet = Math.min(nextFeet, ceil - Walk.TALL);
+                this.vy = 0;
+              }
+            }
+            const deckBelow = this.walk.surfaceBelow(this.pos.x, this.pos.z, Math.max(this.feet, nextFeet) + 0.15);
+            if (this.vy <= 0 && deckBelow !== null && deckBelow >= waterY - 0.12 && nextFeet <= deckBelow) {
+              this.feet = deckBelow;
+              this.groundY = deckBelow;
+              this.vy = 0;
+              this.grounded = true;
+            } else {
+              this.feet = nextFeet;
+              this.grounded = false;
+            }
+          } else {
+            const err = targetFeet - this.feet;
+            this.vy += (err * 24.0 - this.vy * 6.0) * dt;
+            this.feet += this.vy * dt;
+            if (this.feet < minSwimFeet) {
+              this.feet = minSwimFeet;
+              if (this.vy < 0) this.vy *= -0.15;
+            }
+            const poolFloor = this.walk.surfaceBelow(this.pos.x, this.pos.z, waterY + 0.05);
+            if (poolFloor !== null && poolFloor < waterY - 0.35) {
+              this.groundY = poolFloor;
+              if (this.feet < poolFloor) {
+                this.feet = poolFloor;
+                if (this.vy < 0) this.vy = 0;
+              }
+            } else {
+              this.groundY = minSwimFeet;
+            }
+            this.grounded = false;
+          }
+          this.settling = Math.abs(this.vy) > 0.02 || Math.abs(this.feet - targetFeet) > 0.01;
+
+          if (!this.smoothFeetInit) {
+            this.smoothFeet = this.feet;
+            this.smoothFeetInit = true;
+          } else {
+            this.smoothFeet += (this.feet - this.smoothFeet) * (1 - Math.exp(-dt * 18));
+            if (Math.abs(this.feet - this.smoothFeet) < 0.001) this.smoothFeet = this.feet;
+          }
+          this.pos.y = this.feet + this.currentEye;
+        } else {
+          this.vel.set(0, 0, 0);
+        }
+
+        if (inputMag < 0.05 && this.vel.lengthSq() < 0.04 * 0.04) this.vel.set(0, 0, 0);
+      } else if (biking) {
         if (!this.bikeHeadingInit) {
           this.bikeHeading = this.yaw;
           this.bikeHeadingInit = true;
@@ -1228,7 +1396,10 @@ export class Controls {
             const turnStep = THREE.MathUtils.clamp(diff, -maxTurn * dt, maxTurn * dt);
             this.bikeHeading += turnStep;
 
-            const topSpeed = (fast ? BIKE_SPRINT_SPEED : BIKE_CRUISE_SPEED) * inputMag * Math.min(1.3, this.boost);
+            const topSpeed =
+              (fast ? BIKE_SPRINT_SPEED : BIKE_CRUISE_SPEED) *
+              inputMag *
+              Math.min(1.5, this.boost * this.externalBoostFactor);
             const accelRate = topSpeed > curSpeed ? 4.4 : 5.5;
             const nextSpeed = curSpeed + (topSpeed - curSpeed) * (1 - Math.exp(-dt * accelRate));
             this.vel.x = Math.sin(this.bikeHeading) * nextSpeed;
@@ -1273,7 +1444,7 @@ export class Controls {
         if (Math.abs(this.bikeLean) < 1e-4) this.bikeLean = 0;
 
         const speedMul = !this.riding ? FORM_CONFIG[this.form].speedMul : 1;
-        const speed = (fast ? 6.5 : 3.2) * this.boost * speedMul;
+        const speed = (fast ? 6.5 : 3.2) * this.boost * this.externalBoostFactor * speedMul;
         this.sprinting = fast && inputMag > 0.2;
         if (inputMag > 0.05) this.moveDir.set(wantX, wantZ);
         else this.moveDir.set(0, 0);
@@ -1308,11 +1479,13 @@ export class Controls {
         }
       }
 
+      if (!swimming) {
       if (this.coyote > 0) this.coyote = Math.max(0, this.coyote - dt);
       const nx = this.pos.x + this.vel.x * dt,
         nz = this.pos.z + this.vel.z * dt;
       if (this.walk.loaded(this.pos.x, this.pos.z)) {
-        const res = this.walk.move(this.pos.x, this.pos.z, nx, nz, this.feet);
+        const moveY = this.swimLeapTimer > 0 ? Math.max(this.feet, this.feet + 0.5) : this.feet;
+        const res = this.walk.move(this.pos.x, this.pos.z, nx, nz, moveY);
         this.pos.x = res.x;
         this.pos.z = res.z;
         if (biking && res.blocked) {
@@ -1417,6 +1590,7 @@ export class Controls {
       }
 
       if (inputMag < 0.05 && this.vel.lengthSq() < 0.04 * 0.04) this.vel.set(0, 0, 0);
+      }
     } else {
       // Minecraft creative flight: flat yaw-relative WASD, Space up, Shift/Q down, Ctrl or 2xW boost (2.2x).
       this.gliding = false;
@@ -1463,7 +1637,8 @@ export class Controls {
 
     const avx = (this.pos.x - px0) / dt,
       avz = (this.pos.z - pz0) / dt;
-    const maxPlausible = biking || this.boost > 1 || this.impulseAir || !this.grounded ? 40 : 16;
+    const maxPlausible =
+      biking || this.boost > 1 || this.externalBoostFactor > 1 || this.impulseAir || !this.grounded ? 40 : 16;
     if (Math.hypot(avx, avz) > maxPlausible) {
       this.actualVel.set(0, 0);
     } else {

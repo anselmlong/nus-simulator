@@ -1,0 +1,78 @@
+/* Interactive campus environment HUD: subtle swimming pill & waterline glow. */
+
+#swim-vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow:
+    inset 0 0 84px rgba(34, 211, 238, 0.24),
+    inset 0 0 22px rgba(56, 189, 248, 0.18);
+  transition: opacity 0.28s ease-out;
+}
+
+#swim-vignette.active {
+  opacity: 1;
+}
+
+#swim-hud {
+  position: fixed;
+  left: 50%;
+  top: calc(var(--top) + 4px);
+  transform: translateX(-50%);
+  z-index: 19;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  max-width: calc(100vw - 2 * var(--edge));
+  border-radius: var(--round);
+  background: var(--bg);
+  border: 1px solid rgba(34, 211, 238, 0.5);
+  border-left: 3px solid #22d3ee;
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: var(--ink);
+  font-family: var(--font-hud);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+  transition: top 0.16s ease-out;
+}
+
+body:has(#mission-hud:not([hidden])) #swim-hud,
+body:has(#toast:not([hidden])) #swim-hud {
+  top: calc(var(--top) + 64px);
+}
+
+#swim-hud .swim-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #22d3ee;
+  box-shadow: 0 0 10px rgba(34, 211, 238, 0.9);
+  flex: none;
+}
+
+#swim-hud .swim-hint {
+  color: #67e8f9;
+}
+
+body.low-power #swim-hud {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+@media (pointer: coarse) {
+  #swim-hud {
+    bottom: auto;
+    top: calc(var(--top) + 56px);
+    font-size: 12px;
+    padding: 6px 12px;
+  }
+}

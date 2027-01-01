@@ -3019,6 +3019,297 @@ export class CampusAudio {
       // Already disconnected.
     }
   }
+
+  // ---------------------------------------------------------------------------
+  // 9. Arcade Score, Combo, Rank & Obstacle SFX
+  // ---------------------------------------------------------------------------
+
+  playPickup(streak = 1): void {
+    const ctx = this.readyContext();
+    if (!ctx || !this.masterPreGain) return;
+
+    const now = ctx.currentTime;
+    const clampedStreak = clamp(Math.round(streak), 1, 10);
+    // Crisp 2-note coin/star chime climbing smoothly by semitone across streak 1..10
+    const root = 783.99 * Math.pow(2, (clampedStreak - 1) / 12);
+    const fifth = root * 1.4983;
+
+    this.playChimeNote(ctx, now, root, 0.13, 0.115, 'triangle');
+    this.playChimeNote(ctx, now + 0.056, fifth, 0.24, 0.125, 'triangle');
+
+    // Sparkling high glint on the second note
+    this.playToneSweep(ctx, {
+      type: 'sine',
+      startTime: now + 0.058,
+      duration: 0.14,
+      freqStart: fifth * 2,
+      freqEnd: fifth * 2.02,
+      gain: 0.036,
+      attack: 0.004,
+    });
+  }
+
+  playBoostPad(): void {
+    const ctx = this.readyContext();
+    if (!ctx || !this.masterPreGain) return;
+
+    const now = ctx.currentTime;
+    const dur = 0.38;
+
+    // Punchy low acceleration kick
+    this.playToneSweep(ctx, {
+      type: 'sine',
+      startTime: now,
+      duration: 0.13,
+      freqStart: 148,
+      freqEnd: 62,
+      gain: 0.16,
+      attack: 0.004,
+    });
+
+    // Filtered air/turbine rush
+    this.playNoiseBurst(ctx, this.whiteNoise, {
+      startTime: now,
+      duration: 0.36,
+      filterType: 'bandpass',
+      freqStart: 520,
+      freqEnd: 4100,
+      q: 2.1,
+      gain: 0.12,
+      attack: 0.02,
+    });
+
+    // Futuristic upward dual-oscillator synth whoosh
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.Q.setValueAtTime(2.8, now);
+    filter.frequency.setValueAtTime(380, now);
+    filter.frequency.exponentialRampToValueAtTime(3000, now + 0.22);
+    filter.frequency.exponentialRampToValueAtTime(1450, now + dur);
+
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, now);
+    env.gain.linearRampToValueAtTime(0.15, now + 0.024);
+    env.gain.setValueAtTime(0.13, now + 0.18);
+    env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+    const oscA = ctx.createOscillator();
+    oscA.type = 'sawtooth';
+    oscA.frequency.setValueAtTime(220, now);
+    oscA.frequency.exponentialRampToValueAtTime(880, now + dur);
+
+    const oscB = ctx.createOscillator();
+    oscB.type = 'triangle';
+    oscB.frequency.setValueAtTime(330, now);
+    oscB.frequency.exponentialRampToValueAtTime(1320, now + dur);
+
+    oscA.connect(filter);
+    oscB.connect(filter);
+    filter.connect(env);
+    env.connect(this.masterPreGain);
+
+    oscA.start(now);
+    oscB.start(now);
+    oscA.stop(now + dur + 0.02);
+    oscB.stop(now + dur + 0.02);
+
+    oscA.onended = () => {
+      this.safeDisconnect(oscA);
+      this.safeDisconnect(oscB);
+      this.safeDisconnect(filter);
+      this.safeDisconnect(env);
+    };
+  }
+
+  playRampLaunch(): void {
+    const ctx = this.readyContext();
+    if (!ctx || !this.masterPreGain) return;
+
+    const now = ctx.currentTime;
+
+    // Punchy low ramp-deck thump
+    this.playToneSweep(ctx, {
+      type: 'sine',
+      startTime: now,
+      duration: 0.14,
+      freqStart: 158,
+      freqEnd: 44,
+      gain: 0.27,
+      attack: 0.003,
+    });
+
+    // Springy upward launch pitch sweep
+    this.playToneSweep(ctx, {
+      type: 'triangle',
+      startTime: now + 0.008,
+      duration: 0.29,
+      freqStart: 185,
+      freqEnd: 740,
+      gain: 0.15,
+      attack: 0.012,
+    });
+    this.playToneSweep(ctx, {
+      type: 'sine',
+      startTime: now + 0.02,
+      duration: 0.25,
+      freqStart: 370,
+      freqEnd: 1180,
+      gain: 0.07,
+      attack: 0.015,
+    });
+
+    // Upward air-launch swoosh
+    this.playNoiseBurst(ctx, this.pinkNoise, {
+      startTime: now + 0.01,
+      duration: 0.34,
+      filterType: 'bandpass',
+      freqStart: 340,
+      freqEnd: 2450,
+      q: 1.45,
+      gain: 0.13,
+      attack: 0.02,
+    });
+  }
+
+  playCombo(mult: number): void {
+    const ctx = this.readyContext();
+    if (!ctx || !this.masterPreGain) return;
+
+    const now = ctx.currentTime;
+    const m = clamp(Math.round(mult), 2, 8);
+    // Rising scale for multipliers 2..8 — crisp, brief (~0.18s), non-fatiguing
+    const scale = [523.25, 587.33, 659.25, 739.99, 783.99, 880.0, 987.77];
+    const base = scale[m - 2] ?? 523.25;
+
+    this.playChimeNote(ctx, now, base, 0.105, 0.085, 'triangle');
+    this.playChimeNote(ctx, now + 0.046, base * 1.2599, 0.135, 0.095, 'triangle');
+
+    if (m >= 5) {
+      this.playToneSweep(ctx, {
+        type: 'sine',
+        startTime: now + 0.05,
+        duration: 0.125,
+        freqStart: base * 1.4983,
+        freqEnd: base * 1.508,
+        gain: 0.042,
+        attack: 0.006,
+      });
+    }
+  }
+
+  playRankUp(): void {
+    const ctx = this.readyContext();
+    if (!ctx || !this.masterPreGain) return;
+
+    const now = ctx.currentTime;
+
+    // 1. Punchy GTA-style bass foundation
+    this.playToneSweep(ctx, {
+      type: 'sine',
+      startTime: now,
+      duration: 0.22,
+      freqStart: 110,
+      freqEnd: 55,
+      gain: 0.24,
+      attack: 0.005,
+    });
+    this.playToneSweep(ctx, {
+      type: 'sine',
+      startTime: now + 0.19,
+      duration: 0.72,
+      freqStart: 146.83,
+      freqEnd: 73.42,
+      gain: 0.26,
+      attack: 0.008,
+    });
+
+    // 2. Quick rising brass lead-in (D4 -> F#4)
+    this.playChimeNote(ctx, now, 293.66, 0.11, 0.11, 'sawtooth');
+    this.playChimeNote(ctx, now + 0.095, 369.99, 0.11, 0.115, 'sawtooth');
+
+    // 3. Triumphant sustained Dmaj9 brass/synth fanfare chord (~0.95s total)
+    const chordStart = now + 0.19;
+    const chordDur = 0.76;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.Q.setValueAtTime(1.3, chordStart);
+    filter.frequency.setValueAtTime(720, chordStart);
+    filter.frequency.exponentialRampToValueAtTime(3200, chordStart + 0.11);
+    filter.frequency.exponentialRampToValueAtTime(1250, chordStart + chordDur);
+
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, chordStart);
+    env.gain.linearRampToValueAtTime(0.175, chordStart + 0.045);
+    env.gain.setValueAtTime(0.145, chordStart + 0.34);
+    env.gain.exponentialRampToValueAtTime(0.0001, chordStart + chordDur);
+
+    filter.connect(env);
+    env.connect(this.masterPreGain);
+
+    // Dmaj9: D4, F#4, A4, C#5, E5
+    const voices: ReadonlyArray<readonly [number, OscillatorType]> = [
+      [293.66, 'sawtooth'],
+      [369.99, 'triangle'],
+      [440.0, 'sawtooth'],
+      [554.37, 'triangle'],
+      [659.25, 'sawtooth'],
+    ];
+    const oscs: OscillatorNode[] = [];
+    for (const [freq, type] of voices) {
+      const osc = ctx.createOscillator();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, chordStart);
+      osc.connect(filter);
+      osc.start(chordStart);
+      osc.stop(chordStart + chordDur + 0.03);
+      oscs.push(osc);
+    }
+
+    oscs[0].onended = () => {
+      for (const o of oscs) this.safeDisconnect(o);
+      this.safeDisconnect(filter);
+      this.safeDisconnect(env);
+    };
+
+    // 4. Sparkling top chime cascade over the Dmaj9 chord
+    const shimmer: ReadonlyArray<readonly [number, number]> = [
+      [0.19, 587.33],
+      [0.245, 739.99],
+      [0.3, 880.0],
+      [0.355, 1108.73],
+      [0.41, 1318.51],
+    ];
+    for (const [offset, freq] of shimmer) {
+      this.playChimeNote(ctx, now + offset, freq, 0.48, 0.085, 'triangle');
+    }
+  }
+
+  playUiClick(): void {
+    const ctx = this.readyContext();
+    if (!ctx || !this.masterPreGain) return;
+
+    const now = ctx.currentTime;
+    // Crisp subtle 22ms tactical UI click
+    this.playToneSweep(ctx, {
+      type: 'triangle',
+      startTime: now,
+      duration: 0.022,
+      freqStart: 1680,
+      freqEnd: 920,
+      gain: 0.065,
+      attack: 0.0015,
+    });
+    this.playNoiseBurst(ctx, this.whiteNoise, {
+      startTime: now,
+      duration: 0.012,
+      filterType: 'highpass',
+      freqStart: 3200,
+      freqEnd: 3200,
+      q: 1.0,
+      gain: 0.04,
+      attack: 0.001,
+    });
+  }
 }
 
 export const sfx = new CampusAudio();
