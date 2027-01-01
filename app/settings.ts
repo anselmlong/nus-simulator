@@ -2,6 +2,7 @@ import './settings.css';
 import type { ShadowMode } from './shadows.ts';
 
 export type QualityPreset = 'low' | 'medium' | 'high' | 'custom';
+export type PomMode = 'off' | 'medium' | 'hyper';
 
 export interface RenderSettings {
   preset: QualityPreset;
@@ -13,6 +14,8 @@ export interface RenderSettings {
   treeDetail: number;
   /** Shadow map mode */
   shadows: ShadowMode;
+  /** PBR Parallax Occlusion Mapping level */
+  pom: PomMode;
   /** Camera far clip in metres (1100..4200) */
   drawDistance: number;
   /** GPU tile cache budget in MB (100..260) */
@@ -31,6 +34,7 @@ const PRESETS: Record<NamedPreset, Omit<RenderSettings, 'preset' | 'showFps'>> =
     tileDetail: 0.55,
     treeDetail: 0.45,
     shadows: 'off',
+    pom: 'off',
     drawDistance: 1200,
     budgetMB: 110,
   },
@@ -39,6 +43,7 @@ const PRESETS: Record<NamedPreset, Omit<RenderSettings, 'preset' | 'showFps'>> =
     tileDetail: 0.78,
     treeDetail: 0.7,
     shadows: 'low',
+    pom: 'medium',
     drawDistance: 2400,
     budgetMB: 170,
   },
@@ -47,6 +52,7 @@ const PRESETS: Record<NamedPreset, Omit<RenderSettings, 'preset' | 'showFps'>> =
     tileDetail: 1.0,
     treeDetail: 1.0,
     shadows: 'high',
+    pom: 'hyper',
     drawDistance: 4200,
     budgetMB: 260,
   },
@@ -55,6 +61,7 @@ const PRESETS: Record<NamedPreset, Omit<RenderSettings, 'preset' | 'showFps'>> =
 const clamp = (n: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, n));
 
 const isShadowMode = (v: unknown): v is ShadowMode => v === 'off' || v === 'low' || v === 'high';
+const isPomMode = (v: unknown): v is PomMode => v === 'off' || v === 'medium' || v === 'hyper';
 
 const isNamedPreset = (v: unknown): v is NamedPreset => v === 'low' || v === 'medium' || v === 'high';
 
@@ -66,6 +73,7 @@ function detectPreset(s: Omit<RenderSettings, 'preset'>): QualityPreset {
       Math.abs(s.tileDetail - p.tileDetail) < 0.005 &&
       Math.abs(s.treeDetail - p.treeDetail) < 0.005 &&
       s.shadows === p.shadows &&
+      s.pom === p.pom &&
       Math.abs(s.drawDistance - p.drawDistance) <= 50 &&
       Math.abs(s.budgetMB - p.budgetMB) <= 5
     ) {
@@ -91,11 +99,12 @@ function sanitize(raw: Partial<Record<keyof RenderSettings, unknown>>, fallback:
   const tileDetail = Math.round(num(raw.tileDetail, 0.45, 1.0, fallback.tileDetail) * 100) / 100;
   const treeDetail = Math.round(num(raw.treeDetail, 0.3, 1.0, fallback.treeDetail) * 100) / 100;
   const shadows: ShadowMode = isShadowMode(raw.shadows) ? raw.shadows : fallback.shadows;
+  const pom: PomMode = isPomMode(raw.pom) ? raw.pom : fallback.pom;
   const drawDistance = Math.round(num(raw.drawDistance, 1100, 4200, fallback.drawDistance));
   const budgetMB = Math.round(num(raw.budgetMB, 100, 260, fallback.budgetMB));
   const showFps = typeof raw.showFps === 'boolean' ? raw.showFps : fallback.showFps;
 
-  const base = { renderScale, tileDetail, treeDetail, shadows, drawDistance, budgetMB, showFps };
+  const base = { renderScale, tileDetail, treeDetail, shadows, pom, drawDistance, budgetMB, showFps };
   const detected = detectPreset(base);
   const preset: QualityPreset =
     raw.preset === 'custom' ? (detected === 'custom' ? 'custom' : detected) : isNamedPreset(raw.preset) && raw.preset === detected ? raw.preset : detected;
@@ -157,6 +166,7 @@ export class RenderSettingsUI {
   private closeBtn: HTMLButtonElement;
   private presetBtns: Map<NamedPreset, HTMLButtonElement>;
   private shadowBtns: Map<ShadowMode, HTMLButtonElement>;
+  private pomBtns: Map<PomMode, HTMLButtonElement>;
   private scaleInput: HTMLInputElement;
   private scaleOut: HTMLOutputElement;
   private tileInput: HTMLInputElement;
@@ -236,6 +246,14 @@ export class RenderSettingsUI {
             <button type="button" data-shadow="high" aria-pressed="false">High</button>
           </div>
         </div>
+        <div class="settings-group">
+          <span class="settings-label">PBR depth (POM)</span>
+          <div class="settings-seg" role="group" aria-label="PBR depth">
+            <button type="button" data-pom="off" aria-pressed="false">Off</button>
+            <button type="button" data-pom="medium" aria-pressed="false">Medium</button>
+            <button type="button" data-pom="hyper" aria-pressed="false">Hyper</button>
+          </div>
+        </div>
         <label class="settings-toggle" for="settings-fps">
           <span>Show FPS</span>
           <input id="settings-fps" type="checkbox" />
@@ -270,6 +288,18 @@ export class RenderSettingsUI {
       b.addEventListener('click', () => {
         if (this.state.shadows === mode) return;
         this.state.shadows = mode;
+        this.state.preset = detectPreset(this.state);
+        this.commit();
+      });
+    }
+
+    this.pomBtns = new Map();
+    for (const b of this.panel.querySelectorAll<HTMLButtonElement>('button[data-pom]')) {
+      const mode = b.dataset.pom as PomMode;
+      this.pomBtns.set(mode, b);
+      b.addEventListener('click', () => {
+        if (this.state.pom === mode) return;
+        this.state.pom = mode;
         this.state.preset = detectPreset(this.state);
         this.commit();
       });
@@ -375,6 +405,9 @@ export class RenderSettingsUI {
     }
     for (const [mode, b] of this.shadowBtns) {
       b.setAttribute('aria-pressed', String(s.shadows === mode));
+    }
+    for (const [mode, b] of this.pomBtns) {
+      b.setAttribute('aria-pressed', String(s.pom === mode));
     }
 
     const scalePct = Math.round(s.renderScale * 100);

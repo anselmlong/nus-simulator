@@ -32,13 +32,7 @@
   font-weight: 400;
   letter-spacing: 0.05em;
   line-height: 1;
-  color: #4ade80;
-  text-shadow:
-    -1.5px -1.5px 0 #000,
-    1.5px -1.5px 0 #000,
-    -1.5px 1.5px 0 #000,
-    1.5px 1.5px 0 #000,
-    0 3px 0 #000;
+  color: var(--cash);
 }
 
 .credits-done {
@@ -107,8 +101,7 @@ body:has(#dock.open) #credits-pill.is-phone {
   transform: translateX(-50%);
   z-index: 20;
   width: min(360px, calc(100vw - 2 * var(--edge)));
-  padding: 10px 10px 10px 14px;
-  border-left: 3px solid var(--accent);
+  padding: 10px 12px;
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -154,12 +147,10 @@ body:not(.driving):has(#toast:not([hidden]):not(.gone)) #mission-hud {
   letter-spacing: 0.03em;
   font-variant-numeric: tabular-nums;
   color: #fbbf24;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
 }
 
 .mission-timer.is-urgent {
   color: var(--accent-hot);
-  text-shadow: 0 0 8px rgba(239, 68, 68, 0.5);
 }
 
 .mission-timer.is-paused {
@@ -230,7 +221,7 @@ body:not(.driving):has(#toast:not([hidden]):not(.gone)) #mission-hud {
   transform: none;
   z-index: 19;
   width: min(260px, calc(100vw - 2 * var(--edge) - 108px));
-  padding: 8px 8px 8px 12px;
+  padding: 8px 10px;
 }
 
 #mission-hud.is-phone .mission-title,
@@ -263,10 +254,9 @@ body:has(#places-btn[aria-expanded='true']) #mission-hud.is-phone {
   z-index: 26;
   max-width: min(380px, calc(100vw - 2 * var(--edge)));
   padding: 16px 26px;
-  background: rgba(10, 14, 22, 0.94);
-  border-top: 2px solid var(--accent);
-  border-bottom: 2px solid var(--accent);
-  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.68);
+  background: var(--surface);
+  border: var(--hud-border);
+  box-shadow: var(--shadow);
   text-align: center;
   pointer-events: none;
   opacity: 0;
@@ -293,27 +283,11 @@ body:has(#places-btn[aria-expanded='true']) #mission-hud.is-phone {
   letter-spacing: 0.05em;
   text-transform: uppercase;
   line-height: 1.05;
-  text-shadow:
-    -2px -2px 0 #000,
-    2px -2px 0 #000,
-    -2px 2px 0 #000,
-    2px 2px 0 #000,
-    0 4px 0 #000,
-    0 0 10px rgba(0, 0, 0, 0.65);
-}
-
-#mission-banner.is-pass {
-  border-top-color: #fbbf24;
-  border-bottom-color: #fbbf24;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
 }
 
 #mission-banner.is-pass .mission-banner-title {
   color: #fbbf24;
-}
-
-#mission-banner.is-fail {
-  border-top-color: #f87171;
-  border-bottom-color: #f87171;
 }
 
 #mission-banner.is-fail .mission-banner-title {

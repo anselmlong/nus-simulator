@@ -559,7 +559,7 @@ export class ArcadeLoop {
       this.chTagEl.textContent = 'CHALLENGE COMPLETE';
       this.chCountEl.textContent = '';
       this.chRewardEl.textContent = `+$${reward}`;
-      this.chLabelEl.textContent = `CHALLENGE COMPLETE \u00b7 +$${reward}`;
+      this.chLabelEl.textContent = completedLabel;
       this.chFillEl.style.transform = 'scaleX(1)';
 
       this.deps.onChallengeSfx();
@@ -595,7 +595,7 @@ export class ArcadeLoop {
     this.bannerTitleEl.textContent = 'RANK UP!';
     this.bannerDetailEl.textContent = '';
     const rankSpan = document.createElement('span');
-    rankSpan.textContent = `${rankTitle} \u00b7 `;
+    rankSpan.textContent = rankTitle;
     const cashSpan = document.createElement('span');
     cashSpan.className = 'arcade-banner-cash';
     cashSpan.textContent = `+$${RANK_UP_BONUS}`;

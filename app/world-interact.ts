@@ -1052,8 +1052,8 @@ export class WorldInteract {
     if (this.swimHudEl && this.swimTextEl) {
       this.swimHudEl.hidden = !show;
       if (show && this.activePool) {
-        const hint = this.deps.phone ? 'JUMP TO LEAP OUT' : 'SPACE TO LEAP OUT';
-        this.swimTextEl.innerHTML = `SWIMMING · ${this.activePool.name.toUpperCase()} · <span class="swim-hint">${hint}</span>`;
+        const hint = this.deps.phone ? 'Jump to exit' : 'Space to exit';
+        this.swimTextEl.innerHTML = `<span>${this.activePool.name}</span><span class="swim-hint">${hint}</span>`;
       }
     }
     this.hudVisible = show;
@@ -2296,6 +2296,21 @@ export class WorldInteract {
     // Ensure HUD stays synced if visibility state drifted
     const wantHud = !this.hidden && this.activePool !== null;
     if (wantHud !== this.hudVisible) this.syncSwimHud();
+  }
+
+  /** Clear seated/swimming state cleanly on respawn or area teleport without teleporting back to a bench. */
+  resetPlayerState(): void {
+    if (this.seatedBench) {
+      this.seatedBench = null;
+      this.sitLockTimer = 0;
+      this.deps.onSitChange(false);
+    }
+    if (this.activePool) {
+      this.activePool = null;
+      this.swimDist = 0;
+      this.deps.setSwimming(null);
+      this.syncSwimHud();
+    }
   }
 
   setHidden(hidden: boolean): void {

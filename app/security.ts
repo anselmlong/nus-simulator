@@ -17,6 +17,7 @@ export interface SecurityDeps {
   getWeapon: () => string;
   getAreaName: () => string;
   onBusted: (reason: string, fine: number) => void;
+  onBustedChange?: (busted: boolean) => void;
   onSirenSfx: () => void;
   onBustedSfx: () => void;
   onBark: (speaker: string, text: string, radio?: boolean) => void;
@@ -1639,6 +1640,7 @@ export class CampusSecurity {
     this.bustedFine.textContent = `Fine: -$${fine} Meal Credits`;
     this.bustedOverlay.hidden = this._hidden;
 
+    this.deps.onBustedChange?.(true);
     this.deps.onBustedSfx();
     this.deps.wake();
   }
@@ -1651,8 +1653,9 @@ export class CampusSecurity {
     this.bustedTimer = 0;
     this.bustedOverlay.hidden = true;
 
-    this.deps.onBusted(info.reason, info.fine);
     this.reset();
+    this.deps.onBustedChange?.(false);
+    this.deps.onBusted(info.reason, info.fine);
     this.deps.wake();
   }
 }

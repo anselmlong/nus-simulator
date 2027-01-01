@@ -8,7 +8,6 @@
   width: min(440px, calc(100vw - 2 * var(--edge)));
   min-height: 84px;
   padding: 14px 18px;
-  border-left: 3px solid var(--accent);
   cursor: pointer;
 }
 
@@ -224,8 +223,8 @@ body #cat-map .map-go-pop {
 }
 
 .cat-act.primary {
-  background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
-  border-color: #fbbf24;
+  background: var(--accent);
+  border-color: transparent;
   color: var(--ink-on-accent);
 }
 
@@ -261,7 +260,7 @@ body #cat-map .map-go-pop {
     width: 100%;
     height: max(44%, 368px);
     border-right: 0;
-    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
   }
 
   #cat-map header {

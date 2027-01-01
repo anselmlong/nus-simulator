@@ -878,7 +878,27 @@ export class Controls {
       this.pitch = this.clampPitch(Math.asin(THREE.MathUtils.clamp(d.y, -1, 1)));
     }
     this.stunt.reset();
-    this.pendingLand = this.mode === 'walk' ? { fromY: pos.y, kind: 'snap' } : null;
+    if (this.mode === 'walk') {
+      const fromY = pos.y + 2.5;
+      if (this.walk.loaded(this.pos.x, this.pos.z)) {
+        const landed = this.walk.land(this.pos.x, this.pos.z, fromY);
+        if (landed) {
+          this.pos.x = landed.x;
+          this.pos.z = landed.z;
+          this.feet = landed.y;
+          this.smoothFeet = landed.y;
+          this.groundY = landed.y;
+          this.pos.y = landed.y + this.currentEye;
+          this.pendingLand = null;
+        } else {
+          this.pendingLand = { fromY, kind: 'land' };
+        }
+      } else {
+        this.pendingLand = { fromY, kind: 'land' };
+      }
+    } else {
+      this.pendingLand = null;
+    }
     this.pivotInit = false;
     this.syncBodyClasses();
     this.updateCamera(0.016, true);
@@ -1491,6 +1511,33 @@ export class Controls {
       const nx = this.pos.x + this.vel.x * dt,
         nz = this.pos.z + this.vel.z * dt;
       if (this.walk.loaded(this.pos.x, this.pos.z)) {
+        // Anti-stuck safeguard: if clipped inside a solid building/wall or dropped under terrain, eject cleanly to nearest open ground.
+        const approxG = this.walk.approxGround(this.pos.x, this.pos.z);
+        if (
+          this.walk.isInsideBuilding(this.pos.x, this.pos.z, this.feet) ||
+          (approxG !== null && this.feet < approxG - 4.0)
+        ) {
+          const safeFrom = Math.max(this.feet + 4.5, (approxG ?? this.feet) + 4.5);
+          const safe = this.walk.land(this.pos.x, this.pos.z, safeFrom);
+          if (safe) {
+            this.pos.x = safe.x;
+            this.pos.z = safe.z;
+            this.feet = safe.y;
+            this.smoothFeet = safe.y;
+            this.groundY = safe.y;
+            this.vy = 0;
+            this.grounded = true;
+            this.impulseAir = false;
+            this.vel.set(0, 0, 0);
+            this.pos.y = this.feet + this.currentEye;
+          }
+        } else {
+          const [rx, rz] = this.walk.resolve(this.pos.x, this.pos.z, this.feet);
+          if ((rx - this.pos.x) * (rx - this.pos.x) + (rz - this.pos.z) * (rz - this.pos.z) > 0.0025) {
+            this.pos.x = rx;
+            this.pos.z = rz;
+          }
+        }
         const moveY = this.swimLeapTimer > 0 ? Math.max(this.feet, this.feet + 0.5) : this.feet;
         const res = this.walk.move(this.pos.x, this.pos.z, nx, nz, moveY);
         this.pos.x = res.x;

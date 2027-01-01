@@ -13,6 +13,10 @@ export const shared = {
   uExposure: { value: 1 },
   /** Runtime lite toggle (0 full, 1 lite): single-tap shadows, no reflection clouds, single impostor view. */
   uLite: { value: 0 },
+  /** Elapsed seconds for live animated water capillary ripples. */
+  uTime: { value: 0 },
+  /** Parallax Occlusion Mapping level: 0 = off (Low), 0.6 = Medium, 1.0 = Full Hyper POM (High). */
+  uPom: { value: 1 },
   uNoise: texture(),
   uDetail: texture(),
   uShadow0: texture(),
@@ -39,6 +43,9 @@ export const useLite = () => {
 };
 export const setLite = (on: boolean) => {
   shared.uLite.value = on ? 1 : 0;
+};
+export const setPom = (level: number) => {
+  shared.uPom.value = level;
 };
 const make = (
   vertexShader: string,

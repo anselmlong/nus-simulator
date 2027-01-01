@@ -103,7 +103,6 @@ body.toys-off #card {
   width: min(340px, calc(100vw - 2 * var(--edge)));
   max-height: min(540px, calc(100dvh - 140px));
   padding: 6px;
-  border-left: 3px solid var(--accent);
   overflow-y: auto;
   overscroll-behavior: contain;
   touch-action: pan-y;
@@ -123,8 +122,8 @@ body.toys-off #card {
   align-items: center;
   justify-content: space-between;
   padding-left: 10px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(12, 16, 24, 0.96);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--surface);
 }
 
 #passport h2 {
@@ -235,10 +234,9 @@ button.stamp-row:hover {
   max-width: calc(100vw - 40px);
   padding: 16px 28px 17px;
   border-radius: var(--round);
-  border: 1px solid rgba(245, 158, 11, 0.55);
-  border-top: 3px solid var(--accent);
-  background: rgba(10, 14, 22, 0.94);
-  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.65);
+  border: var(--hud-border);
+  background: var(--surface);
+  box-shadow: var(--shadow);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   text-align: center;
@@ -255,7 +253,6 @@ button.stamp-row:hover {
   letter-spacing: 0.05em;
   text-transform: uppercase;
   line-height: 1.15;
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
 }
 
 #card.gone {

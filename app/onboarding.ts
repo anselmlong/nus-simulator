@@ -299,11 +299,7 @@ export class GameOnboarding {
     heading.id = 'title-heading';
     heading.innerHTML = 'GTA: <span class="title-accent">KENT RIDGE</span>';
 
-    const subtitle = document.createElement('p');
-    subtitle.className = 'title-subtitle';
-    subtitle.textContent = 'OPEN-WORLD CAMPUS SANDBOX · MULTIPLAYER';
-
-    titleBrand.append(heading, subtitle);
+    titleBrand.append(heading);
 
     this.titleOnlineEl = document.createElement('div');
     this.titleOnlineEl.id = 'title-online';
@@ -409,24 +405,17 @@ export class GameOnboarding {
       }
     });
 
-    // Big gold PLAY button
+    // Big gold Play button
     this.playBtn = document.createElement('button');
     this.playBtn.id = 'title-play-btn';
     this.playBtn.type = 'button';
-    this.playBtn.textContent = 'PLAY';
+    this.playBtn.textContent = 'Play';
 
     // Compact controls strip
     const controlsStrip = document.createElement('div');
     controlsStrip.className = 'title-controls';
     const stripItems = deps.phone ? MOBILE_STRIP : DESKTOP_STRIP;
-    stripItems.forEach(([keyText, actionText], index) => {
-      if (index > 0) {
-        const sep = document.createElement('span');
-        sep.className = 'title-ctrl-sep';
-        sep.setAttribute('aria-hidden', 'true');
-        sep.textContent = '·';
-        controlsStrip.append(sep);
-      }
+    stripItems.forEach(([keyText, actionText]) => {
       const item = document.createElement('span');
       item.className = 'title-ctrl-item';
       const kbd = document.createElement('kbd');
@@ -540,7 +529,11 @@ export class GameOnboarding {
 
     this.checklistBonusEl = document.createElement('div');
     this.checklistBonusEl.className = 'checklist-bonus';
-    this.checklistBonusEl.textContent = `ALL DONE · +$${ALL_DONE_BONUS} BONUS`;
+    const bonusText = document.createElement('span');
+    bonusText.textContent = 'ALL DONE';
+    const bonusAmt = document.createElement('span');
+    bonusAmt.textContent = `+$${ALL_DONE_BONUS} BONUS`;
+    this.checklistBonusEl.append(bonusText, bonusAmt);
     this.checklistBonusEl.hidden = true;
 
     this.checklistEl.append(clHead, clProgress, clList, this.checklistBonusEl);
@@ -835,7 +828,7 @@ export class GameOnboarding {
     if (connected) {
       this.titleOnlineText.textContent = count > 0 ? `${count} online` : 'Online';
     } else {
-      this.titleOnlineText.textContent = 'Offline · Solo';
+      this.titleOnlineText.textContent = 'Solo';
     }
   }
 

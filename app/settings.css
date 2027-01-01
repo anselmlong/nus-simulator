@@ -12,7 +12,6 @@
   touch-action: pan-y;
   border-radius: var(--round);
   border: var(--hud-border);
-  border-top: 2px solid var(--accent);
   background: var(--bg);
   color: var(--ink);
   box-shadow: var(--shadow);
@@ -112,7 +111,6 @@
 .settings-seg button[aria-pressed='true'] {
   background: var(--accent);
   color: var(--ink-on-accent);
-  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.3);
 }
 
 .settings-sliders {
@@ -171,7 +169,6 @@
   border: 2px solid #0c1018;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.55);
   -webkit-appearance: none;
   appearance: none;
 }
@@ -189,7 +186,6 @@
   border: 2px solid #0c1018;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.55);
 }
 
 .settings-slider input[type='range']:active::-webkit-slider-thumb {

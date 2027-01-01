@@ -217,8 +217,10 @@ async function boot() {
     glRenderer = String(rawCtx.getParameter(dbg ? dbg.UNMASKED_RENDERER_WEBGL : rawCtx.RENDERER) ?? ''),
     softGpu = /swiftshader|llvmpipe|software/i.test(glRenderer);
 
+  const pomValue = (mode: RenderSettings['pom']) => (mode === 'hyper' ? 1 : mode === 'medium' ? 0.6 : 0);
   if (phone || initialSettings.preset === 'low') M.useLite();
   M.setLite(phone || initialSettings.preset !== 'high');
+  M.setPom(pomValue(initialSettings.pom));
   gl.info.autoReset = false;
   gl.shadowMap.enabled = false;
   gl.autoClear = false;
@@ -308,8 +310,13 @@ async function boot() {
   };
 
   let onboardingRef: GameOnboarding | null = null;
+  let securityRef: CampusSecurity | null = null;
   const syncInputLock = () => {
-    const blocked = chat.isFocused() || catMap.isOpen || (onboardingRef?.isOpen ?? false);
+    const blocked =
+      chat.isFocused() ||
+      catMap.isOpen ||
+      (onboardingRef?.isOpen ?? false) ||
+      (securityRef?.busted ?? false);
     ctl.paused = blocked;
     weapons.setInputBlocked(blocked);
     if (blocked) {
@@ -525,10 +532,16 @@ async function boot() {
     getForm: () => weapons.form,
     getWeapon: () => weapons.weapon,
     getAreaName: () => areas.find((a) => a.id === activeArea)?.name ?? 'Kent Ridge',
+    onBustedChange: () => {
+      syncInputLock();
+    },
     onBusted: (_reason, fine) => {
       missions.spendCredits(fine);
       missions.failActive('Busted by Campus Security');
       dialogue.clearWanted();
+      worldInteract.resetPlayerState();
+      ctl.setSwimming(null);
+      ctl.clearInput();
       exitBus(true);
       setBiking(false, true);
       weapons.setWeapon('none');
@@ -546,6 +559,7 @@ async function boot() {
         syncCombatHud();
         syncAddress();
       }
+      syncInputLock();
       dialogue.say('Campus Security', 'Back on the street. Keep it quiet out there.', {
         durationMs: 4200,
       });
@@ -561,6 +575,7 @@ async function boot() {
       wake();
     },
   });
+  securityRef = security;
   const missions: CampusMissions = new CampusMissions({
     scene,
     walk,
@@ -888,6 +903,8 @@ async function boot() {
   });
 
   const jumpToArea = (a: AreaEntry, syncUrl = true) => {
+    worldInteract.resetPlayerState();
+    ctl.setSwimming(null);
     exitBus(true);
     setBiking(false, true);
     activeArea = a.id;
@@ -1009,6 +1026,7 @@ async function boot() {
     const lowPower = next.preset === 'low' || next.tileDetail <= 0.6 || next.renderScale <= 0.72;
     const liteShader = phone || next.preset === 'low' || next.preset === 'medium' || next.shadows !== 'high';
     M.setLite(liteShader);
+    M.setPom(pomValue(next.pom));
     document.body.classList.toggle('low-power', lowPower || next.preset === 'medium');
     buses.setLowPower(lowPower);
     people.setLowPower(lowPower);
@@ -1274,6 +1292,7 @@ async function boot() {
     const rawDt = (now - last) / 1000,
       dt = Math.min(0.1, Math.max(0.001, rawDt));
     last = now;
+    M.shared.uTime.value = (now * 0.001) % 3600;
     if (wasRaf && prevRendered && rawDt > 0.001 && rawDt < 2.0) {
       avgFrameMs = avgFrameMs * 0.6 + rawDt * 1000 * 0.4;
     }

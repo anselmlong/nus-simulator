@@ -32,15 +32,13 @@ body.low-power #arcade-banner {
   z-index: 20;
   width: 212px;
   padding: 7px 11px;
-  border-left: 3px solid var(--accent);
   display: flex;
   flex-direction: column;
   gap: 5px;
   font-variant-numeric: tabular-nums;
   transition:
     top 0.16s ease-out,
-    border-color 0.2s ease-out,
-    box-shadow 0.2s ease-out;
+    border-color 0.2s ease-out;
 }
 
 body:has(#fps) #arcade-rank,
@@ -53,10 +51,7 @@ body:has(#fps):has(#wanted-stars:not([hidden])) #arcade-rank {
 }
 
 #arcade-rank.is-rankup {
-  border-left-color: #fde68a;
-  box-shadow:
-    var(--shadow),
-    0 0 18px rgba(245, 158, 11, 0.48);
+  border-color: rgba(245, 158, 11, 0.5);
 }
 
 .arcade-rank-row {
@@ -78,7 +73,6 @@ body:has(#fps):has(#wanted-stars:not([hidden])) #arcade-rank {
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: #fbbf24;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
 }
 
 .arcade-rank-score {
@@ -102,7 +96,7 @@ body:has(#fps):has(#wanted-stars:not([hidden])) #arcade-rank {
   width: 100%;
   height: 100%;
   border-radius: 2px;
-  background: linear-gradient(90deg, #f59e0b 0%, #fde68a 100%);
+  background: var(--accent);
   transform-origin: left center;
   transform: scaleX(0);
   transition: transform 0.28s ease-out;
@@ -118,15 +112,13 @@ body:has(#fps):has(#wanted-stars:not([hidden])) #arcade-rank {
   z-index: 19;
   width: 212px;
   padding: 6px 10px;
-  border-left: 3px solid rgba(245, 158, 11, 0.72);
   display: flex;
   flex-direction: column;
   gap: 4px;
   font-variant-numeric: tabular-nums;
   transition:
     top 0.16s ease-out,
-    border-color 0.2s ease-out,
-    box-shadow 0.2s ease-out;
+    border-color 0.2s ease-out;
 }
 
 body:has(#fps) #arcade-challenge,
@@ -139,11 +131,7 @@ body:has(#fps):has(#wanted-stars:not([hidden])) #arcade-challenge {
 }
 
 #arcade-challenge.is-complete {
-  border-left-color: var(--cash);
-  border-color: rgba(74, 222, 128, 0.55);
-  box-shadow:
-    var(--shadow),
-    0 0 16px rgba(74, 222, 128, 0.32);
+  border-color: rgba(74, 222, 128, 0.45);
 }
 
 .arcade-ch-head {
@@ -215,7 +203,7 @@ body:has(#fps):has(#wanted-stars:not([hidden])) #arcade-challenge {
   width: 100%;
   height: 100%;
   border-radius: 2px;
-  background: linear-gradient(90deg, #f59e0b 0%, #4ade80 100%);
+  background: var(--accent);
   transform-origin: left center;
   transform: scaleX(0);
   transition: transform 0.2s ease-out;
@@ -247,7 +235,6 @@ body:has(#starter-checklist:not([hidden])) #arcade-challenge.is-phone {
   z-index: 20;
   width: 212px;
   padding: 7px 11px;
-  border-left: 3px solid var(--accent);
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -256,8 +243,7 @@ body:has(#starter-checklist:not([hidden])) #arcade-challenge.is-phone {
   transition:
     top 0.16s ease-out,
     opacity 0.25s ease-out,
-    border-color 0.15s ease-out,
-    box-shadow 0.15s ease-out;
+    border-color 0.15s ease-out;
 }
 
 body:has(#fps) #arcade-combo,
@@ -284,34 +270,12 @@ body:has(#fps):has(#wanted-stars:not([hidden])) #arcade-combo {
   }
 }
 
-#arcade-combo[data-tier='2'] {
-  border-left-color: #fbbf24;
-  box-shadow:
-    var(--shadow),
-    0 0 12px rgba(245, 158, 11, 0.26);
-}
-
-#arcade-combo[data-tier='3'] {
-  border-left-color: var(--accent-orange);
-  box-shadow:
-    var(--shadow),
-    0 0 16px rgba(234, 88, 12, 0.36);
-}
-
 #arcade-combo[data-tier='4'] {
-  border-left-color: var(--accent-hot);
-  border-color: rgba(239, 68, 68, 0.5);
-  box-shadow:
-    var(--shadow),
-    0 0 20px rgba(239, 68, 68, 0.42);
+  border-color: rgba(239, 68, 68, 0.45);
 }
 
 #arcade-combo.is-banked {
-  border-left-color: var(--cash);
-  border-color: rgba(74, 222, 128, 0.55);
-  box-shadow:
-    var(--shadow),
-    0 0 16px rgba(74, 222, 128, 0.35);
+  border-color: rgba(74, 222, 128, 0.45);
 }
 
 #arcade-combo.is-fading {
@@ -332,12 +296,6 @@ body:has(#fps):has(#wanted-stars:not([hidden])) #arcade-combo {
   letter-spacing: 0.05em;
   line-height: 1;
   color: #fbbf24;
-  text-shadow:
-    -1px -1px 0 #000,
-    1px -1px 0 #000,
-    -1px 1px 0 #000,
-    1px 1px 0 #000,
-    0 2px 0 #000;
 }
 
 #arcade-combo[data-tier='3'] .arcade-combo-mult {
@@ -354,7 +312,6 @@ body:has(#fps):has(#wanted-stars:not([hidden])) #arcade-combo {
   font-weight: 700;
   letter-spacing: 0.04em;
   color: var(--cash);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
 }
 
 .arcade-combo-pts {
@@ -394,9 +351,17 @@ body:has(#fps):has(#wanted-stars:not([hidden])) #arcade-combo {
   width: 100%;
   height: 100%;
   border-radius: 2px;
-  background: linear-gradient(90deg, #f59e0b 0%, #ef4444 100%);
+  background: var(--accent);
   transform-origin: left center;
   transform: scaleX(1);
+}
+
+#arcade-combo[data-tier='3'] .arcade-combo-fill {
+  background: var(--accent-orange);
+}
+
+#arcade-combo[data-tier='4'] .arcade-combo-fill {
+  background: var(--accent-hot);
 }
 
 #arcade-combo.is-banked .arcade-combo-track {
@@ -429,12 +394,9 @@ body:has(#fps):has(#wanted-stars:not([hidden])) #arcade-combo {
   z-index: 27;
   max-width: min(380px, calc(100vw - 2 * var(--edge)));
   padding: 15px 28px;
-  background: rgba(10, 14, 22, 0.95);
-  border-top: 2px solid #fbbf24;
-  border-bottom: 2px solid #fbbf24;
-  box-shadow:
-    0 12px 34px rgba(0, 0, 0, 0.72),
-    0 0 28px rgba(245, 158, 11, 0.25);
+  background: var(--surface);
+  border: var(--hud-border);
+  box-shadow: var(--shadow);
   text-align: center;
   opacity: 0;
   transition:
@@ -466,17 +428,15 @@ body:has(#mission-banner:not([hidden])) #arcade-banner {
   text-transform: uppercase;
   line-height: 1;
   color: #fbbf24;
-  text-shadow:
-    -2px -2px 0 #000,
-    2px -2px 0 #000,
-    -2px 2px 0 #000,
-    2px 2px 0 #000,
-    0 4px 0 #000,
-    0 0 12px rgba(245, 158, 11, 0.55);
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
 }
 
 .arcade-banner-detail {
   margin: 5px 0 0;
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 10px;
   font-family: var(--font-hud);
   font-size: 15px;
   font-weight: 700;
