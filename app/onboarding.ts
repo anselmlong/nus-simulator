@@ -1,7 +1,7 @@
 import './onboarding.css';
 
 export type StartMode = 'freeroam' | 'missions' | 'explorer';
-export type StarterTaskId = 'move' | 'weapon' | 'morph' | 'transit' | 'stunt';
+export type StarterTaskId = 'move' | 'talk' | 'morph' | 'transit' | 'stunt';
 
 export interface MissionSummary {
   id: string;
@@ -52,10 +52,10 @@ const NAME_MAX_LEN = 18;
 
 const STARTER_TASKS: readonly StarterTaskSpec[] = [
   { id: 'move', label: 'Walk or sprint around', credits: 25 },
-  { id: 'weapon', label: 'Equip & fire SMG or RPG (2/3)', credits: 40 },
+  { id: 'talk', label: 'Chat with a campus local (E)', credits: 40 },
   { id: 'morph', label: 'Morph to Cat or Chicken (X)', credits: 40 },
   { id: 'transit', label: 'Ride a bus or start a Mission', credits: 75 },
-  { id: 'stunt', label: 'Hit a Ramp, Star, or pet Puffin', credits: 50 },
+  { id: 'stunt', label: 'Hit a Ramp, Star, Pool, or pet Puffin', credits: 50 },
 ];
 
 const STARTER_TASK_BY_ID: ReadonlyMap<StarterTaskId, StarterTaskSpec> = new Map(
@@ -65,8 +65,8 @@ const STARTER_TASK_BY_ID: ReadonlyMap<StarterTaskId, StarterTaskSpec> = new Map(
 const START_MODES: readonly StartModeSpec[] = [
   {
     id: 'freeroam',
-    title: 'Chaos Sandbox',
-    description: 'SMG & RPG ready. Hit jump ramps, dodge Campus Security, cause mayhem.',
+    title: 'Campus Sandbox',
+    description: 'Chat with locals, hit jump ramps, dive into campus pools, and collect Gold Stars.',
     iconSvg:
       '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
       '<circle cx="10" cy="10" r="6"/><path d="M10 2v3M10 15v3M2 10h3M15 10h3"/></svg>',
@@ -91,8 +91,8 @@ const START_MODES: readonly StartModeSpec[] = [
 
 const DESKTOP_STRIP: readonly [string, string][] = [
   ['WASD', 'Move'],
-  ['Click', 'Look/Shoot'],
-  ['1/2/3', 'Weapons'],
+  ['Click', 'Look'],
+  ['E', 'Talk / Interact'],
   ['X', 'Morph'],
   ['B', 'Bike'],
   ['F', 'Bus'],
@@ -103,7 +103,7 @@ const DESKTOP_STRIP: readonly [string, string][] = [
 const MOBILE_STRIP: readonly [string, string][] = [
   ['Left Stick', 'Move & Steer'],
   ['Swipe', 'Look'],
-  ['Fire', 'Shoot'],
+  ['Tap E', 'Talk / Interact'],
   ['X', 'Morph'],
   ['Map', 'Teleport'],
 ];
@@ -111,13 +111,13 @@ const MOBILE_STRIP: readonly [string, string][] = [
 const DESKTOP_HELP_KEYS: readonly [string, string][] = [
   ['WASD', 'Move'],
   ['Shift', 'Sprint'],
-  ['Space', 'Jump / Chicken Glide'],
-  ['Click', 'Look / Fire Weapon'],
-  ['1 / 2 / 3', 'Unarmed / SMG / RPG'],
+  ['Space', 'Jump / Chicken Glide / Exit Pool'],
+  ['Click', 'Look around'],
+  ['E', 'Talk to NPCs / Pet Cats / Interact'],
+  ['1 / 2 / 3', 'Pick Dialogue Reply'],
   ['X', 'Morph (Student / Cat / Chicken)'],
   ['B', 'Ride Bicycle'],
-  ['F', 'Board / Hijack Bus'],
-  ['E', 'Interact / Pet Cat'],
+  ['F', 'Board / Drive Bus'],
   ['V', 'First / Third Person'],
   ['M', 'Campus Map & Teleport'],
   ['P', 'Campus Passport'],
@@ -128,18 +128,18 @@ const DESKTOP_HELP_KEYS: readonly [string, string][] = [
 
 const MOBILE_HELP_KEYS: readonly [string, string][] = [
   ['Left Stick', 'Move, sprint & steer fixed POV'],
-  ['Swipe Screen', 'Free-look / aim anytime'],
-  ['Fire Button', 'Shoot equipped weapon'],
-  ['Jump Button', 'Jump / Hold to glide'],
+  ['Swipe Screen', 'Free-look anytime'],
+  ['Action Button', 'Talk to NPCs, pet cats & interact'],
+  ['Jump Button', 'Jump / Hold to glide / Exit pool'],
   ['Morph Pill', 'Swap Student, Cat & Chicken'],
   ['Map Button', 'Open map & teleport anywhere'],
 ];
 
 const SANDBOX_TIPS: readonly [string, string][] = [
-  ['Jump Ramps & Boost Pads', 'Hit yellow stunt ramps and speed strips for huge air and Meal Credits.'],
+  ['Campus Locals & Favours', 'Talk to named locals and passing students (E) for interactive banter, tips, and campus errands.'],
+  ['Swimming & Diving Boards', 'Dive into USC Olympic Pool or UTown SRC Infinity Pool for cannonballs and lap bonuses.'],
+  ['Jump Ramps & Boost Pads', 'Hit yellow stunt ramps and cyan speed strips for huge air and Meal Credits.'],
   ['24 Gold Stars', 'Collect hidden Gold Stars on rooftops, walkways, and campus landmarks.'],
-  ['Campus Security (1★–5★)', 'Mayhem raises Wanted Stars. Outrun security buggies or lie low to cool down.'],
-  ['Rocket Jumping', 'Equip the RPG (3), aim downward, and jump while firing to reach rooftops.'],
   ['Chicken Gliding', 'Morph into a Chicken (X) and hold Jump in mid-air to glide across campus.'],
 ];
 
@@ -158,7 +158,7 @@ const HELP_SVG =
   '<circle cx="10" cy="14.3" r="0.7" fill="currentColor" stroke="none"/></svg>';
 
 function isStarterTaskId(v: unknown): v is StarterTaskId {
-  return v === 'move' || v === 'weapon' || v === 'morph' || v === 'transit' || v === 'stunt';
+  return v === 'move' || v === 'talk' || v === 'morph' || v === 'transit' || v === 'stunt';
 }
 
 function readSkipParams(): { skipTitle: boolean; capture: boolean } {

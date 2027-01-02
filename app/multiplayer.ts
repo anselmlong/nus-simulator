@@ -236,8 +236,8 @@ function parseForm(raw: unknown): AvatarForm {
   return raw === 'cat' || raw === 'chicken' ? raw : 'student';
 }
 
-function parseWeapon(raw: unknown): WeaponKind {
-  return raw === 'smg' || raw === 'rpg' ? raw : 'none';
+function parseWeapon(_raw: unknown): WeaponKind {
+  return 'none';
 }
 
 function parseWanted(raw: unknown): number {

@@ -4,12 +4,12 @@ export type ArcadeEventKind =
   | 'pickup'
   | 'ramp'
   | 'boost'
-  | 'rocket_jump'
   | 'stunt'
   | 'glide'
-  | 'smg_hit'
-  | 'rpg_hit'
-  | 'security_blast'
+  | 'npc_chat'
+  | 'errand_done'
+  | 'cannonball'
+  | 'goal'
   | 'bus_hijack'
   | 'bus_stop'
   | 'pet_cat'
@@ -90,11 +90,11 @@ const CHALLENGES: readonly ChallengeSpec[] = [
     reward: 75,
   },
   {
-    id: 'rocket-jumps',
-    label: 'Pull 2 Rocket Jumps',
-    kinds: ['rocket_jump'],
-    target: 2,
-    reward: 90,
+    id: 'chat-locals',
+    label: 'Chat with 3 Campus Locals',
+    kinds: ['npc_chat'],
+    target: 3,
+    reward: 85,
   },
   {
     id: 'boost-pads',
@@ -111,11 +111,11 @@ const CHALLENGES: readonly ChallengeSpec[] = [
     reward: 80,
   },
   {
-    id: 'security-blasts',
-    label: 'Blast 3 Campus Security Units',
-    kinds: ['security_blast'],
-    target: 3,
-    reward: 110,
+    id: 'pool-dives',
+    label: 'Pull 2 Pool Cannonballs or Laps',
+    kinds: ['cannonball'],
+    target: 2,
+    reward: 100,
   },
   {
     id: 'campus-mission',
@@ -139,11 +139,11 @@ const CHALLENGES: readonly ChallengeSpec[] = [
     reward: 100,
   },
   {
-    id: 'weapon-tags',
-    label: 'Tag 6 Targets with SMG or RPG',
-    kinds: ['smg_hit', 'rpg_hit'],
-    target: 6,
-    reward: 95,
+    id: 'campus-errand',
+    label: 'Complete a Campus Favour or Goal',
+    kinds: ['errand_done', 'goal'],
+    target: 1,
+    reward: 110,
   },
 ];
 

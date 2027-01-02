@@ -1,0 +1,137 @@
+/* Compact avatar form switcher (forms.ts). */
+
+#play-bar {
+  position: fixed;
+  left: 50%;
+  bottom: var(--bottom);
+  transform: translateX(-50%);
+  z-index: 19;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.play-group {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px;
+  border-radius: var(--round);
+  border: var(--hud-border);
+  background: var(--bg);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.play-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  height: 36px;
+  padding: 0 12px;
+  border: none;
+  border-radius: var(--inner);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-hud);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.12s ease-out,
+    color 0.12s ease-out;
+}
+
+.play-pill:hover {
+  background: var(--surface-hover);
+}
+
+.play-pill.is-morphed {
+  background: var(--accent);
+  color: var(--ink-on-accent);
+}
+
+.play-pill svg {
+  flex: none;
+  display: block;
+}
+
+.play-pill kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--accent);
+  font-family: var(--font-hud);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.play-pill.is-morphed kbd {
+  border-color: rgba(12, 16, 24, 0.28);
+  background: rgba(12, 16, 24, 0.16);
+  color: var(--ink-on-accent);
+}
+
+@media (pointer: fine) {
+  body:has(#play-bar:not([hidden])) #action-btn {
+    bottom: calc(var(--bottom) + 58px);
+  }
+
+  body:has(#play-bar:not([hidden])) #drive-btn {
+    bottom: calc(var(--bottom) + 112px);
+  }
+
+  body:has(#play-bar:not([hidden])) #talk {
+    bottom: calc(var(--bottom) + 114px);
+  }
+}
+
+@media (pointer: coarse) {
+  #play-bar {
+    bottom: max(18px, env(safe-area-inset-bottom));
+  }
+
+  .play-pill {
+    min-width: 44px;
+    height: 40px;
+    padding: 0 12px;
+  }
+
+  .play-pill kbd {
+    display: none;
+  }
+
+  body:has(#play-bar:not([hidden])) #action-btn {
+    bottom: calc(max(18px, env(safe-area-inset-bottom)) + 64px);
+  }
+
+  body:has(#play-bar:not([hidden])) #drive-btn {
+    bottom: calc(max(18px, env(safe-area-inset-bottom)) + 122px);
+  }
+
+  body:has(#play-bar:not([hidden])) #talk {
+    bottom: calc(max(18px, env(safe-area-inset-bottom)) + 124px);
+  }
+}
+
+body.driving #play-bar,
+body.capturing #play-bar {
+  display: none !important;
+}

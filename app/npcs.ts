@@ -1,7 +1,20 @@
 import * as THREE from 'three';
 import * as M from './materials.ts';
 import { Bodies, P, palette, POSE, type Palette } from './npc-body.ts';
-import { CAST, CROWD_BARKS, GRID, GRID_CELL, WEAR, type Errand, type Idle, type NpcSpec } from './npc-cast.ts';
+import {
+  ANIMAL_CHATS,
+  CAST,
+  CROWD_BARKS,
+  DEFAULT_RESIDENT_CHOICES,
+  GRID,
+  GRID_CELL,
+  PASSER_CHATS,
+  WEAR,
+  type DialogueChoice,
+  type Errand,
+  type Idle,
+  type NpcSpec,
+} from './npc-cast.ts';
 import { readStats, writeStats } from './stats.ts';
 import type { Walk } from './walk.ts';
 
@@ -19,6 +32,7 @@ export interface Me {
   biking: boolean;
   flying: boolean;
   grounded: boolean;
+  form?: 'student' | 'cat' | 'chicken';
 }
 export interface Tracked {
   /** Says what to look for, e.g. "LT 27". */
@@ -52,16 +66,8 @@ class Actor {
   hop = 0;
   cheer = 0;
   wave = 0;
+  bounce = 0;
   startle = 0;
-  kx = 0;
-  ky = 0;
-  kz = 0;
-  /** Remaining blast knockback / tumble duration, seconds. */
-  blastTime = 0;
-  /** Spin velocity while launched airborne, rad/s. */
-  blastSpin = 0;
-  /** Airborne height offset during blast tumble, metres above floor. */
-  blastY = 0;
   /** Weight of looking at the player, and how far up the look goes. */
   watch = 0;
   readonly pose = new Float32Array(POSE);
@@ -79,6 +85,7 @@ class Resident extends Actor {
   home = { x: 0, y: 0, z: 0 };
   /** Cells that can be reached without meeting a wall, a road or a drop (tools/people-ground.ts). */
   cells: Uint8Array;
+  liveGround = false;
   ready = false;
   route: number[] = [];
   routeAge = 0;
@@ -89,17 +96,26 @@ class Resident extends Actor {
   noticed = false;
   idleBark = 6 + Math.random() * 10;
   readonly spec: NpcSpec;
-  constructor(spec: NpcSpec, g: Ground['people'][string]) {
+  constructor(spec: NpcSpec, g: Ground['people'][string] | undefined) {
     super(palette(spec.look));
     this.spec = spec;
     // The same person always sounds the same.
     this.voice = ([...spec.id].reduce((n, c) => n * 31 + c.charCodeAt(0), 7) % 97) / 96;
-    this.home = { x: g.x, y: g.y, z: g.z };
-    this.x = g.x;
-    this.y = g.y;
-    this.z = g.z;
+    if (g) {
+      this.home = { x: g.x, y: g.y, z: g.z };
+      this.x = g.x;
+      this.y = g.y;
+      this.z = g.z;
+      this.cells = Uint8Array.from(atob(g.cells), (c) => c.charCodeAt(0));
+    } else {
+      this.liveGround = true;
+      this.home = { x: spec.x, y: spec.y ?? 16, z: spec.z };
+      this.x = spec.x;
+      this.y = spec.y ?? 16;
+      this.z = spec.z;
+      this.cells = new Uint8Array(Math.ceil((GRID * GRID) / 8));
+    }
     this.facing = spec.yaw;
-    this.cells = Uint8Array.from(atob(g.cells), (c) => c.charCodeAt(0));
   }
   cell(x: number, z: number) {
     const i = Math.round((x - this.home.x) / GRID_CELL) + HALF,
@@ -199,31 +215,159 @@ class Plate {
   }
 }
 
-/** The dialogue box. It never takes focus: E, the action button or a tap moves it on. */
+/** Interactive dialogue box with typewriter reveal, reply choices (1/2/3 or click), and close button. */
 class Talk {
   private el = document.createElement('div');
   private who = document.createElement('p');
+  private spot = document.createElement('span');
   private line = document.createElement('p');
-  constructor(next: () => void) {
+  private choicesEl = document.createElement('div');
+  private foot = document.createElement('p');
+  private fullText = '';
+  private shownChars = 0;
+  private typing = false;
+  private hasChoices = false;
+  private phone = matchMedia('(pointer: coarse)').matches;
+  private onPick: (idx: number) => void;
+  private onClose: () => void;
+  private onKey: (e: KeyboardEvent) => void;
+
+  constructor(next: () => void, onPick: (idx: number) => void, onClose: () => void) {
+    this.onPick = onPick;
+    this.onClose = onClose;
     this.el.id = 'talk';
     this.el.dataset.ui = '';
-    this.el.setAttribute('role', 'status');
+    this.el.setAttribute('role', 'dialog');
+    this.el.setAttribute('aria-live', 'polite');
     this.el.hidden = true;
+
+    const head = document.createElement('div');
+    head.className = 'talk-head';
+    const ident = document.createElement('div');
+    ident.className = 'talk-ident';
     this.who.className = 'talk-who';
+    this.spot.className = 'talk-spot';
+    ident.append(this.who, this.spot);
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'talk-close';
+    closeBtn.setAttribute('aria-label', 'Close dialogue');
+    closeBtn.textContent = '×';
+    closeBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.onClose();
+    });
+
+    head.append(ident, closeBtn);
     this.line.className = 'talk-line';
-    this.el.append(this.who, this.line);
-    this.el.addEventListener('click', next);
+    this.choicesEl.className = 'talk-choices';
+    this.choicesEl.hidden = true;
+    this.foot.className = 'talk-foot';
+    this.el.append(head, this.line, this.choicesEl, this.foot);
+
+    this.el.addEventListener('click', () => {
+      if (this.typing) {
+        this.finishTyping();
+        return;
+      }
+      if (!this.hasChoices) next();
+    });
+
+    this.onKey = (e: KeyboardEvent) => {
+      if (this.el.hidden || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target;
+      if (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || (t instanceof HTMLElement && t.isContentEditable)) {
+        return;
+      }
+      if (e.code === 'Escape') {
+        e.preventDefault();
+        this.onClose();
+        return;
+      }
+      if (this.hasChoices && (e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'Digit3')) {
+        const idx = Number(e.code.slice(5)) - 1;
+        if (idx >= 0 && idx < this.choicesEl.children.length) {
+          e.preventDefault();
+          this.onPick(idx);
+        }
+      }
+    };
+    window.addEventListener('keydown', this.onKey);
     document.body.append(this.el);
   }
-  show(who: string, line: string) {
+
+  get isTyping(): boolean {
+    return this.typing;
+  }
+
+  finishTyping(): void {
+    if (!this.typing) return;
+    this.typing = false;
+    this.shownChars = this.fullText.length;
+    this.line.textContent = this.fullText;
+  }
+
+  step(dt: number): boolean {
+    if (!this.typing || this.el.hidden) return false;
+    this.shownChars = Math.min(this.fullText.length, this.shownChars + dt * 88);
+    this.line.textContent = this.fullText.slice(0, Math.floor(this.shownChars));
+    if (this.shownChars >= this.fullText.length) {
+      this.typing = false;
+    }
+    return this.typing;
+  }
+
+  show(who: string, spot: string, line: string, choices: readonly DialogueChoice[] | undefined, hasNext: boolean) {
     this.who.textContent = who;
-    this.line.textContent = line;
+    this.spot.textContent = spot;
+    this.spot.hidden = !spot;
+    this.fullText = line;
+    this.shownChars = 0;
+    this.typing = line.length > 0;
+    this.line.textContent = '';
+
+    this.choicesEl.innerHTML = '';
+    const activeChoices = !hasNext && choices && choices.length > 0 ? choices : undefined;
+    this.hasChoices = !!activeChoices;
+    this.choicesEl.hidden = !activeChoices;
+    if (activeChoices) {
+      activeChoices.forEach((choice, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'talk-choice';
+        const kbd = document.createElement('kbd');
+        kbd.textContent = String(idx + 1);
+        const span = document.createElement('span');
+        span.textContent = choice.label;
+        btn.append(kbd, span);
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.onPick(idx);
+        });
+        this.choicesEl.append(btn);
+      });
+      this.foot.textContent = this.phone ? 'Tap a reply' : `Pick a reply (1–${activeChoices.length}) or Esc to close`;
+    } else {
+      this.foot.textContent = this.phone
+        ? hasNext
+          ? 'Tap for next'
+          : 'Tap to close'
+        : hasNext
+          ? 'Press E or click for next'
+          : 'Press E or click to close';
+    }
     this.el.hidden = false;
   }
+
   hide() {
     this.el.hidden = true;
+    this.typing = false;
+    this.hasChoices = false;
   }
+
   dispose() {
+    window.removeEventListener('keydown', this.onKey);
     this.el.remove();
   }
 }
@@ -231,8 +375,7 @@ class Talk {
 const TOPS = ['#c8463c', '#2f8fb8', '#f2b632', '#6c7078', '#f0ede4', '#3f9c6b', '#20242e', '#8c5fa8', '#e4888f', '#7a9cc6'],
   SKINS = ['#f0c9a6', '#e3b691', '#c99a6b', '#a8703f', '#8f5b38', '#6f4529'],
   HAIRS = ['#1b1716', '#2c2422', '#4a342a', '#6b4a34'],
-  PANTS = ['#2e343f', '#3b4a63', '#5a6d8c', '#6b5a4b', '#d8cfbc', '#1f2530'],
-  BLAST_BARKS = ['WHOA!!', 'Wah lao eh!!', 'Oi! Watch it!!', 'Aiyo!!', 'HEY!!'] as const;
+  PANTS = ['#2e343f', '#3b4a63', '#5a6d8c', '#6b5a4b', '#d8cfbc', '#1f2530'];
 const pick = <T>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)];
 
 function passerBy(): Palette {
@@ -266,6 +409,10 @@ export class People {
   onVoice?: (voice: number, words: string, far: number) => void;
   /** Somebody was talked to, whether or not for the first time. */
   onMeet?: (id: string) => void;
+  /** Fired when a conversation wraps up or a favour finishes so the game can award credits, combos & banter. */
+  onChatReward?: (who: string, firstTime: boolean, isErrandDone: boolean) => void;
+  /** Fired when background cast data finishes loading so the renderer draws people immediately. */
+  onWake?: () => void;
   /** An animation needs frames even though the camera is still. */
   active = false;
   near: { name: string; dist: number } | null = null;
@@ -281,8 +428,21 @@ export class People {
   private name = new Plate(false, 1.86);
   private barks = [new Plate(true, 2.05), new Plate(true, 2.05)];
   private box: Talk;
-  private talk: { who: Resident; lines: readonly string[]; i: number; then?: () => void } | null = null;
+  private talk: {
+    who: Actor;
+    speaker: string;
+    spot: string;
+    lines: readonly string[];
+    i: number;
+    choices?: readonly DialogueChoice[];
+    then?: () => void;
+  } | null = null;
   private nearest: Resident | null = null;
+  private nearestWalker: Walker | null = null;
+  private nearestWalkerDist = Infinity;
+  private metWalkers = new WeakSet<Walker>();
+  private lastPasserIdx = -1;
+  private lastForm: 'student' | 'cat' | 'chicken' = 'student';
   private met: Record<string, number>;
   private steps: Record<string, ErrandStep>;
   private time = 0;
@@ -310,7 +470,11 @@ export class People {
     this.crowd = crowd;
     this.maxWalkers = crowd;
     this.bodies = new Bodies(CAST.length + crowd);
-    this.box = new Talk(() => this.advance());
+    this.box = new Talk(
+      () => this.advance(),
+      (idx) => this.pickChoice(idx),
+      () => this.close(),
+    );
     this.root.add(this.bodies.group, this.name.sprite, ...this.barks.map((b) => b.sprite));
     scene.add(this.root);
     const saved = readStats().people as { met?: Record<string, number>; errands?: Record<string, ErrandStep> } | undefined;
@@ -342,6 +506,7 @@ export class People {
     for (let i = 0; i < this.crowd; i++) this.walkers.push(new Walker(passerBy()));
     // Pick up a favour left half done last time.
     for (const r of this.residents) if (this.step(r) === 1 || this.step(r) === 2) this.track(r);
+    this.onWake?.();
   }
 
   /** People you have talked to, for the campus map. */
@@ -373,83 +538,17 @@ export class People {
   setLowPower(low: boolean): void {
     this.maxWalkers = low ? Math.min(this.crowd, Math.max(4, Math.ceil(this.crowd * 0.5))) : this.crowd;
   }
-  /** Launch nearby residents and walkers with a comical airborne tumble that safely settles back on the ground. */
-  blast(x: number, y: number, z: number, radius: number, power: number): { hitNames: string[]; count: number } {
-    const hitNames: string[] = [];
-    let count = 0;
-    let nearestRes: Resident | null = null;
-    let nearestDist = Infinity;
-    const safeRadius = Math.max(0.1, radius);
-
-    const applyKnockback = (a: Actor, dist: number) => {
-      if (power <= 0) return;
-      const falloff = clamp(0.22 + 0.78 * (1 - dist / safeRadius), 0.22, 1);
-      const dx = a.x - x;
-      const dz = a.z - z;
-      const hd = Math.hypot(dx, dz);
-      const ang = hd > 0.05 ? Math.atan2(dz, dx) : Math.random() * TAU;
-      const nx = Math.cos(ang);
-      const nz = Math.sin(ang);
-      const hSpeed = clamp(power * falloff * 0.85, 2.2, 12.5);
-      const vUp = clamp(power * falloff * 0.72 + 2.4, 3.2, 10.5);
-      a.kx = nx * hSpeed;
-      a.kz = nz * hSpeed;
-      a.ky = Math.max(a.ky, vUp);
-      a.blastY = Math.max(a.blastY, 0.05);
-      a.blastTime = Math.max(a.blastTime, clamp(0.75 + falloff * 0.95, 0.75, 1.75));
-      a.blastSpin = (Math.random() < 0.5 ? -1 : 1) * (6 + falloff * 9);
-      a.startle = Math.max(a.startle, 1.1);
-      a.watch = 2.5;
-      a.speed = 0;
-    };
-
-    for (const r of this.residents) {
-      if (!r.ready) continue;
-      const dist = Math.hypot(r.x - x, r.y + 0.9 - y, r.z - z);
-      if (dist > radius) continue;
-      count++;
-      hitNames.push(r.spec.name);
-      if (dist < nearestDist) {
-        nearestDist = dist;
-        nearestRes = r;
-      }
-      if (power > 0) {
-        if (this.talk?.who === r) this.close();
-        r.route.length = 0;
-        r.follow = 0;
-        applyKnockback(r, dist);
-      }
-    }
-
-    for (const w of this.walkers) {
-      if (!w.live) continue;
-      const dist = Math.hypot(w.x - x, w.y + 0.9 - y, w.z - z);
-      if (dist > radius) continue;
-      count++;
-      if (power > 0) {
-        w.rest = Math.max(w.rest, 2.0);
-        applyKnockback(w, dist);
-      }
-    }
-
-    if (nearestRes && power > 0) {
-      // Force a panicked startle bark on the nearest hit resident.
-      const plate = this.barks.find((b) => b.left <= 0) ?? (this.barks[0].left < this.barks[1].left ? this.barks[0] : this.barks[1]);
-      const line = pick(BLAST_BARKS);
-      nearestRes.barkAt = this.time;
-      plate.say(nearestRes, line, 2.4);
-      this.onVoice?.(nearestRes.voice, line, Math.hypot(nearestRes.x - this.ear.x, nearestRes.z - this.ear.z));
-    }
-
-    if (count > 0 && power > 0) this.active = true;
-    return { hitNames, count };
-  }
   get talking() {
     return this.talk !== null;
   }
   /** Words for the action button while a conversation is open. */
   get prompt(): string {
-    if (this.talk) return this.talk.i < this.talk.lines.length - 1 ? 'Next' : 'Close';
+    if (this.talk) {
+      if (this.box.isTyping) return 'Next';
+      if (this.talk.i < this.talk.lines.length - 1) return 'Next';
+      if (this.talk.choices?.length) return 'Reply';
+      return 'Close';
+    }
     return this.near ? `Talk to ${this.near.name}` : '';
   }
 
@@ -521,41 +620,78 @@ export class People {
   /** Start or continue a conversation. False when nobody is close enough. */
   interact(): boolean {
     if (this.talk) {
+      if (this.box.isTyping) {
+        this.box.finishTyping();
+        return true;
+      }
+      if (this.talk.i >= this.talk.lines.length - 1 && this.talk.choices?.length) {
+        this.pickChoice(0);
+        return true;
+      }
       this.advance();
       return true;
     }
     const r = this.nearest;
-    if (!r) return false;
-    const id = r.spec.id,
-      from = this.residents.find((o) => this.step(o) === 1 && o.spec.errand!.goal.to === 'npc' && (o.spec.errand!.goal as { id: string }).id === id),
-      e = r.spec.errand,
-      mine = this.step(r);
-    if (from) {
-      const target = from.spec.errand!;
-      this.meet(r, false);
-      this.open(r, target.there!, () => {
-        this.setStep(from, target.done ? 2 : 3);
-        r.cheer = 2.5;
-      });
-    } else if (e && mine === 1) {
-      this.track(r);
-      this.open(r, e.waiting);
-    } else if (e && mine === 2) {
-      this.open(r, e.done!, () => {
-        this.setStep(r, 3);
-        r.cheer = 3.5;
-        if (id === 'oops') this.placePlant();
-      });
-    } else {
-      const visit = this.meet(r, true),
-        lines = r.spec.visits[Math.min(visit, r.spec.visits.length - 1)],
-        ask = e && mine === 0;
-      this.open(r, ask ? [...lines, ...e.ask] : lines, () => {
-        if (ask) this.setStep(r, 1);
-        if (r.spec.followsAfter === visit) r.follow = 26;
-      });
+    if (r) {
+      const id = r.spec.id,
+        from = this.residents.find((o) => this.step(o) === 1 && o.spec.errand!.goal.to === 'npc' && (o.spec.errand!.goal as { id: string }).id === id),
+        e = r.spec.errand,
+        mine = this.step(r);
+      if (from) {
+        const target = from.spec.errand!;
+        this.meet(r, false);
+        const finishesNow = !target.done;
+        this.open(r, r.spec.name, r.spec.spot, target.there!, undefined, () => {
+          this.setStep(from, target.done ? 2 : 3);
+          r.cheer = 2.5;
+          this.onChatReward?.(r.spec.name, false, finishesNow);
+        });
+      } else if (e && mine === 1) {
+        this.track(r);
+        this.open(r, r.spec.name, r.spec.spot, e.waiting, r.spec.choices ?? DEFAULT_RESIDENT_CHOICES, () => {
+          this.onChatReward?.(r.spec.name, false, false);
+        });
+      } else if (e && mine === 2) {
+        this.open(r, r.spec.name, r.spec.spot, e.done!, undefined, () => {
+          this.setStep(r, 3);
+          r.cheer = 3.5;
+          if (id === 'oops') this.placePlant();
+          this.onChatReward?.(r.spec.name, false, true);
+        });
+      } else {
+        const visit = this.meet(r, true),
+          lines = r.spec.visits[Math.min(visit, r.spec.visits.length - 1)],
+          ask = e && mine === 0,
+          choices = r.spec.choices ?? DEFAULT_RESIDENT_CHOICES;
+        this.open(r, r.spec.name, r.spec.spot, ask ? [...lines, ...e.ask] : lines, choices, () => {
+          if (ask) this.setStep(r, 1);
+          if (r.spec.followsAfter === visit) r.follow = 26;
+          this.onChatReward?.(r.spec.name, visit === 0, false);
+        });
+      }
+      return true;
     }
-    return true;
+    const w = this.nearestWalker;
+    if (w && w.live) {
+      const firstTime = !this.metWalkers.has(w);
+      this.metWalkers.add(w);
+      let chat;
+      if (this.lastForm === 'cat' || this.lastForm === 'chicken') {
+        chat = pick(ANIMAL_CHATS[this.lastForm]);
+      } else {
+        let idx = Math.floor(Math.random() * PASSER_CHATS.length);
+        if (PASSER_CHATS.length > 1 && idx === this.lastPasserIdx) idx = (idx + 1) % PASSER_CHATS.length;
+        this.lastPasserIdx = idx;
+        chat = PASSER_CHATS[idx];
+      }
+      w.rest = Math.max(w.rest, 3.0);
+      w.wave = 1.2;
+      this.open(w, 'NUS Student', 'Campus Passer-by', chat.opener, chat.choices, () => {
+        this.onChatReward?.('NUS Student', firstTime, false);
+      });
+      return true;
+    }
+    return false;
   }
   /** Counts a visit and returns how many came before it. Meeting someone on another's favour is not a visit. */
   private meet(r: Resident, visit: boolean): number {
@@ -566,21 +702,50 @@ export class People {
     this.onMeet?.(id);
     return before;
   }
-  private open(who: Resident, lines: readonly string[], then?: () => void) {
-    this.talk = { who, lines, i: 0, then };
-    who.route.length = 0;
-    who.follow = 0;
+  private open(
+    who: Actor,
+    speaker: string,
+    spot: string,
+    lines: readonly string[],
+    choices?: readonly DialogueChoice[],
+    then?: () => void,
+  ) {
+    this.talk = { who, speaker, spot, lines, i: 0, choices, then };
+    if (who instanceof Resident) {
+      who.route.length = 0;
+      who.follow = 0;
+    }
     who.wave = 0;
     for (const b of this.barks) if (b.owner === who) b.left = 0;
-    this.box.show(who.spec.name, lines[0]);
+    this.box.show(speaker, spot, lines[0], choices, lines.length > 1);
     this.onVoice?.(who.voice, lines[0], 0);
+    this.active = true;
+  }
+  private pickChoice(idx: number) {
+    const t = this.talk;
+    if (!t || !t.choices || idx < 0 || idx >= t.choices.length) return;
+    const choice = t.choices[idx];
+    if (choice.reaction === 'cheer') t.who.cheer = 2.0;
+    else if (choice.reaction === 'wave') t.who.wave = 2.0;
+    else if (choice.reaction === 'hop') t.who.bounce = 0.7;
+    t.lines = choice.reply;
+    t.i = 0;
+    t.choices = undefined;
+    this.box.show(t.speaker, t.spot, t.lines[0], undefined, t.lines.length > 1);
+    this.onVoice?.(t.who.voice, t.lines[0], 0);
+    this.active = true;
   }
   private advance() {
     const t = this.talk;
     if (!t) return;
+    if (this.box.isTyping) {
+      this.box.finishTyping();
+      return;
+    }
     if (++t.i < t.lines.length) {
-      this.box.show(t.who.spec.name, t.lines[t.i]);
+      this.box.show(t.speaker, t.spot, t.lines[t.i], t.choices, t.i < t.lines.length - 1);
       this.onVoice?.(t.who.voice, t.lines[t.i], 0);
+      this.active = true;
     } else this.close();
   }
   /** Ends the conversation. What was agreed still counts if you walk off early. */
@@ -709,76 +874,15 @@ export class People {
   private turn(a: Actor, yaw: number, dt: number, rate: number) {
     a.facing += wrap(yaw - a.facing) * (1 - Math.exp(-dt * rate));
   }
-  /** Advance airborne tumble & knockback slide, settling the actor cleanly back on the ground. */
-  private stepBlast(a: Actor, dt: number, home?: { x: number; z: number }): boolean {
-    if (a.blastTime <= 0) return false;
-    this.active = true;
-    a.blastTime = Math.max(0, a.blastTime - dt);
-    a.ky -= 22 * dt;
-    a.blastY += a.ky * dt;
-    if (a.blastY <= 0) {
-      a.blastY = 0;
-      if (a.ky < -3.8 && a.blastTime > 0.25) {
-        a.ky = -a.ky * 0.32;
-        a.kx *= 0.55;
-        a.kz *= 0.55;
-      } else {
-        a.ky = 0;
-        const fric = Math.exp(-dt * 9);
-        a.kx *= fric;
-        a.kz *= fric;
-      }
-    } else {
-      const drag = Math.exp(-dt * 1.4);
-      a.kx *= drag;
-      a.kz *= drag;
-      a.facing = wrap(a.facing + a.blastSpin * dt);
-    }
-    const hs = Math.hypot(a.kx, a.kz);
-    if (hs > 0.05) {
-      let nx = a.x + a.kx * dt;
-      let nz = a.z + a.kz * dt;
-      // Keep residents inside their reachable grid neighbourhood so they can always walk home.
-      if (home) {
-        const fromHome = Math.hypot(nx - home.x, nz - home.z);
-        if (fromHome > 18) {
-          const scale = 18 / fromHome;
-          nx = home.x + (nx - home.x) * scale;
-          nz = home.z + (nz - home.z) * scale;
-          a.kx *= 0.2;
-          a.kz *= 0.2;
-        }
-      }
-      const m = this.walk.move(a.x, a.z, nx, nz, a.y);
-      if (!m.unloaded) {
-        if (m.blocked) {
-          a.kx *= -0.25;
-          a.kz *= -0.25;
-        }
-        a.x = m.x;
-        a.z = m.z;
-        const fl = this.walk.floor(a.x, a.z, m.y);
-        if (fl !== null) a.y = fl;
-      } else {
-        a.kx = a.kz = 0;
-      }
-    }
-    if (a.blastTime <= 0) {
-      a.kx = a.ky = a.kz = a.blastY = a.blastSpin = a.hop = 0;
-      const fl = this.walk.floor(a.x, a.z, a.y);
-      if (fl !== null) a.y = fl;
-      return false;
-    }
-    a.hop = a.blastY;
-    return true;
-  }
 
   // Every frame
 
   update(dt: number, me: Me) {
     this.time += dt;
-    this.near = this.nearest = null;
-    this.active = false;
+    this.lastForm = me.form ?? 'student';
+    this.near = this.nearest = this.nearestWalker = null;
+    this.nearestWalkerDist = Infinity;
+    this.active = this.box.step(dt);
     // Until the first shadow map exists there is nothing to light people with.
     if (!this.shown || !this.residents.length || !M.shared.uShadow0.value) return;
     this.bodies.start();
@@ -794,7 +898,11 @@ export class People {
       if (d > DRAW + 40) continue;
       if (!r.ready) {
         if (!this.walk.loaded(r.x, r.z)) continue;
-        const f = this.walk.surfaceBelow(r.x, r.z, r.home.y + 0.6);
+        const f = this.walk.surfaceBelow(
+          r.x,
+          r.z,
+          r.liveGround ? (r.spec.y !== undefined ? r.spec.y + 0.6 : 240) : r.home.y + 0.6,
+        );
         if (f === null) continue;
         const { y, fallback } = r.spec;
         if (y !== undefined && fallback && Math.abs(f - y) > 0.08 && r.home.x !== fallback.x) {
@@ -805,24 +913,24 @@ export class People {
         r.y = r.home.y = f;
         r.ready = true;
       }
-      if (!this.stepBlast(r, dt, r.home)) {
-        this.live(r, dt, me, d, dx, dz, jumped);
-      }
-      if (!me.flying && r.blastTime <= 0 && d < best && d < (r.spec.reach ?? REACH) && Math.abs(me.pos.y - 1.6 - r.y) < 2.5) {
+      this.live(r, dt, me, d, dx, dz, jumped);
+      if (!me.flying && d < best && d < (r.spec.reach ?? REACH) && Math.abs(me.pos.y - 1.6 - r.y) < 2.5) {
         best = d;
         this.nearest = r;
       }
       this.draw(r, r.spec.idle, dt, me, d);
     }
     this.checkErrands(me);
+    this.crowdStep(dt, me);
     if (this.talk) {
       const w = this.talk.who;
-      if (me.flying || Math.hypot(me.pos.x - w.x, me.pos.z - w.z) > 6) this.close();
+      if (me.flying || Math.hypot(me.pos.x - w.x, me.pos.z - w.z) > 6.5) this.close();
     }
     if (this.nearest) this.near = { name: this.nearest.spec.name, dist: best };
-    this.crowdStep(dt, me);
+    else if (this.nearestWalker) this.near = { name: 'Student', dist: this.nearestWalkerDist };
     this.bodies.finish();
     if (this.nearest && !this.talk) this.name.say(this.nearest, this.nearest.spec.name, 0.5);
+    else if (this.nearestWalker && !this.talk) this.name.say(this.nearestWalker, 'Student', 0.5);
     else if (this.talk) this.name.left = 0;
     this.name.update(dt, me.cam);
     for (const b of this.barks) {
@@ -946,12 +1054,19 @@ export class People {
         continue;
       }
       w.speed = 0;
-      if (this.stepBlast(w, dt)) {
-        this.draw(w, 'phone', dt, me, d);
+      const talkingToMe = this.talk?.who === w;
+      if (talkingToMe) {
+        w.watch = 1;
+        this.turn(w, Math.atan2(dx, -dz), dt, 7);
+        this.draw(w, 'stand', dt, me, d);
         continue;
       }
       w.rest -= dt;
       const level = Math.abs(me.pos.y - w.y) < 4;
+      if (!me.flying && d < REACH && d < this.nearestWalkerDist && Math.abs(me.pos.y - 1.6 - w.y) < 2.4) {
+        this.nearestWalkerDist = d;
+        this.nearestWalker = w;
+      }
       if (d < 26 && me.flying && me.pos.y > w.y + 4 && me.pos.y < w.y + 40) {
         w.watch = 1;
         this.bark(w, pick(CROWD_BARKS.fly), 30);
@@ -1010,8 +1125,8 @@ export class People {
     w.at = w.dir > 0 ? i : i - 1;
     w.pace = 1.05 + Math.random() * 0.5;
     w.rest = Math.random() < 0.2 ? 4 : 0;
-    w.watch = w.wave = w.startle = 0;
-    w.kx = w.ky = w.kz = w.blastTime = w.blastSpin = w.blastY = w.hop = 0;
+    w.watch = w.wave = w.bounce = w.startle = 0;
+    w.hop = 0;
     w.facing = Math.atan2(p[w.at * 3] - x, -(p[w.at * 3 + 1] - z));
     w.live = true;
   }
@@ -1025,12 +1140,13 @@ export class People {
     a.watch -= dt;
     a.wave -= dt;
     a.cheer -= dt;
+    a.bounce -= dt;
     a.startle -= dt;
     if (cd > DRAW || (cd > 5 && (cx * me.dir.x + cy * me.dir.y + cz * me.dir.z) / cd < 0.25)) return;
     if (cd < ANIMATE) {
       this.posture(a, idle, dt, me, d);
-      if (a.speed > 0 || a.wave > 0 || a.cheer > 0 || a.startle > 0 || a.blastTime > 0 || (cd < 25 && idle !== 'stand' && idle !== 'phone')) this.active = true;
-    } else if (a.speed > 0 || a.blastTime > 0) this.posture(a, idle, dt, me, d);
+      if (a.speed > 0 || a.wave > 0 || a.cheer > 0 || a.bounce > 0 || a.startle > 0 || (cd < 25 && idle !== 'stand' && idle !== 'phone')) this.active = true;
+    } else if (a.speed > 0) this.posture(a, idle, dt, me, d);
     this.bodies.add(a.x, a.y, a.z, a.hop, a.facing, a.pose, a.pal);
   }
 
@@ -1162,25 +1278,16 @@ export class People {
       }
       quick = 16;
     }
+    if (a.bounce > 0) {
+      hop = Math.abs(Math.sin(t * 9)) * 0.22;
+      quick = 20;
+    }
     if (a.startle > 0) {
       hop = Math.sin(clamp(a.startle / 0.5, 0, 1) * Math.PI) * 0.2;
       w[P.splayL] = -1.1;
       w[P.splayR] = 1.1;
       w[P.elbowL] = w[P.elbowR] = 1.2;
       quick = 26;
-    }
-    if (a.blastTime > 0) {
-      hop = a.blastY;
-      w[P.armL] = 2.6 + Math.sin(t * 22) * 0.55;
-      w[P.armR] = 2.6 - Math.sin(t * 22) * 0.55;
-      w[P.splayL] = -1.2;
-      w[P.splayR] = 1.2;
-      w[P.elbowL] = w[P.elbowR] = 0.7;
-      w[P.legL] = Math.sin(t * 20) * 0.9;
-      w[P.legR] = -Math.sin(t * 20) * 0.9;
-      w[P.kneeL] = w[P.kneeR] = -0.8;
-      w[P.lean] = a.blastY > 0.05 ? Math.sin(t * 14) * 0.55 : 0.22;
-      quick = 30;
     }
     const k = 1 - Math.exp(-dt * quick);
     for (let i = 0; i < POSE; i++) a.pose[i] += (w[i] - a.pose[i]) * k;

@@ -93,7 +93,7 @@ const MISSIONS: readonly MissionSpec[] = [
     timeLimit: 75,
     start: { x: -556.8, z: -340.2, hintY: 39.7 },
     introSpeaker: 'Friend',
-    introLine: 'Emergency coffee run to Computing. Sprint, bike, or rocket-jump—just get it there hot.',
+    introLine: 'Emergency coffee run to Computing. Sprint, bike, or hit boost pads—just get it there hot.',
     passSpeaker: 'Friend',
     passLine: 'Still hot. You just saved my afternoon lab—here’s your cut.',
     targets: [{ x: -294.3, z: 108.9, hintY: 25.4, label: 'Computing (COM2)', radius: 7.5 }],

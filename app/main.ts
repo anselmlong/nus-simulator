@@ -14,6 +14,7 @@ import { ChatUI } from './chat.ts';
 import { Controls, EYE, type CamMode, type Mode } from './controls.ts';
 import { DialogueDirector } from './dialogue.ts';
 import { Forest } from './forest.ts';
+import { FormSwitcher, type AvatarForm } from './forms.ts';
 import { Loader } from './loader.ts';
 import * as M from './materials.ts';
 import { Minimap } from './minimap.ts';
@@ -30,7 +31,6 @@ import { Toys } from './toys.ts';
 import { keyLabel, UI } from './ui.ts';
 import { readUrl, writeUrl } from './url.ts';
 import { Walk, type CoarseGround } from './walk.ts';
-import { Weapons } from './weapons.ts';
 import { WorldInteract } from './world-interact.ts';
 
 interface Stats {
@@ -88,7 +88,7 @@ declare global {
       catMap?: CatMap;
       minimap?: Minimap;
       dialogue?: DialogueDirector;
-      weapons?: Weapons;
+      forms?: FormSwitcher;
       security?: CampusSecurity;
       missions?: CampusMissions;
       settings?: RenderSettingsUI;
@@ -318,9 +318,8 @@ async function boot() {
       (onboardingRef?.isOpen ?? false) ||
       (securityRef?.busted ?? false);
     ctl.paused = blocked;
-    weapons.setInputBlocked(blocked);
+    forms.setInputBlocked(blocked);
     if (blocked) {
-      weapons.setFireHeld(false);
       ctl.clearInput();
       if (document.pointerLockElement === canvas) {
         try {
@@ -341,9 +340,6 @@ async function boot() {
       onboardingRef?.setOnlineCount(n, ok);
     },
     onError: (msg) => chat.showError(msg),
-    onRemoteFx: (fx) => {
-      if (!captureMode) weapons.showRemoteFx(fx.kind, fx.x, fx.y, fx.z, fx.dx, fx.dy, fx.dz);
-    },
     onActivity: () => {
       if (captureMode) return;
       dirty = true;
@@ -418,107 +414,36 @@ async function boot() {
         },
       },
       phone,
-    ),
-    fpRight = new THREE.Vector3(),
-    fpUp = new THREE.Vector3(0, 1, 0);
-  const weapons: Weapons = new Weapons({
-      scene,
-      cam,
-      walk,
-      phone,
-      getAimOrigin: () => ctl.camPos,
-      getAimDir: () => ctl.camDir,
-      getMuzzlePos: (out) => {
-        if (!captureMode && !buses.isRiding && ctl.showCharacter) {
-          return character.getMuzzleWorldPos(out);
-        }
-        fpRight.crossVectors(ctl.camDir, fpUp);
-        if (fpRight.lengthSq() > 1e-6) fpRight.normalize();
-        else fpRight.set(1, 0, 0);
-        return out
-          .copy(ctl.camPos)
-          .addScaledVector(ctl.camDir, 0.55)
-          .addScaledVector(fpRight, 0.2)
-          .addScaledVector(fpUp, -0.16);
-      },
-      getPlayerPos: () => ctl.pos,
-      canUse: () =>
-        !captureMode &&
-        ctl.mode === 'walk' &&
-        !buses.isRiding &&
-        !driver.active &&
-        !chat.isFocused() &&
-        !catMap.isOpen &&
-        !(onboardingRef?.isOpen ?? false) &&
-        !ctl.swimming,
-      onWeaponChange: (w) => {
-        if (w !== 'none' && ctl.biking) setBiking(false, true);
-        character.setWeapon(w);
-        ctl.setArmed(w !== 'none');
-        dirty = true;
-        wake();
-      },
-      onFormChange: (f) => {
-        if (f !== 'student' && ctl.biking) setBiking(false, true);
-        character.setForm(f);
-        ctl.setForm(f);
-        sfx.playMorph(f);
-        dialogue.trigger(f === 'cat' ? 'morph_cat' : f === 'chicken' ? 'morph_chicken' : 'morph_student', { form: f });
-        if (f !== 'student') onboarding.completeTask('morph');
-        dirty = true;
-        wake();
-      },
-      onRecoil: () => {
-        character.triggerRecoil();
-        dirty = true;
-        wake();
-      },
-      onImpulse: (vx, vy, vz) => ctl.applyImpulse(vx, vy, vz),
-      onShake: (amount) => ctl.addCameraShake(amount),
-      onFireSfx: (kind) => sfx.playGunshot(kind),
-      onExplodeSfx: (dist) => sfx.playExplosion(dist),
-      onHitSfx: () => sfx.playHitmarker(),
-      onHitNpc: (names, kind) => {
-        dialogue.trigger('hit_npc', { name: names[0] });
-        dialogue.addHeat(kind === 'rpg' ? 1.35 : 0.45, names[0]);
-        arcade.record(kind === 'rpg' ? 'rpg_hit' : 'smg_hit', kind === 'rpg' ? 'RPG BLAST' : 'SMG TAG', kind === 'rpg' ? 160 : 55);
-      },
-      onExplosion: (x, _y, z, rocketJump) => {
-        minimap.ping(x, z, '#ef4444');
-        dialogue.addHeat(1.1);
-        dialogue.trigger(rocketJump ? 'rocket_jump' : 'explosion');
-        if (rocketJump) {
-          arcade.record('rocket_jump', 'ROCKET JUMP', 150);
-          onboarding.completeTask('stunt');
-        }
-      },
-      onFireEvent: (kind) => {
-        dialogue.trigger(kind === 'rpg' ? 'fire_rpg' : 'fire_smg');
-        dialogue.addHeat(kind === 'rpg' ? 0.65 : 0.16);
-        onboarding.completeTask('weapon');
-      },
-      blastNpcs: (x, y, z, radius, power) => people.blast(x, y, z, radius, power),
-      blastSecurity: (x, y, z, radius, power) => {
-        const res = security.blast(x, y, z, radius, power);
-        if (res.hitCount > 0) arcade.record('security_blast', 'SECURITY SCATTER', 180, res.hitCount);
-        return res;
-      },
-      onWorldImpact: (x, y, z, radius, power) => worldInteract.onImpact(x, y, z, radius, power),
-      onLocalFx: (kind, x, y, z, dx, dy, dz) => mp.sendFx(kind, x, y, z, dx, dy, dz),
-      scareChickens: () => toys.startle(),
-      getBusPoses: () => buses.getSnapshots(),
-      wake: () => {
-        dirty = true;
-        wake();
-      },
-    });
-  ctl.onFireStart = () => weapons.setFireHeld(true);
-  ctl.onFireEnd = () => weapons.setFireHeld(false);
+    );
+  const forms: FormSwitcher = new FormSwitcher({
+    canUse: () =>
+      !captureMode &&
+      ctl.mode === 'walk' &&
+      !buses.isRiding &&
+      !driver.active &&
+      !chat.isFocused() &&
+      !catMap.isOpen &&
+      !(onboardingRef?.isOpen ?? false) &&
+      !ctl.swimming,
+    onFormChange: (f) => {
+      if (f !== 'student' && ctl.biking) setBiking(false, true);
+      character.setForm(f);
+      ctl.setForm(f);
+      sfx.playMorph(f);
+      dialogue.trigger(f === 'cat' ? 'morph_cat' : f === 'chicken' ? 'morph_chicken' : 'morph_student', { form: f });
+      if (f !== 'student') onboarding.completeTask('morph');
+      dirty = true;
+      wake();
+    },
+    wake: () => {
+      dirty = true;
+      wake();
+    },
+  });
   ctl.onFlap = () => sfx.playWingFlap();
-  const syncCombatHud = () => {
-    const hideCombat = captureMode || ctl.mode !== 'walk' || buses.isRiding;
-    weapons.setHidden(hideCombat);
-    if (hideCombat) weapons.setFireHeld(false);
+  const syncPlayHud = () => {
+    const hideFormBar = captureMode || ctl.mode !== 'walk' || buses.isRiding;
+    forms.setHidden(hideFormBar);
   };
   const security: CampusSecurity = new CampusSecurity({
     scene,
@@ -529,8 +454,8 @@ async function boot() {
     getWanted: () => dialogue.wanted,
     canChase: () => !captureMode && ctl.mode === 'walk' && !chat.isFocused() && !catMap.isOpen,
     isIndoor: () => walk.ceiling(ctl.pos.x, ctl.pos.z, ctl.feet + 0.5, ctl.feet + 12) !== null,
-    getForm: () => weapons.form,
-    getWeapon: () => weapons.weapon,
+    getForm: () => forms.form,
+    getWeapon: () => 'none',
     getAreaName: () => areas.find((a) => a.id === activeArea)?.name ?? 'Kent Ridge',
     onBustedChange: () => {
       syncInputLock();
@@ -544,8 +469,7 @@ async function boot() {
       ctl.clearInput();
       exitBus(true);
       setBiking(false, true);
-      weapons.setWeapon('none');
-      weapons.setForm('student');
+      forms.setForm('student');
       const yih = areas.find((a) => a.id === 'yih');
       if (yih) {
         activeArea = yih.id;
@@ -556,7 +480,7 @@ async function boot() {
         );
         ui.setActiveArea(yih.id);
         ui.setMode('walk');
-        syncCombatHud();
+        syncPlayHud();
         syncAddress();
       }
       syncInputLock();
@@ -587,7 +511,7 @@ async function boot() {
     isBusted: () => security.busted,
     canStart: () =>
       !captureMode && ctl.mode === 'walk' && !buses.isRiding && !driver.active && !chat.isFocused() && !catMap.isOpen && !security.busted,
-    setForm: (f) => weapons.setForm(f),
+    setForm: (f) => forms.setForm(f),
     setWanted: (stars) => dialogue.setWanted(stars),
     onDialogue: (speaker, text, radio) => dialogue.say(speaker, text, { radio, priority: true, durationMs: 4800 }),
     onStartSfx: () => {
@@ -631,6 +555,7 @@ async function boot() {
     onRampLaunch: (name, x, _y, z) => {
       sfx.playRampLaunch();
       arcade.record('ramp', `${name.toUpperCase()} JUMP`, 120);
+      dialogue.trigger('ramp_jump');
       onboarding.completeTask('stunt');
       minimap.ping(x, z, '#f59e0b');
     },
@@ -675,8 +600,16 @@ async function boot() {
       return true;
     },
     onEvent: (kind, label, points) => {
-      if (kind === 'cannonball' || kind === 'lap' || kind === 'goal' || kind === 'geyser' || kind === 'diving_board') {
-        arcade.record(kind === 'goal' ? 'stunt' : kind === 'geyser' ? 'ramp' : 'stunt', label, points);
+      if (kind === 'cannonball' || kind === 'lap') {
+        arcade.record('cannonball', label, points);
+        dialogue.trigger('cannonball');
+        onboarding.completeTask('stunt');
+      } else if (kind === 'goal') {
+        arcade.record('goal', label, points);
+        dialogue.trigger('goal');
+        onboarding.completeTask('stunt');
+      } else if (kind === 'geyser' || kind === 'diving_board') {
+        arcade.record(kind === 'geyser' ? 'ramp' : 'stunt', label, points);
         onboarding.completeTask('stunt');
       } else if (kind === 'drink') {
         arcade.record('boost', label, points);
@@ -700,18 +633,16 @@ async function boot() {
     onStart: (mode: StartMode) => {
       sfx.playUiClick();
       if (mode === 'freeroam') {
-        weapons.setForm('student');
-        weapons.setWeapon('smg');
+        forms.setForm('student');
         dialogue.trigger('spawn');
+        showToast('Chat with UTown Guide nearby (E) or press X to morph!', 3200);
       } else if (mode === 'missions') {
-        weapons.setForm('student');
-        weapons.setWeapon('none');
+        forms.setForm('student');
         missions.startById('rogue-d1');
         onboarding.completeTask('transit');
       } else if (mode === 'explorer') {
-        weapons.setWeapon('none');
-        weapons.setForm('cat');
-        showToast('Cat mode active — chase Gold Stars, hit Jump Ramps, or press X for Chicken glide!', 3400);
+        forms.setForm('cat');
+        showToast('Cat mode active — chat with locals, chase Gold Stars, or press X for Chicken glide!', 3400);
       }
       dirty = true;
       wake();
@@ -745,15 +676,36 @@ async function boot() {
   document.querySelector('#toy-bar')?.append(onboarding.createHelpButton());
   syncInputLock();
   people.onTrack = (t) => tracker.set(t);
+  people.onWake = () => {
+    dirty = true;
+    wake();
+  };
   people.onVoice = (voice, words, far) => sfx.playVoice(voice, words, far);
+  people.onChatReward = (who, firstTime, isErrandDone) => {
+    onboarding.completeTask('talk');
+    if (isErrandDone) {
+      missions.addCredits(120);
+      sfx.playMissionPassed();
+      arcade.record('errand_done', 'FAVOUR COMPLETE', 350);
+      dialogue.trigger('errand_done', { name: who });
+      showToast(`Favour done for ${who} (+$120)`, 2800);
+    } else {
+      if (firstTime) {
+        missions.addCredits(20);
+        showToast(`Met ${who} (+$20)`, 2200);
+      }
+      sfx.playPickup(2);
+      arcade.record('npc_chat', `CHAT WITH ${who.toUpperCase()}`, 80);
+      dialogue.trigger('npc_chat', { name: who });
+    }
+  };
   tracker.onOpen = () => toys.togglePassport();
   people.onNews = (text) => showToast(text);
 
   const setBiking = (next: boolean, silent = false) => {
     if (next && (ctl.mode !== 'walk' || buses.isRiding || captureMode)) return;
     if (next) {
-      if (weapons.weapon !== 'none') weapons.setWeapon('none');
-      if (weapons.form !== 'student') weapons.setForm('student');
+      if (forms.form !== 'student') forms.setForm('student');
     }
     const changed = ctl.biking !== next;
     ctl.biking = next;
@@ -774,7 +726,7 @@ async function boot() {
     toys.setDriving(false);
     ctl.riding = ctl.driving = false;
     ui.setRiding(false);
-    syncCombatHud();
+    syncPlayHud();
     ctl.clearInput();
     if (out) {
       ctl.setPose({ x: out.x, y: out.y + EYE, z: out.z }, out.yaw, -0.1, 'walk');
@@ -793,11 +745,10 @@ async function boot() {
     canDrive: () => !captureMode && ctl.mode === 'walk' && !chat.isFocused(),
     onEnter: () => {
       setBiking(false, true);
-      weapons.setFireHeld(false);
       ctl.riding = ctl.driving = true;
       ui.setRiding(true, true);
       toys.setDriving(true);
-      syncCombatHud();
+      syncPlayHud();
       people.close();
       ctl.clearInput();
       dialogue.trigger('hijack_bus');
@@ -855,7 +806,7 @@ async function boot() {
       setBiking(false, true);
       ctl.riding = true;
       ui.setRiding(true);
-      syncCombatHud();
+      syncPlayHud();
       ctl.clearInput();
       const ride = buses.getRidePose();
       if (ride) {
@@ -912,7 +863,7 @@ async function boot() {
     ctl.set({ x: a.pos[0], y: a.pos[1], z: a.pos[2] }, { x: a.look[0], y: a.look[1], z: a.look[2] });
     ui.setActiveArea(a.id);
     ui.setMode(ctl.mode);
-    syncCombatHud();
+    syncPlayHud();
     dialogue.trigger('area_enter', { area: a.name });
     frames = 0;
     dirty = true;
@@ -949,7 +900,7 @@ async function boot() {
   ui.setMode(ctl.mode);
   ui.setCamMode(ctl.camMode);
   ui.setBiking(ctl.biking);
-  syncCombatHud();
+  syncPlayHud();
   ui.onSelectArea = (a) => jumpToArea(a, true);
   ui.onSelectMode = (m) => {
     if (m === 'fly') {
@@ -957,7 +908,7 @@ async function boot() {
       setBiking(false, true);
     }
     ctl.setMode(m);
-    syncCombatHud();
+    syncPlayHud();
     syncAddress();
   };
   ui.onToggleBike = () => setBiking(!ctl.biking, false);
@@ -975,7 +926,7 @@ async function boot() {
       setBiking(false, true);
     }
     ui.setMode(m);
-    syncCombatHud();
+    syncPlayHud();
   };
   ctl.onCamModeChange = (m) => ui.setCamMode(m);
   ctl.onStick = (s) => ui.setStick(s);
@@ -1166,6 +1117,7 @@ async function boot() {
       biking: false,
       flying: false,
       grounded: true,
+      form: 'student' as AvatarForm,
     };
   let dirty = true,
     frames = 0,
@@ -1381,7 +1333,6 @@ async function boot() {
       nearbyCat = ctl.mode === 'walk' && !ride ? catHit : null;
       nearbyBus = ctl.mode === 'walk' && !ride ? buses.getNearest(ctl.pos) : null;
       toys.update(dt, ride, nearbyCat);
-      weapons.update(dt);
       security.update(dt);
       missions.update(dt);
       sandbox.update(dt);
@@ -1410,8 +1361,8 @@ async function boot() {
                 ? 'sprint'
                 : 'walk';
       mpPose.speed = ride ? ride.speed : toys.netSpeed(speedLen);
-      mpPose.form = weapons.form;
-      mpPose.weapon = weapons.weapon;
+      mpPose.form = forms.form;
+      mpPose.weapon = 'none';
       mpPose.wanted = dialogue.wanted;
       mpPose.showLocalBubble = showChar;
       mp.update(dt, mpPose, ctl.camPos);
@@ -1420,6 +1371,7 @@ async function boot() {
       peopleCtx.biking = ctl.biking;
       peopleCtx.flying = ctl.mode === 'fly';
       peopleCtx.grounded = ctl.grounded;
+      peopleCtx.form = forms.form;
       people.update(dt, peopleCtx);
       tracker.update(ctl.pos.x, ctl.pos.z, ctl.yaw);
       catMap.update();
@@ -1487,7 +1439,7 @@ async function boot() {
       liveBus = !captureMode && fastGpu && buses.group.children.some((c) => c.visible),
       worldAnim = !captureMode && (cats.activeAnimation || mp.active || people.active || missions.busy),
       worldBusy = (!captureMode && !!ride) || (fastGpu && (worldAnim || liveBus));
-    if (charBusy || worldBusy || toys.busy || weapons.busy || missions.active || security.active || sandbox.busy || worldInteract.busy) dirty = true;
+    if (charBusy || worldBusy || toys.busy || missions.active || security.active || sandbox.busy || worldInteract.busy) dirty = true;
 
     if (dirty) {
       dirty = false;
@@ -1608,7 +1560,6 @@ async function boot() {
       charBusy ||
       worldBusy ||
       toys.busy ||
-      weapons.busy ||
       missions.active ||
       security.active ||
       sandbox.busy ||
@@ -1656,7 +1607,7 @@ async function boot() {
       chat.setHidden(true);
       minimap.setHidden(true);
       dialogue.setHidden(true);
-      weapons.setHidden(true);
+      forms.setHidden(true);
       security.setHidden(true);
       missions.setHidden(true);
       onboarding.setHidden(true);
@@ -1703,7 +1654,7 @@ async function boot() {
     catMap,
     minimap,
     dialogue,
-    weapons,
+    forms,
     security,
     missions,
     settings: settingsUi,

@@ -1590,34 +1590,15 @@ export class CampusSecurity {
 
   private buildCitationReason(): string {
     const form = this.deps.getForm().toLowerCase();
-    const weapon = this.deps.getWeapon().toLowerCase();
     const area = this.deps.getAreaName().trim() || 'Kent Ridge';
 
-    if (weapon === 'rpg' && form === 'chicken') {
-      return `Operating an unlicensed RPG as a rooster near ${area}`;
-    }
-    if (weapon === 'rpg' && form === 'cat') {
-      return `Firing an unlicensed RPG as a campus cat near ${area}`;
-    }
-    if (weapon === 'rpg') {
-      return `Operating an unlicensed RPG near ${area}`;
-    }
-    if (weapon === 'smg' && form === 'chicken') {
-      return `Armed rooster disturbing the peace near ${area}`;
-    }
-    if (weapon === 'smg' && form === 'cat') {
-      return `Armed campus cat evading security near ${area}`;
-    }
-    if (weapon === 'smg') {
-      return `Discharging an unauthorized SMG near ${area} during class hours`;
-    }
     if (form === 'chicken') {
       return `Uncooperative junglefowl fleeing patrol units near ${area}`;
     }
     if (form === 'cat') {
       return `Suspicious campus cat evading Campus Security near ${area}`;
     }
-    return `Evading Campus Security and refusing to show student ID near ${area}`;
+    return `Unauthorized shuttle joyride and evading Campus Security near ${area}`;
   }
 
   private triggerBusted(wanted: number): void {

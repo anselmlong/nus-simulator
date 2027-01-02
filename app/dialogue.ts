@@ -6,11 +6,11 @@ export type DialogueEvent =
   | 'morph_cat'
   | 'morph_chicken'
   | 'morph_student'
-  | 'fire_smg'
-  | 'fire_rpg'
-  | 'explosion'
-  | 'hit_npc'
-  | 'rocket_jump'
+  | 'npc_chat'
+  | 'errand_done'
+  | 'cannonball'
+  | 'goal'
+  | 'ramp_jump'
   | 'hijack_bus'
   | 'wanted_up'
   | 'area_enter'
@@ -53,11 +53,11 @@ const COOLDOWNS: Record<DialogueEvent, number> = {
   morph_cat: 1.5,
   morph_chicken: 1.5,
   morph_student: 1.5,
-  fire_smg: 5.5,
-  fire_rpg: 4.0,
-  explosion: 3.8,
-  hit_npc: 3.2,
-  rocket_jump: 4.5,
+  npc_chat: 4.5,
+  errand_done: 2.5,
+  cannonball: 4.0,
+  goal: 3.5,
+  ramp_jump: 4.5,
   hijack_bus: 3.0,
   wanted_up: 0.9,
   area_enter: 7.0,
@@ -88,7 +88,7 @@ const BANK: Record<DialogueEvent, readonly LineEntry[]> = {
   ],
   morph_chicken: [
     { speaker: 'You', text: 'Full junglefowl mode. Find a roof and glide.' },
-    { speaker: 'Bystander', text: 'Pretty sure that rooster just armed itself.' },
+    { speaker: 'Bystander', text: 'That rooster definitely owns this plaza.' },
     { speaker: 'Student', text: 'Campus wildlife is officially out of control.' },
     { speaker: 'You', text: 'Hold jump in mid-air to glide across the plaza.' },
     { speaker: 'Friend', text: 'Nobody suspects the UTown rooster.' },
@@ -100,36 +100,28 @@ const BANK: Record<DialogueEvent, readonly LineEntry[]> = {
     { speaker: 'Friend', text: 'Good—now you can actually reach the bus pedals.' },
     { speaker: 'You', text: 'Two feet on the ground. For now.' },
   ],
-  fire_smg: [
-    { speaker: 'Bystander', text: 'Shots fired by the walkway—clear out!' },
-    { speaker: 'Student', text: 'Who brought hardware onto campus?!' },
-    { speaker: 'Bystander', text: 'Take cover! Somebody’s spraying the plaza!' },
-    { speaker: 'Professor', text: 'Hey! Keep that away from the library!' },
-    { speaker: 'Friend', text: 'Security is definitely going to hear that.' },
+  npc_chat: [
+    { speaker: 'Friend', text: (ctx) => (ctx.name ? `${ctx.name} always knows the best shortcuts.` : 'Always good to catch up around campus.') },
+    { speaker: 'Student', text: 'Everyone on Kent Ridge has a story if you stop and ask.' },
+    { speaker: 'You', text: 'Good intel. Half the fun is talking to the locals.' },
+    { speaker: 'Friend', text: 'Networking—without the LinkedIn post.' },
   ],
-  fire_rpg: [
-    { speaker: 'Bystander', text: 'Incoming rocket—get down!' },
-    { speaker: 'Professor', text: 'That is definitely not a capstone demo.' },
-    { speaker: 'Friend', text: 'Watch the backblast! Rocket out!' },
-    { speaker: 'Student', text: 'Clear the road! Somebody has an RPG!' },
-    { speaker: 'Professor', text: 'Well, there goes the campus budget.' },
+  errand_done: [
+    { speaker: 'Friend', text: 'Favour done and Meal Credits secured.' },
+    { speaker: 'You', text: 'Word travels fast around campus.' },
+    { speaker: 'Student', text: 'Legend. Next round of iced coffee is on you.' },
   ],
-  explosion: [
-    { speaker: 'Bystander', text: 'Whoa—felt that shockwave from across the quad!' },
-    { speaker: 'Friend', text: 'That’s going to show up on every CCTV camera.' },
-    { speaker: 'Student', text: 'Smoke’s rising over Kent Ridge.' },
-    { speaker: 'You', text: 'Clean hit. Security won’t be far behind.' },
-    { speaker: 'Professor', text: 'Loud enough to wake up the entire lecture hall.' },
+  cannonball: [
+    { speaker: 'Bystander', text: 'Huge splash! Ten out of ten for distance!' },
+    { speaker: 'Friend', text: 'Clean dive—half the pool deck just got soaked.' },
+    { speaker: 'Student', text: 'Definitely not an Olympic warm-up.' },
   ],
-  hit_npc: [
-    { speaker: 'Bystander', text: 'Watch where you’re aiming!' },
-    { speaker: 'Student', text: 'Hey! I’m just trying to get to class!' },
-    { speaker: 'Bystander', text: 'Are you out of your mind?!' },
-    { speaker: 'Student', text: 'Call Security—now!' },
-    { speaker: 'Bystander', text: 'Drop it! You almost took me out!' },
-    { speaker: 'Professor', text: 'Hey! That’s an automatic disciplinary hearing!' },
+  goal: [
+    { speaker: 'Bystander', text: 'Top corner! What a strike!' },
+    { speaker: 'Friend', text: 'Valour House scouts are definitely watching that.' },
+    { speaker: 'Student', text: 'Goal of the semester right there.' },
   ],
-  rocket_jump: [
+  ramp_jump: [
     { speaker: 'You', text: 'Faster than waiting for the D1.' },
     { speaker: 'Friend', text: 'Clean launch. Questionable landing.' },
     { speaker: 'Student', text: 'Who needs a shuttle bus with air time like that?' },
@@ -156,7 +148,7 @@ const BANK: Record<DialogueEvent, readonly LineEntry[]> = {
             : (ctx.stars ?? 1) === 3
               ? 'Three stars. Deploying security buggies to intercept.'
               : (ctx.stars ?? 1) === 2
-                ? 'Two stars. Suspect is armed and fleeing on foot.'
+                ? 'Two stars. Suspect is fleeing on foot.'
                 : 'Dispatch to patrol: minor disturbance reported on campus. Check it out.',
     },
     {

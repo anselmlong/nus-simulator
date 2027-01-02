@@ -68,6 +68,17 @@ export interface Errand {
   done?: readonly string[];
 }
 
+export interface DialogueChoice {
+  readonly label: string;
+  readonly reply: readonly string[];
+  readonly reaction?: 'cheer' | 'wave' | 'hop';
+}
+
+export interface PasserChat {
+  readonly opener: readonly string[];
+  readonly choices: readonly DialogueChoice[];
+}
+
 export interface NpcSpec {
   id: string;
   name: string;
@@ -89,6 +100,8 @@ export interface NpcSpec {
   followsAfter?: number;
   /** What each visit sounds like. The last one repeats. */
   visits: readonly (readonly string[])[];
+  /** Optional interactive reply choices shown at the end of a visit. */
+  choices?: readonly DialogueChoice[];
   errand?: Errand;
   /** Short things called out without a conversation. */
   bark: { notice?: string; idle?: string; bike?: string; bell?: string; fly?: string; jump?: string; bye?: string };
@@ -97,6 +110,93 @@ export interface NpcSpec {
 const W = WEAR;
 
 export const CAST: readonly NpcSpec[] = [
+  {
+    id: 'utown-guide',
+    name: 'UTown Guide',
+    spot: 'UTown Plaza',
+    x: -229.0,
+    z: -775.5,
+    yaw: 1.55,
+    reach: 4.2,
+    look: { skin: '#e5b892', hair: '#211c1a', top: '#f59e0b', accent: '#1e293b', pants: '#273142', shoes: '#f2f0ea', extra: '#1e3a5f', wear: W.human | W.backpack | W.trousers | W.clipboard },
+    idle: 'lookAround',
+    visits: [
+      ['Welcome to Kent Ridge. Skipped the 8am? Good call—the whole campus is wide open.'],
+      ['You’ve been getting around. Have you tried diving off the USC pool board yet?'],
+      ['Puffin’s still holding court over by Town Plaza. Everyone stops to pet that dog.'],
+    ],
+    choices: [
+      {
+        label: 'Best spots to check out?',
+        reply: [
+          'Three must-sees: the new 19-storey Valour House courtyard beside USC, the 50m Olympic pool diving board, and the rooftop infinity pool over at SRC.',
+          'You can also hit yellow jump ramps or grab a shuttle bus with F if you don’t feel like walking.',
+        ],
+        reaction: 'wave',
+      },
+      {
+        label: 'Where are the campus cats?',
+        reply: [
+          'Puffin the campus dog hangs right here in UTown Plaza. The 17 real campus cats are spread across the halls, YIH, Science, and Computing.',
+          'Press M anytime to open the map and teleport straight to any zone.',
+        ],
+        reaction: 'cheer',
+      },
+      {
+        label: 'Any hidden Gold Stars nearby?',
+        reply: ['Look right across UTown Town Green—there’s a glowing Gold Star floating above the jump ramp arc. Hit it at full sprint!'],
+        reaction: 'hop',
+      },
+    ],
+    errand: {
+      goal: { to: 'npc', id: 'valour-cap' },
+      ask: ['If you’re heading down Sports Drive, drop by the new Valour House courtyard and say hi to Valour Captain for me.'],
+      waiting: ['Valour House is the big 19-storey red-and-white twin tower right next to USC. You can teleport there from the top-left menu too.'],
+      there: ['UTown Guide sent you? Nice—welcome to Valour House! Check out the courtyard, or race the Valour Vault circuit right here.'],
+      done: ['You made it to Valour House! Word gets around fast on Kent Ridge.'],
+    },
+    bark: { notice: 'Hey! Need a campus tip?', bike: 'Nice wheels—watch the Town Green ramp!', bell: 'Clear road ahead!', fly: 'Best view in UTown up there!' },
+  },
+  {
+    id: 'valour-cap',
+    name: 'Valour Captain',
+    spot: 'Valour House',
+    x: -158.5,
+    z: -437.5,
+    yaw: -1.55,
+    reach: 4.0,
+    look: { skin: '#c89166', hair: '#1d1a19', top: '#b64432', accent: '#f5f2eb', pants: '#1f2937', shoes: '#f4f4f0', extra: '#1f2937', wear: W.human | W.trousers | W.headband },
+    idle: 'jacks',
+    visits: [
+      ['Welcome to Valour House—10 Sports Drive! Nineteen storeys, two wings, and fifty metres from the Olympic pool.'],
+      ['Back for another session? The courtyard mini-goal is open if you want to take a few shots.'],
+      ['Between the jump ramp outside and the USC diving board next door, nobody here takes the stairs quietly.'],
+    ],
+    choices: [
+      {
+        label: 'Tell me about Valour House',
+        reply: [
+          'NUS’s first sports-themed residence. Two interconnected towers, performance lab downstairs, recovery lounge, and sky terraces every four floors.',
+          'Step outside and you’re literally at USC’s front door.',
+        ],
+        reaction: 'cheer',
+      },
+      {
+        label: 'Give me a challenge',
+        reply: [
+          'Easy: walk right next door to the USC 50m Olympic pool, hit the springboard, and land a Cannonball. Or kick the soccer ball into our courtyard goal.',
+          'If you want a timed run, press E on the gold beacon right here for Valour Vault!',
+        ],
+        reaction: 'hop',
+      },
+      {
+        label: 'See you around',
+        reply: ['Stay fast out there.'],
+        reaction: 'wave',
+      },
+    ],
+    bark: { notice: 'Welcome to Valour House!', bike: 'Good cadence! Keep pushing!', bell: 'On your left!', fly: 'Clearing all nineteen storeys?!', jump: 'Big vertical!' },
+  },
   {
     id: 'bro',
     name: 'Bro',
@@ -404,10 +504,145 @@ export const CAST: readonly NpcSpec[] = [
   },
 ];
 
+/** Default interactive reply choices appended for residents without custom choices. */
+export const DEFAULT_RESIDENT_CHOICES: readonly DialogueChoice[] = [
+  {
+    label: 'Any campus tips?',
+    reply: [
+      'Try diving into the USC 50m pool or the UTown SRC rooftop infinity pool—you can swim laps and leap right back onto the deck.',
+      'And press X anytime to morph into a campus cat or chicken.',
+    ],
+    reaction: 'wave',
+  },
+  {
+    label: 'How’s the semester going?',
+    reply: ['Honestly? Surviving on iced coffee, shuttle buses, and pure optimism.'],
+    reaction: 'hop',
+  },
+  {
+    label: 'Catch you later',
+    reply: ['Take it easy out there.'],
+    reaction: 'wave',
+  },
+];
+
+/** Interactive multi-choice conversations when chatting with any passing student on campus. */
+export const PASSER_CHATS: readonly PasserChat[] = [
+  {
+    opener: ['Tell me honestly—is an 8am lecture legally enforceable if it’s recorded?'],
+    choices: [
+      { label: 'Skip it and hit the pool', reply: ['That is the exact peer pressure I needed. USC Olympic pool it is.'], reaction: 'cheer' },
+      { label: 'Only if there’s attendance', reply: ['Fair point. I’ll walk slowly and hope the projector breaks.'], reaction: 'wave' },
+      { label: 'Any tips around here?', reply: ['Keep an eye out for spinning Gold Stars—some are floating right above the yellow jump ramps.'], reaction: 'hop' },
+    ],
+  },
+  {
+    opener: ['I’ve been waiting for the D1 so long I think I aged a full semester.'],
+    choices: [
+      { label: 'Just drive the next bus (F)', reply: ['Bold strategy. Campus Security is going to have thoughts about that.'], reaction: 'hop' },
+      { label: 'Faster to bike (B)', reply: ['Until you hit the hill up to Central Library. Respect the calves though.'], reaction: 'wave' },
+      { label: 'Got any shortcuts?', reply: ['Grab an energy drink from a campus vending machine—instant sprint boost across the quad.'], reaction: 'cheer' },
+    ],
+  },
+  {
+    opener: ['Have you walked past Valour House yet? Nineteen storeys right next to USC.'],
+    choices: [
+      { label: 'Checked it out already', reply: ['Right? The twin wings look huge from Kent Ridge roundabout.'], reaction: 'cheer' },
+      { label: 'Heading there now', reply: ['Say hi to Valour Captain in the courtyard—and try scoring a goal with the soccer ball there.'], reaction: 'wave' },
+    ],
+  },
+  {
+    opener: ['Quick question: best lunch spot on campus right now—UTown, The Deck, or Frontier?'],
+    choices: [
+      { label: 'UTown food court', reply: ['Classic choice. Just watch out for the noon crowd rush.'], reaction: 'wave' },
+      { label: 'The Deck at FASS', reply: ['Solid. Plus you can say hi to the tissue-packet chope champion over there.'], reaction: 'cheer' },
+      { label: 'Vending machine energy drink', reply: ['Peak finals-week nutrition. At least it gives you a speed boost.'], reaction: 'hop' },
+    ],
+  },
+  {
+    opener: ['Did you know you can actually swim in the SRC rooftop infinity pool over at UTown?'],
+    choices: [
+      { label: 'No way, going now', reply: ['There’s even a springboard right on the deck edge. Press Space to leap back out!'], reaction: 'cheer' },
+      { label: 'I prefer the 50m at USC', reply: ['Respect. Try doing a full lap—there’s a beach ball floating in the lanes too.'], reaction: 'wave' },
+    ],
+  },
+  {
+    opener: ['I just saw someone morph into a chicken and glide off a roof. Nobody even blinked.'],
+    choices: [
+      { label: 'Totally normal Tuesday', reply: ['Kent Ridge wildlife really runs this place.'], reaction: 'wave' },
+      { label: 'Watch this (press X)', reply: ['Wait—don’t tell me you can do it too?!'], reaction: 'hop' },
+    ],
+  },
+  {
+    opener: ['Careful by the plaza hydrants—someone popped one earlier and launched ten metres straight up.'],
+    choices: [
+      { label: 'Sounds like a feature', reply: ['Free vertical transit. Just stick the landing.'], reaction: 'cheer' },
+      { label: 'I’ll steer clear', reply: ['Smart. Stick to the yellow jump ramps—way more predictable.'], reaction: 'wave' },
+    ],
+  },
+  {
+    opener: ['Have you met Puffin over at UTown Plaza? Best resident on campus, zero debate.'],
+    choices: [
+      { label: 'Petted Puffin already', reply: ['Instant mood boost. Now you just need the other seventeen campus cats!'], reaction: 'cheer' },
+      { label: 'Going to find Puffin', reply: ['Right outside the UTown bus bay. You literally can’t miss the wagging tail.'], reaction: 'wave' },
+    ],
+  },
+  {
+    opener: ['Every time I plan a quiet study walk, I end up kicking a beach ball across Town Green.'],
+    choices: [
+      { label: 'Score a goal on the green', reply: ['There’s a mini-goal set up right on the lawn. Top corner for extra points!'], reaction: 'hop' },
+      { label: 'Take a bench break', reply: ['Honestly, sitting on a bench overlooking the plaza is undefeated.'], reaction: 'wave' },
+    ],
+  },
+  {
+    opener: ['Rumour has it there’s a plant with knees wandering around the Natural History Museum.'],
+    choices: [
+      { label: 'Sounds like Dr Oops', reply: ['Always Science faculty. Go ask Dr Oops at Block S16 if you want the full story.'], reaction: 'wave' },
+      { label: 'I’ll go check it out', reply: ['If it rustles and runs away from you, that’s definitely the one.'], reaction: 'cheer' },
+    ],
+  },
+];
+
+/** Reactive interactive chats when talking to a student while morphed as a Cat or Chicken! */
+export const ANIMAL_CHATS: Record<'cat' | 'chicken', readonly PasserChat[]> = {
+  cat: [
+    {
+      opener: ['Hold on—are you one of the UTown cats? You look way too confident.'],
+      choices: [
+        { label: '*Meow politely*', reply: ['Okay fine, you win. Best cat on Kent Ridge.'], reaction: 'cheer' },
+        { label: '*Demand treats*', reply: ['I only have half a granola bar, please don’t judge me.'], reaction: 'wave' },
+      ],
+    },
+    {
+      opener: ['Wait a second... did this orange cat just walk up and start a conversation?'],
+      choices: [
+        { label: '*Purr loudly*', reply: ['Honestly, still makes more sense than my group project chat.'], reaction: 'cheer' },
+        { label: '*Sprint away*', reply: ['Whoa—look at those zoomies!'], reaction: 'hop' },
+      ],
+    },
+  ],
+  chicken: [
+    {
+      opener: ['Excuse me, Mr. Junglefowl—do you have a student ID for this walkway?'],
+      choices: [
+        { label: '*Confident cluck*', reply: ['Fair enough. You’ve been on this campus longer than any of us.'], reaction: 'wave' },
+        { label: '*Flap wings proudly*', reply: ['Alright, alright—the plaza is all yours!'], reaction: 'hop' },
+      ],
+    },
+    {
+      opener: ['The UTown rooster is making direct eye contact with me. Should I be worried?'],
+      choices: [
+        { label: '*Friendly bob*', reply: ['Whew. Thought I was about to lose my lunch.'], reaction: 'cheer' },
+        { label: '*Assert campus dominance*', reply: ['Message received. Yielding the right of way!'], reaction: 'wave' },
+      ],
+    },
+  ],
+};
+
 /** What passers-by call out. */
 export const CROWD_BARKS = {
-  bike: ['Wah, so fast!', 'Eh, careful!', 'Got licence or not?'],
-  bell: ['Ring ring!', 'Paiseh, paiseh!', 'Okay okay, moving!'],
-  fly: ['Is that person flying?', 'Eh, look up!', 'Must be from Engineering.'],
-  bump: ['Oops, sorry!', 'Paiseh!', 'You first, you first.'],
+  bike: ['Whoa, fast!', 'Watch the corner!', 'Nice bike!'],
+  bell: ['Ring ring!', 'Coming through!', 'All yours!'],
+  fly: ['Is that person flying?!', 'Look up!', 'Must be an Engineering project.'],
+  bump: ['Oops, my bad!', 'Excuse me!', 'You first.'],
 } as const;
