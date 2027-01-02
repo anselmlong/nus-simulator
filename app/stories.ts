@@ -333,6 +333,77 @@ export const STORIES: readonly StorySpec[] = [
       },
     ],
   },
+  {
+    id: 'send-it-usc',
+    title: 'Send It at USC',
+    summary: 'Take on the NUSCC spray wall at University Sports Centre and earn bragging rights across the halls.',
+    reward: 340,
+    steps: [
+      {
+        npcId: 'valour-cap',
+        objective: 'Talk to Valour Captain about the new USC Spray Wall',
+        areaId: 'valour-house',
+        lines: [
+          'Just heard NUSCC bolted a fresh 20-degree spray wall right by the USC outdoor pool deck—complete with Topout route-setting problems.',
+          'Head over to Sports Centre, send a problem on the USC Spray Wall (press E at the crash mat), then go check in with Dance Captain at UCC to spread the word!',
+        ],
+        choices: [
+          {
+            label: 'Heading straight to USC to climb',
+            reply: ['Chalk up before the crimps—and try setting your own problem in Topout mode too!'],
+            reaction: 'cheer',
+          },
+          {
+            label: 'I’m more of a V0 jug-ladder climber',
+            reply: ['Hey, a send is a send. Warm-Up Jug Ladder still counts!'],
+            reaction: 'hop',
+          },
+        ],
+      },
+      {
+        npcId: 'dancer',
+        objective: 'Brag about your USC climb to Dance Captain at UCC',
+        areaId: 'ucc',
+        lines: [
+          'Wait—you just topped out the NUSCC spray wall at USC?! Look at those chalky hands—that’s pure grip strength.',
+          'Tell you what: drop a Boombox anywhere on campus with O and I’ll bring the whole crew. Go tell UTown Guide the climbers are taking over Sports Drive!',
+        ],
+        choices: [
+          {
+            label: 'Heading back to UTown Plaza now',
+            reply: ['Five, six, seven, eight—send it!'],
+            reaction: 'cheer',
+          },
+          {
+            label: 'Let’s test that Boombox sometime',
+            reply: ['Press O anytime and watch everyone on the plaza start grooving!'],
+            reaction: 'wave',
+          },
+        ],
+      },
+      {
+        npcId: 'utown-guide',
+        objective: 'Report your send to UTown Guide at UTown Plaza',
+        areaId: 'utown',
+        lines: [
+          'Word already hit Town Plaza—you crushed the USC spray wall and even impressed UCC! That officially makes you Kent Ridge’s newest boulder rat.',
+          'Here’s a fresh Meal Credit stipend for the NUSCC chalk fund. Go toss the frisbee for Puffin to celebrate!',
+        ],
+        choices: [
+          {
+            label: 'Time for a victory fetch with Puffin',
+            reply: ['Grab the orange frisbee right beside Puffin and press G to hurl it!'],
+            reaction: 'cheer',
+          },
+          {
+            label: 'See you on the spray wall',
+            reply: ['Anytime—try setting a V6 in Topout mode next!'],
+            reaction: 'wave',
+          },
+        ],
+      },
+    ],
+  },
 ];
 
 function loadProgress(): StoredStoryProgress {

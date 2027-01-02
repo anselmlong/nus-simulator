@@ -591,6 +591,7 @@ export class CampusCats {
   private ownedTextures: THREE.Texture[] = [];
   private elapsed = 0;
   private visible = true;
+  private puffinTarget: { x: number; z: number } | null = null;
 
   constructor(scene: THREE.Scene, walk: Walk) {
     this.scene = scene;
@@ -1547,6 +1548,17 @@ export class CampusCats {
     }
   }
 
+  /** Send Puffin running toward a target (e.g. fetching a thrown frisbee). */
+  setPuffinTarget(x: number, z: number): void {
+    this.puffinTarget = { x, z };
+  }
+
+  /** Return Puffin's live 3D world position. */
+  getPuffinPos(): { x: number; y: number; z: number } | null {
+    const p = this.cats.find((c) => c.spec.id === 'dog-puffin');
+    return p ? { x: p.root.position.x, y: p.baseY, z: p.root.position.z } : null;
+  }
+
   /** Advance animations, stream-ground residents on loaded tiles, and return the nearest within 3.6 m. */
   update(dt: number, playerPos: THREE.Vector3, camPos: THREE.Vector3): NearbyCat | null {
     const step = Math.min(0.1, Math.max(0, dt));
@@ -1585,6 +1597,28 @@ export class CampusCats {
       // Snap onto real leaf terrain/deck once the tile streams in
       this.groundCat(cat);
 
+      // Puffin frisbee-fetch sprint
+      if (isDog && this.puffinTarget) {
+        const tx = this.puffinTarget.x;
+        const tz = this.puffinTarget.z;
+        const dx = tx - cat.root.position.x;
+        const dz = tz - cat.root.position.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist > 0.75) {
+          const run = Math.min(dist, 6.8 * step);
+          cat.root.position.x += (dx / dist) * run;
+          cat.root.position.z += (dz / dist) * run;
+          const fy = this.walk.surfaceBelow(cat.root.position.x, cat.root.position.z, cat.baseY + 2.5);
+          if (fy !== null) cat.baseY = fy;
+          cat.root.position.y = cat.baseY + Math.abs(Math.sin(this.elapsed * 14)) * 0.22;
+          cat.root.rotation.y = Math.atan2(dx, dz);
+          cat.shadowMesh.position.set(cat.root.position.x, cat.baseY + 0.018, cat.root.position.z);
+        } else {
+          this.puffinTarget = null;
+          cat.root.position.y = cat.baseY;
+        }
+      }
+
       // Tick speech timer even if briefly off-distance so reactions expire cleanly
       if (cat.speechTimer > 0) {
         cat.speechTimer = Math.max(0, cat.speechTimer - step);
@@ -1592,8 +1626,8 @@ export class CampusCats {
       }
 
       // Track nearest interactable resident to the player
-      const pdx = playerPos.x - cat.spec.x;
-      const pdz = playerPos.z - cat.spec.z;
+      const pdx = playerPos.x - cat.root.position.x;
+      const pdz = playerPos.z - cat.root.position.z;
       const pDistSq = pdx * pdx + pdz * pdz;
       if (
         pDistSq <= INTERACT_RADIUS * INTERACT_RADIUS &&

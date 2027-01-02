@@ -1,0 +1,343 @@
+/* USC Spray Wall / Topout bouldering & route-setting modal (climbing.ts) */
+#climb-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 46;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(12px, var(--top)) max(12px, var(--right)) max(12px, var(--bottom)) max(12px, var(--left));
+  background: rgba(6, 9, 15, 0.76);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  color: var(--ink);
+}
+
+.climb-dialog {
+  width: min(860px, 100%);
+  max-height: calc(100dvh - var(--top) - var(--bottom) - 12px);
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--round);
+  border: var(--hud-border);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.climb-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px 10px 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.climb-title-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+#climb-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 400;
+  letter-spacing: 0.05em;
+  line-height: 1;
+  text-transform: uppercase;
+  color: #fbbf24;
+}
+
+.climb-topout-link {
+  font-family: var(--font-hud);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.climb-topout-link:hover {
+  color: var(--ink);
+}
+
+.climb-close {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--inner);
+  color: var(--ink-muted);
+  font-size: 22px;
+  line-height: 1;
+}
+
+.climb-close:hover {
+  background: var(--surface-hover);
+  color: var(--ink);
+}
+
+.climb-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 10px 18px 0;
+}
+
+.climb-tab {
+  min-height: 38px;
+  border-radius: var(--inner);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  font-family: var(--font-hud);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.climb-tab[aria-selected='true'] {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--ink-on-accent);
+}
+
+.climb-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(240px, 0.85fr);
+  gap: 16px;
+  padding: 14px 18px 16px;
+}
+
+.climb-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#climb-modal .climb-canvas {
+  position: static;
+  inset: auto;
+  width: 100%;
+  height: auto;
+  opacity: 1;
+  border-radius: var(--inner);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #181e29;
+  cursor: crosshair;
+  display: block;
+}
+
+.climb-ticker {
+  padding: 8px 11px;
+  border-radius: var(--inner);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink);
+}
+
+.climb-ticker[data-tone='easy'] {
+  border-color: rgba(74, 222, 128, 0.32);
+  color: #bbf7d0;
+}
+
+.climb-ticker[data-tone='on'] {
+  border-color: rgba(245, 158, 11, 0.45);
+  color: #fde68a;
+}
+
+.climb-ticker[data-tone='hard'] {
+  border-color: rgba(248, 113, 113, 0.45);
+  color: #fecaca;
+}
+
+.climb-side {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.climb-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.climb-label {
+  font-family: var(--font-hud);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.climb-select {
+  width: 100%;
+  min-height: 38px;
+  padding: 0 10px;
+  border-radius: var(--inner);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: #141a24;
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.climb-grip-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.climb-grip-head {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-hud);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.climb-grip-bar {
+  height: 8px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.climb-grip-fill {
+  height: 100%;
+  width: 100%;
+  background: var(--cash);
+  transform-origin: left center;
+  transition: transform 0.16s ease-out, background-color 0.16s ease-out;
+}
+
+.climb-grip-fill.is-low {
+  background: var(--accent-hot);
+}
+
+.climb-limbs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.climb-limb-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: var(--inner);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.climb-limb-btn.is-active {
+  border-color: var(--accent);
+  background: rgba(245, 158, 11, 0.16);
+  color: #fde68a;
+}
+
+.climb-tray {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
+.climb-tray-btn {
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: var(--inner);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.climb-tray-btn.is-active {
+  border-color: var(--accent);
+  background: rgba(245, 158, 11, 0.16);
+  color: #fde68a;
+}
+
+.climb-acts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.climb-btn {
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: var(--inner);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--ink);
+  font-family: var(--font-hud);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.climb-btn.is-primary {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--ink-on-accent);
+}
+
+.climb-btn:hover {
+  background: var(--surface-hover);
+}
+
+.climb-btn.is-primary:hover {
+  background: #fbbf24;
+}
+
+.climb-hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ink-muted);
+}
+
+.climb-stats {
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-family: var(--font-hud);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 720px) {
+  .climb-body {
+    grid-template-columns: 1fr;
+  }
+}

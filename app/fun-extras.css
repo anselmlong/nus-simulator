@@ -1,0 +1,91 @@
+/* Polaroid Camera & Boombox UI (fun-extras.ts) */
+#polaroid-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: #ffffff;
+  opacity: 0.85;
+  pointer-events: none;
+  transition: opacity 0.22s ease-out;
+}
+
+#polaroid-flash.fade {
+  opacity: 0;
+}
+
+#polaroid-card {
+  position: fixed;
+  right: var(--right);
+  bottom: calc(var(--bottom) + 64px);
+  z-index: 34;
+  width: 248px;
+  padding: 10px 10px 12px;
+  border-radius: 6px;
+  background: #f8f7f3;
+  color: #18181b;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#polaroid-card img {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-radius: 3px;
+  background: #0f172a;
+  display: block;
+}
+
+.polaroid-caption {
+  margin: 0;
+  font-family: var(--font-hud);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #18181b;
+  text-align: center;
+}
+
+.polaroid-acts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.polaroid-btn {
+  display: grid;
+  place-items: center;
+  min-height: 30px;
+  border-radius: 4px;
+  border: 1px solid rgba(24, 24, 27, 0.18);
+  background: transparent;
+  color: #18181b;
+  font-family: var(--font-hud);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.polaroid-btn.is-primary {
+  background: #18181b;
+  border-color: #18181b;
+  color: #f8f7f3;
+}
+
+#boombox-btn.is-active {
+  color: #fbbf24;
+  background: rgba(245, 158, 11, 0.16);
+}
+
+@media (max-width: 640px) {
+  #polaroid-card {
+    right: 50%;
+    transform: translateX(50%);
+    bottom: calc(var(--bottom) + 120px);
+  }
+}

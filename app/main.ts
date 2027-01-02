@@ -10,10 +10,12 @@ import { CatMap, Tracker } from './cat-map.ts';
 import { CampusCats, CAT_SPECS, type NearbyCat } from './cats.ts';
 import { Character, type CharacterMotion } from './character.ts';
 import { ChatUI } from './chat.ts';
+import { UscSprayWall } from './climbing.ts';
 import { Controls, EYE, type CamMode, type Mode } from './controls.ts';
 import { DialogueDirector } from './dialogue.ts';
 import { Forest } from '../map/engine/forest.ts';
 import { FormSwitcher, type AvatarForm } from './forms.ts';
+import { CampusFunExtras } from './fun-extras.ts';
 import { Loader } from '../map/engine/loader.ts';
 import * as M from '../map/engine/materials.ts';
 import { Minimap } from './minimap.ts';
@@ -91,6 +93,8 @@ declare global {
       security?: CampusSecurity;
       missions?: CampusMissions;
       stories?: CampusStories;
+      climbing?: UscSprayWall;
+      funExtras?: CampusFunExtras;
       settings?: RenderSettingsUI;
       onboarding?: GameOnboarding;
       worldInteract?: WorldInteract;
@@ -297,12 +301,14 @@ async function boot() {
 
   let onboardingRef: GameOnboarding | null = null;
   let securityRef: CampusSecurity | null = null;
+  let climbingRef: UscSprayWall | null = null;
   const syncInputLock = () => {
     const blocked =
       chat.isFocused() ||
       catMap.isOpen ||
       (onboardingRef?.isOpen ?? false) ||
-      (securityRef?.busted ?? false);
+      (securityRef?.busted ?? false) ||
+      (climbingRef?.isOpen ?? false);
     ctl.paused = blocked;
     forms.setInputBlocked(blocked);
     if (blocked) {
@@ -589,6 +595,90 @@ async function boot() {
   people.storyBeatFor = (id) => stories.getBeatFor(id);
   people.hasStoryBeat = (id) => stories.hasBeatFor(id);
 
+  const climbing = new UscSprayWall({
+    scene,
+    walk,
+    phone,
+    getPlayerPos: () => ctl.pos,
+    getPlayerFeet: () => ctl.feet,
+    canOpen: () =>
+      !captureMode &&
+      ctl.mode === 'walk' &&
+      !buses.isRiding &&
+      !driver.active &&
+      !chat.isFocused() &&
+      !catMap.isOpen &&
+      !(onboardingRef?.isOpen ?? false),
+    onOpenChange: () => {
+      syncInputLock();
+      dirty = true;
+      wake();
+    },
+    onSend: (name, grade, reward) => {
+      missions.addCredits(reward);
+      onboarding.completeTask('stunt');
+      dialogue.say('You', `Sent ${name} (V${grade}) on the USC Spray Wall!`, { durationMs: 4200 });
+      showToast(`Topout! ${name} (V${grade}) (+$${reward})`, 3200);
+      dirty = true;
+      wake();
+    },
+    onChalkSfx: () => sfx.playUiClick(),
+    onGrabSfx: (dyno) => (dyno ? sfx.playJump() : sfx.playPickup(1)),
+    onFallSfx: () => sfx.playLand(8),
+    onSendSfx: () => sfx.playMissionPassed(),
+    onToast: (msg, ms) => showToast(msg, ms),
+    wake: () => {
+      dirty = true;
+      wake();
+    },
+  });
+  climbingRef = climbing;
+
+  const funExtras = new CampusFunExtras({
+    scene,
+    walk,
+    phone,
+    getPlayerPos: () => ctl.pos,
+    getPlayerFeet: () => ctl.feet,
+    getPlayerYaw: () => ctl.yaw,
+    getPlayerDir: () => ctl.camDir,
+    getAreaName: () => areas.find((a) => a.id === activeArea)?.name ?? 'Kent Ridge',
+    canAct: () =>
+      !captureMode &&
+      ctl.mode === 'walk' &&
+      !buses.isRiding &&
+      !driver.active &&
+      !chat.isFocused() &&
+      !catMap.isOpen &&
+      !(onboardingRef?.isOpen ?? false) &&
+      !climbing.isOpen,
+    setPuffinTarget: (x, z) => cats.setPuffinTarget(x, z),
+    getPuffinPos: () => cats.getPuffinPos(),
+    onCaptureCanvas: () => {
+      try {
+        gl.clear();
+        gl.render(scene, cam);
+        return canvas.toDataURL('image/png');
+      } catch {
+        return null;
+      }
+    },
+    onReward: (credits, label) => {
+      missions.addCredits(credits);
+      onboarding.completeTask('stunt');
+      dialogue.say('Friend', `${label} — Puffin is undefeated at Town Plaza.`, { durationMs: 3600 });
+      dirty = true;
+      wake();
+    },
+    onToast: (msg, ms) => showToast(msg, ms),
+    onPickupSfx: () => sfx.playPickup(3),
+    onShutterSfx: () => sfx.playUiClick(),
+    wake: () => {
+      dirty = true;
+      wake();
+    },
+  });
+
   const onboarding = new GameOnboarding({
     phone,
     getInitialName: () => mp.localName,
@@ -640,7 +730,11 @@ async function boot() {
     },
   });
   onboardingRef = onboarding;
-  document.querySelector('#toy-bar')?.append(onboarding.createHelpButton());
+  const toyBar = document.querySelector('#toy-bar');
+  if (toyBar) {
+    for (const btn of funExtras.createToolbarButtons()) toyBar.append(btn);
+    toyBar.append(onboarding.createHelpButton());
+  }
   syncInputLock();
   people.onTrack = (t) => {
     if (!stories.activeStoryId) tracker.set(t);
@@ -752,6 +846,16 @@ async function boot() {
       showToast(msg, 3000);
       dialogue.trigger('pet_cat', { name: catRes.cat.name });
       onboarding.completeTask('stunt');
+      dirty = true;
+      wake();
+      return;
+    }
+    if (climbing.prompt && climbing.interact()) {
+      dirty = true;
+      wake();
+      return;
+    }
+    if (funExtras.prompt && funExtras.interact()) {
       dirty = true;
       wake();
       return;
@@ -1084,6 +1188,7 @@ async function boot() {
       flying: false,
       grounded: true,
       form: 'student' as AvatarForm,
+      danceAt: null as { x: number; z: number } | null,
     };
   let dirty = true,
     frames = 0,
@@ -1300,6 +1405,8 @@ async function boot() {
       toys.update(dt, ride, nearbyCat);
       security.update(dt);
       missions.update(dt);
+      climbing.update(dt);
+      funExtras.update(dt);
       worldInteract.update(dt);
       dialogue.update(dt);
       minimap.update(dt);
@@ -1335,6 +1442,7 @@ async function boot() {
       peopleCtx.flying = ctl.mode === 'fly';
       peopleCtx.grounded = ctl.grounded;
       peopleCtx.form = forms.form;
+      peopleCtx.danceAt = funExtras.danceSpot;
       people.update(dt, peopleCtx);
       tracker.update(ctl.pos.x, ctl.pos.z, ctl.yaw);
       catMap.update();
@@ -1348,6 +1456,10 @@ async function boot() {
         nextLabel = phone ? people.prompt : `[E] ${people.prompt}`;
       } else if (nearbyCat) {
         nextLabel = phone ? `Pet ${nearbyCat.name}` : `[E] Pet ${nearbyCat.name}`;
+      } else if (climbing.prompt) {
+        nextLabel = phone ? climbing.prompt : `[E] ${climbing.prompt}`;
+      } else if (funExtras.prompt) {
+        nextLabel = phone ? funExtras.prompt : `[E] ${funExtras.prompt}`;
       } else if (missions.prompt) {
         nextLabel = phone ? missions.prompt : `[E] ${missions.prompt}`;
       } else if (worldInteract.prompt) {
@@ -1402,7 +1514,7 @@ async function boot() {
       liveBus = !captureMode && fastGpu && buses.group.children.some((c) => c.visible),
       worldAnim = !captureMode && (cats.activeAnimation || mp.active || people.active || missions.busy),
       worldBusy = (!captureMode && !!ride) || (fastGpu && (worldAnim || liveBus));
-    if (charBusy || worldBusy || toys.busy || missions.active || security.active || worldInteract.busy) dirty = true;
+    if (charBusy || worldBusy || toys.busy || missions.active || security.active || climbing.busy || funExtras.busy || worldInteract.busy) dirty = true;
 
     if (dirty) {
       dirty = false;
@@ -1525,6 +1637,8 @@ async function boot() {
       toys.busy ||
       missions.active ||
       security.active ||
+      climbing.busy ||
+      funExtras.busy ||
       worldInteract.busy
     ) {
       wasRaf = true;
@@ -1573,6 +1687,8 @@ async function boot() {
       security.setHidden(true);
       missions.setHidden(true);
       stories.setHidden(true);
+      climbing.setHidden(true);
+      funExtras.setHidden(true);
       onboarding.setHidden(true);
       worldInteract.setHidden(true);
       settingsUi.setHidden(true);
@@ -1619,6 +1735,8 @@ async function boot() {
     security,
     missions,
     stories,
+    climbing,
+    funExtras,
     settings: settingsUi,
     onboarding,
     worldInteract,

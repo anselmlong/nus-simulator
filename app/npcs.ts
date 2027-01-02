@@ -33,6 +33,8 @@ export interface Me {
   flying: boolean;
   grounded: boolean;
   form?: 'student' | 'cat' | 'chicken';
+  /** Active boombox dance spot: nearby residents & walkers break into dance. */
+  danceAt?: { x: number; z: number } | null;
 }
 export interface Tracked {
   /** Says what to look for, e.g. "LT 27". */
@@ -942,12 +944,22 @@ export class People {
         r.y = r.home.y = f;
         r.ready = true;
       }
-      this.live(r, dt, me, d, dx, dz, jumped);
+      const dancing =
+        !!me.danceAt &&
+        this.talk?.who !== r &&
+        r.spec.idle !== 'plant' &&
+        Math.hypot(r.x - me.danceAt.x, r.z - me.danceAt.z) < 16;
+      if (dancing && me.danceAt) {
+        r.speed = 0;
+        this.turn(r, Math.atan2(me.danceAt.x - r.x, -(me.danceAt.z - r.z)), dt, 6);
+      } else {
+        this.live(r, dt, me, d, dx, dz, jumped);
+      }
       if (!me.flying && d < best && d < (r.spec.reach ?? REACH) && Math.abs(me.pos.y - 1.6 - r.y) < 2.5) {
         best = d;
         this.nearest = r;
       }
-      this.draw(r, r.spec.idle, dt, me, d);
+      this.draw(r, dancing ? 'dance' : r.spec.idle, dt, me, d);
     }
     this.checkErrands(me);
     this.crowdStep(dt, me);
@@ -1088,6 +1100,12 @@ export class People {
         w.watch = 1;
         this.turn(w, Math.atan2(dx, -dz), dt, 7);
         this.draw(w, 'stand', dt, me, d);
+        continue;
+      }
+      if (me.danceAt && Math.hypot(w.x - me.danceAt.x, w.z - me.danceAt.z) < 16) {
+        w.watch = 0;
+        this.turn(w, Math.atan2(me.danceAt.x - w.x, -(me.danceAt.z - w.z)), dt, 6);
+        this.draw(w, 'dance', dt, me, d);
         continue;
       }
       w.rest -= dt;

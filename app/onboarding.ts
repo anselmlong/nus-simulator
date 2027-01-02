@@ -91,6 +91,8 @@ const DESKTOP_HELP_KEYS: readonly [string, string][] = [
   ['M', 'Campus Map & Teleport'],
   ['P', 'Campus Passport'],
   ['J', 'Campus Storylines'],
+  ['O', 'Drop Boombox Dance Party'],
+  ['K', 'Snap Campus Polaroid'],
   ['T', 'Multiplayer Chat'],
   ['H', 'Controls, Stories & Missions'],
   ['N', 'Mute / Unmute Audio'],
@@ -106,10 +108,11 @@ const MOBILE_HELP_KEYS: readonly [string, string][] = [
 ];
 
 const SANDBOX_TIPS: readonly [string, string][] = [
-  ['Campus Locals & Favours', 'Talk to named locals and passing students (E) for interactive banter, tips, and campus errands.'],
+  ['USC Spray Wall (Topout)', 'Head to Sports Centre and press E at the NUSCC spray wall to climb V0–V8 boulders or set your own Topout problems.'],
+  ['Fetch with Puffin', 'Pick up the coral frisbee beside Puffin at UTown Plaza (E) and press G to toss it—Puffin will sprint out and fetch it back!'],
+  ['Boombox Dance Party', 'Press O anywhere to drop a retro boombox with 3 synth tracks and make every nearby student break into dance.'],
+  ['Campus Polaroids', 'Press K anytime to snap and download a framed Polaroid photo of your campus adventure.'],
   ['Swimming & Diving Boards', 'Dive into USC Olympic Pool or UTown SRC Infinity Pool for cannonballs and laps.'],
-  ['Campus Cats & Puffin', 'Meet Puffin at UTown Plaza and track down all 17 real NUS campus cats across the map.'],
-  ['Shuttle Buses & Biking', 'Ride or drive NUS internal shuttle buses (F), or hop on a bicycle (B) to explore Kent Ridge.'],
   ['Chicken Gliding', 'Morph into a Chicken (X) and hold Jump in mid-air to glide across campus.'],
 ];
 
