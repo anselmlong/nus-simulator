@@ -130,7 +130,7 @@ export const CAST: readonly NpcSpec[] = [
         label: 'Best spots to check out?',
         reply: [
           'Three must-sees: the new 19-storey Valour House courtyard beside USC, the 50m Olympic pool diving board, and the rooftop infinity pool over at SRC.',
-          'You can also hit yellow jump ramps or grab a shuttle bus with F if you don’t feel like walking.',
+          'You can also hop on a bicycle with B or grab a shuttle bus with F if you don’t feel like walking.',
         ],
         reaction: 'wave',
       },
@@ -143,8 +143,8 @@ export const CAST: readonly NpcSpec[] = [
         reaction: 'cheer',
       },
       {
-        label: 'Any hidden Gold Stars nearby?',
-        reply: ['Look right across UTown Town Green—there’s a glowing Gold Star floating above the jump ramp arc. Hit it at full sprint!'],
+        label: 'Can I swim in the pools?',
+        reply: ['Yep—walk right into the SRC rooftop infinity pool here in UTown, or jump off the springboard at the 50m USC Olympic pool!'],
         reaction: 'hop',
       },
     ],
@@ -155,7 +155,7 @@ export const CAST: readonly NpcSpec[] = [
       there: ['UTown Guide sent you? Nice—welcome to Valour House! Check out the courtyard, or race the Valour Vault circuit right here.'],
       done: ['You made it to Valour House! Word gets around fast on Kent Ridge.'],
     },
-    bark: { notice: 'Hey! Need a campus tip?', bike: 'Nice wheels—watch the Town Green ramp!', bell: 'Clear road ahead!', fly: 'Best view in UTown up there!' },
+    bark: { notice: 'Hey! Need a campus tip?', bike: 'Nice wheels—cruising UTown!', bell: 'Clear road ahead!', fly: 'Best view in UTown up there!' },
   },
   {
     id: 'valour-cap',
@@ -170,7 +170,7 @@ export const CAST: readonly NpcSpec[] = [
     visits: [
       ['Welcome to Valour House—10 Sports Drive! Nineteen storeys, two wings, and fifty metres from the Olympic pool.'],
       ['Back for another session? The courtyard mini-goal is open if you want to take a few shots.'],
-      ['Between the jump ramp outside and the USC diving board next door, nobody here takes the stairs quietly.'],
+      ['Between the courtyard mini-goal outside and the USC diving board next door, nobody here takes the stairs quietly.'],
     ],
     choices: [
       {
@@ -533,7 +533,7 @@ export const PASSER_CHATS: readonly PasserChat[] = [
     choices: [
       { label: 'Skip it and hit the pool', reply: ['That is the exact peer pressure I needed. USC Olympic pool it is.'], reaction: 'cheer' },
       { label: 'Only if there’s attendance', reply: ['Fair point. I’ll walk slowly and hope the projector breaks.'], reaction: 'wave' },
-      { label: 'Any tips around here?', reply: ['Keep an eye out for spinning Gold Stars—some are floating right above the yellow jump ramps.'], reaction: 'hop' },
+      { label: 'Any tips around here?', reply: ['Press X to morph into a Cat or Chicken, or press M to open the campus map and teleport anywhere.'], reaction: 'hop' },
     ],
   },
   {
@@ -577,7 +577,7 @@ export const PASSER_CHATS: readonly PasserChat[] = [
     opener: ['Careful by the plaza hydrants—someone popped one earlier and launched ten metres straight up.'],
     choices: [
       { label: 'Sounds like a feature', reply: ['Free vertical transit. Just stick the landing.'], reaction: 'cheer' },
-      { label: 'I’ll steer clear', reply: ['Smart. Stick to the yellow jump ramps—way more predictable.'], reaction: 'wave' },
+      { label: 'I’ll steer clear', reply: ['Smart. Stick to the walkways—way more predictable.'], reaction: 'wave' },
     ],
   },
   {

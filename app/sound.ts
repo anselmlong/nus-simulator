@@ -2,7 +2,7 @@ import { sfx } from './audio.ts';
 import type { RidePose } from './buses.ts';
 import type { Character } from './character.ts';
 import type { Controls } from './controls.ts';
-import type { Walk } from './walk.ts';
+import type { Walk } from '../map/engine/walk.ts';
 
 const STRIDE = 2.65; // radians of stride a metre, as in app/character.ts
 const LOOPS_EVERY = 0.05;

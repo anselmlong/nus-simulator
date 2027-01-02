@@ -1,6 +1,6 @@
 import './missions.css';
 import * as THREE from 'three';
-import type { Walk } from './walk.ts';
+import type { Walk } from '../map/engine/walk.ts';
 
 export interface MissionDeps {
   scene: THREE.Scene;

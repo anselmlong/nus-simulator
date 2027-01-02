@@ -1,6 +1,5 @@
 import './onboarding.css';
 
-export type StartMode = 'freeroam' | 'missions' | 'explorer';
 export type StarterTaskId = 'move' | 'talk' | 'morph' | 'transit' | 'stunt';
 
 export interface MissionSummary {
@@ -14,7 +13,7 @@ export interface OnboardingDeps {
   phone: boolean;
   getInitialName: () => string;
   trySetName: (raw: string) => { ok: boolean; name: string; reason?: string };
-  onStart: (mode: StartMode) => void;
+  onStart: () => void;
   onOpenChange: (open: boolean) => void;
   onTaskReward: (id: StarterTaskId, label: string, credits: number) => void;
   onCompleteAll: (bonusCredits: number) => void;
@@ -27,13 +26,6 @@ interface StarterTaskSpec {
   readonly id: StarterTaskId;
   readonly label: string;
   readonly credits: number;
-}
-
-interface StartModeSpec {
-  readonly id: StartMode;
-  readonly title: string;
-  readonly description: string;
-  readonly iconSvg: string;
 }
 
 interface StoredOnboardingState {
@@ -54,58 +46,32 @@ const STARTER_TASKS: readonly StarterTaskSpec[] = [
   { id: 'move', label: 'Walk or sprint around', credits: 25 },
   { id: 'talk', label: 'Chat with a campus local (E)', credits: 40 },
   { id: 'morph', label: 'Morph to Cat or Chicken (X)', credits: 40 },
-  { id: 'transit', label: 'Ride a bus or start a Mission', credits: 75 },
-  { id: 'stunt', label: 'Hit a Ramp, Star, Pool, or pet Puffin', credits: 50 },
+  { id: 'transit', label: 'Board or drive a campus bus', credits: 75 },
+  { id: 'stunt', label: 'Pet Puffin or swim in a pool', credits: 50 },
 ];
 
 const STARTER_TASK_BY_ID: ReadonlyMap<StarterTaskId, StarterTaskSpec> = new Map(
   STARTER_TASKS.map((t) => [t.id, t]),
 );
 
-const START_MODES: readonly StartModeSpec[] = [
-  {
-    id: 'freeroam',
-    title: 'Campus Sandbox',
-    description: 'Chat with locals, hit jump ramps, dive into campus pools, and collect Gold Stars.',
-    iconSvg:
-      '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-      '<circle cx="10" cy="10" r="6"/><path d="M10 2v3M10 15v3M2 10h3M15 10h3"/></svg>',
-  },
-  {
-    id: 'missions',
-    title: 'Missions & Buses',
-    description: 'Jump straight into Rogue D1. Hijack shuttles & rack up Meal Credits.',
-    iconSvg:
-      '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-      '<rect x="3" y="4" width="14" height="10" rx="2"/><path d="M3 10h14M6 16v-2M14 16v-2M6.5 12h.01M13.5 12h.01"/></svg>',
-  },
-  {
-    id: 'explorer',
-    title: 'Cat & Stunt Explorer',
-    description: 'Start as a Campus Cat beside Puffin. Glide rooftops & collect Gold Stars.',
-    iconSvg:
-      '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-      '<path d="M10 2.5l2.3 4.7 5.2.8-3.8 3.6.9 5.2L10 14.3 5.4 16.8l.9-5.2-3.8-3.6 5.2-.8z"/></svg>',
-  },
-];
-
 const DESKTOP_STRIP: readonly [string, string][] = [
-  ['WASD', 'Move'],
-  ['Click', 'Look'],
-  ['E', 'Talk / Interact'],
-  ['X', 'Morph'],
-  ['B', 'Bike'],
-  ['F', 'Bus'],
-  ['M', 'Map'],
-  ['H', 'Help'],
+  ['WASD', 'Move & Sprint (Shift)'],
+  ['Click', 'Look around'],
+  ['Space', 'Jump / Glide / Exit Pool'],
+  ['E', 'Talk to NPCs / Pet / Interact'],
+  ['X', 'Morph (Student / Cat / Chicken)'],
+  ['B / F', 'Ride Bike / Drive Bus'],
+  ['M', 'Campus Map & Teleport'],
+  ['H', 'Controls & Missions'],
 ];
 
 const MOBILE_STRIP: readonly [string, string][] = [
-  ['Left Stick', 'Move & Steer'],
-  ['Swipe', 'Look'],
-  ['Tap E', 'Talk / Interact'],
-  ['X', 'Morph'],
-  ['Map', 'Teleport'],
+  ['Left Stick', 'Move & steer'],
+  ['Swipe', 'Look around'],
+  ['Action', 'Talk / Pet / Interact'],
+  ['Jump', 'Jump / Glide / Exit pool'],
+  ['Morph', 'Student / Cat / Chicken'],
+  ['Map', 'Teleport anywhere'],
 ];
 
 const DESKTOP_HELP_KEYS: readonly [string, string][] = [
@@ -137,9 +103,9 @@ const MOBILE_HELP_KEYS: readonly [string, string][] = [
 
 const SANDBOX_TIPS: readonly [string, string][] = [
   ['Campus Locals & Favours', 'Talk to named locals and passing students (E) for interactive banter, tips, and campus errands.'],
-  ['Swimming & Diving Boards', 'Dive into USC Olympic Pool or UTown SRC Infinity Pool for cannonballs and lap bonuses.'],
-  ['Jump Ramps & Boost Pads', 'Hit yellow stunt ramps and cyan speed strips for huge air and Meal Credits.'],
-  ['24 Gold Stars', 'Collect hidden Gold Stars on rooftops, walkways, and campus landmarks.'],
+  ['Swimming & Diving Boards', 'Dive into USC Olympic Pool or UTown SRC Infinity Pool for cannonballs and laps.'],
+  ['Campus Cats & Puffin', 'Meet Puffin at UTown Plaza and track down all 17 real NUS campus cats across the map.'],
+  ['Shuttle Buses & Biking', 'Ride or drive NUS internal shuttle buses (F), or hop on a bicycle (B) to explore Kent Ridge.'],
   ['Chicken Gliding', 'Morph into a Chicken (X) and hold Jump in mid-air to glide across campus.'],
 ];
 
@@ -222,7 +188,6 @@ export class GameOnboarding {
   private disposed = false;
   private readonly captureMode: boolean;
 
-  private selectedMode: StartMode = 'freeroam';
   private activeHelpTab: HelpTabId = 'controls';
   private lastAppliedName: string;
 
@@ -241,7 +206,6 @@ export class GameOnboarding {
   private readonly titleOnlineText: HTMLSpanElement;
   private readonly nameInput: HTMLInputElement;
   private readonly nameErrorEl: HTMLParagraphElement;
-  private readonly modeButtons: Map<StartMode, HTMLButtonElement>;
   private readonly playBtn: HTMLButtonElement;
 
   // Starter checklist elements
@@ -297,7 +261,7 @@ export class GameOnboarding {
 
     const heading = document.createElement('h1');
     heading.id = 'title-heading';
-    heading.innerHTML = 'GTA: <span class="title-accent">KENT RIDGE</span>';
+    heading.innerHTML = 'NUS <span class="title-accent">SIMULATOR</span>';
 
     titleBrand.append(heading);
 
@@ -341,92 +305,36 @@ export class GameOnboarding {
     nameRow.append(nameLabel, this.nameInput);
     nameField.append(nameRow, this.nameErrorEl);
 
-    // Playstyle radio cards
-    const modesWrap = document.createElement('div');
-    modesWrap.className = 'title-modes';
-    modesWrap.setAttribute('role', 'radiogroup');
-    modesWrap.setAttribute('aria-label', 'Choose playstyle');
+    // Clear controls / instructions grid
+    const controlsWrap = document.createElement('div');
+    controlsWrap.className = 'title-controls-wrap';
 
-    this.modeButtons = new Map();
-    for (const spec of START_MODES) {
-      const card = document.createElement('button');
-      card.type = 'button';
-      card.className = 'title-mode-card';
-      card.dataset.mode = spec.id;
-      card.setAttribute('role', 'radio');
-      card.setAttribute('aria-checked', String(spec.id === this.selectedMode));
+    const controlsLabel = document.createElement('p');
+    controlsLabel.className = 'title-controls-heading';
+    controlsLabel.textContent = deps.phone ? 'How to play' : 'Controls';
 
-      const top = document.createElement('div');
-      top.className = 'title-mode-top';
-
-      const iconBox = document.createElement('span');
-      iconBox.className = 'title-mode-icon';
-      iconBox.innerHTML = spec.iconSvg;
-
-      const radioMark = document.createElement('span');
-      radioMark.className = 'title-mode-radio';
-      radioMark.setAttribute('aria-hidden', 'true');
-
-      top.append(iconBox, radioMark);
-
-      const modeTitle = document.createElement('span');
-      modeTitle.className = 'title-mode-title';
-      modeTitle.textContent = spec.title;
-
-      const modeDesc = document.createElement('p');
-      modeDesc.className = 'title-mode-desc';
-      modeDesc.textContent = spec.description;
-
-      card.append(top, modeTitle, modeDesc);
-      card.addEventListener('click', () => {
-        this.deps.onUiClick();
-        this.selectMode(spec.id);
-      });
-
-      this.modeButtons.set(spec.id, card);
-      modesWrap.append(card);
-    }
-
-    modesWrap.addEventListener('keydown', (e: KeyboardEvent) => {
-      const order: readonly StartMode[] = ['freeroam', 'missions', 'explorer'];
-      const idx = order.indexOf(this.selectedMode);
-      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
-        e.preventDefault();
-        const next = order[(idx + 1) % order.length];
-        this.deps.onUiClick();
-        this.selectMode(next);
-        this.modeButtons.get(next)?.focus();
-      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
-        e.preventDefault();
-        const prev = order[(idx + order.length - 1) % order.length];
-        this.deps.onUiClick();
-        this.selectMode(prev);
-        this.modeButtons.get(prev)?.focus();
-      }
-    });
-
-    // Big gold Play button
-    this.playBtn = document.createElement('button');
-    this.playBtn.id = 'title-play-btn';
-    this.playBtn.type = 'button';
-    this.playBtn.textContent = 'Play';
-
-    // Compact controls strip
     const controlsStrip = document.createElement('div');
     controlsStrip.className = 'title-controls';
     const stripItems = deps.phone ? MOBILE_STRIP : DESKTOP_STRIP;
     stripItems.forEach(([keyText, actionText]) => {
-      const item = document.createElement('span');
+      const item = document.createElement('div');
       item.className = 'title-ctrl-item';
-      const kbd = document.createElement('kbd');
-      kbd.textContent = keyText;
       const lbl = document.createElement('span');
       lbl.textContent = actionText;
-      item.append(kbd, lbl);
+      const kbd = document.createElement('kbd');
+      kbd.textContent = keyText;
+      item.append(lbl, kbd);
       controlsStrip.append(item);
     });
+    controlsWrap.append(controlsLabel, controlsStrip);
 
-    titleCard.append(titleHeader, nameField, modesWrap, this.playBtn, controlsStrip);
+    // Primary Start Playing CTA
+    this.playBtn = document.createElement('button');
+    this.playBtn.id = 'title-play-btn';
+    this.playBtn.type = 'button';
+    this.playBtn.textContent = 'Start Playing';
+
+    titleCard.append(titleHeader, nameField, controlsWrap, this.playBtn);
     this.titleOverlay.append(titleCard);
 
     // Name input & Play handlers
@@ -918,13 +826,6 @@ export class GameOnboarding {
     }
   }
 
-  private selectMode(mode: StartMode): void {
-    this.selectedMode = mode;
-    for (const [key, btn] of this.modeButtons) {
-      btn.setAttribute('aria-checked', String(key === mode));
-    }
-  }
-
   private clearNameError(): void {
     this.nameErrorEl.textContent = '';
     this.nameErrorEl.hidden = true;
@@ -966,7 +867,7 @@ export class GameOnboarding {
     this.hasStarted = true;
 
     this.syncOpenState(prevOpen);
-    this.deps.onStart(this.selectedMode);
+    this.deps.onStart();
   }
 
   private syncOpenState(prevOpen: boolean): void {

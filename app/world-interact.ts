@@ -1,7 +1,7 @@
 import './world-interact.css';
 import * as THREE from 'three';
-import * as M from './materials.ts';
-import type { Walk } from './walk.ts';
+import * as M from '../map/engine/materials.ts';
+import type { Walk } from '../map/engine/walk.ts';
 
 export type WorldInteractEventKind =
   | 'splash'

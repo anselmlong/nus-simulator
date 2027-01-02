@@ -2,8 +2,8 @@
  * Lists faces that fight for the same depth: node tools/flicker.ts [x,z,radius] [min square metres] [--fixed]
  * These are the places bake/proud.ts pulls apart; --fixed runs it first and lists what is left. Largest area first.
  */
-import { assemble } from '../bake/main.ts';
-import { clashes, standProud } from '../bake/proud.ts';
+import { assemble } from '../map/bake/main.ts';
+import { clashes, standProud } from '../map/bake/proud.ts';
 
 const arg = process.argv[2]?.split(',').map(Number) as [number, number, number] | undefined,
   least = Number(process.argv[3] ?? 0.05),

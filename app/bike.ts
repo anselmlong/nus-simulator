@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { sfx } from './audio.ts';
-import * as M from './materials.ts';
+import * as M from '../map/engine/materials.ts';
 
 type RGB = [number, number, number];
 

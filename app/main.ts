@@ -1,8 +1,7 @@
 import './ui.css';
 import './people.css';
 import * as THREE from 'three';
-import type { AreaEntry, Manifest } from '../shared/format.ts';
-import { ArcadeLoop } from './arcade.ts';
+import type { AreaEntry, Manifest } from '../map/shared/format.ts';
 import { sfx } from './audio.ts';
 import { playBikeBell } from './bike.ts';
 import { BusDriver } from './bus-driver.ts';
@@ -13,24 +12,23 @@ import { Character, type CharacterMotion } from './character.ts';
 import { ChatUI } from './chat.ts';
 import { Controls, EYE, type CamMode, type Mode } from './controls.ts';
 import { DialogueDirector } from './dialogue.ts';
-import { Forest } from './forest.ts';
+import { Forest } from '../map/engine/forest.ts';
 import { FormSwitcher, type AvatarForm } from './forms.ts';
-import { Loader } from './loader.ts';
-import * as M from './materials.ts';
+import { Loader } from '../map/engine/loader.ts';
+import * as M from '../map/engine/materials.ts';
 import { Minimap } from './minimap.ts';
 import { CampusMissions } from './missions.ts';
 import { Multiplayer, type LocalPose } from './multiplayer.ts';
 import { People } from './npcs.ts';
-import { GameOnboarding, type StartMode } from './onboarding.ts';
-import { CampusSandbox } from './sandbox.ts';
+import { GameOnboarding } from './onboarding.ts';
 import { CampusSecurity } from './security.ts';
 import { readInitialSettings, RenderSettingsUI, type RenderSettings } from './settings.ts';
-import { Shadows } from './shadows.ts';
-import { Tiles } from './tiles.ts';
+import { Shadows } from '../map/engine/shadows.ts';
+import { Tiles } from '../map/engine/tiles.ts';
 import { Toys } from './toys.ts';
 import { keyLabel, UI } from './ui.ts';
 import { readUrl, writeUrl } from './url.ts';
-import { Walk, type CoarseGround } from './walk.ts';
+import { Walk, type CoarseGround } from '../map/engine/walk.ts';
 import { WorldInteract } from './world-interact.ts';
 
 interface Stats {
@@ -93,8 +91,6 @@ declare global {
       missions?: CampusMissions;
       settings?: RenderSettingsUI;
       onboarding?: GameOnboarding;
-      arcade?: ArcadeLoop;
-      sandbox?: CampusSandbox;
       worldInteract?: WorldInteract;
     };
   }
@@ -293,19 +289,7 @@ async function boot() {
 
   const toys = new Toys({ scene, cam, walk, ctl, cats, character, areas, phone, toast: showToast, wake: () => ctl.onActivity?.() });
 
-  const arcade = new ArcadeLoop({
-    phone,
-    onGrantCredits: (amount, reason) => {
-      missions.addCredits(amount);
-      if (amount >= 40) showToast(`+$${amount} · ${reason}`, 2200);
-    },
-    onComboSfx: (mult) => sfx.playCombo(mult),
-    onRankUpSfx: () => sfx.playRankUp(),
-    onChallengeSfx: () => sfx.playMissionPassed(),
-  });
-  toys.onStunt = (tier, air) => {
-    const pts = tier === 'legendary' ? 260 : tier === 'sick' ? 170 : 100;
-    arcade.record('stunt', `${tier.toUpperCase()} STUNT (${air.toFixed(1)}s)`, pts);
+  toys.onStunt = () => {
     onboarding.completeTask('stunt');
   };
 
@@ -520,49 +504,9 @@ async function boot() {
     },
     onPassSfx: () => {
       sfx.playMissionPassed();
-      arcade.record('mission_pass', 'MISSION PASSED', 450);
     },
     onFailSfx: () => sfx.playMissionFailed(),
     onPingMap: (x, z, color) => minimap.ping(x, z, color ?? '#eab308'),
-    wake: () => {
-      dirty = true;
-      wake();
-    },
-  });
-
-  const sandbox = new CampusSandbox({
-    scene,
-    walk,
-    getPlayerPos: () => ctl.pos,
-    getPlayerFeet: () => ctl.feet,
-    getPlayerYaw: () => ctl.yaw,
-    canTrigger: () =>
-      !captureMode &&
-      ctl.mode === 'walk' &&
-      !buses.isRiding &&
-      !driver.active &&
-      !(onboardingRef?.isOpen ?? false),
-    onImpulse: (vx, vy, vz) => ctl.applyImpulse(vx, vy, vz),
-    onSpeedBoost: (seconds, factor) => ctl.setExternalBoost(seconds, factor),
-    onPickup: (collected, total, streak, x, _y, z) => {
-      sfx.playPickup(streak);
-      missions.addCredits(35);
-      arcade.record('pickup', `GOLD STAR ${collected}/${total}`, 100);
-      onboarding.completeTask('stunt');
-      minimap.ping(x, z, '#facc15');
-      showToast(`Gold Star ${collected}/${total} · +$35`, 2000);
-    },
-    onRampLaunch: (name, x, _y, z) => {
-      sfx.playRampLaunch();
-      arcade.record('ramp', `${name.toUpperCase()} JUMP`, 120);
-      dialogue.trigger('ramp_jump');
-      onboarding.completeTask('stunt');
-      minimap.ping(x, z, '#f59e0b');
-    },
-    onBoostPad: () => {
-      sfx.playBoostPad();
-      arcade.record('boost', 'TURBO BOOST', 70);
-    },
     wake: () => {
       dirty = true;
       wake();
@@ -599,20 +543,15 @@ async function boot() {
       missions.spendCredits(amount);
       return true;
     },
-    onEvent: (kind, label, points) => {
+    onEvent: (kind) => {
       if (kind === 'cannonball' || kind === 'lap') {
-        arcade.record('cannonball', label, points);
         dialogue.trigger('cannonball');
         onboarding.completeTask('stunt');
       } else if (kind === 'goal') {
-        arcade.record('goal', label, points);
         dialogue.trigger('goal');
         onboarding.completeTask('stunt');
       } else if (kind === 'geyser' || kind === 'diving_board') {
-        arcade.record(kind === 'geyser' ? 'ramp' : 'stunt', label, points);
         onboarding.completeTask('stunt');
-      } else if (kind === 'drink') {
-        arcade.record('boost', label, points);
       }
     },
     onToast: (msg, ms) => showToast(msg, ms),
@@ -630,20 +569,10 @@ async function boot() {
       if (res.ok) chat.setName(res.name);
       return res;
     },
-    onStart: (mode: StartMode) => {
+    onStart: () => {
       sfx.playUiClick();
-      if (mode === 'freeroam') {
-        forms.setForm('student');
-        dialogue.trigger('spawn');
-        showToast('Chat with UTown Guide nearby (E) or press X to morph!', 3200);
-      } else if (mode === 'missions') {
-        forms.setForm('student');
-        missions.startById('rogue-d1');
-        onboarding.completeTask('transit');
-      } else if (mode === 'explorer') {
-        forms.setForm('cat');
-        showToast('Cat mode active — chat with locals, chase Gold Stars, or press X for Chicken glide!', 3400);
-      }
+      forms.setForm('student');
+      dialogue.trigger('spawn');
       dirty = true;
       wake();
     },
@@ -660,7 +589,6 @@ async function boot() {
     onCompleteAll: (bonus) => {
       missions.addCredits(bonus);
       sfx.playRankUp();
-      arcade.record('mission_pass', 'STARTER GRADUATE', 400);
       showToast(`All Starter Goals Complete! +$${bonus} Bonus`, 3600);
     },
     onUiClick: () => sfx.playUiClick(),
@@ -686,7 +614,6 @@ async function boot() {
     if (isErrandDone) {
       missions.addCredits(120);
       sfx.playMissionPassed();
-      arcade.record('errand_done', 'FAVOUR COMPLETE', 350);
       dialogue.trigger('errand_done', { name: who });
       showToast(`Favour done for ${who} (+$120)`, 2800);
     } else {
@@ -695,7 +622,6 @@ async function boot() {
         showToast(`Met ${who} (+$20)`, 2200);
       }
       sfx.playPickup(2);
-      arcade.record('npc_chat', `CHAT WITH ${who.toUpperCase()}`, 80);
       dialogue.trigger('npc_chat', { name: who });
     }
   };
@@ -753,7 +679,6 @@ async function boot() {
       ctl.clearInput();
       dialogue.trigger('hijack_bus');
       dialogue.addHeat(1.1);
-      arcade.record('bus_hijack', 'BUS HIJACK', 160);
       onboarding.completeTask('transit');
       wake();
     },
@@ -784,7 +709,6 @@ async function boot() {
         : `${catRes.cat.name}: ${catRes.reaction}`;
       showToast(msg, 3000);
       dialogue.trigger('pet_cat', { name: catRes.cat.name });
-      arcade.record('pet_cat', `PET ${catRes.cat.name.toUpperCase()}`, 120);
       onboarding.completeTask('stunt');
       dirty = true;
       wake();
@@ -1319,7 +1243,6 @@ async function boot() {
           glideTimer += dt;
           if (glideTimer >= 2.2) {
             glideTimer = 0;
-            arcade.record('glide', 'CHICKEN GLIDE', 120);
             onboarding.completeTask('stunt');
           }
         } else {
@@ -1335,9 +1258,7 @@ async function boot() {
       toys.update(dt, ride, nearbyCat);
       security.update(dt);
       missions.update(dt);
-      sandbox.update(dt);
       worldInteract.update(dt);
-      arcade.update(dt);
       dialogue.update(dt);
       minimap.update(dt);
       const speedLen = ctl.actualVel.length();
@@ -1439,7 +1360,7 @@ async function boot() {
       liveBus = !captureMode && fastGpu && buses.group.children.some((c) => c.visible),
       worldAnim = !captureMode && (cats.activeAnimation || mp.active || people.active || missions.busy),
       worldBusy = (!captureMode && !!ride) || (fastGpu && (worldAnim || liveBus));
-    if (charBusy || worldBusy || toys.busy || missions.active || security.active || sandbox.busy || worldInteract.busy) dirty = true;
+    if (charBusy || worldBusy || toys.busy || missions.active || security.active || worldInteract.busy) dirty = true;
 
     if (dirty) {
       dirty = false;
@@ -1562,7 +1483,6 @@ async function boot() {
       toys.busy ||
       missions.active ||
       security.active ||
-      sandbox.busy ||
       worldInteract.busy
     ) {
       wasRaf = true;
@@ -1611,8 +1531,6 @@ async function boot() {
       security.setHidden(true);
       missions.setHidden(true);
       onboarding.setHidden(true);
-      arcade.setHidden(true);
-      sandbox.setHidden(true);
       worldInteract.setHidden(true);
       settingsUi.setHidden(true);
       meter.setVisible(false);
@@ -1659,8 +1577,6 @@ async function boot() {
     missions,
     settings: settingsUi,
     onboarding,
-    arcade,
-    sandbox,
     worldInteract,
   });
 

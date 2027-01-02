@@ -1,4 +1,4 @@
-import type { AreaEntry } from '../shared/format.ts';
+import type { AreaEntry } from '../map/shared/format.ts';
 import type { Resident } from './cats.ts';
 import { readStats, strings, writeStats } from './stats.ts';
 

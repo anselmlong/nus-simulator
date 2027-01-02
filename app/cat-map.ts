@@ -1,4 +1,4 @@
-import type { AreaEntry } from '../shared/format.ts';
+import type { AreaEntry } from '../map/shared/format.ts';
 import { CAT_SPECS, type CatSpec } from './cats.ts';
 import type { People, Tracked } from './npcs.ts';
 

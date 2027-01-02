@@ -1,8 +1,8 @@
 import './security.css';
 import * as THREE from 'three';
 import { mergeParts, type PartSpec } from './cats.ts';
-import * as M from './materials.ts';
-import { Walk } from './walk.ts';
+import * as M from '../map/engine/materials.ts';
+import { Walk } from '../map/engine/walk.ts';
 
 export interface SecurityDeps {
   scene: THREE.Scene;

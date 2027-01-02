@@ -2,7 +2,7 @@
  * How a shuttle bus moves when someone drives it. No rendering here, so tools/check-bus.ts can drive the same code on
  * the baked campus in Node.
  */
-import type { Walk } from './walk.ts';
+import type { Walk } from '../map/engine/walk.ts';
 
 export const BUS = { halfLen: 5.75, halfWid: 1.25, halfBase: 3.1, wheel: 0.5, height: 3.1 } as const;
 

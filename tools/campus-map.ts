@@ -1,6 +1,6 @@
 /** Draws down data/world.json to what the campus map needs and writes app/campus-map.json: node tools/campus-map.ts */
 import { writeFileSync } from 'node:fs';
-import { loadWorld } from '../bake/world.ts';
+import { loadWorld } from '../map/bake/world.ts';
 
 const world = loadWorld(),
   /** The campus with a little of its surroundings, in metres. */

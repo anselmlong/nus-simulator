@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import * as M from './materials.ts';
+import * as M from '../map/engine/materials.ts';
 import { Bodies, P, palette, POSE, type Palette } from './npc-body.ts';
 import {
   ANIMAL_CHATS,
@@ -16,7 +16,7 @@ import {
   type NpcSpec,
 } from './npc-cast.ts';
 import { readStats, writeStats } from './stats.ts';
-import type { Walk } from './walk.ts';
+import type { Walk } from '../map/engine/walk.ts';
 
 interface Ground {
   people: Record<string, { x: number; z: number; y: number; cells: string }>;

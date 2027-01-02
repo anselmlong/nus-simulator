@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import * as M from './materials.ts';
+import * as M from '../map/engine/materials.ts';
 import { WEAR, type Look } from './npc-cast.ts';
-import * as S from './shaders.ts';
+import * as S from '../map/engine/shaders.ts';
 
 /** Joint angles of one person, in the order the shader reads them. Same signs as app/character.ts. */
 export const P = {

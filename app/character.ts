@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { BIKE_CRANK_RATIO, BIKE_WHEEL_RADIUS, BikeRig } from './bike.ts';
-import * as M from './materials.ts';
+import * as M from '../map/engine/materials.ts';
 
 type RGB = [number, number, number];
 

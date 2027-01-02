@@ -1,4 +1,4 @@
-import type { AreaEntry } from '../shared/format.ts';
+import type { AreaEntry } from '../map/shared/format.ts';
 import type { CamMode, Mode, StickState } from './controls.ts';
 
 /** "[E] Pet Oreo": the key goes in a small cap. */

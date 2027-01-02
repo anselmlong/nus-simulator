@@ -5,13 +5,15 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "bake": "node bake/main.ts",
+    "bake": "node map/bake/main.ts --out public/campus",
+    "bake:around": "node map/bake/main.ts --out public/campus --around",
+    "bounties": "node map/scripts/bounties.mjs",
     "typecheck": "tsc --noEmit",
-    "build": "tsc --noEmit && node bake/main.ts && vite build",
+    "build": "tsc --noEmit && node map/bake/main.ts --out public/campus && vite build",
     "build:app": "tsc --noEmit && vite build",
     "deploy:pages": "bash scripts/deploy-pages.sh",
     "preview": "vite preview",
-    "data": "uv run --with numpy --with scipy --with pillow python scripts/enrich_world.py"
+    "data": "uv run --with numpy --with scipy --with pillow python map/scripts/enrich_world.py"
   },
   "dependencies": {
     "meshoptimizer": "^0.18.1",

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeParts, type PartSpec } from './cats.ts';
-import * as M from './materials.ts';
-import type { Walk } from './walk.ts';
+import * as M from '../map/engine/materials.ts';
+import type { Walk } from '../map/engine/walk.ts';
 
 type RGB = [number, number, number];
 const rgb = (h: number): RGB => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255];

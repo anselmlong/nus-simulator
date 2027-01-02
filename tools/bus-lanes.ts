@@ -7,9 +7,9 @@
  */
 import { writeFileSync } from 'node:fs';
 import { BUS_ROUTES } from '../app/bus-routes.ts';
-import { segDist, type P2 } from '../bake/geom.ts';
-import { loadWorld } from '../bake/world.ts';
-import { campusWalk } from './campus-walk.ts';
+import { segDist, type P2 } from '../map/bake/geom.ts';
+import { loadWorld } from '../map/bake/world.ts';
+import { campusWalk } from '../map/tools/campus-walk.ts';
 
 const walk = campusWalk(),
   world = loadWorld();

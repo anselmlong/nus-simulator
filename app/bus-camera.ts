@@ -1,6 +1,6 @@
 /** The camera that follows a driven bus. No rendering here, so tools/check-bus.ts can ride along with it in Node. */
 import type { BusBody } from './bus-physics.ts';
-import type { Walk } from './walk.ts';
+import type { Walk } from '../map/engine/walk.ts';
 
 const FAR = 14,
   /** Above the feet of the bus: what the view turns about, just over the roof. */

@@ -1,20 +1,20 @@
 import './toys.css';
 import * as THREE from 'three';
-import type { AreaEntry } from '../shared/format.ts';
+import type { AreaEntry } from '../map/shared/format.ts';
 import { sfx } from './audio.ts';
 import { BUS_ROUTES } from './bus-routes.ts';
 import type { RidePose } from './buses.ts';
 import type { CampusCats, NearbyCat } from './cats.ts';
 import { DANCE_BPS, type Character, type Emote } from './character.ts';
 import type { Controls } from './controls.ts';
-import * as M from './materials.ts';
+import * as M from '../map/engine/materials.ts';
 import { emoteSpeed } from './multiplayer.ts';
 import { CANTEENS, GRADUATE_AT, Passport, TRICKS, type Canteen, type Trick } from './passport.ts';
 import { capGeometry, cartGeometry, Chickens, packetMesh, Puffs, setInstance, type Scare } from './props.ts';
 import { CampusSound } from './sound.ts';
 import { readStats, strings, writeStats } from './stats.ts';
 import type { Landing } from './stunts.ts';
-import type { Walk } from './walk.ts';
+import type { Walk } from '../map/engine/walk.ts';
 
 const PACKETS = 12;
 const TOSS = 0.45;

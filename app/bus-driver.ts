@@ -10,7 +10,7 @@ import { BusBody, type DriveInput } from './bus-physics.ts';
 import type { CampusBuses } from './buses.ts';
 import type { Controls } from './controls.ts';
 import { readStats, writeStats } from './stats.ts';
-import type { Walk } from './walk.ts';
+import type { Walk } from '../map/engine/walk.ts';
 
 const STOPS = 4,
   /** How far from the mark the doors still open: along the road, across it, and in radians. */

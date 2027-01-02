@@ -24,9 +24,8 @@
     ]
   },
   "include": [
-    "shared",
-    "bake",
-    "campus",
+    "map/shared",
+    "map/engine",
     "app",
     "tools"
   ]

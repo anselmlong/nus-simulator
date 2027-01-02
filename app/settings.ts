@@ -1,5 +1,5 @@
 import './settings.css';
-import type { ShadowMode } from './shadows.ts';
+import type { ShadowMode } from '../map/engine/shadows.ts';
 
 export type QualityPreset = 'low' | 'medium' | 'high' | 'custom';
 export type PomMode = 'off' | 'medium' | 'hyper';

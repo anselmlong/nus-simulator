@@ -9,10 +9,10 @@
 import { writeFileSync } from 'node:fs';
 import { CAT_SPECS } from '../app/cats.ts';
 import { CAST, GRID, GRID_CELL } from '../app/npc-cast.ts';
-import { Walk } from '../app/walk.ts';
-import { loadWorld } from '../bake/world.ts';
-import { bakedLeaves } from './baked.ts';
-import { carriageway, drawnOver } from './drawn.ts';
+import { Walk } from '../map/engine/walk.ts';
+import { loadWorld } from '../map/bake/world.ts';
+import { bakedLeaves } from '../map/tools/baked.ts';
+import { carriageway, drawnOver } from '../map/tools/drawn.ts';
 
 type P2 = [number, number];
 const walk = new Walk({ leaves: bakedLeaves() }),

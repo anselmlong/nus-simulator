@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { AvatarForm } from './character.ts';
 import { BikeStunt } from './stunts.ts';
-import { Walk } from './walk.ts';
+import { Walk } from '../map/engine/walk.ts';
 
 export type Mode = 'fly' | 'walk';
 export type CamMode = 'third' | 'first';
@@ -879,22 +879,29 @@ export class Controls {
     }
     this.stunt.reset();
     if (this.mode === 'walk') {
-      const fromY = pos.y + 2.5;
+      const fromY = pos.y;
       if (this.walk.loaded(this.pos.x, this.pos.z)) {
-        const landed = this.walk.land(this.pos.x, this.pos.z, fromY);
-        if (landed) {
-          this.pos.x = landed.x;
-          this.pos.z = landed.z;
-          this.feet = landed.y;
-          this.smoothFeet = landed.y;
-          this.groundY = landed.y;
-          this.pos.y = landed.y + this.currentEye;
+        const g = this.walk.floor(this.pos.x, this.pos.z, this.feet);
+        if (g !== null) {
+          this.feet = g;
+          this.smoothFeet = g;
+          this.groundY = g;
+          this.pos.y = g + this.currentEye;
           this.pendingLand = null;
         } else {
-          this.pendingLand = { fromY, kind: 'land' };
+          const landed = this.walk.land(this.pos.x, this.pos.z, fromY);
+          if (landed) {
+            this.pos.x = landed.x;
+            this.pos.z = landed.z;
+            this.feet = landed.y;
+            this.smoothFeet = landed.y;
+            this.groundY = landed.y;
+            this.pos.y = landed.y + this.currentEye;
+          }
+          this.pendingLand = null;
         }
       } else {
-        this.pendingLand = { fromY, kind: 'land' };
+        this.pendingLand = { fromY, kind: 'snap' };
       }
     } else {
       this.pendingLand = null;
@@ -1237,18 +1244,17 @@ export class Controls {
     // Resolve a deferred landing as soon as the leaf tile arrives.
     if (this.pendingLand && this.mode === 'walk') {
       if (this.walk.loaded(this.pos.x, this.pos.z)) {
-        const landed =
-          this.pendingLand.kind === 'land'
-            ? this.walk.land(this.pos.x, this.pos.z, this.pendingLand.fromY)
-            : null;
-        if (landed) {
-          this.pos.x = landed.x;
-          this.pos.z = landed.z;
-          this.feet = landed.y;
-          this.smoothFeet = landed.y;
-          this.smoothFeetInit = true;
-          this.groundY = landed.y;
-          this.pos.y = this.feet + this.currentEye;
+        if (this.pendingLand.kind === 'land') {
+          const landed = this.walk.land(this.pos.x, this.pos.z, this.pendingLand.fromY);
+          if (landed) {
+            this.pos.x = landed.x;
+            this.pos.z = landed.z;
+            this.feet = landed.y;
+            this.smoothFeet = landed.y;
+            this.smoothFeetInit = true;
+            this.groundY = landed.y;
+            this.pos.y = this.feet + this.currentEye;
+          }
         } else {
           const g = this.walk.floor(this.pos.x, this.pos.z, this.feet);
           if (g !== null) {
@@ -1257,6 +1263,17 @@ export class Controls {
             this.smoothFeetInit = true;
             this.groundY = g;
             this.pos.y = g + this.currentEye;
+          } else {
+            const landed = this.walk.land(this.pos.x, this.pos.z, this.pendingLand.fromY);
+            if (landed) {
+              this.pos.x = landed.x;
+              this.pos.z = landed.z;
+              this.feet = landed.y;
+              this.smoothFeet = landed.y;
+              this.smoothFeetInit = true;
+              this.groundY = landed.y;
+              this.pos.y = landed.y + this.currentEye;
+            }
           }
         }
         this.pendingLand = null;
@@ -1265,8 +1282,8 @@ export class Controls {
         this.pivotInit = false;
         this.updateCamera(dt, true);
         this.onTeleport?.();
-      } else if (this.pendingLand.kind === 'land') {
-        // Hold still until leaf collision loads so we never drop into a building.
+      } else {
+        // Hold still until leaf collision loads so we never drop into a building or beneath a deck.
         this.updateCamera(dt, false);
         return false;
       }

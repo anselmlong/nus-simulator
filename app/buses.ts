@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { BUS_ROUTES, type BusRouteDef, type BusRouteId, type BusStopDef } from './bus-routes.ts';
-import * as M from './materials.ts';
-import type { Walk } from './walk.ts';
+import * as M from '../map/engine/materials.ts';
+import type { Walk } from '../map/engine/walk.ts';
 
 type RGB = [number, number, number];
 

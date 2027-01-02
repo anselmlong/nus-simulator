@@ -7,10 +7,10 @@ import { ChaseCamera } from '../app/bus-camera.ts';
 import { BUS, BusBody, STEPS_ON_ROAD, type DriveInput } from '../app/bus-physics.ts';
 import { BUS_ROUTES } from '../app/bus-routes.ts';
 import { BusGuide } from '../app/bus-guide.ts';
-import { segDist } from '../bake/geom.ts';
-import { loadWorld } from '../bake/world.ts';
-import { campusRoofs } from './campus-roofs.ts';
-import { campusWalk } from './campus-walk.ts';
+import { segDist } from '../map/bake/geom.ts';
+import { loadWorld } from '../map/bake/world.ts';
+import { campusRoofs } from '../map/tools/campus-roofs.ts';
+import { campusWalk } from '../map/tools/campus-walk.ts';
 
 const walk = campusWalk(),
   roads = loadWorld().roads.filter(

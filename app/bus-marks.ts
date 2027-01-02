@@ -3,8 +3,8 @@ import * as THREE from 'three';
 import type { BusGuide } from './bus-guide.ts';
 import { BUS } from './bus-physics.ts';
 import { mergeParts, type PartSpec } from './buses.ts';
-import * as M from './materials.ts';
-import type { Walk } from './walk.ts';
+import * as M from '../map/engine/materials.ts';
+import type { Walk } from '../map/engine/walk.ts';
 
 const SPACING = 9,
   ARROWS = 15,

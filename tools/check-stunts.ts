@@ -6,14 +6,14 @@
 import { readFileSync } from 'node:fs';
 import { inflateRawSync } from 'node:zlib';
 import type { Landing } from '../app/stunts.ts';
-import type { LoadedLeaf } from '../app/tiles.ts';
-import { GROUND_CELL, LEAF, RAISE_CELL, type Manifest, type TileHeader } from '../shared/format.ts';
+import type { LoadedLeaf } from '../map/engine/tiles.ts';
+import { GROUND_CELL, LEAF, RAISE_CELL, type Manifest, type TileHeader } from '../map/shared/format.ts';
 
 const nothing = () => {},
   target = { addEventListener: nothing, getElementById: () => null, body: { classList: { toggle: nothing } } };
 Object.assign(globalThis, { window: globalThis, document: target, addEventListener: nothing, HTMLElement: class {} });
 const { Controls } = await import('../app/controls.ts'),
-  { Walk } = await import('../app/walk.ts');
+  { Walk } = await import('../map/engine/walk.ts');
 
 const dir = new URL('../public/campus/', import.meta.url),
   manifest = JSON.parse(readFileSync(new URL('manifest.json', dir), 'utf8')) as Manifest,
@@ -74,7 +74,7 @@ function free(): boolean {
 }
 
 interface Flight { id: string; pts: [number, number][]; kind: string }
-const world = JSON.parse(readFileSync(new URL('../data/world.json', import.meta.url), 'utf8')) as { roads: Flight[] };
+const world = JSON.parse(readFileSync(new URL('../map/data/world.json', import.meta.url), 'utf8')) as { roads: Flight[] };
 let flew = 0,
   clean = 0,
   ridden = 0,

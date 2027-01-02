@@ -3,10 +3,10 @@
  * Floods a half-metre grid from the open ground round every footprint with the app's own Walk class, and counts the
  * cells inside the footprint that have a slab overhead, by floor level. Areas under 12 m2 are doorsteps and are left out.
  */
-import { Walk } from '../app/walk.ts';
-import { bbox, inside, ringDist } from '../bake/geom.ts';
-import { loadWorld } from '../bake/world.ts';
-import { bakedLeaves } from './baked.ts';
+import { Walk } from '../map/engine/walk.ts';
+import { bbox, inside, ringDist } from '../map/bake/geom.ts';
+import { loadWorld } from '../map/bake/world.ts';
+import { bakedLeaves } from '../map/tools/baked.ts';
 
 const walk = new Walk({ leaves: bakedLeaves() }),
   world = loadWorld(),

@@ -1,10 +1,10 @@
 /** Each food cart must stand clear of anything drawn, on level ground, and out of talking range of the cast. Suggests a spot if not. */
 import { readFileSync } from 'node:fs';
 import { CANTEENS } from '../app/passport.ts';
-import type { Tiles } from '../app/tiles.ts';
-import { Walk } from '../app/walk.ts';
-import { bakedLeaves } from './baked.ts';
-import { drawnOver } from './drawn.ts';
+import type { Tiles } from '../map/engine/tiles.ts';
+import { Walk } from '../map/engine/walk.ts';
+import { bakedLeaves } from '../map/tools/baked.ts';
+import { drawnOver } from '../map/tools/drawn.ts';
 
 const walk = new Walk({ leaves: bakedLeaves() } as unknown as Tiles),
   people = Object.entries((JSON.parse(readFileSync(new URL('../app/people-ground.json', import.meta.url), 'utf8')) as { people: Record<string, { x: number; z: number }> }).people);
