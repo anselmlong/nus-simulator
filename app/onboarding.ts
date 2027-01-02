@@ -108,7 +108,7 @@ const MOBILE_HELP_KEYS: readonly [string, string][] = [
 ];
 
 const SANDBOX_TIPS: readonly [string, string][] = [
-  ['USC Spray Wall (Topout)', 'Head to Sports Centre and press E at the NUSCC spray wall to climb V0–V8 boulders or set your own Topout problems.'],
+  ['USC Level 3 Climbing', 'Head to USC Level 3 (near the gym, across the bridge from YIH) and press E at the NUSCC spray wall to boulder or set Topout problems.'],
   ['Fetch with Puffin', 'Pick up the coral frisbee beside Puffin at UTown Plaza (E) and press G to toss it—Puffin will sprint out and fetch it back!'],
   ['Boombox Dance Party', 'Press O anywhere to drop a retro boombox with 3 synth tracks and make every nearby student break into dance.'],
   ['Campus Polaroids', 'Press K anytime to snap and download a framed Polaroid photo of your campus adventure.'],

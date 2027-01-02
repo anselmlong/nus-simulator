@@ -336,16 +336,16 @@ export const STORIES: readonly StorySpec[] = [
   {
     id: 'send-it-usc',
     title: 'Send It at USC',
-    summary: 'Take on the NUSCC spray wall at University Sports Centre and earn bragging rights across the halls.',
+    summary: 'Take on the NUSCC spray wall on USC Level 3 (near the gym, across from YIH) and earn bragging rights across the halls.',
     reward: 340,
     steps: [
       {
         npcId: 'valour-cap',
-        objective: 'Talk to Valour Captain about the new USC Spray Wall',
+        objective: 'Talk to Valour Captain about the USC Level 3 Spray Wall',
         areaId: 'valour-house',
         lines: [
-          'Just heard NUSCC bolted a fresh 20-degree spray wall right by the USC outdoor pool deck—complete with Topout route-setting problems.',
-          'Head over to Sports Centre, send a problem on the USC Spray Wall (press E at the crash mat), then go check in with Dance Captain at UCC to spread the word!',
+          'NUSCC just set a fresh round on the tri-color spray wall up on USC Level 3—right next to the gym and straight across the bridge from YIH.',
+          'Head up to USC Level 3 Climbing Wall, send a problem (press E at the black crash mat), then go check in with Dance Captain at UCC to spread the word!',
         ],
         choices: [
           {

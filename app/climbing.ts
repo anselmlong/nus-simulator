@@ -56,11 +56,12 @@ const STATIC_REACH_CM = 152;
 const DYNO_REACH_CM = 208;
 const FOOT_TO_HAND_MAX_CM = 205;
 
-/** USC Outdoor Pool Promenade — dry 6 m concrete deck backed by USC's yellow/orange colonnade, facing east toward the 50 m Olympic pool. */
-export const USC_WALL_POS = { x: -69.2, z: -355.0, yaw: Math.PI / 2 };
-const INTERACT_RADIUS = 5.6;
+/** USC Level 3 South Bouldering Gallery (y = 22.1 m), right beside the USC Gym windows and directly across Lower Kent Ridge Road from YIH. */
+export const USC_WALL_POS = { x: -96.79, z: -314.37, yaw: 0.0899 };
+const USC_LEVEL3_Y = 22.1;
+const INTERACT_RADIUS = 9.5;
 
-const HOLD_PALETTE = ['#e5484d', '#f59e0b', '#22c55e', '#3b82f6', '#ec4899', '#a855f7', '#facc15', '#14b8a6'] as const;
+const HOLD_PALETTE = ['#ec4899', '#facc15', '#65a30d', '#2563eb', '#f97316', '#e11d48', '#a855f7', '#14b8a6', '#f8fafc', '#1f2937'] as const;
 
 const HOLD_QUALITY: Record<TopoutHoldType, number> = {
   jug: 1.0,
@@ -389,7 +390,7 @@ export class UscSprayWall {
   private readonly deps: ClimbingDeps;
   private readonly root = new THREE.Group();
   private grounded = false;
-  private wallY = 13.7;
+  private wallY = USC_LEVEL3_Y;
   private open = false;
   private hidden = false;
   private stats: StoredClimbStats;
@@ -486,13 +487,13 @@ export class UscSprayWall {
     titleWrap.className = 'climb-title-wrap';
     const title = document.createElement('h2');
     title.id = 'climb-title';
-    title.textContent = 'USC Spray Wall';
+    title.textContent = 'USC Level 3 Spray Wall';
     const sub = document.createElement('a');
     sub.className = 'climb-topout-link';
     sub.href = 'https://topout.anselmlong.com';
     sub.target = '_blank';
     sub.rel = 'noopener noreferrer';
-    sub.textContent = 'Powered by Topout';
+    sub.textContent = 'NUSCC · Powered by Topout';
     titleWrap.append(title, sub);
 
     const closeBtn = document.createElement('button');
@@ -778,10 +779,10 @@ export class UscSprayWall {
   get prompt(): string {
     if (this.hidden || this.open || !this.deps.canOpen()) return '';
     const p = this.deps.getPlayerPos();
-    const matX = USC_WALL_POS.x + Math.sin(USC_WALL_POS.yaw) * 1.8;
-    const matZ = USC_WALL_POS.z + Math.cos(USC_WALL_POS.yaw) * 1.8;
+    const matX = USC_WALL_POS.x + Math.sin(USC_WALL_POS.yaw) * 2.4;
+    const matZ = USC_WALL_POS.z + Math.cos(USC_WALL_POS.yaw) * 2.4;
     const d = Math.hypot(p.x - matX, p.z - matZ);
-    if (d <= INTERACT_RADIUS && Math.abs(this.deps.getPlayerFeet() - this.wallY) < 4.5) {
+    if (d <= INTERACT_RADIUS && Math.abs(this.deps.getPlayerFeet() - this.wallY) < 3.5) {
       return 'Climb USC Spray Wall';
     }
     return '';
@@ -822,12 +823,13 @@ export class UscSprayWall {
   update(dt: number): void {
     if (this.hidden) return;
     if (!this.grounded && this.deps.walk.loaded(USC_WALL_POS.x, USC_WALL_POS.z)) {
-      const y = this.deps.walk.surfaceBelow(USC_WALL_POS.x, USC_WALL_POS.z, 240);
-      if (y !== null) {
-        this.wallY = y;
-        this.root.position.y = y;
-        this.grounded = true;
-      }
+      const matX = USC_WALL_POS.x + Math.sin(USC_WALL_POS.yaw) * 2.6;
+      const matZ = USC_WALL_POS.z + Math.cos(USC_WALL_POS.yaw) * 2.6;
+      // Query below the Level 4 gallery roof (27.85 m) so we snap strictly to the Level 3 terrace floor (~22.1 m)
+      const y = this.deps.walk.surfaceBelow(matX, matZ, USC_LEVEL3_Y + 2.4);
+      this.wallY = y !== null && y > USC_LEVEL3_Y - 1.2 ? y : USC_LEVEL3_Y;
+      this.root.position.y = this.wallY;
+      this.grounded = true;
     }
     let anyChalk = false;
     for (let i = 0; i < this.chalkParticles.length; i++) {
@@ -865,84 +867,248 @@ export class UscSprayWall {
 
   private build3dWall(): void {
     const parts: THREE.BufferGeometry[] = [];
-    const W = 7.2;
-    const KICK_H = 0.65;
-    const OVER_H = 4.15;
-    const RAD = (OVERHANG_DEG * Math.PI) / 180;
-    const cosA = Math.cos(RAD);
-    const sinA = Math.sin(RAD);
+    // Full-scale 4-sector NUSCC USC Level 3 bouldering wall (~16.8 m wide x 4.8 m tall):
+    // Iconic diagonal tri-color NUS paint (chalk-scuffed birch #DCD8CE, NUS Orange #EA6A1F, NUS Navy #0D3B7A),
+    // faceted overhanging prows & dihedral corner, black vinyl crash mats, large geometric volumes & dense spray holds.
+    const TOTAL_W = 16.8;
+    const MAT_H = 0.36;
+    const KICK_H = 0.42;
+    const BASE_Y = MAT_H + KICK_H; // 0.78 m above floor
+    const PANEL_H = 4.05;
 
-    // Charcoal NUSCC crash mats + bright amber edge trim
-    parts.push(makePart(new THREE.BoxGeometry(W + 0.6, 0.34, 3.2), '#262b36', [0, 0.17, 1.85]));
-    parts.push(makePart(new THREE.BoxGeometry(W + 0.64, 0.06, 0.12), '#f59e0b', [0, 0.34, 3.42]));
-    parts.push(makePart(new THREE.BoxGeometry(W + 0.64, 0.06, 0.12), '#f59e0b', [0, 0.34, 0.28]));
-
-    // Chalk bucket on the mat
-    parts.push(makePart(new THREE.CylinderGeometry(0.18, 0.15, 0.32, 10), '#1f2937', [W * 0.44, 0.5, 2.35]));
-    parts.push(makePart(new THREE.CylinderGeometry(0.16, 0.16, 0.04, 10), '#f8fafc', [W * 0.44, 0.67, 2.35]));
-
-    // Kickboard base
-    parts.push(makePart(new THREE.BoxGeometry(W, KICK_H, 0.28), '#9b7b56', [0, KICK_H / 2 + 0.25, 0.1]));
-
-    // 20-degree overhanging birch plywood climbing panel
-    const panelMidY = KICK_H + 0.25 + (OVER_H * 0.5) * cosA;
-    const panelMidZ = 0.1 + (OVER_H * 0.5) * sinA;
-    parts.push(makePart(new THREE.BoxGeometry(W, OVER_H, 0.22), '#c8a97e', [0, panelMidY, panelMidZ], [RAD, 0, 0]));
-
-    // Subtle dark plywood panel seam strips & dark steel top header
-    const topY = KICK_H + 0.25 + OVER_H * cosA;
-    const topZ = 0.1 + OVER_H * sinA;
-    parts.push(makePart(new THREE.BoxGeometry(W + 0.12, 0.36, 0.32), '#1e2430', [0, topY + 0.15, topZ + 0.02]));
-    parts.push(makePart(new THREE.BoxGeometry(W - 0.6, 0.12, 0.05), '#f59e0b', [0, topY + 0.15, topZ + 0.19]));
-
-    // Rear steel A-frame supports
-    for (const sx of [-W * 0.44, -W * 0.15, W * 0.15, W * 0.44]) {
-      parts.push(makePart(new THREE.BoxGeometry(0.18, topY, 0.18), '#374151', [sx, topY / 2, -0.75]));
-      parts.push(makePart(new THREE.BoxGeometry(0.16, 0.16, topZ + 0.9), '#374151', [sx, topY - 0.1, (topZ - 0.75) / 2]));
+    // Thick black vinyl NUSCC crash mats with subtle mat-panel seams (matching real USC Level 3 photos)
+    const matCount = 6;
+    const matW = (TOTAL_W + 0.8) / matCount;
+    for (let i = 0; i < matCount; i++) {
+      const mx = -(TOTAL_W + 0.8) / 2 + (i + 0.5) * matW;
+      parts.push(makePart(new THREE.BoxGeometry(matW - 0.04, MAT_H, 4.1), i % 2 === 0 ? '#1b1e25' : '#20242c', [mx, MAT_H / 2, 2.1]));
+    }
+    // Chalk buckets & brush bin resting on the crash mat
+    for (const [bx, bz] of [[-6.8, 3.3], [0.4, 3.55], [6.9, 3.2]]) {
+      parts.push(makePart(new THREE.CylinderGeometry(0.17, 0.14, 0.3, 10), '#242933', [bx, MAT_H + 0.15, bz]));
+      parts.push(makePart(new THREE.CylinderGeometry(0.15, 0.15, 0.03, 10), '#f8fafc', [bx, MAT_H + 0.31, bz]));
     }
 
-    // 3 grey Topout fibreglass pyramid volumes mounted flush on the 20° overhang
-    const wallPoint = (uFrac: number, vFrac: number, out: number): [number, number, number] => {
-      const lx = (uFrac - 0.5) * (W - 0.5);
-      const s = vFrac * (OVER_H - 0.35) + 0.18;
-      const ly = KICK_H + 0.25 + s * cosA - out * sinA;
-      const lz = 0.22 + s * sinA + out * cosA;
-      return [lx, ly, lz];
+    // Helper: add a vertex-colored flat quad with exact corner positions (bl, br, tr, tl)
+    const pushQuad = (bl: [number, number, number], br: [number, number, number], tr: [number, number, number], tl: [number, number, number], hex: string) => {
+      const g = new THREE.BufferGeometry();
+      const verts = new Float32Array([
+        bl[0], bl[1], bl[2],
+        br[0], br[1], br[2],
+        tr[0], tr[1], tr[2],
+        bl[0], bl[1], bl[2],
+        tr[0], tr[1], tr[2],
+        tl[0], tl[1], tl[2],
+      ]);
+      g.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+      g.computeVertexNormals();
+      const c = new THREE.Color(hex);
+      const cols = new Float32Array(6 * 4);
+      for (let i = 0; i < 6; i++) {
+        cols[i * 4] = c.r;
+        cols[i * 4 + 1] = c.g;
+        cols[i * 4 + 2] = c.b;
+        cols[i * 4 + 3] = 1;
+      }
+      g.setAttribute('aCol', new THREE.BufferAttribute(cols, 4));
+      parts.push(g);
     };
 
-    for (const [uf, vf, sz] of [
-      [0.24, 0.36, 0.55],
-      [0.72, 0.52, 0.62],
-      [0.46, 0.74, 0.5],
-    ]) {
-      const p = wallPoint(uf, vf, 0.14);
-      parts.push(makePart(new THREE.ConeGeometry(sz, 0.34, 4), '#8d959e', p, [Math.PI / 2 + RAD, 0.4, 0]));
+    // 4 real-inspired NUSCC sectors (A1 Slab/Vert, A2 20° Main Spray, B1 32° Steep Prow/Dihedral, B2 22° Right Wall)
+    interface SectorSpec {
+      x0: number;
+      x1: number;
+      zBot0: number;
+      zBot1: number;
+      zTop0: number;
+      zTop1: number;
+      /** +1 = diagonal stripes fall left->right (photos 1 & 4), -1 = chevron rises left->right (photos 2 & 3) */
+      dir: 1 | -1;
+      shift: number;
+    }
+    const sectors: SectorSpec[] = [
+      { x0: -8.4, x1: -4.2, zBot0: 0.25, zBot1: 0.12, zTop0: 1.05, zTop1: 1.55, dir: 1, shift: -0.6 },
+      { x0: -4.2, x1: 0.4, zBot0: 0.12, zBot1: 0.18, zTop0: 1.55, zTop1: 1.72, dir: 1, shift: 0.1 },
+      { x0: 0.4, x1: 4.5, zBot0: 0.18, zBot1: 0.65, zTop0: 1.72, zTop1: 2.38, dir: -1, shift: -0.35 },
+      { x0: 4.5, x1: 8.4, zBot0: 0.65, zBot1: 0.22, zTop0: 2.38, zTop1: 1.48, dir: -1, shift: 0.2 },
+    ];
+
+    const lerp3 = (a: [number, number, number], b: [number, number, number], t: number): [number, number, number] => [
+      a[0] + (b[0] - a[0]) * t,
+      a[1] + (b[1] - a[1]) * t,
+      a[2] + (b[2] - a[2]) * t,
+    ];
+
+    // Surface evaluator for any sector (u in 0..1 across sector, v in 0..1 up climbing face, out = outward normal offset)
+    const sectorPt = (sec: SectorSpec, u: number, v: number, out = 0): [number, number, number] => {
+      const x = sec.x0 + (sec.x1 - sec.x0) * u;
+      const zBot = sec.zBot0 + (sec.zBot1 - sec.zBot0) * u;
+      const zTop = sec.zTop0 + (sec.zTop1 - sec.zTop0) * u;
+      const y = BASE_Y + PANEL_H * v;
+      const z = zBot + (zTop - zBot) * v;
+      const dy = PANEL_H;
+      const dz = zTop - zBot;
+      const nLen = Math.hypot(dy, dz) || 1;
+      const ny = -dz / nLen;
+      const nz = dy / nLen;
+      return [x, y + ny * out, z + nz * out];
+    };
+
+    // Analytical half-plane clip of a 2D polygon in [0,1]x[0,1] against a*u + b*v >= c (or <= c).
+    // Produces razor-sharp diagonal NUS stripe polygons with zero stair-stepping!
+    const clipHalf = (poly: [number, number][], a: number, b: number, c: number, keepGreater: boolean): [number, number][] => {
+      if (!poly.length) return [];
+      const out: [number, number][] = [];
+      const inside = (p: [number, number]) => {
+        const val = a * p[0] + b * p[1] - c;
+        return keepGreater ? val >= -1e-6 : val <= 1e-6;
+      };
+      for (let i = 0; i < poly.length; i++) {
+        const cur = poly[i];
+        const prev = poly[(i + poly.length - 1) % poly.length];
+        const cIn = inside(cur);
+        const pIn = inside(prev);
+        if (cIn !== pIn) {
+          const v0 = a * prev[0] + b * prev[1] - c;
+          const v1 = a * cur[0] + b * cur[1] - c;
+          const t = v0 / (v0 - v1);
+          out.push([prev[0] + (cur[0] - prev[0]) * t, prev[1] + (cur[1] - prev[1]) * t]);
+        }
+        if (cIn) out.push(cur);
+      }
+      return out;
+    };
+
+    const pushPoly3d = (pts: [number, number, number][], hex: string) => {
+      if (pts.length < 3) return;
+      const triCount = pts.length - 2;
+      const verts = new Float32Array(triCount * 9);
+      let k = 0;
+      for (let i = 1; i < pts.length - 1; i++) {
+        const a = pts[0], b = pts[i], c = pts[i + 1];
+        verts[k++] = a[0]; verts[k++] = a[1]; verts[k++] = a[2];
+        verts[k++] = b[0]; verts[k++] = b[1]; verts[k++] = b[2];
+        verts[k++] = c[0]; verts[k++] = c[1]; verts[k++] = c[2];
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+      g.computeVertexNormals();
+      const col = new THREE.Color(hex);
+      const cols = new Float32Array(triCount * 12);
+      for (let i = 0; i < triCount * 3; i++) {
+        cols[i * 4] = col.r;
+        cols[i * 4 + 1] = col.g;
+        cols[i * 4 + 2] = col.b;
+        cols[i * 4 + 3] = 1;
+      }
+      g.setAttribute('aCol', new THREE.BufferAttribute(cols, 4));
+      parts.push(g);
+    };
+
+    for (const sec of sectors) {
+      // Scuffed birch kickboard at base
+      const kbl: [number, number, number] = [sec.x0, MAT_H, sec.zBot0];
+      const kbr: [number, number, number] = [sec.x1, MAT_H, sec.zBot1];
+      const ktr: [number, number, number] = [sec.x1, BASE_Y, sec.zBot1];
+      const ktl: [number, number, number] = [sec.x0, BASE_Y, sec.zBot0];
+      pushQuad(kbl, kbr, ktr, ktl, '#b8b2a6');
+
+      // Razor-sharp analytical diagonal bands across [0,1]x[0,1] matching real USC Level 3 photos:
+      // d(u, v) = au*u + av*v + off
+      const au = sec.dir === 1 ? 0.85 : -0.9;
+      const av = 1.12;
+      const baseOff = (sec.dir === 1 ? 0 : 0.9) + sec.shift * 0.25;
+      const unitSq: [number, number][] = [[0, 0], [1, 0], [1, 1], [0, 1]];
+      const bands: { lo: number; hi: number; hex: string }[] = [
+        { lo: -4, hi: 0.56 - baseOff, hex: '#e2ded4' },        // warm birch plywood (lower)
+        { lo: 0.56 - baseOff, hi: 1.08 - baseOff, hex: '#f2852c' }, // vibrant NUS orange diagonal
+        { lo: 1.08 - baseOff, hi: 1.50 - baseOff, hex: '#1a54a8' }, // rich NUS royal navy diagonal
+        { lo: 1.50 - baseOff, hi: 4, hex: '#ece8de' },         // crisp upper off-white birch triangle
+      ];
+      for (const band of bands) {
+        let poly = clipHalf(unitSq, au, av, band.lo, true);
+        poly = clipHalf(poly, au, av, band.hi, false);
+        if (band.hex === '#e2ded4') {
+          // Split lower birch into subtle chalk/shoe-scuffed bottom strip (v <= 0.26) and clean birch above
+          const low = clipHalf(poly, 0, 1, 0.26, false);
+          const mid = clipHalf(poly, 0, 1, 0.26, true);
+          if (low.length >= 3) pushPoly3d(low.map(([u, v]) => sectorPt(sec, u, v, 0)), '#c2bcb0');
+          if (mid.length >= 3) pushPoly3d(mid.map(([u, v]) => sectorPt(sec, u, v, 0)), '#e2ded4');
+        } else if (poly.length >= 3) {
+          pushPoly3d(poly.map(([u, v]) => sectorPt(sec, u, v, 0)), band.hex);
+        }
+      }
+
+      // Top soffit/return cap back to the USC south wall
+      const t0 = sectorPt(sec, 0, 1, 0);
+      const t1 = sectorPt(sec, 1, 1, 0);
+      pushQuad(t0, t1, [sec.x1, BASE_Y + PANEL_H, -0.2], [sec.x0, BASE_Y + PANEL_H, -0.2], '#2c313a');
+
+      // Subtle plywood panel horizontal seam lines
+      for (const vf of [0.33, 0.66]) {
+        const sL = sectorPt(sec, 0, vf, 0.012);
+        const sR = sectorPt(sec, 1, vf, 0.012);
+        const sL2 = lerp3(sL, sectorPt(sec, 0, vf + 0.005, 0.012), 1);
+        const sR2 = lerp3(sR, sectorPt(sec, 1, vf + 0.005, 0.012), 1);
+        pushQuad(sL, sR, sR2, sL2, '#4a4640');
+      }
     }
 
-    // 72 dense colorful NUSCC spray-wall climbing holds!
-    const rand = mulberry32(42069);
-    for (let i = 0; i < 72; i++) {
-      const uf = 0.05 + rand() * 0.9;
-      const vf = 0.06 + rand() * 0.88;
-      const col = HOLD_PALETTE[Math.floor(rand() * HOLD_PALETTE.length)];
-      const kind = i % 5;
-      const p = wallPoint(uf, vf, 0.07);
-      const rotZ = (rand() - 0.5) * 1.4;
-      if (kind === 0) {
-        // Big jug
-        parts.push(makePart(new THREE.BoxGeometry(0.28, 0.12, 0.16), col, p, [RAD, 0, rotZ]));
-      } else if (kind === 1) {
-        // Sloper dome
-        parts.push(makePart(new THREE.SphereGeometry(0.13, 7, 5), col, p, [RAD, 0, rotZ]));
-      } else if (kind === 2) {
-        // Pinch block
-        parts.push(makePart(new THREE.BoxGeometry(0.12, 0.26, 0.13), col, p, [RAD, 0, rotZ]));
-      } else if (kind === 3) {
-        // Crimp rail
-        parts.push(makePart(new THREE.BoxGeometry(0.22, 0.07, 0.09), col, p, [RAD, 0, rotZ]));
+    // Left & right enclosed side cheeks back to the hall wall
+    pushQuad([-8.4, MAT_H, -0.2], [-8.4, MAT_H, 0.25], [-8.4, BASE_Y + PANEL_H, 1.05], [-8.4, BASE_Y + PANEL_H, -0.2], '#c5c0b5');
+    pushQuad([8.4, MAT_H, 0.22], [8.4, MAT_H, -0.2], [8.4, BASE_Y + PANEL_H, -0.2], [8.4, BASE_Y + PANEL_H, 1.48], '#c5c0b5');
+
+    // Authentic large geometric fibreglass volumes from the real NUSCC photos!
+    const volumes: { sec: number; u: number; v: number; kind: 'pyr' | 'dome' | 'blob' | 'cup'; sz: number; h: number; col: string; rotZ: number }[] = [
+      { sec: 0, u: 0.26, v: 0.78, kind: 'blob', sz: 0.44, h: 0.26, col: '#1d2948', rotZ: 0.2 }, // dark navy curved upper-left macro
+      { sec: 0, u: 0.56, v: 0.52, kind: 'pyr', sz: 0.58, h: 0.38, col: '#5c7a42', rotZ: -0.35 }, // olive green pyramid volume
+      { sec: 1, u: 0.28, v: 0.56, kind: 'pyr', sz: 0.72, h: 0.46, col: '#646970', rotZ: 0.45 }, // big charcoal-grey pyramid
+      { sec: 1, u: 0.62, v: 0.52, kind: 'dome', sz: 0.38, h: 0.24, col: '#5c6066', rotZ: 0.1 }, // faceted grey rock dome
+      { sec: 1, u: 0.44, v: 0.14, kind: 'pyr', sz: 0.62, h: 0.32, col: '#7b8086', rotZ: 0.7 }, // lower grey diamond volume
+      { sec: 2, u: 0.68, v: 0.64, kind: 'pyr', sz: 0.52, h: 0.36, col: '#ea6a1f', rotZ: 0.3 }, // iconic orange pyramid on navy corner!
+      { sec: 2, u: 0.24, v: 0.74, kind: 'blob', sz: 0.42, h: 0.28, col: '#1f2837', rotZ: -0.3 }, // dark black/navy cave macro
+      { sec: 2, u: 0.52, v: 0.22, kind: 'cup', sz: 0.38, h: 0.24, col: '#d96426', rotZ: 0.2 }, // orange bucket volume on birch lower
+      { sec: 3, u: 0.34, v: 0.32, kind: 'cup', sz: 0.34, h: 0.22, col: '#d96426', rotZ: -0.15 }, // orange bucket volume right
+      { sec: 3, u: 0.62, v: 0.76, kind: 'blob', sz: 0.38, h: 0.24, col: '#1d2948', rotZ: 0.4 }, // dark navy macro top right
+    ];
+    for (const vol of volumes) {
+      const sec = sectors[vol.sec];
+      const p = sectorPt(sec, vol.u, vol.v, 0.14);
+      const tilt = Math.atan2(sec.zTop0 - sec.zBot0, PANEL_H);
+      if (vol.kind === 'pyr') {
+        parts.push(makePart(new THREE.ConeGeometry(vol.sz, vol.h, 3), vol.col, p, [Math.PI / 2 + tilt, vol.rotZ, 0]));
+      } else if (vol.kind === 'dome') {
+        parts.push(makePart(new THREE.DodecahedronGeometry(vol.sz, 0), vol.col, p, [tilt, vol.rotZ, 0]));
+      } else if (vol.kind === 'cup') {
+        parts.push(makePart(new THREE.CylinderGeometry(vol.sz * 0.85, vol.sz * 0.65, vol.h, 8), vol.col, p, [Math.PI / 2 + tilt, vol.rotZ, 0]));
       } else {
-        // Foot jib
-        parts.push(makePart(new THREE.BoxGeometry(0.1, 0.07, 0.07), col, p, [RAD, 0, rotZ]));
+        parts.push(makePart(new THREE.SphereGeometry(vol.sz, 8, 6), vol.col, p, [tilt, vol.rotZ, 0]));
+      }
+    }
+
+    // 148 dense colorful NUSCC spray holds across all 4 sectors (pink jugs, yellow jibs, orange/green/blue/red/white/black holds)
+    const rand = mulberry32(42069);
+    for (let i = 0; i < 148; i++) {
+      const sec = sectors[i % sectors.length];
+      const uf = 0.06 + rand() * 0.88;
+      const vf = 0.05 + rand() * 0.89;
+      const col = HOLD_PALETTE[Math.floor(rand() * HOLD_PALETTE.length)];
+      const kind = i % 6;
+      const p = sectorPt(sec, uf, vf, 0.06);
+      const tilt = Math.atan2(sec.zTop0 - sec.zBot0, PANEL_H);
+      const rotZ = (rand() - 0.5) * 1.6;
+      if (kind === 0) {
+        parts.push(makePart(new THREE.BoxGeometry(0.28, 0.12, 0.15), col, p, [tilt, 0, rotZ]));
+      } else if (kind === 1) {
+        parts.push(makePart(new THREE.SphereGeometry(0.12, 7, 5), col, p, [tilt, 0, rotZ]));
+      } else if (kind === 2) {
+        parts.push(makePart(new THREE.BoxGeometry(0.12, 0.25, 0.13), col, p, [tilt, 0, rotZ]));
+      } else if (kind === 3) {
+        parts.push(makePart(new THREE.ConeGeometry(0.15, 0.11, 3), col, p, [Math.PI / 2 + tilt, rotZ, 0]));
+      } else if (kind === 4) {
+        parts.push(makePart(new THREE.BoxGeometry(0.21, 0.07, 0.09), col, p, [tilt, 0, rotZ]));
+      } else {
+        parts.push(makePart(new THREE.BoxGeometry(0.1, 0.07, 0.07), col, p, [tilt, 0, rotZ]));
       }
     }
 
@@ -1267,8 +1433,8 @@ export class UscSprayWall {
     const H = this.canvas.height;
     c.clearRect(0, 0, W, H);
 
-    // Birch plywood spray wall surface
-    c.fillStyle = '#181e29';
+    // Real NUSCC USC Level 3 diagonal tri-color spray wall surface (birch #DCD8CE, NUS Orange #EA6A1F, NUS Navy #0D3B7A)
+    c.fillStyle = '#141922';
     c.fillRect(0, 0, W, H);
 
     const padX = 28;
@@ -1276,11 +1442,52 @@ export class UscSprayWall {
     const drawW = W - padX * 2;
     const drawH = H - padY * 2;
 
-    c.fillStyle = '#b99b72';
+    // Level 4 mezzanine vertical picket railing along top margin (matching real photos)
+    c.strokeStyle = 'rgba(200, 206, 218, 0.28)';
+    c.lineWidth = 1.5;
+    for (let rx = padX + 6; rx < padX + drawW; rx += 11) {
+      c.beginPath();
+      c.moveTo(rx, 4);
+      c.lineTo(rx, padY);
+      c.stroke();
+    }
+
+    c.save();
+    c.beginPath();
+    c.rect(padX, padY, drawW, drawH);
+    c.clip();
+
+    // Base warm scuffed birch plywood
+    c.fillStyle = '#dad6cc';
     c.fillRect(padX, padY, drawW, drawH);
 
-    // Plywood panel seams & T-nut spray grid
-    c.strokeStyle = 'rgba(42, 30, 18, 0.28)';
+    // Lower rubber-scuffed birch floor band
+    c.fillStyle = 'rgba(130, 124, 114, 0.34)';
+    c.fillRect(padX, padY + drawH * 0.72, drawW, drawH * 0.28);
+
+    // Bold diagonal NUS Orange band (matching real USC Level 3 photos)
+    c.fillStyle = '#ea6a1f';
+    c.beginPath();
+    c.moveTo(padX, padY + drawH * 0.22);
+    c.lineTo(padX + drawW, padY + drawH * 0.78);
+    c.lineTo(padX + drawW, padY + drawH * 1.04);
+    c.lineTo(padX, padY + drawH * 0.56);
+    c.closePath();
+    c.fill();
+
+    // Bold diagonal NUS Royal Navy Blue band above the orange
+    c.fillStyle = '#0d3b7a';
+    c.beginPath();
+    c.moveTo(padX, padY - drawH * 0.04);
+    c.lineTo(padX + drawW * 0.38, padY);
+    c.lineTo(padX + drawW, padY + drawH * 0.48);
+    c.lineTo(padX + drawW, padY + drawH * 0.78);
+    c.lineTo(padX, padY + drawH * 0.22);
+    c.closePath();
+    c.fill();
+
+    // Subtle plywood panel seams + 200 mm T-nut bolt dot grid
+    c.strokeStyle = 'rgba(20, 18, 16, 0.24)';
     c.lineWidth = 1;
     for (let i = 1; i < 4; i++) {
       const gx = padX + (drawW * i) / 4;
@@ -1296,18 +1503,44 @@ export class UscSprayWall {
       c.lineTo(padX + drawW, gy);
       c.stroke();
     }
+    c.fillStyle = 'rgba(18, 22, 28, 0.26)';
+    for (let tx = padX + 14; tx < padX + drawW - 6; tx += 22) {
+      for (let ty = padY + 14; ty < padY + drawH - 6; ty += 22) {
+        c.fillRect(tx - 0.8, ty - 0.8, 1.6, 1.6);
+      }
+    }
+
+    // Subtle geometric volume silhouettes (matching the grey/olive pyramids in the real photos)
+    c.fillStyle = 'rgba(72, 78, 86, 0.32)';
+    c.beginPath();
+    c.moveTo(padX + drawW * 0.24, padY + drawH * 0.42);
+    c.lineTo(padX + drawW * 0.36, padY + drawH * 0.57);
+    c.lineTo(padX + drawW * 0.19, padY + drawH * 0.59);
+    c.closePath();
+    c.fill();
+    c.beginPath();
+    c.moveTo(padX + drawW * 0.74, padY + drawH * 0.28);
+    c.lineTo(padX + drawW * 0.86, padY + drawH * 0.44);
+    c.lineTo(padX + drawW * 0.67, padY + drawH * 0.46);
+    c.closePath();
+    c.fill();
 
     // Subtle background spray-wall ghost holds so it reads unmistakably as NUSCC's dense spray wall
     const rand = mulberry32(99123);
-    for (let i = 0; i < 56; i++) {
+    for (let i = 0; i < 64; i++) {
       const bu = 18 + rand() * (WALL_W_CM - 36);
       const bv = 26 + rand() * (WALL_H_CM - 52);
       const bp = this.wallCmToCanvas(bu, bv);
-      c.fillStyle = 'rgba(32, 26, 20, 0.16)';
+      c.fillStyle = 'rgba(18, 22, 28, 0.18)';
       c.beginPath();
       c.arc(bp.x, bp.y, 4 + rand() * 4, 0, Math.PI * 2);
       c.fill();
     }
+    c.restore();
+
+    // Black vinyl crash mat strip along bottom edge
+    c.fillStyle = '#1b1e25';
+    c.fillRect(padX, padY + drawH, drawW, H - (padY + drawH) - 4);
 
     // Topout Reach Arcs (solid = static reach, dashed = dyno reach)
     const scalePx = drawW / WALL_W_CM;
