@@ -1,4 +1,5 @@
 import './onboarding.css';
+import type { StorySummary } from './stories.ts';
 
 export type StarterTaskId = 'move' | 'talk' | 'morph' | 'transit' | 'stunt';
 
@@ -20,6 +21,8 @@ export interface OnboardingDeps {
   onUiClick: () => void;
   onSelectMission?: (missionId: string) => void;
   getMissions?: () => readonly MissionSummary[];
+  onSelectStory?: (storyId: string, teleport: boolean) => void;
+  getStories?: () => readonly StorySummary[];
 }
 
 interface StarterTaskSpec {
@@ -34,7 +37,7 @@ interface StoredOnboardingState {
   allBonusAwarded: boolean;
 }
 
-type HelpTabId = 'controls' | 'missions';
+type HelpTabId = 'controls' | 'stories' | 'missions';
 
 const STORAGE_KEY = 'nus-gta-onboarding-v1';
 const ALL_DONE_BONUS = 150;
@@ -62,7 +65,7 @@ const DESKTOP_STRIP: readonly [string, string][] = [
   ['X', 'Morph (Student / Cat / Chicken)'],
   ['B / F', 'Ride Bike / Drive Bus'],
   ['M', 'Campus Map & Teleport'],
-  ['H', 'Controls & Missions'],
+  ['J / H', 'Stories & Controls'],
 ];
 
 const MOBILE_STRIP: readonly [string, string][] = [
@@ -87,8 +90,9 @@ const DESKTOP_HELP_KEYS: readonly [string, string][] = [
   ['V', 'First / Third Person'],
   ['M', 'Campus Map & Teleport'],
   ['P', 'Campus Passport'],
+  ['J', 'Campus Storylines'],
   ['T', 'Multiplayer Chat'],
-  ['H', 'Controls & Missions'],
+  ['H', 'Controls, Stories & Missions'],
   ['N', 'Mute / Unmute Audio'],
 ];
 
@@ -219,8 +223,11 @@ export class GameOnboarding {
   // Help & missions modal elements
   private readonly helpModal: HTMLDivElement;
   private readonly helpTabControlsBtn: HTMLButtonElement;
+  private readonly helpTabStoriesBtn: HTMLButtonElement;
   private readonly helpTabMissionsBtn: HTMLButtonElement;
   private readonly helpPanelControls: HTMLDivElement;
+  private readonly helpPanelStories: HTMLDivElement;
+  private readonly helpStoriesList: HTMLDivElement;
   private readonly helpPanelMissions: HTMLDivElement;
   private readonly helpMissionsList: HTMLDivElement;
 
@@ -492,7 +499,7 @@ export class GameOnboarding {
 
     const helpTitle = document.createElement('h2');
     helpTitle.id = 'help-modal-title';
-    helpTitle.textContent = 'Controls & Missions';
+    helpTitle.textContent = 'Campus Guide';
 
     const helpCloseX = document.createElement('button');
     helpCloseX.type = 'button';
@@ -514,6 +521,14 @@ export class GameOnboarding {
     this.helpTabControlsBtn.setAttribute('aria-controls', 'help-panel-controls');
     this.helpTabControlsBtn.textContent = 'Controls';
 
+    this.helpTabStoriesBtn = document.createElement('button');
+    this.helpTabStoriesBtn.type = 'button';
+    this.helpTabStoriesBtn.className = 'help-tab';
+    this.helpTabStoriesBtn.setAttribute('role', 'tab');
+    this.helpTabStoriesBtn.setAttribute('aria-selected', 'false');
+    this.helpTabStoriesBtn.setAttribute('aria-controls', 'help-panel-stories');
+    this.helpTabStoriesBtn.textContent = 'Stories';
+
     this.helpTabMissionsBtn = document.createElement('button');
     this.helpTabMissionsBtn.type = 'button';
     this.helpTabMissionsBtn.className = 'help-tab';
@@ -522,7 +537,7 @@ export class GameOnboarding {
     this.helpTabMissionsBtn.setAttribute('aria-controls', 'help-panel-missions');
     this.helpTabMissionsBtn.textContent = 'Missions';
 
-    helpTabs.append(this.helpTabControlsBtn, this.helpTabMissionsBtn);
+    helpTabs.append(this.helpTabControlsBtn, this.helpTabStoriesBtn, this.helpTabMissionsBtn);
 
     const helpBody = document.createElement('div');
     helpBody.className = 'help-body';
@@ -542,6 +557,16 @@ export class GameOnboarding {
       this.helpPanelControls.append(desktopSec, tipsSec, mobileSec);
     }
 
+    // Stories panel
+    this.helpPanelStories = document.createElement('div');
+    this.helpPanelStories.id = 'help-panel-stories';
+    this.helpPanelStories.setAttribute('role', 'tabpanel');
+    this.helpPanelStories.hidden = true;
+
+    this.helpStoriesList = document.createElement('div');
+    this.helpStoriesList.className = 'help-missions-list';
+    this.helpPanelStories.append(this.helpStoriesList);
+
     // Missions panel
     this.helpPanelMissions = document.createElement('div');
     this.helpPanelMissions.id = 'help-panel-missions';
@@ -552,7 +577,7 @@ export class GameOnboarding {
     this.helpMissionsList.className = 'help-missions-list';
     this.helpPanelMissions.append(this.helpMissionsList);
 
-    helpBody.append(this.helpPanelControls, this.helpPanelMissions);
+    helpBody.append(this.helpPanelControls, this.helpPanelStories, this.helpPanelMissions);
 
     // Modal footer
     const helpFoot = document.createElement('footer');
@@ -576,6 +601,11 @@ export class GameOnboarding {
     this.helpTabControlsBtn.addEventListener('click', () => {
       this.deps.onUiClick();
       this.setHelpTab('controls');
+    });
+
+    this.helpTabStoriesBtn.addEventListener('click', () => {
+      this.deps.onUiClick();
+      this.setHelpTab('stories');
     });
 
     this.helpTabMissionsBtn.addEventListener('click', () => {
@@ -623,7 +653,7 @@ export class GameOnboarding {
       }
 
       if (
-        e.code === 'KeyH' &&
+        (e.code === 'KeyH' || e.code === 'KeyJ') &&
         !e.repeat &&
         !e.ctrlKey &&
         !e.metaKey &&
@@ -633,7 +663,16 @@ export class GameOnboarding {
       ) {
         e.preventDefault();
         this.deps.onUiClick();
-        this.toggleHelp();
+        if (e.code === 'KeyJ') {
+          if (this.helpOpen && this.activeHelpTab === 'stories') {
+            this.toggleHelp(false);
+          } else {
+            this.setHelpTab('stories');
+            this.toggleHelp(true);
+          }
+        } else {
+          this.toggleHelp();
+        }
       }
     };
 
@@ -720,6 +759,7 @@ export class GameOnboarding {
         this.titleOpen = false;
         this.titleOverlay.hidden = true;
       }
+      this.renderStories();
       this.renderMissions();
     }
 
@@ -936,12 +976,92 @@ export class GameOnboarding {
     if (this.activeHelpTab === tab) return;
     this.activeHelpTab = tab;
     const isControls = tab === 'controls';
+    const isStories = tab === 'stories';
+    const isMissions = tab === 'missions';
     this.helpTabControlsBtn.setAttribute('aria-selected', String(isControls));
-    this.helpTabMissionsBtn.setAttribute('aria-selected', String(!isControls));
+    this.helpTabStoriesBtn.setAttribute('aria-selected', String(isStories));
+    this.helpTabMissionsBtn.setAttribute('aria-selected', String(isMissions));
     this.helpPanelControls.hidden = !isControls;
-    this.helpPanelMissions.hidden = isControls;
-    if (!isControls) {
+    this.helpPanelStories.hidden = !isStories;
+    this.helpPanelMissions.hidden = !isMissions;
+    if (isStories) {
+      this.renderStories();
+    } else if (isMissions) {
       this.renderMissions();
+    }
+  }
+
+  private renderStories(): void {
+    const stories = this.deps.getStories?.() ?? [];
+    this.helpStoriesList.replaceChildren();
+
+    if (stories.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'help-missions-empty';
+      empty.textContent = 'No storylines available right now.';
+      this.helpStoriesList.append(empty);
+      return;
+    }
+
+    for (const story of stories) {
+      const row = document.createElement('div');
+      row.className = 'help-mission-row help-story-row';
+      if (story.completed) row.classList.add('is-completed');
+      if (story.active) row.classList.add('is-active');
+
+      const info = document.createElement('div');
+      info.className = 'help-mission-info';
+
+      const titleRow = document.createElement('div');
+      titleRow.className = 'help-mission-title-row';
+
+      const title = document.createElement('span');
+      title.className = 'help-mission-title';
+      title.textContent = story.title;
+      titleRow.append(title);
+
+      const prog = document.createElement('span');
+      prog.className = story.completed ? 'help-mission-badge' : 'help-story-progress';
+      prog.textContent = story.completed ? 'DONE' : `CH ${story.step + 1}/${story.total}`;
+      titleRow.append(prog);
+
+      const summary = document.createElement('p');
+      summary.className = 'help-story-desc';
+      summary.textContent = story.completed ? story.summary : story.objective;
+
+      const reward = document.createElement('span');
+      reward.className = 'help-mission-reward';
+      reward.textContent = `$${story.reward}`;
+
+      info.append(titleRow, summary, reward);
+
+      const actions = document.createElement('div');
+      actions.className = 'help-story-actions';
+
+      const trackBtn = document.createElement('button');
+      trackBtn.type = 'button';
+      trackBtn.className = 'help-mission-launch';
+      trackBtn.textContent = story.completed ? 'Replay' : story.active ? 'Tracking' : 'Track';
+      trackBtn.addEventListener('click', () => {
+        this.deps.onUiClick();
+        this.toggleHelp(false);
+        this.deps.onSelectStory?.(story.id, false);
+      });
+
+      const goBtn = document.createElement('button');
+      goBtn.type = 'button';
+      goBtn.className = 'help-story-go';
+      goBtn.textContent = 'Go';
+      goBtn.title = 'Track and jump to the next area';
+      goBtn.addEventListener('click', () => {
+        this.deps.onUiClick();
+        this.toggleHelp(false);
+        this.deps.onSelectStory?.(story.id, true);
+      });
+
+      actions.append(trackBtn, goBtn);
+      row.append(info, actions);
+      this.helpStoriesList.append(row);
     }
   }
 

@@ -411,6 +411,16 @@ export class People {
   onMeet?: (id: string) => void;
   /** Fired when a conversation wraps up or a favour finishes so the game can award credits, combos & banter. */
   onChatReward?: (who: string, firstTime: boolean, isErrandDone: boolean) => void;
+  /** Optional storyline chapter hook checked before default resident dialogue. */
+  storyBeatFor?: (residentId: string) => {
+    title: string;
+    stepLabel: string;
+    lines: readonly string[];
+    choices?: readonly DialogueChoice[];
+    onComplete: () => void;
+  } | null;
+  /** Optional check to highlight residents who have a storyline beat waiting. */
+  hasStoryBeat?: (residentId: string) => boolean;
   /** Fired when background cast data finishes loading so the renderer draws people immediately. */
   onWake?: () => void;
   /** An animation needs frames even though the camera is still. */
@@ -533,6 +543,13 @@ export class People {
     cache.length = n;
     return cache;
   }
+  /** Look up a named resident's live position and spot (for storyline tracking). */
+  getResidentPos(id: string): { x: number; z: number; name: string; spot: string } | null {
+    const r = this.byId.get(id);
+    if (r) return { x: r.x, z: r.z, name: r.spec.name, spot: r.spec.spot };
+    const spec = CAST.find((c) => c.id === id);
+    return spec ? { x: spec.x, z: spec.z, name: spec.name, spot: spec.spot } : null;
+  }
 
   /** Cap roaming passer-by respawns on slower devices without popping already-visible walkers. */
   setLowPower(low: boolean): void {
@@ -548,6 +565,9 @@ export class People {
       if (this.talk.i < this.talk.lines.length - 1) return 'Next';
       if (this.talk.choices?.length) return 'Reply';
       return 'Close';
+    }
+    if (this.nearest && this.hasStoryBeat?.(this.nearest.spec.id)) {
+      return `Story: ${this.nearest.spec.name}`;
     }
     return this.near ? `Talk to ${this.near.name}` : '';
   }
@@ -633,8 +653,17 @@ export class People {
     }
     const r = this.nearest;
     if (r) {
-      const id = r.spec.id,
-        from = this.residents.find((o) => this.step(o) === 1 && o.spec.errand!.goal.to === 'npc' && (o.spec.errand!.goal as { id: string }).id === id),
+      const id = r.spec.id;
+      const beat = this.storyBeatFor?.(id);
+      if (beat) {
+        this.meet(r, false);
+        this.open(r, r.spec.name, `${beat.title} (${beat.stepLabel})`, beat.lines, beat.choices, () => {
+          r.cheer = 2.5;
+          beat.onComplete();
+        });
+        return true;
+      }
+      const from = this.residents.find((o) => this.step(o) === 1 && o.spec.errand!.goal.to === 'npc' && (o.spec.errand!.goal as { id: string }).id === id),
         e = r.spec.errand,
         mine = this.step(r);
       if (from) {

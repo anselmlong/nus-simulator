@@ -24,6 +24,7 @@ import { GameOnboarding } from './onboarding.ts';
 import { CampusSecurity } from './security.ts';
 import { readInitialSettings, RenderSettingsUI, type RenderSettings } from './settings.ts';
 import { Shadows } from '../map/engine/shadows.ts';
+import { CampusStories } from './stories.ts';
 import { Tiles } from '../map/engine/tiles.ts';
 import { Toys } from './toys.ts';
 import { keyLabel, UI } from './ui.ts';
@@ -89,6 +90,7 @@ declare global {
       forms?: FormSwitcher;
       security?: CampusSecurity;
       missions?: CampusMissions;
+      stories?: CampusStories;
       settings?: RenderSettingsUI;
       onboarding?: GameOnboarding;
       worldInteract?: WorldInteract;
@@ -392,7 +394,11 @@ async function boot() {
         },
         people: () => people.getPositions(),
         security: () => security.getPositions(),
-        missions: () => missions.getBeacons(),
+        missions: () => {
+          const base = missions.getBeacons();
+          const sw = stories.getWaypoint();
+          return sw ? [...base, sw] : base;
+        },
         onOpenFullMap: () => {
           if (!captureMode) catMap.toggle(true);
         },
@@ -561,6 +567,28 @@ async function boot() {
     },
   });
 
+  const stories = new CampusStories({
+    getNpcPos: (id) => people.getResidentPos(id),
+    onTrack: (t) => tracker.set(t),
+    onReward: (credits, title, isFinale, obj) => {
+      missions.addCredits(credits);
+      onboarding.completeTask('talk');
+      if (isFinale) {
+        dialogue.trigger('errand_done', { name: title });
+      } else {
+        showToast(`${title}: ${obj}`, 3200);
+      }
+      dirty = true;
+      wake();
+    },
+    onPingMap: (x, z, color) => minimap.ping(x, z, color),
+    onToast: (msg, ms) => showToast(msg, ms),
+    onStartSfx: () => sfx.playMissionStart(),
+    onPassSfx: () => sfx.playMissionPassed(),
+  });
+  people.storyBeatFor = (id) => stories.getBeatFor(id);
+  people.hasStoryBeat = (id) => stories.hasBeatFor(id);
+
   const onboarding = new GameOnboarding({
     phone,
     getInitialName: () => mp.localName,
@@ -599,12 +627,26 @@ async function boot() {
       }
     },
     getMissions: () => missions.listMissions(),
+    getStories: () => stories.listStories(),
+    onSelectStory: (id, teleport) => {
+      const s = stories.startOrTrack(id);
+      if (!s) return;
+      if (teleport) {
+        const area = areas.find((a) => a.id === s.areaId);
+        if (area) jumpToArea(area, true);
+      }
+      dirty = true;
+      wake();
+    },
   });
   onboardingRef = onboarding;
   document.querySelector('#toy-bar')?.append(onboarding.createHelpButton());
   syncInputLock();
-  people.onTrack = (t) => tracker.set(t);
+  people.onTrack = (t) => {
+    if (!stories.activeStoryId) tracker.set(t);
+  };
   people.onWake = () => {
+    stories.syncTracker();
     dirty = true;
     wake();
   };
@@ -1530,6 +1572,7 @@ async function boot() {
       forms.setHidden(true);
       security.setHidden(true);
       missions.setHidden(true);
+      stories.setHidden(true);
       onboarding.setHidden(true);
       worldInteract.setHidden(true);
       settingsUi.setHidden(true);
@@ -1575,6 +1618,7 @@ async function boot() {
     forms,
     security,
     missions,
+    stories,
     settings: settingsUi,
     onboarding,
     worldInteract,
